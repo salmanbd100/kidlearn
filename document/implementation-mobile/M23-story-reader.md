@@ -21,7 +21,8 @@ Build the narrated story reader: full-bleed illustrated pages, a page-turn gestu
   - A page's narration plays on arrival; only a clip that was actually heard (`"ended"`, not muted/blocked/failed) arms a `1500 ms` hold before `NARRATION_ENDED`. Any tap cancels a pending advance. Swipe threshold `50 px`.
   - The highlight clock is elapsed time since the clip started, sampled every `100 ms`, re-rendering only when the active span changes.
   - On finish it posts `story_complete` and the completion; a failure is logged and the finish screen shows no grant. The finish screen speaks `moralAudioUrl`, shows the moral, `granted` stars/coins and any badges/characters, and offers "Read again" and "More stories". A replay inside one mount shows no grant.
-  - `useHeartbeat()` mounts on the reading surface only (not the loading or "put away" states).
+  - `useHeartbeat()` (from `apps/web/features/events/use-heartbeat.ts`, beside `trackEvent`) mounts on the reading surface only (not the loading or "put away" states).
+  - Loading is `StudentStatus tone="loading"`: the owl, `@kidlearn/ui`'s `Spinner` and the narrated status line — never a bare spinner, which means nothing to a child who cannot read.
   - No illustration prefetch.
 - `apps/web/features/student/ParentCorner.tsx` is hidden on `/stories/[id]`: the reader's own controls occupy that corner. Mobile does the same (D10).
 - M14 owns audio: one narration at a time, `"ended" | "unplayed"` outcomes, mute, background stop. The reader must not create its own player.
@@ -104,8 +105,8 @@ The page turn, with both paths through one reducer:
 ```tsx
 const swipe = Gesture.Pan().onEnd((e) => {
   "worklet";
-  if (e.velocityX < -400 || e.translationX < -50) runOnJS(act)({ type: "NEXT" });
-  else if (e.velocityX > 400 || e.translationX > 50) runOnJS(act)({ type: "BACK" });
+  if (e.velocityX < -400 || e.translationX < -50) scheduleOnRN(act, { type: "NEXT" });
+  else if (e.velocityX > 400 || e.translationX > 50) scheduleOnRN(act, { type: "BACK" });
 });
 ```
 

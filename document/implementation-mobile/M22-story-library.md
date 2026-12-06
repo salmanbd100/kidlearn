@@ -7,7 +7,7 @@
 
 ## Goal
 
-Give the child a bookshelf: the story library screen listing published stories for their grade and language, world-themed covers, a read/unread marker, and the tap that opens a story.
+Give the child a bookshelf: the story library screen listing published stories for their grade, titled in their language, world-themed covers, a read/unread marker, and the tap that opens a story.
 
 ## Context & Current State
 
@@ -16,16 +16,16 @@ Give the child a bookshelf: the story library screen listing published stories f
   - `GET /api/content/stories/:id` → `{ story: StoryDetail }` (`id, slug, title, moral | null, moralAudioUrl | null, world, coverImageUrl | null, locale, pages[], completed`; each page `{ pageNumber, illustrationUrl | null, text, narrationUrl | null, narrationTimings | null }`).
   - `POST /api/events/activity` `{ type: "story_start", refId }` and `POST /api/progress/stories/:id/complete` → `StoryCompletionResponse` — both M23's, and both depend on the reader posting `story_start` (completion is refused with `409 STORY_NOT_STARTED` without one).
 - Every story carries its world (`world: WorldSummary`, never `null`), and web's `apps/web/features/stories/StoryCard.tsx` themes the card with `worldGradientStyle(story.world.palette)` from `apps/web/features/content/worlds.ts` — the same helper as the world cards. Mobile's `lib/world-theme.ts` (M11) is that helper; reuse it, do not special-case covers.
-- Server-side filtering: published only, matching the child's grade and language. The client filters nothing.
+- Server-side filtering (`listStoriesForChild` in `apps/server/src/modules/content/story.service.ts`): published stories on a published world, matching the child's grade (`publishedForChild`). Language is **not** a filter — every visible story is listed, with its title resolved to the child's `preferredLanguage` and falling back to English (`locale` says which one was served). The client filters nothing.
 - Web reference: `apps/web/app/(student)/stories/StoriesScreen.tsx` (one `listStories` call, `useScreenNarration("stories")`, loading / cold-start / error / empty states, a back button opposite the parent-corner lock), `apps/web/features/stories/StoryGrid.tsx` and `StoryCard.tsx` (a **flat grid**, cover, title, `stories.openCompleted` label and a mark for read stories), and `StoryTimeCard.tsx` on the home screen — the only entry point on web. Web navigates straight to `/stories/[id]` and lets the reader fetch.
 - M12 established the native pattern this file follows instead: one list call, tap → detail call → branch on `ok` / `404`, `lib/lesson-cache.ts`-style handoff. Reuse it and add a story equivalent.
-- M04 gives `useApi` and the network states; M05 gives `EmptyState`; M11 gives `localizedLabel` and `worldGradient`; M14 gives narration for the screen's own copy.
+- M04 gives `useApi` and the network states; M05 gives `EmptyState`; M11 gives `localizedLabel` and `lib/world-theme.ts` (over the shared `worldGradientColours`); M14 gives narration for the screen's own copy.
 - design.md §6: no horizontal scroll except intentional carousels — a shelf carousel per world is a legitimate use; a whole-screen horizontal scroll is not.
 
 ## Detailed Requirements
 
 1. **Extend `lib/content-api.ts`** with `listStories()` and `getStory(id)`. `getStory` can return `404`, so its failure must retain `status` for branching (M04 already preserves it).
-2. **Library screen** (`app/(student)/stories/index.tsx`) — a shelf per world (world name as a section header, tinted by `worldGradient`) with covers in a horizontal carousel inside each shelf, or a single grid — web's layout — when there are few stories. Covers ≥120px, localised title ≥20px beneath, read stories marked with web's **star badge** in the corner (a shape, not colour alone) — still openable. A `null` `coverImageUrl` shows the world gradient with a book glyph, and the world's mascot sits on every cover when it has one, as on web.
+2. **Library screen** (`app/(student)/stories/index.tsx`) — a shelf per world (world name as a section header, tinted by `worldGradientColours`) with covers in a horizontal carousel inside each shelf, or a single grid — web's layout — when there are few stories. Covers ≥120px, localised title ≥20px beneath, read stories marked with web's **star badge** in the corner (a shape, not colour alone) — still openable. A `null` `coverImageUrl` shows the world gradient with a book glyph, and the world's mascot sits on every cover when it has one, as on web.
 3. **Entry points.** Reachable from the student home (M11's counterpart of web's `StoryTimeCard`) and, as a native addition, from a world screen when that world has any stories. Both ≥64px.
 4. **Opening a story.** Tap → `getStory(id)`:
    - `ok` → hand the detail to the reader route via a `lib/story-cache.ts` handoff (same one-entry pattern as M12's lesson cache) and navigate to `/(student)/stories/[id]`;
@@ -104,7 +104,7 @@ Keep `openStory` identical in shape to M12's `openLesson` — same status checks
 
 1. Add `listStories` and `getStory` to `lib/content-api.ts` with tests, confirming `getStory`'s failure keeps `status`. (~25 min)
 2. Build `StoryCover` (cover or book-glyph fallback, mascot, star badge) and its test. (~30 min)
-3. Build `WorldShelf` (header tinted from `worldGradient`, horizontal `FlatList`) and the library screen with grouping. (~45 min)
+3. Build `WorldShelf` (header tinted from `worldGradientColours`, horizontal `FlatList`) and the library screen with grouping. (~45 min)
 4. Add the four network states and the empty state. (~25 min)
 5. Add `lib/story-cache.ts` and the `openStory` branching (200 / 404 / network) with tests. (~30 min)
 6. Add the home-screen tile and the world-screen entry, both ≥64px. (~20 min)
@@ -114,8 +114,8 @@ Keep `openStory` identical in shape to M12's `openLesson` — same status checks
 
 ## Acceptance Criteria
 
-- [ ] The library renders published stories for the child's grade and language from one `GET /api/content/stories` call, with no client-side filtering.
-- [ ] Stories are grouped by world and tinted from the world's `palette` via the shared `worldGradient` helper — adding a world requires no mobile change.
+- [ ] The library renders published stories for the child's grade, titled in their language, from one `GET /api/content/stories` call, with no client-side filtering.
+- [ ] Stories are grouped by world and tinted from the world's `palette` via the shared `worldGradientColours` helper — adding a world requires no mobile change.
 - [ ] Read stories carry the star badge (a shape, never colour alone), using `completed` from the payload rather than local tracking.
 - [ ] Tapping a story navigates to the reader with the detail already in hand — no second request.
 - [ ] A `404` refreshes the list rather than erroring.

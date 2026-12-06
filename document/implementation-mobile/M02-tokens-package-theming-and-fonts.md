@@ -18,7 +18,8 @@ Give `apps/mobile` the design system: consume the existing `@kidlearn/tokens` pa
 - The package is raw TypeScript (`"type": "module"`, `exports: "./src/index.ts"`) with no React dependency; Metro transpiles it (M01). Keep it React-free.
 - React Native has no CSS cascade and no `data-theme` attribute, so the web's theming mechanism cannot be reused. Only the *values* travel.
 - `apps/web` uses Tailwind v4. `apps/mobile` will use Tailwind 3.4 through NativeWind v4. Two majors coexist without conflict because they are separate apps with separate configs — do not attempt to unify them.
-- The kid theme is light-only (design.md §2.3); dark mode is parent-surface-only and deferred.
+- No dark mode ships on either theme (design.md §2.3): there is no dark token block, and a parent dark theme would be a new block in `@kidlearn/tokens`.
+- Fredoka, Nunito and Inter have no Bengali glyphs. The web loads Noto Sans Bengali through `next/font` (`apps/web/app/layout.tsx`) and prefixes every family with it under `lang="bn"` (design.md §3.1).
 
 ## Detailed Requirements
 
@@ -149,7 +150,7 @@ Keep the `Text` variant map data-driven (a record from variant → style) rather
 ## Step-by-Step Plan
 
 1. Add `spacing`, `elevation` and `fontSize` to `packages/tokens/src/index.ts`, with `design.test.ts` coverage; `pnpm --filter @kidlearn/tokens test` green. (~30 min)
-2. Add `@kidlearn/tokens` as a dependency of `apps/mobile`; install `nativewind@^4`, `tailwindcss@^3.4`, `react-native-reanimated`; add `tailwind.config.js`, `global.css`, `babel.config.js`, `nativewind-env.d.ts`; wrap `metro.config.js` in `withNativeWind`. Verify a `className="bg-primary"` `View` renders sky blue on device. (~45 min)
+2. Add `@kidlearn/tokens` as a dependency of `apps/mobile`; install `nativewind@^4`, `tailwindcss@^3.4`, `react-native-reanimated` (v4, with its `react-native-worklets` peer) and `react-native-gesture-handler` via `npx expo install`; add `tailwind.config.js`, `global.css`, `babel.config.js`, `nativewind-env.d.ts`; wrap `metro.config.js` in `withNativeWind`. Verify a `className="bg-primary"` `View` renders sky blue on device. (~45 min)
 3. Write `lib/theme.tsx` and the failing component test (`kid` vs `parent` foreground). Implement until green. (~35 min)
 4. Add `app/(student)/_layout.tsx` and `app/(parent)/_layout.tsx` with the two providers, plus a throwaway screen in each group to eyeball both palettes side by side on device. (~20 min)
 5. Install the three font packages, wire `useFonts` + splash in `app/_layout.tsx`, and confirm on device that no system-font flash occurs. (~25 min)
@@ -169,7 +170,7 @@ Keep the `Text` variant map data-driven (a record from variant → style) rather
 ## Out of Scope
 
 - Any change to `packages/ui/src/styles/tokens.css` or `apps/web` — the web side already consumes the package.
-- Dark mode. Parent-surface-only per design.md §2.3, and not needed until the parent screens exist (M08 onwards). Leave the token block unwritten rather than half-wired.
+- Dark mode. None ships on either theme (design.md §2.3), and a parent one is not needed until the parent screens exist (M08 onwards). Leave the token block unwritten rather than half-wired.
 - Any product component (buttons, cards, tiles) — M05.
 - Animation primitives beyond installing Reanimated — M05 owns the reduced-motion hook.
-- NativeWind v5. Pre-release, Tailwind-v4-only and yarn-only. Pin v4.x.
+- NativeWind v5. A release candidate (`5.0.0-rc.2` on npm's `rc` tag; `latest` is still 4.2.7) and Tailwind-v4-only. Pin v4.x.

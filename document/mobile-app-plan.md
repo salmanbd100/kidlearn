@@ -8,7 +8,7 @@
 > [`implementation-mobile/`](./implementation-mobile/), but no `apps/mobile` code exists yet.
 > **Last checked against the code:** 2026-10-26 (`e50cf6c`).
 > **Audience:** the app is for **children and their parents only**. The Admin CMS, the AI review
-> pipeline and the public `(site)` homepage and guides stay on the web, permanently.
+> pipeline, MCP content authoring and the public `(site)` homepage and guides stay on the web, permanently.
 > **Scope of this document:** the *high-level* plan only. Every phase below is later
 > expanded into numbered 3–4 hour implementation files under
 > `document/implementation-mobile/`, in the same format as `document/implementation/`.
@@ -74,16 +74,16 @@ Settled. Revisit only with a dated note appended to this section.
 | **Framework** | **React Native via Expo** (managed workflow, config plugins) | Cloud native builds (no local Xcode/Gradle wrangling), OTA updates, first-class libraries for audio/video/fonts/secure storage. The realistic choice for a first mobile app. |
 | **Repo** | **`apps/mobile` in this monorepo** | Shares `@kidlearn/types` so response shapes cannot drift from the server. One PR can change an endpoint and both clients. |
 | **Routing** | **`expo-router`** (file-based) | Mirrors the App Router mental model already in `apps/web`, including route groups for `(student)` / `(parent)`. |
-| **Styling** | **NativeWind v4** + a shared token package | Tailwind class names carry over from the web app. v4 is the stable line; **v5 is pre-release, Tailwind-v4-only and yarn-only** — not for this project yet. |
+| **Styling** | **NativeWind v4** + a shared token package | Tailwind class names carry over from the web app. v4 is the stable line; **v5 is still a release candidate (`5.0.0-rc.2`), built on Tailwind v4.1 and tested against Expo 57 only** — not for this project yet. |
 | **Animation** | **React Native Reanimated** (+ `react-native-gesture-handler`) | The native equivalent of Motion: runs on the UI thread, spring-based, honours reduced-motion. Required for tracing and drag activities to feel right. |
 | **Auth** | **better-auth Expo plugin** (`@better-auth/expo` + `expo-secure-store`) | Keeps the *existing* cookie session model. No parallel JWT system, no second source of truth for `activeChildProfileId`. The app calls better-auth's own `/sign-in/social`; the web-only `GET /api/auth/google` wrapper is untouched. |
-| **Sign-in methods** | Google **and Sign in with Apple**, parents only | App Store Review Guideline 4.8 requires Sign in with Apple where social login is the only option. No password field — that is the admin's sign-in, and admins are not users of the app. §7. |
+| **Sign-in methods** | Google **and Sign in with Apple**, parents only | App Store Review Guideline 4.8 requires, beside any third-party social login, an equivalent login that shares only name and email, lets the user hide their email and does not track for advertising — Sign in with Apple is the option that meets it. No password field — that is the admin's sign-in, and admins are not users of the app. §7. |
 | **Account linking** | **Stays off** | Turned off on purpose so a social sign-in on the seeded admin's address cannot inherit the admin user. Same email via a second provider is refused, not merged (§7.3). Guarded linking is open question 1. |
 | **Tests** | **`jest-expo` + `@testing-library/react-native`** for `apps/mobile`; Vitest everywhere else | React Native cannot run under the existing Vitest/jsdom setup. A documented, contained exception to "Vitest everywhere". The mobile suite runs inside CI `gates` like every other package (§10). |
 | **React version** | **Per app, not per repo** | `apps/web` pins `react@19.3.1`; the Expo SDK dictates its own React/React Native pair. Metro resolves React from `apps/mobile` only, and the shared packages (`types`, `tokens`, `i18n`) stay React-free. Two copies *inside one app* broke every hook in the web suite once (`51eaae6`) — the rule is one copy per bundle. |
 | **Build & submit** | **EAS Build / EAS Submit / EAS Update** | One command per platform, credentials managed for you, OTA fixes for JS-only bugs without a store review. |
 | **Offline mode** | **Out of scope at MVP** | The web app has none; adding it here would break "same functionality as it is" in the other direction and needs a sync design of its own. §3.2. |
-| **Admin CMS, AI review, public site** | **Web only, permanently** | Admin is an internal desktop surface; the public site links to GitHub, which NFR-SAFE-07 keeps away from children. The app imports no admin contract and no `site` strings (§4.2). |
+| **Admin CMS, AI review, public site** | **Web only, permanently** | Admin is an internal desktop surface — the `/mcp` authoring endpoint and its admin access tokens included; the public site links to GitHub, which NFR-SAFE-07 keeps away from children. The app imports no admin contract and no `site` strings (§4.2). |
 
 ---
 
@@ -110,7 +110,8 @@ native devices.
 ### 3.2 Out of scope
 
 - **Anything admin.** The Admin CMS (FR-CMS), the AI generation pipeline and review queue (FR-AI),
-  admin password sign-in, the admin lesson preview, and every `/api/admin/*` route. An admin who
+  MCP content authoring (`/mcp`, admin access tokens, the *AI assistants* page), admin password
+  sign-in, the admin lesson preview, and every `/api/admin/*` route. An admin who
   signs in to the app with Google or Apple is refused by the server and told to use the website.
 - **The public site** (FR-SITE-01..03): the homepage, the sign-in dialogs that live on it, and the
   `/guide/*` pages. The app opens on its own sign-in or profile picker, not a marketing page.
@@ -128,12 +129,14 @@ native devices.
 ### 3.3 Parity dependencies on unfinished web work
 
 Web/server files 01–37a have shipped and their specs were retired (the code and the live `/docs` API
-reference are the contract); 39 (CI gates) is done and 40 (public site) is web-only. What remains
-outside `apps/mobile`:
+reference are the contract); 39 (CI gates) is done and 40 (public site) is web-only. 41 (MCP content
+authoring) is admin-only and in progress: Phases A, B and D are merged, and Phase C adds
+`@better-auth/mcp`, `jwt()` and `cimd` to `config/auth.ts` — so M06's `expo()` may land beside other
+plugins rather than in an empty array. What remains outside `apps/mobile`:
 
-| Dependency | State (2026-10-26) | Effect on this plan |
+| Dependency | State | Effect on this plan |
 | --- | --- | --- |
-| **Web 38 · provisioning** | ⬜ Not started — the *code* half of file 38 is done, but no AWS, Vercel, Cloudflare or Supabase resource exists | **Hard blocker for M31.** A store build cannot point at a LAN IP. Preview builds need `https://api.dev.kidlearn.net` and store builds `https://api.kidlearn.net`, both created by 38 · provisioning. Until then, preview builds run against a dev server on the LAN. 38a (API continuous deployment) is not a blocker. |
+| **Web 38 · provisioning** | 🟨 In progress — the EC2 box is up (`document/deployment/` Steps 17–20c); Caddy/HTTPS (Step 21 on) and the dev environment (Steps 29–36) are not done, so neither `api.kidlearn.net` nor `api.dev.kidlearn.net` answers yet. `document/deployment/README.md` holds the current step | **Hard blocker for M31.** A store build cannot point at a LAN IP. Preview builds can use `https://api.dev.kidlearn.net` once deployment Steps 29–36 are done (until then, a LAN server); store builds need `https://api.kidlearn.net`, which waits on the rest of 38 · provisioning. 38a (API continuous deployment) is not a blocker. |
 | **Server changes for native auth** | ⬜ Owned by M06 | `expo()` plugin, `kidlearn://` trusted origin, Apple provider, Apple-aware parent provisioning. Nothing else on the server changes. |
 | **Public account-deletion URL** | ⬜ No web page | Both stores require one beside the in-app path (M08). It needs a requirement and a web file before M30. |
 | **Pure logic still inside `apps/web`** | Lift on first use | The lesson machine, step-report serialisation, activity grading, duration formatting and the parent redirect resolver are platform-free but live in `apps/web/features/*`. §4.2 says when to lift each. |
@@ -176,9 +179,9 @@ packages/
 | Activity & quiz payload schemas (`packages/types/src/activity`, `/quiz`) | **Yes** | The content-as-data contract. The mobile renderers are new; the schemas they render are not. |
 | Design tokens | **Yes**, via `packages/tokens` (shipped) | Values only. Web's `tokens.css` is generated from the package; mobile builds a TS theme from the same numbers and adds native-only scales (spacing, elevation props, phone/tablet font sizes) to the package in M02. |
 | Locale strings | **Yes**, via `packages/i18n` (shipped) | `apps/web/shared/lib/i18n.ts` already imports `resources` and the namespace constants from it; a parity test fails a key present in one locale only. Mobile adds the i18next instance and `expo-localization` detection (M03). The `site` namespace (`@kidlearn/i18n/site`) is never imported by mobile. |
-| Admin contracts (`packages/types/src/api/admin*`) | **No** | Exported from the same barrel, so a path rule cannot catch them: M01's Biome override on `apps/mobile/**` restricts the admin export *names*, bans namespace imports, and a test keeps the name list in step with `api/admin*.ts`. The same override bans `@kidlearn/i18n/site`, `@kidlearn/ui` and `@kidlearn/db`. |
+| Admin contracts (`packages/types/src/api/admin*`, `api/mcp.ts`) | **No** | Exported from the same barrel, so a path rule cannot catch them: M01's Biome override on `apps/mobile/**` restricts the admin export *names*, bans namespace imports, and a test keeps the name list in step with `api/admin*.ts` and `api/mcp.ts` — the MCP contract is admin-only but does not carry the `admin` prefix. The same override bans `@kidlearn/i18n/site`, `@kidlearn/ui` and `@kidlearn/db`. |
 | Pure logic already shared | **Yes** | Quiz grading `evaluateAnswer` (`packages/types/src/quiz/evaluate.ts`, the same function the server grades with), `LESSON_STEPS` and the resume helpers (`domain/progress.ts`), `pickLocale` (`domain/locale.ts`), `MAX_CHILDREN_PER_PARENT` (`domain/children.ts`), `CONSENT_VERSION` and `hasCurrentConsent` (`api/parent.ts`). |
-| Pure logic still in `apps/web` | **Lift on first use** | `shared/lib/duration.ts` and `shared/lib/relative-time.ts` → `@kidlearn/i18n` (M03); `features/parent/parent-redirect.ts` (M08); the avatar slug→glyph table (M09); the world gradient colours (M11); `features/lesson/lesson-machine.ts`, `step-reports.ts`, `pending-writes.ts`, `asset-fallback.ts` (M13); `features/activities/evaluate.ts` (M16); the trace coverage and geometry maths (M17); the quiz session reducer (M19); the story reader machine (M23). Each moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change. `worlds.ts` returns `CSSProperties` and `avatars.ts` carries Tailwind classes — lift only the data, never the presentation. Do not extract anything pre-emptively. |
+| Pure logic still in `apps/web` | **Lift on first use** | `shared/lib/duration.ts` and `shared/lib/relative-time.ts` → `@kidlearn/i18n` (M03); `features/parent/parent-redirect.ts` (M08); the avatar slug→glyph table (`features/children/profile/avatars.ts`, M09); the world gradient colours (`features/content/worlds.ts`, M11); `features/lesson/lesson-machine.ts`, `step-reports.ts`, `pending-writes.ts`, `asset-fallback.ts` (M13); `features/activities/evaluate.ts` (M16); the trace coverage and geometry maths (M17); the quiz session reducer (M19); the story reader machine (M23). Each moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change. `worlds.ts` returns `CSSProperties` and `avatars.ts` carries Tailwind classes — lift only the data, never the presentation. Do not extract anything pre-emptively. |
 | React components (`packages/ui`, `apps/web/shared/components`) | **No** | Radix primitives are DOM-bound, Tailwind v4's `@theme` CSS variables do not exist in React Native, and every gesture-driven kid widget needs a native reimplementation regardless. Sharing here means rewriting the web app, not saving mobile work. |
 | Fetch helpers (`apps/web/shared/api/*` and each feature's `*-api.ts`) | **No, at first** | Mobile needs its own client because auth headers differ (§7.5). Extracting a shared `packages/api-client` later is a fair refactor once both sides have settled. |
 
@@ -220,7 +223,7 @@ Every web dependency that cannot cross to native, and its replacement:
 | `@dnd-kit/core` | `react-native-gesture-handler` + Reanimated | Drag-drop, match and drag-answer are hand-built. Biggest single porting cost. |
 | `svg-path-properties` | **keep** + `react-native-svg` | Pure JS, works natively — the tracing maths ports as-is; only rendering and touch capture change. |
 | `canvas-confetti` | `lottie-react-native` or a Reanimated particle burst | Lottie also covers badge reveals. |
-| `<audio>` / `Audio()` | `expo-audio` | `expo-av` is deprecated — do not start on it. Narration, UI sounds, feedback sounds. |
+| `<audio>` / `Audio()` | `expo-audio` | `expo-av` was removed in Expo SDK 55 — do not start on it. Narration, UI sounds, feedback sounds. |
 | `<video>` | `expo-video` | Lesson video step; needs an explicit fullscreen/orientation policy. |
 | The `kidlearn_locale` cookie (read server-side, written by `LanguageSwitch`) | `expo-localization` | Detect device locale, then the same i18next instance and the same JSON. |
 | `localStorage` / cookies | `expo-secure-store` (session) + `@react-native-async-storage/async-storage` (preferences) | Never put the session in AsyncStorage. |
@@ -229,6 +232,7 @@ Every web dependency that cannot cross to native, and its replacement:
 | `Intl.RelativeTimeFormat` / `Intl.NumberFormat` | Same API on Hermes — **verify Bengali on Android early** | Android Hermes ICU data is narrower than a browser's. Budget for `@formatjs` polyfills in phase M0. |
 | `next/image` | `expo-image` | Caching, blurhash placeholders, Cloudinary URLs unchanged. |
 | `@kidlearn/ui` a11y prefs (`localStorage`) | OS settings at MVP | High-contrast, dyslexia font and reduced motion on web are an in-app store; on native, `AccessibilityInfo` and the OS font scale are the source (open question 2). |
+| `@vercel/analytics` (`shared/components/WebAnalytics.tsx`, root layout, child identifiers redacted by `shared/lib/analytics.ts`) | None at MVP | No third-party analytics SDK in the app (§12.2). Crash reporting is a separate question (§11). |
 | Vitest + jsdom + RTL | `jest-expo` + `@testing-library/react-native` | §10. |
 
 ---
@@ -239,8 +243,8 @@ Every web dependency that cannot cross to native, and its replacement:
 mechanism:
 
 - **Tokens.** `packages/tokens` already exports the §2.2 table as TypeScript
-  (`themes.kid.colors.primary`, `themes.parent.colors.background`, plus `radius`, `motion`,
-  `brand`), held to design.md by a test. M02 adds the native-only scales (spacing, elevation
+  (`themes.kid.colors.primary`, `themes.parent.colors.background`, plus `radius`, `shadow`, `motion`,
+  `typeScale`, `brand`), held to design.md by a test. M02 adds the native-only scales (spacing, elevation
   props, phone/tablet font sizes). `tailwind.config.js` builds its colour palette from that object, so
   `bg-primary` and `text-muted-foreground` keep working in class names.
 - **Theming.** There is no `data-theme` attribute and no CSS cascade in React Native.
@@ -267,8 +271,10 @@ mechanism:
 The existing model — better-auth, httpOnly cookie session, social sign-in for parents, and
 `activeChildProfileId` stored *on the session* — survives intact. What exists today
 (`apps/server/src/config/auth.ts`, better-auth 1.7): Google only, no plugins,
-`trustedOrigins: [WEB_ORIGIN]`, account linking **off**, a 30-day sliding parent session, a 12-hour
-non-sliding admin session, and an `emailAndPassword` provider that only admins use.
+`trustedOrigins: [WEB_ORIGIN]`, account linking **off**, OAuth tokens encrypted at rest
+(`encryptOAuthTokens`), a 30-day sliding parent session, a 12-hour non-sliding admin session, and an
+`emailAndPassword` provider that only admins use — a password change there revokes every other session
+and every MCP access token.
 
 ### 7.1 Server: register the Expo plugin (M06)
 
@@ -278,6 +284,8 @@ own `POST /api/auth/sign-in/social` with a **relative** `callbackURL`, which `ex
 `trustedOrigins`, and hands the session cookie back through the deep link. The web-only
 `GET /api/auth/google` wrapper (a plain anchor for the homepage dialog, hardcoded to the web callback)
 is **not** changed — no `?client=` parameter, no client-supplied callback, so no open redirect.
+`@better-auth/expo` is released in lockstep with `better-auth` and peers on the same patch, so M06
+bumps the server's `better-auth` with it.
 
 CORS is unaffected. `rejectCrossOriginWrites` passes requests with no `Origin` (what React Native's
 `fetch` sends) and exempts `/api/auth/*`, so native writes need no allow-list entry — M06 pins that
@@ -286,8 +294,9 @@ with a test, and M04 checks it on a real device, because a client that *does* se
 
 ### 7.2 Server: Sign in with Apple (M06)
 
-App Store Review Guideline **4.8** requires Sign in with Apple whenever third-party social login is
-the *only* option, and KidLearn qualifies for no exemption. M06 adds `socialProviders.apple` (Services
+App Store Review Guideline **4.8** requires, beside any third-party social login, an equivalent login
+that limits data to name and email, lets the user keep their email private and does not track for
+advertising. KidLearn qualifies for no exemption, and Sign in with Apple is the option that meets it. M06 adds `socialProviders.apple` (Services
 ID, client-secret JWT, `appBundleIdentifier` for native `idToken` verification), required in production
 only, and teaches parent provisioning (`findOrCreateParentForUser`) that an `apple` account is as good as
 a `google` one — it still refuses any admin user.
@@ -355,7 +364,7 @@ Web route → mobile route, with the porting note that matters:
 | Web route | Mobile route | Porting note |
 | --- | --- | --- |
 | `/` homepage, `/guide/*` | — | Web only (FR-SITE). The app launches into the sign-in screen or the profile picker. |
-| homepage `?signin=parent` dialog, Student Portal sign-in gate | `(parent)/login` | Google + Apple buttons (§7), `expo-web-browser` session, Apple's native sheet on iOS. No password field. |
+| homepage `?signin=parent` dialog, the Student Portal's `ParentSignInGate` | `(parent)/login` | Google + Apple buttons (§7), `expo-web-browser` session, Apple's native sheet on iOS. No password field. |
 | `StudentGuard` | `(student)/_layout` guard | Same order as web: signed out → login; `!hasCurrentConsent` → consent; no active child → profile picker. |
 | `/select-profile` | `(student)/select-profile` | Avatar grid; sets active child via `POST /api/children/:id/activate`, not local state. Carries the **named parent chip** (`parent.avatarUrl` + first name from `/api/auth/me`) rather than the anonymous lock the other student screens use — same door, named only here. See `user-journey-manual.md §4.2`. |
 | `ParentCorner` lock | lock button in the student layout | Leads to the parent area with no PIN. Top corner, outside the thumb zone; hidden on the lesson and story players, which put their own exit there. |
@@ -375,7 +384,7 @@ Web route → mobile route, with the porting note that matters:
 | `ParentTopBar` (all `(parent)` pages) | `(parent)/_layout` header + tabs | Web's persistent bar — Dashboard / Children / Reports, language switch, *Back to kid mode* (→ profile picker) and an avatar menu with name, email and sign out (FR-AUTH-07). On native: a bottom tab bar for the three sections, a header with the kid-mode button, and the account menu as an ActionSheet leading to Settings (language, sign out, delete account — M08). The web wordmark's link to the homepage has no counterpart. Hidden during onboarding, as on web. Sign-out ordering per §7.5. |
 | — (no web screen yet) | `(parent)/settings/delete-account` | Account deletion over the existing two-step API (FR-AUTH-05). Mobile is the first client to build it; both stores require it. |
 | `/parent/reports` | `(parent)/reports` | `GET /api/children/:id/reports`; generated weekly by the server job, read-only here. |
-| `(admin)` — CMS, review queue, analytics, `/admin/login` | — | Not ported, ever (§3.2). |
+| `(admin)` — CMS, review queue, analytics, AI assistants (MCP access tokens), admin guide, `/admin/login` | — | Not ported, ever (§3.2). |
 
 ---
 
@@ -397,7 +406,8 @@ Things with no web counterpart, each of which is a real requirement rather than 
   drop a child out of a lesson silently. Explicit interception on kid screens.
 - **Slow networks and offline.** Once deployed (web 38 · provisioning) the API is always on, so there is no cold
   start to absorb — but a slow or flaky mobile connection in Dhaka produces the same felt
-  experience. Reuse the web's "mascot waking up" idea with retry/backoff, plus a distinct
+  experience. Reuse the web's "Waking up…" loading state (`shared/components/LoadingState.tsx` over
+  `@kidlearn/ui`'s `Spinner`) with retry/backoff, plus a distinct
   offline state driven by `@react-native-community/netinfo` — "no internet" and "this is
   taking a moment" are different messages to a parent (NFR-PERF-04).
 - **Deep links.** `kidlearn://` for the OAuth callback; universal/app links only if
@@ -421,8 +431,8 @@ Things with no web counterpart, each of which is a real requirement rather than 
 | E2E (optional) | Maestro | The two flows worth automating: parent onboarding through the first child profile, and one full lesson to reward. Cheap to write, catches native regressions nothing else does. |
 | Manual device matrix | — | A low-end Android phone (the realistic target), a modern iPhone, and one tablet. Screen-reader passes with TalkBack and VoiceOver. |
 
-The existing working agreement holds: TDD for logic-producing chunks; `pnpm lint`,
-`pnpm typecheck` and `pnpm test` green before a file is marked done.
+The existing working agreement holds: TDD for logic-producing chunks; `pnpm verify` (every CI gate,
+in CI's order) green before a file is marked done.
 
 **CI.** `apps/mobile` joins the one `gates` job (`.github/workflows/ci.yml`, required on `main` and
 `dev`) without changing it: Biome already lints the whole repo, and the app exposes `typecheck`,
@@ -465,8 +475,8 @@ calendar lead time that code cannot compress.
 ### 12.2 Children's-app compliance — affects the build, not just the listing
 
 - **Apple Kids Category** (guideline 1.3, 5.1.4): no third-party advertising, no
-  third-party analytics without verifiable parental consent, a parental gate before any
-  external link or purchase, privacy policy URL. Your "no ads" position satisfies most of
+  third-party analytics unless it collects no IDFA and nothing identifying a child or their device,
+  a parental gate before any external link or purchase, privacy policy URL. Your "no ads" position satisfies most of
   it — provided nobody adds an analytics SDK to a kid screen.
 
   Parental gate: required before any external link, purchase or browser sheet. No student screen
@@ -482,7 +492,7 @@ calendar lead time that code cannot compress.
 - **Account deletion**: both stores require in-app deletion plus a web URL. The endpoints exist
   (`POST /api/parent/account/delete-request`, `DELETE /api/parent/account`) but web has no deletion
   screen — M08 builds the in-app path, and the public URL is a new web requirement to add before M30.
-- **Guideline 4.8** — Sign in with Apple. Covered in §7.2 because it is engineering work,
+- **Guideline 4.8** — an equivalent privacy-focused login beside Google, i.e. Sign in with Apple. Covered in §7.2 because it is engineering work,
   not paperwork.
 - **COPPA/GDPR-K posture** is unchanged: the parent holds the account, children have
   profiles rather than accounts, consent is recorded (NFR-SAFE-03).
@@ -552,7 +562,7 @@ definition of done). Estimates are the same 3–4 hour chunks used for web.
 | M28 | Accessibility & device pass: TalkBack/VoiceOver, target sizes, contrast, reduced motion, tablet + low-end Android, both orientations | NFR-A11Y-*, NFR-PERF-01..03 | M21, M26 | 3–4h |
 | M29 | Performance & stability: bundle/asset budget, image and audio caching, cold-start UX, crash reporting, error boundaries | NFR-PERF-* | M28 | 3–4h |
 | M30 | App identity & store assets: icon, splash, adaptive icon, bundle IDs, screenshots (EN/BN), listings, privacy policy, Data Safety, IARC, Kids Category answers, adult-verification challenge (§12.2) once any external link ships | §12 | M28 | 4–5h |
-| M31 | EAS production builds + TestFlight + Play internal testing; **requires web 38 · provisioning (not started)** | §11, §12 | M29, M30, web 38 · provisioning | 3–4h |
+| M31 | EAS production builds + TestFlight + Play internal testing; **requires web 38 · provisioning (production not finished)** | §11, §12 | M29, M30, web 38 · provisioning | 3–4h |
 | M32 | Closed testing (12 testers / 14 days), review responses, production release, EAS Update channel and rollback runbook | §12 | M31 | 3–4h |
 
 Roughly **32 files ≈ 95–115 hours** of build time, plus store lead time that runs in
@@ -565,7 +575,7 @@ M07 → M13 → M16 — about a third of the work.
 
 | Variable / setting | Where | Value |
 | --- | --- | --- |
-| `EXPO_PUBLIC_API_URL` | `apps/mobile` | local: `http://<your-LAN-IP>:4000` — **not** `localhost`; a physical device cannot reach your Mac's loopback. Android emulator: `http://10.0.2.2:4000`. Preview builds: `https://api.dev.kidlearn.net`. Store builds: `https://api.kidlearn.net`. Both hosts are created by web 38 · provisioning (not started). |
+| `EXPO_PUBLIC_API_URL` | `apps/mobile` | local: `http://<your-LAN-IP>:4000` — **not** `localhost`; a physical device cannot reach your Mac's loopback. Android emulator: `http://10.0.2.2:4000`. Preview builds: `https://api.dev.kidlearn.net` once the dev environment is up (deployment Steps 29–36). Store builds: `https://api.kidlearn.net`, which waits on web 38 · provisioning. |
 | `scheme` | `app.config.ts` | `kidlearn` — must match `expoClient({ scheme })` and the server's `trustedOrigins`. |
 | iOS bundle ID / Android package | `app.config.ts` | e.g. `net.kidlearn.app` (aligns with the `kidlearn.net` domain). Changing these after first submission is not possible — decide once. |
 | `MOBILE_APP_SCHEME` | `apps/server` (`config/env.ts`) | `kidlearn://`, added to `trustedOrigins` beside `WEB_ORIGIN` (M06). |
@@ -586,7 +596,7 @@ bundle and readable by anyone who downloads it.
 | Google Play Console | $25 one-off |
 | Apple Developer Program | $99/year — the only recurring cost this plan adds |
 | EAS Build | Free tier is workable (queued builds, monthly limits). `eas build --local` on your Mac is the escape hatch for both platforms. |
-| Backend / DB / media | Unchanged — web file 38's AWS stack (one EC2 `t4g.small` behind Caddy, ~$13.73/month for both environments, not yet provisioned) serves the mobile app too, at no extra cost for a second client |
+| Backend / DB / media | Unchanged — web file 38's AWS stack (one EC2 `t4g.small` behind Caddy, ~$13.73/month for both environments, production still being provisioned) serves the mobile app too, at no extra cost for a second client |
 
 Mobile adds Apple's $99/year and Google's one-off $25 on top of the backend, and nothing else recurring.
 
@@ -604,10 +614,10 @@ Mobile adds Apple's $99/year and Google's one-off $25 on top of the backend, and
 | **Kids Category rejection** (analytics/ads/parental gate) | Weeks of delay | No third-party SDK on kid surfaces; no outbound links. If any external link or purchase ships, M30 adds the adult-verification challenge (§12.2); read guideline 1.3 and 5.1.4 before M30. |
 | **New Play account 12-tester / 14-day rule** | Two extra weeks before production | Recruit testers during phase M8; start the closed test as soon as M31 produces a build. |
 | **Gesture-driven activities feel worse than the web versions** | Core experience regression | Build M16 early on a real low-end Android; treat it as a spike whose result can change library choices. |
-| **NativeWind version churn** | Rework | Pin v4.x. v5 is pre-release, Tailwind-v4-only and yarn-only — do not adopt on this project. |
+| **NativeWind version churn** | Rework | Pin v4.x. v5 is still a release candidate, Tailwind-v4-only — do not adopt on this project until it is `latest` and supports the chosen Expo SDK. |
 | **`Intl` gaps for Bengali on Android** | Broken dates/numbers in one of two shipped languages | Verified in M03, polyfilled there if needed. |
 | **pnpm + Metro resolution issues** | Confusing early-days breakage | Solved once in M01 with a monorepo Metro config; never worked around per-file. |
-| **API not publicly deployed** | Cannot submit at all | Web 38 · provisioning (not started) is a stated prerequisite of M31. |
+| **API not publicly deployed** | Cannot submit at all | Web 38 · provisioning (production not finished) is a stated prerequisite of M31. |
 | **Cookie-session on native is subtly different from web** | Silent 401s | All requests go through one wrapper (M04); `getCookie()` is awaited; sign-out clears SecureStore. |
 | **Content thinness on a device demo** | Looks unfinished | Independent of mobile: the admin CMS and AI pipeline (shipped) must have published enough content. |
 | **Solo maintenance of two clients** | Sustained cost | The shared contract package is the lever — keep response types and platform-free logic in `packages/*`, never redeclared or copied per client. |

@@ -27,7 +27,7 @@ Replace the first two step placeholders with real content: the intro greeting (t
    - **`contentFit="contain"`** on the world background, so a portrait phone shows the whole frame rather than cropping a teaching visual.
    - **Custom controls, not the native ones**: play/pause and replay only, each ≥64px, in the thumb zone. No seek bar (a 4-year-old dragging a scrubber is a lost lesson), no fullscreen button, no picture-in-picture, no playback-speed control, no share.
    - **A visible "next" affordance that appears when the video ends**, plus an always-available skip after a threshold (see requirement 5).
-   - Poster (`videoPosterUrl`) while the stream buffers, never a black rectangle.
+   - Poster (`videoPosterUrl`) while the stream buffers, never a black rectangle. `VideoView` has no poster prop: lay an `expo-image` over the view and remove it on `onFirstFrameRender`.
    - `videoUrl === null` (a content hole, not a broken screen): render the "done" nudge straight away, as web does.
 4. **Orientation policy — decide and implement, do not leave to chance.** The lesson video plays in **both** orientations with the same layout (contained, centred). No forced rotation and no rotate-prompt dead end: a child holding the phone in portrait must be able to watch. If a specific video's aspect ratio makes portrait genuinely unusable, that is a content problem to fix in the CMS, not a client lock.
 5. **Skip and completion.** `onComplete()` fires when the child taps "next" after the video ends. A skip control appears after a modest threshold (e.g. 5 seconds) so a stuck stream or a re-watch cannot trap a child in the step — a native addition (web has retry only); the step is still reported as finished, because FR-LSN-03's requirement is that the child moves through the flow, and the server only asks that steps arrive in order. Do not silently auto-advance on a buffering failure — show the skip.
@@ -66,8 +66,9 @@ const player = useVideoPlayer(videoUrl, (p) => {
   style={{ flex: 1 }}
   contentFit="contain"
   nativeControls={false}           // custom kid controls only
-  allowsFullscreen={false}
+  fullscreenOptions={{ enable: false }}   // replaces the removed `allowsFullscreen`
   allowsPictureInPicture={false}
+  onFirstFrameRender={() => setHasFirstFrame(true)}   // hides the poster overlay
   accessibilityLabel={t("lesson:videoLabel", { title })}
 />
 ```
