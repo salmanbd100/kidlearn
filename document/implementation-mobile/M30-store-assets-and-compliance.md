@@ -11,26 +11,27 @@ Everything the two stores ask for that is not code: final app identity (icon, sp
 
 ## Context & Current State
 
-- Neither developer account exists yet (plan §12). **Start enrolment before this file's work, not after** — Apple's Developer Program ($99/year) and Google Play Console ($25 one-off) both involve identity verification that takes days, and Google adds the 12-tester/14-day closed-test rule for new personal accounts, which M32 absorbs.
+- Neither developer account exists yet (plan §12). **Start enrolment before this file's work, not after** — Apple's Developer Program ($99/year) and Google Play Console ($25 one-off) both involve identity verification that takes days, and Google adds the 12-tester/14-day closed-test rule for personal accounts created after 13 November 2023, which M32 absorbs.
 - App identity from M01: `name: "KidLearn"`, `slug: "kidlearn"`, `scheme: "kidlearn"`, bundle ID and Android package `net.kidlearn.app`. **These are permanent after first submission** — this is the last moment to change them.
 - The compliance shape of this app (plan §12.2):
-  - **Apple Kids Category** (guidelines 1.3, 5.1.4): no third-party advertising; no third-party analytics without verifiable parental consent; a parental gate before external links and purchases; a privacy policy URL. The app ships no external link, purchase or browser sheet, so the gate is not yet needed — see requirement 13 for what must exist the moment one does. The parent area is reached through `ParentCorner`'s counterpart with **no PIN** (FR-AUTH-04 retired 2026-09-09; `document/project-requirement-details.md` records the cost) — that is a product decision, not a gate this file adds (D10). The "no ads, no analytics" position must be *true*, which is what M29's observability decision determines.
-  - **Guideline 4.8** — Sign in with Apple, already implemented in M06/M07 because Google is otherwise the only sign-in.
+  - **Apple Kids Category** (guidelines 1.3, 5.1.4): no third-party advertising; no third-party analytics unless it collects or transmits nothing identifiable about the child, their location or their device, and no personal or device information sent to any third party; links out and purchases only in a designated area behind a parental gate; a privacy policy. Kids Category rules keep applying to later updates even if the category is deselected. The app ships no external link, purchase or browser sheet, so the gate is not yet needed — see requirement 13 for what must exist the moment one does. The parent area is reached through `ParentCorner`'s counterpart with **no PIN** (FR-AUTH-04 retired 2026-09-09; `document/project-requirement-details.md` records the cost) — that is a product decision, not a gate this file adds (D10). The "no ads, no analytics" position must be *true*, which is what M29's observability decision determines.
+  - **Guideline 4.8** — an app whose primary sign-in is a third-party social login must also offer an equivalent option that limits data to name and email, lets the user hide their email, and does not track for advertising. Sign in with Apple is the option chosen (plan §2), already implemented in M06/M07 because Google is otherwise the only sign-in.
   - **Google Play Families / Designed for Families**: target age group declaration, Data Safety form, IARC rating questionnaire, ads policy (none).
-  - **Account deletion**: both stores require in-app deletion **and** a public web URL. M08 ships the in-app flow over `POST /api/parent/account/delete-request` (→ `{ confirmationToken, expiresAt }`, 15 min, single use) and `DELETE /api/parent/account`. **Web has no deletion screen and no public deletion or privacy page** — the endpoints are all there is. The URL is a **missing web requirement**, not mobile code: raise it as a web FR before submission (requirement 6).
+  - **Account deletion**: both stores require in-app deletion **and** a public web URL. M08 ships the in-app flow over `POST /api/parent/account/delete-request` (→ `{ confirmationToken, expiresAt }`, 15 min, single use) and `DELETE /api/parent/account`. **Web has no deletion screen and no privacy page** — the endpoints are all there is. The closest public text is the "Deleting your account and data" section of `/guide/parents` (`site` namespace, `parents.delete.*`), which explains the two-step deletion and says outright that the web page for it does not exist yet; it is not a substitute for a deletion URL. The URL is a **missing web requirement**, not mobile code: raise it as a web FR before submission (requirement 6).
 - Data actually collected, which is what the declarations must say: the parent's Google/Apple account identity (email, name) for authentication; a **child's first name, age, grade and language**; learning progress and time. A child's first name is personal data and must be declared. M29's `notes/observability.md` states whether any third-party SDK receives anything — the Data Safety form must match it exactly.
 - `document/implementation/notes/compliance-consent-deletion.md` already records the project's consent and deletion posture; read it and keep the store answers consistent with it rather than writing a second, subtly different account.
 - **Public site and NFR-SAFE-07.** Web's `(site)` group (`/`, `/guide/parents`, `/guide/admins`, `/guide/engineering`, FR-SITE-01..03) is the unauthenticated public surface, and it links out to GitHub. Mobile has no homepage and never imports `@kidlearn/i18n/site`. **No student screen may link to a `(site)` route or anything else off-platform** (NFR-SAFE-07; web enforces it with `app/(student)/no-external-links.test.tsx`). A guide or policy link from a *parent* screen is an external link, so it triggers requirement 13.
+- **Brand assets exist** (design.md §9.1). The square **brand avatar** — the wordmark's K and sunshine underline on a cream disc over a full-bleed sky square, everything inside the inscribed circle — is the official square logo and the source for the app icon: `document/assets/branding/general/avatar-1024.svg` / `.png` (1024×1024), the same artwork as web's `apps/web/app/icon.svg`, `favicon.ico` and `apple-icon.png`. The wordmark is `apps/web/public/logo.svg` (the `Logo` component on web) with transparent PNG exports in `general/wordmark-{ink,cream}-transparent`, and `general/og-image-1200x630` exists for link previews. `assets/branding/README.md` lists every export; keep the app icon's artwork identical to the web icons, and follow §9.1's rules (no recolouring, stretching or outlining).
 - Localisation: the app ships EN and BN, so listings and screenshots should exist in both. Bangladesh/Bengali is a real target market, not an afterthought.
 
 ## Detailed Requirements
 
 1. **Final identity check.** Confirm the app name (store display name may differ from the on-device name), bundle ID and package, scheme, and version/build numbering. Set `version` in `app.config.ts` and use EAS's remote `appVersionSource` (M01's `eas.json`) so build numbers auto-increment. Decide the launch version explicitly (`1.0.0`).
-2. **Icon set.** A 1024×1024 master icon with no transparency and no rounded corners (both platforms apply their own masking), an **Android adaptive icon** (separate foreground and background layers, with the critical content inside the safe circle — a full-bleed icon will be cropped), and a monochrome layer for Android 13+ themed icons. Test on a real launcher: adaptive icons look wrong surprisingly often.
-3. **Splash screen.** `expo-splash-screen` configured with a background colour from `@kidlearn/tokens` and a centred mark that survives every aspect ratio. Verify on a tall phone, a short phone and a tablet — a splash that is fine on a 19.5:9 phone can crop badly on a 4:3 tablet.
+2. **Icon set.** Derived from the brand avatar, not drawn afresh. A 1024×1024 master icon with no transparency and no rounded corners (both platforms apply their own masking) — `avatar-1024.png` is visually opaque but saved as RGBA, so re-export it without an alpha channel before it becomes `icon.png`; an **Android adaptive icon** (separate foreground and background layers, with the critical content inside the safe circle — a full-bleed icon will be cropped): the sky square becomes the background colour, and the disc, K and dots go on the foreground scaled down, because the avatar's disc fills about 72% of the width and the adaptive safe zone is a circle about 61% across; and a monochrome layer for Android 13+ themed icons (the K and underline alone). Test on a real launcher: adaptive icons look wrong surprisingly often.
+3. **Splash screen.** `expo-splash-screen` configured through its config plugin (Expo's recommended method; the top-level `splash` key is legacy) with a background colour from `@kidlearn/tokens` and a centred mark that survives every aspect ratio. Verify on a tall phone, a short phone and a tablet — a splash that is fine on a 19.5:9 phone can crop badly on a 4:3 tablet.
 4. **Screenshots.** For each required device size on both stores, in **EN and BN**: the student home, a lesson activity, the reward celebration, a story page, and the parent dashboard. Captured from the app on a real device or simulator at the required resolutions. **No fabricated data** — use the seeded child, and use a plausible child's first name that is not a real child's.
 5. **Listings, written in both languages.** App name, subtitle/short description, full description, keywords (iOS), category (Education; Apple's Kids Category age band 5 and under or 6–8 — pick the one matching ages 3–6 and note the choice), support URL, marketing URL if any, and the privacy policy URL. Parent-facing tone (design.md §10): clear, calm, no dark patterns, no claims about learning outcomes that are not evidenced.
-6. **Privacy policy — written and published.** Must cover: what is collected (the list above), why, the legal basis, retention, that children have profiles rather than accounts, that consent is recorded, how a parent deletes everything (naming the in-app path and the web URL), third-party processors (Supabase — database; AWS — the API host in `ap-south-1` and S3 backups; Vercel — the web app; Cloudinary — media; Google/Apple — sign-in; Cloudflare — DNS; plus any crash reporter M29 chose — check `document/deployment/00-understand.md` for the current list), and a contact address. Published at a stable public URL on `https://kidlearn.net`, which exists only once web **38 · provisioning** is done. `apps/web` has no privacy or delete-account route today: both pages are **web work**, and the natural home is the public `(site)` group (unauthenticated, `site` namespace) — e.g. `/privacy` and `/delete-account`. Raise them as web requirements; this file depends on them. **The policy must match reality**, not aspiration: if M29 chose a crash reporter, it is named here.
+6. **Privacy policy — written and published.** Must cover: what is collected (the list above), why, the legal basis, retention, that children have profiles rather than accounts, that consent is recorded, how a parent deletes everything (naming the in-app path and the web URL), third-party processors (Supabase — database; AWS — the API host in `ap-south-1` and S3 backups; Vercel — the web app and its Web Analytics, cookieless page views with child identifiers redacted from URLs (`apps/web/shared/lib/analytics.ts`) — web only, the app sends none; Cloudinary — media; Google/Apple — sign-in; Cloudflare — DNS; plus any crash reporter M29 chose — check `document/deployment/00-understand.md` for the current list), and a contact address. Published at a stable public URL on `https://kidlearn.net` — the domain already serves the web app from Vercel, though web **38 · provisioning** (the API behind it) is still in progress. `apps/web` has no privacy or delete-account route today: both pages are **web work**, and the natural home is the public `(site)` group (unauthenticated, `site` namespace) — e.g. `/privacy` and `/delete-account`. Raise them as web requirements; this file depends on them. **The policy must match reality**, not aspiration: if M29 chose a crash reporter, it is named here.
 7. **Account deletion URL.** A public page describing how to delete the account, with the in-app path and a contact route for someone who has lost device access. Google requires the URL specifically; Apple requires the in-app path. The in-app path is M08's; the URL is the web page from requirement 6 and **does not exist yet** — submission blocks on it.
 8. **Apple App Store Connect setup.** App record, bundle ID registration, Kids Category selection, age rating questionnaire, App Privacy ("Data Types" answers matching the collection list, with **"Data Used to Track You: No"**), Sign in with Apple capability confirmed, and the review notes: a demo Google account or a documented sign-in path, plus a note that the parent area is reached through the signed-in account and that the app contains no external links or purchases.
 9. **Google Play Console setup.** App record, package registration, store listing, Data Safety form (matching the collection list and M29's decision), **Families policy declarations** and target age group, IARC content-rating questionnaire, ads declaration (none), and the app-access instructions for the reviewer including the demo account and the same note.
@@ -64,12 +65,18 @@ export default {
     scheme: "kidlearn",
     version: "1.0.0",
     orientation: "default",
-    icon: "./assets/icon.png",
-    splash: {
-      image: "./assets/splash.png",
-      resizeMode: "contain",
-      backgroundColor: "#FFFDF7",       // kid `--background` from @kidlearn/tokens
-    },
+    icon: "./assets/icon.png",          // the brand avatar, flattened (no alpha)
+    plugins: [
+      [
+        "expo-splash-screen",
+        {
+          image: "./assets/splash.png",
+          imageWidth: 200,
+          resizeMode: "contain",
+          backgroundColor: "#FFFDF7",   // kid `--background` (brand cream) from @kidlearn/tokens
+        },
+      ],
+    ],
     ios: {
       bundleIdentifier: "net.kidlearn.app",
       supportsTablet: true,
@@ -84,7 +91,7 @@ export default {
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon-foreground.png",
         monochromeImage: "./assets/adaptive-icon-monochrome.png",
-        backgroundColor: "#FFFDF7",
+        backgroundColor: "#36B3F5",     // brand sky — the avatar's full-bleed square
       },
     },
   },
@@ -101,7 +108,7 @@ xcrun simctl io booted screenshot student-home-en.png
 # Repeat with the app language switched to Bengali for the -bn set.
 ```
 
-Hosting the policy in the web app keeps one deploy and one domain (`kidlearn.net`, provisioned by 38 · provisioning), and means the URL survives a mobile-only release. `(site)` is already the unauthenticated public group, so both pages belong there rather than in a new group — a reviewer and a prospective parent both need them signed out.
+Hosting the policy in the web app keeps one deploy and one domain (`kidlearn.net`, on Vercel), and means the URL survives a mobile-only release. `(site)` is already the unauthenticated public group, so both pages belong there rather than in a new group — a reviewer and a prospective parent both need them signed out.
 
 For the Data Safety and App Privacy answers, write the collection list once in the notes file and copy from it into both consoles. Answering the two forms independently from memory is how they end up disagreeing.
 
@@ -109,7 +116,7 @@ For the Data Safety and App Privacy answers, write the collection list once in t
 
 1. Enrol in both developer programmes if not already started, and note the expected verification dates. (~30 min of work, days of waiting)
 2. Final identity decision: app name, bundle ID, package, launch version. Record them; they are permanent. (~20 min)
-3. Produce the icon master, Android adaptive layers and monochrome layer; test on a real launcher and in the iOS app library. (~50 min)
+3. Produce the icon master, Android adaptive layers and monochrome layer from the brand avatar SVG; test on a real launcher and in the iOS app library. (~50 min)
 4. Configure and verify the splash on a tall phone, a short phone and a tablet. (~30 min)
 5. Capture screenshots for both stores' required sizes in EN and BN from the seeded content. (~60 min)
 6. Write both listings in EN and BN. (~45 min)

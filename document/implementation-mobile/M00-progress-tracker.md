@@ -3,9 +3,9 @@
 > **Source plan:** `document/mobile-app-plan.md` (high-level plan)
 > **Source specs:** `document/project-requirement-details.md`, `document/design.md`
 > **Scope:** the Student Portal and the Parent Dashboard only. The Admin CMS, the AI review pipeline and the public `(site)` homepage and guides are web-only, permanently (`mobile-app-plan.md` §3.2).
-> **Web/server state (checked 2026-10-08, `0847cce`):** web/server files 01–37a have shipped and their specs were retired, so the code (`apps/server/src`, `packages/types/src`, `apps/web/features`) and the live `/docs` API reference are the contract. 39 (CI `gates`) is done; 40 (public site) is web-only. The outstanding web dependency is **38 · provisioning** (no cloud resource exists yet) — it gates M31 and any preview build pointed at `api.dev.kidlearn.net`. Web tracker: `document/implementation/00-progress-tracker.md`.
+> **Web/server state (checked 2026-12-06, `ee09259`):** web/server files 01–37a have shipped and their specs were retired, so the code (`apps/server/src`, `packages/types/src`, `apps/web/features`) and the live `/docs` API reference are the contract. 39 (CI `gates`) is done; 40 (public site) is web-only; parental screen-time controls were removed (FR-TIME-01..05 retired), so no mobile file mirrors them. 41 (admin content authoring over MCP) is in progress and web-only, but its Phase C adds better-auth plugins that M06's `expo()` must sit beside. **38 · provisioning** is in progress: the EC2 box is up (deployment Steps 17–20c), but neither `api.kidlearn.net` nor `api.dev.kidlearn.net` answers yet — device work uses a LAN server until Steps 29–36 bring the dev API up. Production still gates M31. Web tracker: `document/implementation/00-progress-tracker.md`.
 > **How to use:** implement in serial order. Each `MNN` file is a self-contained 3–4 hour chunk. A file may only be started when everything in its **Depends on** column is ✅ Done. Update the **Status** column as you go: `⬜ Not started` → `🟨 In progress` → `✅ Done`.
-> **Reference rule:** every PR/commit references the file number and FR IDs — e.g. `feat(mobile): lesson player shell (M13, FR-LSN-01..07)`.
+> **Reference rule:** every PR/commit references the file number and FR IDs — e.g. `feat(mobile): lesson player shell (M13, FR-LSN-01..07)`. Every PR targets `dev`, never `main`.
 
 ---
 
@@ -72,9 +72,9 @@ Fixed across all mobile files so chunks stay consistent:
 - **Path alias:** `@/*` → `apps/mobile/*`, same convention as `apps/web`.
 - **Naming:** components are `PascalCase.tsx` under `components/`; everything under `lib/` is `kebab-case.ts`. Mirrors `apps/web`.
 - **Routing:** `expo-router`, route groups `(student)` and `(parent)` mirroring the web app's groups. There is no `(site)` and no `(admin)` group.
-- **Parents and children only:** no password sign-in, no `/api/admin/*` call, no import of an admin contract from `@kidlearn/types`, nor of `@kidlearn/i18n/site`, `@kidlearn/ui` or `@kidlearn/db` (Biome `noRestrictedImports` + an import-boundary test, M01). An admin who signs in is refused by the server and shown "this app is for parents".
+- **Parents and children only:** no password sign-in, no `/api/admin/*` call, no import of an admin contract from `@kidlearn/types` (`api/admin*.ts` and `api/mcp.ts`), nor of `@kidlearn/i18n/site`, `@kidlearn/ui` or `@kidlearn/db` (Biome `noRestrictedImports` + an import-boundary test, M01). An admin who signs in is refused by the server and shown "this app is for parents".
 - **One React per bundle:** the Expo SDK chooses mobile's React; Metro resolves it from `apps/mobile` only. `apps/web` keeps its own pin; the shared packages stay React-free.
-- **Styling:** NativeWind **v4.x** (pinned — v5 is pre-release, Tailwind-v4-only and yarn-only). Class names come from `tailwind.config.js`, whose palette is built from `@kidlearn/tokens`. Never a raw hex in a component.
+- **Styling:** NativeWind **v4.x** (pinned — v5 is still a release candidate and Tailwind-v4-only). Open: NativeWind 4.2.7 states support up to Expo SDK 57 while SDK 58 is current, so M01 settles the SDK before M02 installs it. Class names come from `tailwind.config.js`, whose palette is built from `@kidlearn/tokens`. Never a raw hex in a component.
 - **Animation:** `react-native-reanimated` + `react-native-gesture-handler`. Animate `transform`/`opacity` only; every animation has a reduced-motion branch.
 - **Types:** every request and response shape is imported from `@kidlearn/types`. Never redeclared in `apps/mobile`.
 - **Auth:** better-auth cookie session via `@better-auth/expo` + `expo-secure-store`, signing in through better-auth's own `/sign-in/social` with a relative `callbackURL`. `credentials: "include"` does nothing on native — every call goes through `lib/api-client.ts`. Account linking stays off (plan §7.3).
@@ -94,7 +94,7 @@ Fixed across all mobile files so chunks stay consistent:
 
 1. Read the file fully before starting; it carries the requirement detail and the technical approach.
 2. TDD where the chunk produces logic (reducers, grading, gates, parsing): failing test → minimal code → pass → commit.
-3. Run `pnpm lint && pnpm typecheck && pnpm test` before marking a file ✅ Done, and confirm `gates` is green on the PR (`gh pr checks`). A file that lifts web logic must also leave `pnpm --filter web test` green.
+3. Run `pnpm verify` (every CI gate, in CI's order; needs local Postgres on 5433) and `pnpm --filter mobile test` before marking a file ✅ Done, and confirm `gates` is green on the PR (`gh pr checks`). A file that lifts web logic must also leave `pnpm --filter web test` green.
 4. Every file is verified on **a real Android device** at least once, not only a simulator. Phase M0 exists partly to make that loop cheap.
 5. A file that changes an API endpoint is not ✅ Done until the OpenAPI document covers it and `pnpm --filter server test` passes (`standards/backend.md §7`).
 6. If a requirement emerges that is not in the master spec, add it to `document/project-requirement-details.md` first, then to the relevant file here.
