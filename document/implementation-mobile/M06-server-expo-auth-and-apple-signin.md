@@ -17,10 +17,18 @@ What this file deliberately does **not** do: add a `?client=` parameter or a cal
 
 ## Context & Current State
 
-- `apps/server/src/config/auth.ts` is the single better-auth instance (`better-auth` `^1.7.7`). Today:
+- `apps/server/src/config/auth.ts` is the single better-auth instance (`better-auth` `^1.7.22`). Today:
   `prismaAdapter`, `baseURL: env.BETTER_AUTH_URL`, `trustedOrigins: [env.WEB_ORIGIN]`, `socialProviders: { google }`,
   **no `plugins` array**, and `emailAndPassword: { enabled: true, disableSignUp: true }` with a 12-character minimum —
   the admin CMS credential surface only.
+  - A `hooks.before` middleware forces `revokeOtherSessions: true` on `/change-password`, and a
+    `databaseHooks.account.update.after` hook revokes the admin's MCP access tokens when a `credential` password changes.
+    Both are admin-only and untouched here.
+  - `account.encryptOAuthTokens: true` — provider tokens are encrypted at rest with `BETTER_AUTH_SECRET`. It applies to
+    every social provider, so Apple's tokens are covered with no extra option.
+  - Web file 41 Phase C (MCP OAuth, not built) plans to add `mcp()`, `cimd()` and `jwt()` to this instance's `plugins`
+    (`document/implementation/41-mcp-content-authoring.md` Requirement 5), leaving `trustedOrigins` alone. Whichever of
+    41 Phase C and this file lands second **appends** to `plugins` rather than replacing it.
   - Parent sessions: 30 days, sliding (`updateAge` one day). **Admin sessions** are capped at 12 hours from creation
     by `databaseHooks.session.create/update` (`ADMIN_SESSION_MAX_AGE_MS`), applied to users with a `credential` account.
   - `account.accountLinking.enabled: false` — **deliberately**, so a Google sign-in on the seeded admin's address cannot
@@ -28,23 +36,36 @@ What this file deliberately does **not** do: add a `?client=` parameter or a cal
   - `session.additionalFields.activeChildProfileId` is `input: false`; only `POST /api/children/:id/activate` writes it.
   - `advanced.defaultCookieAttributes`: `httpOnly`, `sameSite: "lax"`, `secure` in production.
 - `apps/server/src/modules/auth/auth.routes.ts` mounts before `express.json()` and before better-auth's wildcard
-  handler (order is load-bearing). Its `GET /api/auth/google` is a **web convenience** — a GET wrapper so the
-  homepage sign-in dialog can be a plain anchor — and hardcodes `callbackURL: WEB_ORIGIN + PARENT_POST_LOGIN_PATH`.
+  handler (order is load-bearing). Its `GET /api/auth/google` is a **web convenience** — a GET wrapper so `ParentSignInOptions`
+  (shared by the homepage `?signin=parent` dialog and the Student Portal's `ParentSignInGate`) can be a plain anchor — and hardcodes `callbackURL: WEB_ORIGIN + PARENT_POST_LOGIN_PATH`.
   `GET /api/auth/me` (`requireParent`) returns `{ parent, activeChildProfileId }` (`AuthMeResponseSchema`,
   `packages/types/src/api/auth.ts`) and lazily provisions the `Parent` row.
 - `requireParent` (`apps/server/src/modules/parent/require-parent.middleware.ts`) calls `findOrCreateParentForUser`
   (`parent.service.ts`), which — only when no `Parent` row exists yet — refuses an admin user (`403` "Admin accounts
   cannot access the parent dashboard") and any user without a `google` account (`403` "This account did not sign in with
   Google…"). **Adding Apple makes the Google-only check wrong** — it must accept a `google` or `apple` account.
+  The schema is Google-shaped too: `Parent.googleId` is `String @unique` and **required**
+  (`packages/db/prisma/schema.prisma`), filled from the Google `account.accountId`, and a unique clash answers
+  `409` "Another parent account already uses this Google identity". An Apple-only user has no value for it, so
+  requirement 5 needs a migration, not only a service change.
+- `requireAdmin` (`apps/server/src/shared/middleware/require-admin.ts`) refuses any user holding a non-`credential`
+  account, so an Apple account can no more reach the CMS than a Google one.
 - `apps/server/src/shared/middleware/security.ts` — `rejectCrossOriginWrites([WEB_ORIGIN, BETTER_AUTH_URL])` exempts
   `/api/auth/*` (better-auth's own `trustedOrigins` check governs it) and passes requests with **no** `Origin`, which is
   what React Native's `fetch` sends. CORS allows exactly `WEB_ORIGIN`; native requests are not browser CORS requests,
   so it needs no change — do not widen it.
 - **How native sign-in actually works** (better-auth Expo integration): the app's `expoClient` calls
   `POST /api/auth/sign-in/social` directly with a relative `callbackURL` (e.g. `/parent`), which the client turns into
-  `kidlearn://parent`. The server `expo()` plugin (1) copies the `expo-origin` header into `origin` so the scheme passes
-  `trustedOrigins`, (2) injects the session cookie into the custom-scheme redirect after `/callback/*`, and
-  (3) adds `GET /api/auth/expo-authorization-proxy`. In `NODE_ENV=development` it also trusts `exp://` automatically.
+  `kidlearn://parent`. The server `expo()` plugin (1) copies the `expo-origin` header into `origin` — only when the request
+  carries no `origin` of its own — so the scheme passes `trustedOrigins`, (2) injects the session cookie into the
+  custom-scheme redirect after `/callback/*`, and (3) adds `GET /api/auth/expo-authorization-proxy`, which since
+  `@better-auth/expo` 1.7.16 redirects only to a configured provider's authorisation origin. In `NODE_ENV=development`
+  it also trusts `exp://` automatically.
+- **Apple and `trustedOrigins`.** better-auth's Apple guide says to add `https://appleid.apple.com` to
+  `trustedOrigins` for Sign in with Apple flows (Apple's web flow returns to `/api/auth/callback/apple` by a
+  `form_post`). The browser path (Android, M07 requirement 4) is the one that needs it; the iOS native `idToken`
+  path does not redirect. `rejectCrossOriginWrites`
+  already exempts `/api/auth/*`, so only better-auth's own list is affected.
   So the native client never uses the GET wrapper, and the server never has to choose a callback per client.
 - `apps/server/src/openapi/paths/auth.ts` registers the auth surface; `src/openapi/coverage.test.ts` fails on any
   unregistered route walked from the live routers (`standards/backend.md §7`).
@@ -69,11 +90,13 @@ What this file deliberately does **not** do: add a `?client=` parameter or a cal
    "Hide My Email" relay address is a different email and yields a separate parent. Guarded linking is an open question
    in `mobile-app-plan.md` §17, not this file.
 5. **`findOrCreateParentForUser` recognises Apple.** The provisioning check accepts a user with a `google` **or** `apple` account and
-   still refuses an admin user. Tests: an Apple-only user is provisioned as a `Parent`; an admin user is still refused
+   still refuses an admin user. `Parent.googleId` is required and unique today (Context), so the shape of the
+   provider-identity column — nullable `googleId` beside an `appleId`, or one provider-neutral pair — is a decision to
+   make before starting; it adds a `packages/db` migration to this file. Tests: an Apple-only user is provisioned as a `Parent`; an admin user is still refused
    with the same 403; a `credential`-only user is refused.
 6. **Admin stays web-only.** Nothing here makes password sign-in reachable from the app: the native client never calls
-   `/api/auth/sign-in/email`, and no mobile-specific admin route exists. The 12-hour admin cap and session revocation on
-   rotation are untouched.
+   `/api/auth/sign-in/email`, and no mobile-specific admin route exists. The 12-hour admin cap and the revocation of other
+   sessions and MCP access tokens on a password change are untouched.
 7. **Cookies, consent and active child unchanged.** `httpOnly`/`sameSite: "lax"`/`secure` stay pinned; `requireConsent`,
    `requireActiveChild`, `loadOwnedChild` and `activeChildProfileId`'s `input: false` are untouched. Sign-out
    (`POST /api/auth/sign-out`) still revokes the session row, which ends the active child (FR-AUTH-07).
@@ -88,12 +111,15 @@ What this file deliberately does **not** do: add a `?client=` parameter or a cal
    - The provisioning cases in requirement 5 (`parent.service` / `require-parent.middleware.test.ts`).
    - A Supertest request with **no** `Origin` header to a state-changing parent route (e.g. `POST /api/children/:id/activate`)
      is not refused by `rejectCrossOriginWrites` — the guarantee every native write depends on.
-10. **Provider setup, documented.** Add to `document/deployment/` (the provider-console steps used by
-    web file 38 · provisioning): the Google OAuth client needs **no** new redirect URI for mobile (the callback still lands
-    on `https://api.kidlearn.net/api/auth/callback/google`); Apple needs a Services ID, a signing key, the return URL
-    `https://api.kidlearn.net/api/auth/callback/apple`, domain verification and the bundle ID `net.kidlearn.app`; and the
-    new SSM parameters `APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET`, `APPLE_APP_BUNDLE_IDENTIFIER` for both environments.
-    Note that Apple's client secret JWT expires (at most six months) — add its rotation to `document/runbook.md`.
+10. **Provider setup, documented.** Add to `document/deployment/` beside the Google steps (`06-server.md` for
+    production, `11-dev-environment.md` for dev): the Google OAuth clients need **no** new redirect URI for mobile (the
+    callback still lands on `https://api.kidlearn.net/api/auth/callback/google`, or `api.dev.kidlearn.net` for dev);
+    Apple needs a Services ID, a signing key, the return URLs `https://api.kidlearn.net/api/auth/callback/apple` and
+    `https://api.dev.kidlearn.net/api/auth/callback/apple`, domain verification and the bundle ID `net.kidlearn.app`;
+    and the new SSM parameters `/kidlearn/{prod,dev}/APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET` and
+    `APPLE_APP_BUNDLE_IDENTIFIER` in the `05-aws-storage-secrets-images.md` and `11-dev-environment.md` tables. Apple's
+    client secret JWT expires (at most six months) — add its rotation to `document/runbook.md` next to §13
+    "Google OAuth — the two clients".
 
 ## Technical Approach & Suggestions
 
@@ -103,6 +129,7 @@ What this file deliberately does **not** do: add a `?client=` parameter or a cal
 apps/server/src/config/auth.ts                               # + expo() plugin, apple provider, trustedOrigins, linking comment
 apps/server/src/config/env.ts                                # + MOBILE_APP_SCHEME, APPLE_* (production-required)
 apps/server/src/modules/parent/parent.service.ts             # google OR apple account counts as a parent
+packages/db/prisma/schema.prisma (+ migration)               # Parent.googleId is required today — see requirement 5
 apps/server/src/modules/auth/auth.routes.test.ts             # wrapper-ignores-query regression
 apps/server/src/openapi/paths/auth.ts                        # expo-authorization-proxy, callback/apple, provider enum
 document/deployment/, document/runbook.md                    # provider checklist, Apple secret rotation
@@ -160,7 +187,7 @@ plugin's routes live inside better-auth's wildcard handler, after `authRouter`.
    `curl -i -X POST http://localhost:4000/api/auth/sign-in/social -H 'content-type: application/json' -H 'expo-origin: kidlearn://' -d '{"provider":"google","callbackURL":"/parent"}'`
    and confirm a Google authorisation URL comes back rather than an untrusted-origin error. (~15 min)
 7. Provider checklist and the Apple secret rotation note in the deployment docs. (~15 min)
-8. `pnpm lint && pnpm typecheck && pnpm --filter server test`; open the PR; `gates` green (`gh pr checks`); update the tracker. (~15 min)
+8. `pnpm verify` (every CI gate, including `test:db` against the local Postgres on 5433); open the PR against `dev`; `gates` green (`gh pr checks`); update the tracker. (~15 min)
 
 ## Acceptance Criteria
 

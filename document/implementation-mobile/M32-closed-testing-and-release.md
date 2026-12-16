@@ -1,6 +1,6 @@
 # M32 — Closed Testing, Review & Production Release
 
-> **Estimated effort:** 3–4 hours of work, spread across ~3 calendar weeks
+> **Estimated effort:** 3–4 hours of work, spread across ~3–4 calendar weeks
 > **Depends on:** M31
 > **Requirement IDs:** plan §12, NFR-SAFE-01..07
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
@@ -13,7 +13,8 @@ Get KidLearn published on both stores and leave behind a runbook for the next re
 
 This file's effort is small; its **duration** is not. Plan around:
 
-- **Google's closed-test rule for new personal developer accounts:** at least **12 testers opted in for 14 continuous days** before production access is granted. Fourteen days is a floor, not an average, and a tester who opts out mid-window can reset progress — recruit 15+ to have slack. Recruitment started in M31 precisely because of this.
+- **Google's closed-test rule for personal developer accounts created after 13 November 2023:** at least **12 testers opted in continuously for 14 days** on a closed track (internal testing does not count) before you can apply for production access. Fourteen days is a floor, not an average, and a tester who opts out and back in needs a fresh 14 consecutive days to count — recruit 15+ to have slack. Testers who install and never open the app are a known cause of an "insufficient engagement" refusal, so the brief (requirement 2) matters. Recruitment started in M31 precisely because of this.
+- **Google's production-access review:** after the 14 days, *Apply for production* on the Play Console dashboard opens a three-part questionnaire (the closed test, the app, its production readiness); Google's review of it "usually takes seven days or less". Only then does the production release itself go to review.
 - **Apple review:** typically 1–3 days, longer for a first submission and longer again for the Kids Category, where the reviewer checks the parental gate and the privacy answers by hand.
 - **Assume one rejection.** A first submission that sails through is luck, not planning. Budget a correspondence round.
 
@@ -34,7 +35,7 @@ Start the closed test the day M31 produces a build. Apple review can run in para
 1. **Run the closed test.** Promote the M31 build to the Play **closed testing** track, share the opt-in link, and confirm at least 12 testers have actually opted in (the Play Console reports the count — a shared link is not an opt-in). Keep the track live and the count above 12 for 14 continuous days. Log the start date and the earliest possible production date.
 2. **Collect and triage tester feedback.** Give testers a short, specific brief: sign in, add a child, complete a lesson, read a story, check the dashboard — and tell us what confused you. Triage into: release blockers (fix and ship a new build), OTA-able fixes (JS-only, ship through the `production` channel), and backlog. Do not let the 14 days pass without using them; this is the only pre-launch feedback from people who are not the author.
 3. **Submit to Apple.** Submit the TestFlight build for App Store review with the M30 reviewer notes. Watch for the Kids Category specifics: the reviewer will look for the **parental gate** (M30) in front of any external link, purchase or browser sheet — the app ships none, so confirm that and say so in the reviewer notes — and will compare the App Privacy answers against the app's actual behaviour.
-4. **Submit to Google.** Once the 14-day closed test completes, promote to production review with the Families and Data Safety declarations already in place.
+4. **Submit to Google.** Once the 14-day closed test completes, apply for production access (the questionnaire above — answer it from the closed-test log and feedback triage), and once it is granted promote to production review with the Families and Data Safety declarations already in place.
 5. **Answer review correspondence properly.** If either store rejects: read the exact guideline cited, fix the actual cause (not the symptom), reply with what changed, and record the exchange in `notes/store-submission.md`. Rejections most likely on this app: guideline 4.8 (Sign in with Apple — already implemented, but a reviewer must be able to *find* it), 1.3/5.1.4 (Kids Category — the gate and the privacy answers), 5.1.1 (data collection justification for a child's first name), and an incomplete Data Safety form on Google's side.
 6. **Keep the API up for review.** Coordinate the review window with the deployed server: it must be reachable and not mid-redeploy. The host does not sleep, so the only real risk is a deploy landing while a reviewer is in the app — `deploy/deploy.sh prod <sha>` restarts the stack (runbook §3), a short window of errors. Until web 38a automates it, prod deploys are by hand, so the freeze is simply not running one; once 38a lands, freeze merges to `main`. Note the window in `notes/release-runbook.md`.
 7. **Promote to production on both stores.** Staged rollout on Google (start low, e.g. 20%, and increase once the crash rate holds); phased release on Apple if preferred. Confirm the live listing shows the right assets, the right description in both languages and a working privacy policy link.
@@ -55,7 +56,7 @@ The runbook's skeleton — keep it command-first, because that is what a stresse
 
 ```markdown
 ## Ship a JS-only fix (no native change)
-1. Merge the fix with `gates` green (`gh pr checks`). Confirm it touches no native module, permission, SDK version or app.config.ts.
+1. Merge the fix to `dev`, then release it through the `dev` → `main` PR, with `gates` green on both (`gh pr checks`; `pnpm verify` locally first). Confirm it touches no native module, permission, SDK version or app.config.ts.
 2. eas update --branch production --message "<what changed>"
 3. Verify on a device already running the production build (force-quit and relaunch twice).
 
@@ -98,7 +99,7 @@ When replying to a rejection, quote the guideline number, describe the change in
 4. Triage tester feedback: blockers → new build, JS-only → OTA, rest → backlog. (~45 min, mid-window)
 5. Handle Apple review correspondence; fix and resubmit if rejected, recording the exchange. (~variable; budget one round)
 6. Coordinate the review window with the deployed API — freeze deploys to `main` so a restart cannot land mid-review. (~20 min)
-7. On day 14, promote the Android build to production review. (~20 min)
+7. On day 14, apply for production access; once Google grants it (up to about a week), promote the Android build to production review. (~40 min, then the wait)
 8. Promote to production on both stores with a staged/phased rollout; check both live listings in EN and BN, including the privacy policy link. (~30 min)
 9. Post-release verification from a clean device, downloaded from the public listing: the full smoke test. (~40 min)
 10. Watch Vitals, crash reports and API logs for the first days; write the rollback triggers down before you need them. (~30 min plus monitoring)

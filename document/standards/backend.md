@@ -125,7 +125,7 @@ Service functions are plain async functions and must not import or reference Exp
 - No raw SQL. Use Prisma's query API exclusively. **[REVIEW]**
 - Prisma model types (`Parent`, `Child`, Prisma namespace) are imported from `@kidlearn/db` — never redeclared in application code. **[REVIEW]**
 - `packages/db` owns both `DATABASE_URL` (pooled, port 6543, runtime) and `DIRECT_URL` (direct, port 5432, migrations). Apps never hold database credentials themselves.
-- Activity and quiz JSON payloads are stored as versioned `JSONB`. The schema for those payloads is defined once in `packages/types` and consumed by the frontend renderer, the backend validator, and the AI generation prompts. **[REVIEW]**
+- Activity, quiz and explainer-card JSON payloads are stored as versioned `JSONB` (explainer cards from spec 44). The schema for those payloads is defined once in `packages/types` and consumed by the frontend renderer, the backend validator, and the AI generation prompts. **[REVIEW]**
 
 ### Row-level security on every table
 
@@ -178,6 +178,17 @@ const lesson = await prisma.lesson.findUnique({ where: { id } });
 
 Content moves through `draft → in_review → approved/rejected → published`. AI-generated content must pass human admin review before publication — never auto-publish. **[REVIEW]**
 
+### AI provider calls — hard rules (specs 45, 47)
+
+The generation pipeline routes each task to Anthropic Claude, Google Gemini or OpenAI (FR-AI-11). Until spec 45 lands the code calls Gemini directly through `admin/ai/`'s clients; these rules are the target that spec builds, and every new AI call follows them from then on.
+
+- **Provider calls go only through the provider layer** — the `TextProvider` / `ImageProvider` / `TtsProvider` interfaces in `modules/admin/ai/providers/`, chosen by the routing table. No module imports a provider SDK or calls a provider's HTTP API directly; a new provider is a new adapter, not a new call site. The routing table, not the caller, decides primary and fallback; fallback happens on 429, 5xx or timeout, **never on a safety refusal**. Any provider may be unconfigured, so a caller never assumes a particular key exists. **[REVIEW]**
+- **Every provider call is recorded** — provider, model, prompt version, tokens, estimated cost, latency and outcome (FR-AI-14), including failures and fallbacks. A call that is not recorded is not counted against the per-provider daily cap, which is the bug. **[REVIEW]**
+- **No personal data in a prompt** (NFR-SAFE-08). Prompts carry curriculum text, admin input and — for the weekly parent note only — aggregate figures. No child or parent name, email, ID, free text or anything joinable back to a person; a name the output needs is inserted by a template after generation. **[REVIEW]**
+- **Prompts are versioned.** A prompt's text lives in code with a version id, and that id is stored on the job and on every provider call it makes (FR-AI-13). Changing a prompt's wording bumps its version. **[REVIEW]**
+- **A prompt or routing change runs the evals.** `pnpm --filter server ai:eval` over the golden briefs (spec 47), with the updated markdown report committed in the same change; its deterministic, fixture-based parts run in CI (`general.md §5`). **[REVIEW]**
+- **Model output is untrusted input.** It is parsed against the shared Zod schema in `packages/types` before it is stored, exactly as a request body is, and nothing a model wrote reaches a child without human approval (FR-AI-07, FR-AI-16). **[REVIEW]**
+
 ---
 
 ## 5. Error Handling & Environment
@@ -199,7 +210,7 @@ Content moves through `draft → in_review → approved/rejected → published`.
 | `413` | Request body over the size limit (error handler) |
 | `429` | Rate limit or AI budget exhausted (`security.ts`, `rate-guard.ts`, the progress services) |
 | `500` | Unhandled server error (caught by error handler) |
-| `503` | A configured dependency is absent — `/generate/*` without a Gemini key (`require-gemini.middleware.ts`) |
+| `503` | A configured dependency is absent — `/generate/*` without a Gemini key (`require-gemini.middleware.ts`; with spec 45, without any provider configured for the task) |
 
 ### Environment validation
 
@@ -308,6 +319,7 @@ Before considering backend work complete:
 - [ ] Status codes are semantic (no `200` with an error body)
 - [ ] Required env vars validated at boot, failing fast with a clear message
 - [ ] Progress, rewards, streaks, and learning time are computed server-side — the client reports events, the server validates and records
+- [ ] AI calls go through the provider layer, are recorded, carry a prompt version and no personal data; a prompt change ships with an eval run (§4)
 - [ ] `pnpm typecheck` and `pnpm lint` pass
 
 ---

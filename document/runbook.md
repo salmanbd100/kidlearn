@@ -519,10 +519,15 @@ missing or malformed variable, naming the field. This table is the inventory.
 | `GOOGLE_TTS_API_KEY` | SSM | Cloud TTS key, restricted to that API | **same key, shared** |
 | `GOOGLE_TTS_VOICE_EN` / `_BN` | compose | `en-US-Standard-C` / `bn-IN-Standard-A` | same |
 | `AI_TEXT_JOBS_PER_DAY` / `_AUDIO_` / `_IMAGE_` | compose | 8 / 100 / 15 | 4 / 20 / 5 |
+| `ANTHROPIC_API_KEY` | SSM, **optional** (spec 45) | production Anthropic key on the free tier, spending limit at its lowest — omit it and Claude's tasks fall back down the routing table ([§12](#ai-providers-spec-45)) | **a separate key** |
+| `OPENAI_API_KEY` | SSM, **optional** (spec 45) | production OpenAI key, free credit only, spending limit at its lowest — fallback text, images and English narration, plus the moderation pre-check | **a separate key** |
+| `AI_ROUTE_<TASK>` | SSM, optional (spec 45) | unset = the routing table in code (FR-AI-11); e.g. `AI_ROUTE_QUIZ=openai,gemini` reorders one task's providers. Exact names in spec 45 | same |
+| `AI_<KIND>_JOBS_PER_DAY_<PROVIDER>` | compose (spec 45) | per-provider daily caps, e.g. `AI_TEXT_JOBS_PER_DAY_ANTHROPIC`, each sized below that provider's free quota; they split the single caps above | smaller, as above |
 | `API_RATE_LIMIT_PER_MINUTE` | SSM, optional | unset = 300 per client IP on `/api/*` ([§12](#12-ceilings-and-limits-worth-knowing-before-they-bite)) | same |
 | `MCP_ENABLED` | SSM, optional | unset (= `false`) until turned on — mounts `/mcp` and the token endpoints | `true` to try it first |
 | `MCP_RESOURCE_URL` | unset | defaults to `${BETTER_AUTH_URL}/mcp`; must be `https` | same |
 | `MCP_DRAFTS_PER_DAY` / `MCP_RATE_LIMIT_PER_MINUTE` | SSM, optional | unset = 30 per admin per day / 60 per admin per minute | same |
+| `AI_PARENT_NOTES_PER_DAY` *(spec 49)* | SSM, optional | unset = 200 AI weekly notes per day; `0` = rule-based notes only | same |
 | `POSTGRES_PASSWORD` | SSM (dev only) | — | `openssl rand -base64 24` |
 | `BACKUP_S3_BUCKET` | SSM (prod only) | the backup bucket name, no `s3://` | — ; dev is never backed up |
 | `BACKUP_HEARTBEAT_URL` | SSM (prod only, optional) | a healthchecks.io ping URL — §8 | — |
@@ -925,6 +930,7 @@ routine work; about thirty minutes. CI keeps `apps/web/Dockerfile` buildable
 | API flood guard | **300 requests/min per client IP** on `/api/*` — a `429 RATE_LIMITED`. Raise `API_RATE_LIMIT_PER_MINUTE` if a school or shared network trips it | 2026-10-05 |
 | API JSON body | **100 KB** — a `413` | 2026-10-05 |
 | MCP drafts | **30 per admin per day** (`MCP_DRAFTS_PER_DAY`), separate from the Gemini caps | 2026-10-22 |
+| AI provider caps (spec 45) | Per provider per day (`AI_<KIND>_JOBS_PER_DAY_<PROVIDER>`), below each free tier; Anthropic and OpenAI keys carry a spending limit at their lowest setting | — not yet live |
 
 Cost and sizing are file 38's "Costs, at steady state".
 
@@ -956,6 +962,31 @@ drafts. Caddy already proxies the whole API host, so nothing at the edge changes
   the self-reported `client`; the AI Queue shows the same.
 - **Gemini off:** omit `GEMINI_API_KEY`. The Gemini routes answer `503
   AI_PROVIDER_NOT_CONFIGURED` and the CMS hides them; narration still works.
+
+### AI providers (spec 45)
+
+> **Planned, not live.** Until spec 45 ships, Gemini is the only server-side
+> provider and the bullet above is the whole story.
+
+Every AI task routes to a primary provider with a fallback — Anthropic Claude,
+Google Gemini or OpenAI (FR-AI-11; the table is in
+[`ai-integration-guide.md`](ai-integration-guide.md)). All three keys are
+optional: a task skips any provider without a key, and with none the CMS's
+generate buttons go and MCP still works.
+
+- **Turn one on or off:** create or delete `/kidlearn/<env>/ANTHROPIC_API_KEY`
+  or `OPENAI_API_KEY` (the `put-parameter` command in
+  [§4](#4-where-every-value-lives)) and 🖥️ redeploy the running image.
+- **A key has leaked:** revoke it in that provider's console first (Anthropic
+  Console → API keys; OpenAI → API keys), then put the replacement in SSM and
+  redeploy. A spending limit at its lowest bounds the damage meanwhile.
+- **One provider is failing or out of quota:** nothing to do — a `429`, `5xx`
+  or timeout falls back to the next provider. A **safety refusal never falls
+  back**; the job fails and the reviewer sees why. To steer a task away for
+  longer, set its `AI_ROUTE_<TASK>` override and redeploy.
+- **Where the calls went:** one `AIProviderCall` row per request — provider,
+  model, prompt version, tokens, estimated cost, latency, outcome (FR-AI-14);
+  the admin analytics page sums it per provider and task (spec 49).
 
 ---
 

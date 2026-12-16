@@ -1,8 +1,8 @@
 # M21 — Rewards, Badges, Characters & Celebration
 
 > **Estimated effort:** 3–4 hours
-> **Depends on:** M15, M20
-> **Requirement IDs:** FR-LSN-05, FR-GAM-01, FR-GAM-02, FR-GAM-04, FR-GAM-05, FR-GAM-06, FR-GAM-07, FR-GAM-08
+> **Depends on:** M15, M20, web 48 (hint-adjusted coins)
+> **Requirement IDs:** FR-LSN-05, FR-QUIZ-09, FR-GAM-01, FR-GAM-02, FR-GAM-04, FR-GAM-05, FR-GAM-06, FR-GAM-07, FR-GAM-08
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
 ## Goal
@@ -16,9 +16,10 @@ Pay the child. The reward step — stars bursting, coins counting up, a badge re
 - `packages/types/src/api/rewards.ts` provides `RewardTotalsSchema`, `RewardSummarySchema` (`{ stars, coins, badgeCount, currentStreak }`), `NewBadgeSchema`, `NewCharacterSchema`, `StreakMilestoneSchema`, `STREAK_MILESTONE_DAYS` (`[3, 7]`), `CompletionStreakSchema`, `LessonCompletionSchema` and `StoryCompletionSchema`; `api/children.ts` provides `AvatarCharacterSchema` and `CharacterUnlockSchema`.
 - Read endpoints (`requireParent` + `requireActiveChild`, under `/api/me`): `GET /api/me/rewards/summary` (already used by M11's home) and `GET /api/me/characters` → `{ characters: [{ id, slug, name, imageUrl, isDefault, isUnlocked }] }`, **every published character** flagged per child, alphabetical — enough to draw locked ones as silhouettes. (`GET /api/characters` is only the starter-avatar list for profile creation, not the catalogue.) **No endpoint lists a child's earned badges or the badge catalogue**, and `apps/web` has no collection screens; only `badgeCount` is available outside a completion response.
 - Web reference: `apps/web/features/lesson/steps/RewardStep.tsx` composes `apps/web/features/rewards/StarBurst.tsx` (`STAR_STAGGER_MS = 400`), `CoinCountUp.tsx` (`from`/`to`, ease-out, `COIN_COUNT_DURATION_MS = 1200`; the step counts `0 → coinsEarned`), `StreakCelebration.tsx`, and `apps/web/shared/components/kid/BadgeReveal.tsx` (one component, `kind: "badge" | "character"`); `apps/web/shared/lib/unlock-names.ts` joins several names through i18n. The sequence is **timer-driven**, phases `stars → coins → badges → characters → streak → mascot`, skipping phases with nothing in them; holds are `starsEarned × STAR_STAGGER_MS + 600`, `1200`, `2200` per unlock phase and `2000` for the streak; the mascot phase is terminal and the child taps "done". One clip per phase, never per item: a random cheer, `coin-1` (only when coins > 0), `unlock-1`, `streak-{locale}`, `celebration-{locale}`. A failed completion is logged and the celebration runs with no numbers. Match these beats — a reward that lands differently on the two clients feels like two products.
+- **Hint coins (2026-12-16, spec 48).** A quiz question answered after a hint earns fewer coins (FR-QUIZ-09). The server applies that when it derives per-answer coins from the stored responses, so `coinsEarned` already reflects it — the app shows the number it is given and never subtracts anything, labels no coins as "lost", and shows no hint penalty to the child. Badges follow the retargeted set (Bangla Reader, English Explorer, Math Champion, Science Star, Reading Star, Streak Starter, Week Warrior — FR-GAM-04), which is admin-managed data: nothing here keys on a badge name.
 - `apps/web` uses `canvas-confetti`; mobile has no canvas. Use Reanimated for the burst and `lottie-react-native` for badge and character reveals if a Lottie asset exists, otherwise a Reanimated composition. Do not add both libraries if one suffices — check the bundle cost.
 - M13 hands the step `pendingWrites` and does not report `reward` itself. M14 gives the feedback clips. M05 gives `useReducedMotion`.
-- design.md §5.2: animate `transform` and `opacity` only; respect reduced motion. §7: ≥64px targets. §10: kid copy 1–4 words with an icon and a voice-over.
+- design.md §5.2: animate `transform` and `opacity` only; respect reduced motion. §7 (spec 43): ≥48px targets. §10: kid copy 1–4 words with an icon, read aloud on demand (automatically with read-aloud on, M14).
 - NFR-PERF: a low-end Android phone is the target. A celebration that drops frames reads as a broken app at exactly the moment the child is supposed to feel good.
 
 ## Detailed Requirements
@@ -32,7 +33,7 @@ Pay the child. The reward step — stars bursting, coins counting up, a badge re
 7. **Collection screens.**
    - `app/(student)/collection/badges.tsx` — **blocked on a server read endpoint that does not exist** (see Context). Until one is added, show only `badgeCount` from the reward summary; do not invent a client-side catalogue. If an endpoint is added, earned badges are bright and unearned are silhouettes with names hidden but their count visible ("3 more to find!").
    - `app/(student)/collection/characters.tsx` — from `GET /api/me/characters`: unlocked characters bright and selectable as the child's avatar, locked ones as silhouettes that play the `locked` clip (an invitation, never a refusal — as web's `AvatarPicker`). Selecting calls `PATCH /api/children/:id` with `{ avatarCharacterId }` (M09); the server answers `400 VALIDATION_FAILED` (`field: "avatarCharacterId"`) for a character that is neither a default nor unlocked for this child, so surface that as a gentle retry rather than silence.
-   - Both reachable from the home screen (M11) with ≥64px entries. These are mobile additions; web has none.
+   - Both reachable from the home screen (M11) with ≥48px entries. These are mobile additions; web has none.
 8. **Reduced motion is a first-class path, not a fallback.** Every celebration has a designed static form. Test with the OS setting on: the child must still learn what they earned.
 9. **Performance budget.** The whole sequence must hold 60fps (or the device's refresh rate) on a low-end Android device. Animate `transform`/`opacity` only, cap simultaneous animated nodes, and prefetch every image before its beat. If a Lottie asset costs more than ~150KB, question it.
 10. **Replays need no special mode.** A finished lesson replays from `intro` (M13), so a replay reaches this step like any run and calls completion once it has been played through again. The server answers with `starsEarned: 0` and no unlocks (perhaps the day's coins); the sequence shows only what was granted, so nothing implies a new award. Do not read old progress to fake a past celebration.

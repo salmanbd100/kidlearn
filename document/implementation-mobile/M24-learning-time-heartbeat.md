@@ -31,7 +31,7 @@ Report presence honestly. Port the web app's heartbeat to native, with `AppState
 2. **`AppState` replaces visibility.** Start beating — with an immediate send — when the app becomes `active`, stop on `background` **and** `inactive`. Treat `inactive` as stopped: on iOS it covers the app switcher, a notification shade pull-down and an incoming call, and none of those have a child learning. A short `inactive` blip costs at most one beat, which the server's tail credit already absorbs.
 3. **Screen focus matters too.** `AppState` is app-wide; a child who navigates from the lesson player to the home screen is still `active`. The hook is therefore mounted per screen and must also stop when the screen loses focus — combine `AppState` with expo-router's `useIsFocused`/`useFocusEffect` so both conditions must hold. This is the native equivalent of the web hook's "mount on learning surfaces only".
 4. **Immediate first beat.** One beat on becoming active-and-focused, then the 30s interval — same as the web hook, so a two-minute story earns its minutes.
-5. **`lib/track-event.ts`** — `trackEvent(type: ActivityEventType, refId: string): void`, fire-and-forget, `retries: 0`, no `await` at any call site. Ported from the web app's `trackEvent`, failure logging included (M29 routes console output into crash reporting for production builds). A failed milestone is a precision loss, never a user-facing error. M23 may land first and create this file for `story_start`; if it exists, extend it rather than recreate it.
+5. **`lib/track-event.ts`** — `trackEvent(type: ActivityEventType, refId: string): void`, fire-and-forget, `retries: 0`, no `await` at any call site. Ported from the web app's `trackEvent` (exported beside `useHeartbeat` in `apps/web/features/events/use-heartbeat.ts`), failure logging included (M29 routes console output into crash reporting for production builds). A failed milestone is a precision loss, never a user-facing error. M23 may land first and create this file for `story_start`; if it exists, extend it rather than recreate it.
 6. **Call sites, and only these:**
    - lesson player (M13): `useHeartbeat({ enabled: ready })` — a failed lesson read means it never reaches `ready`, and mobile has no admin preview, so web's `!isPreview` has no counterpart. **No `trackEvent` here** — the web lesson player reports `lesson_start` / `step_complete` / `lesson_complete` solely through `POST /api/progress/events` (M13), and sending them to both surfaces would double-count milestones;
    - story reader (M23): `useHeartbeat({ enabled: ready })`, `trackEvent("story_start", storyId)` once per mount, `trackEvent("story_complete", storyId)` when completion is requested (as `StoryReader.tsx` does). A lost `story_start` surfaces later as `409 STORY_NOT_STARTED` on completion, which M23 already treats as non-fatal to the child.
@@ -125,6 +125,8 @@ export function trackEvent(type: ActivityEventType, refId: string): void {
     method: "POST",
     body: JSON.stringify(body),
     retries: 0,
+  }).then((result) => {
+    if (!result.ok) console.warn(`[kidlearn] activity event ${type} not recorded: ${result.error.code}`);
   });
 }
 ```

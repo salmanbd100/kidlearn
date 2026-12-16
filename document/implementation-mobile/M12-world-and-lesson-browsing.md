@@ -1,8 +1,8 @@
 # M12 — World & Lesson Browsing
 
 > **Estimated effort:** 2–3 hours
-> **Depends on:** M11
-> **Requirement IDs:** FR-CURR-01, FR-CURR-02, FR-WORLD-04, FR-WORLD-05, FR-PROF-03
+> **Depends on:** M11, web 42 (Class 1–5 grade model, NCTB subjects and topics)
+> **Requirement IDs:** FR-CURR-01, FR-CURR-02, FR-WORLD-02..05, FR-PROF-03
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
 ## Goal
@@ -17,12 +17,13 @@ Let a child walk into a world and pick a lesson: the world screen showing its to
   - `GET /api/content/subjects`, `…/subjects/:id/topics` and `…/topics/:id/lessons` exist for the subject-first path, but **web has no screen on them** — they are not used here.
   - `GET /api/content/lessons/:id` — `LessonDetailResponseSchema`: `{ lesson: LessonDetail }`.
   - `GET /api/content/stories` and `/stories/:id` — M22.
+- **Curriculum after the retarget (2026-12-16, spec 42):** subjects follow the Bangladesh NCTB primary syllabus — Bangla, English, Mathematics (Class 1–5), Primary Science and Bangladesh & Global Studies (Class 3–5) — with topics named after the NCTB textbook chapters (FR-CURR-01). Social Skills is retired. A world can therefore host more than one subject (Jungle World holds Bangla, English and BGS), and a Class 1–2 child sees no Science or BGS topics at all, because the server filters by class. Topic names can be longer than the old Nursery/KG ones; a tile title wraps to two lines rather than truncating.
 - Filtering is the server's job: `content.service` returns only `status = "published"` rows, with names and titles already resolved to the child's `preferredLanguage`. The client must not re-filter, and must not assume a lesson is missing because of a bug — an empty topic is a legitimate content state.
 - `LessonListItem.progress` is a reserved `null` and so are `thumbnailUrl`, `durationEstimateSec` and `nameAudioUrl`: **the list carries no completion state**, and web's `LessonTile` shows plain picture tiles (a `Sparkles` stand-in icon plus the title) with no completed/locked state. Per-lesson progress is `GET /api/progress/lessons/:id` and is the player's resume point (M13), not a list concern. Do not fire one progress call per lesson.
 - `packages/types` gives `WorldTopicLessonsResponse`, `LessonListItemResponse` (`id`, `slug`, `title`, `worldId`, `sortOrder` + the reserved nulls), `TopicSummaryResponse`, and `LessonDetailResponse`.
-- Web counterparts: `apps/web/app/(student)/world/[worldId]/WorldScreen.tsx`, and `apps/web/features/content/{content-api,LessonTile}.tsx` (the web player fetches the lesson itself; mobile fetches on tap and hands the payload on).
+- Web counterparts: `apps/web/app/(student)/world/[worldId]/WorldScreen.tsx`, and `apps/web/features/content/content-api.ts` and `LessonTile.tsx` (the web player fetches the lesson itself; mobile fetches on tap and hands the payload on).
 - M11 gives `lib/content-api.ts`, `lib/world-theme.ts` (over the shared `worldGradientColours`) and the waypoint visual language. M04 gives `useApi` and the network states. M10 gives the `ParentCorner` lock on this screen.
-- design.md §6: no horizontal scroll except intentional carousels; both orientations; thumb-zone placement. §7: ≥64px targets, ≥20px text.
+- design.md §6: no horizontal scroll except intentional carousels; both orientations; thumb-zone placement. §7 (spec 43): ≥48px targets, ≥18px text.
 
 ## Detailed Requirements
 
@@ -38,7 +39,7 @@ Let a child walk into a world and pick a lesson: the world screen showing its to
 5. **Scroll and layout.** Vertical scroll only (design.md §6); landscape lays tiles in a wrapped row rather than shrinking them below target size.
 6. **Empty content.** A world with no published lessons → a warm `EmptyState` ("More adventures soon!") — the normal state of a fresh database.
 7. **Prefetch politely.** Do **not** prefetch `getLesson` — its payload carries the lesson's activity and quiz JSONB, and the child opens one lesson of many.
-8. **Narration keys** for topic labels, ready for M14.
+8. **Read-aloud keys** for topic labels, ready for M14 (played on demand, or on arrival when the child's read-aloud is on).
 9. **Tests** (`app/(student)/world/[worldId].test.tsx`, `lib/content-api.test.ts`): renders one tile per lesson grouped under its topic; tapping a tile with a 200 stashes the detail and navigates; a 404 refetches the world; an empty world renders the empty state.
 
 ## Technical Approach & Suggestions
@@ -105,7 +106,7 @@ Use `SectionList` (or a `FlatList` per topic) rather than `.map()`: it is the RN
 - [ ] The client applies no publish, grade or language filtering of its own; whatever the server returns is what renders.
 - [ ] Tapping a lesson navigates to the player and hands over the already-fetched detail without a second request.
 - [ ] A `404` refetches the world rather than showing an error.
-- [ ] The screen scrolls vertically only; every tile is ≥64px with text ≥20px.
+- [ ] The screen scrolls vertically only; every tile is ≥48px with text ≥18px.
 - [ ] A world with no lessons renders a warm, intentional empty state in EN and BN.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm --filter mobile test` pass, and `gates` is green.
 

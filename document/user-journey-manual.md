@@ -2,9 +2,11 @@
 
 > **What this is:** screen by screen, tap by tap, how the three users — Student, Parent, Admin — experience KidLearn, with the route each screen lives at. **Read it** before changing a screen or a flow, so the change keeps the journey intact; and as a newcomer, to learn what the product does before reading its code.
 >
+> **Retargeted 2026-12-16** to Class 1–5 (ages 6–10) on the Bangladesh NCTB curriculum, with explainer cards in place of lesson video ([requirements §12, resolutions 9–11](./project-requirement-details.md#12-assumptions--resolved-conflicts)). Where a flow below is the new target and not yet the code, it names the spec that builds it — "(spec 44)" — and the code remains the fact until that spec lands.
+>
 > **Related:** *what* the product must do is in [`project-requirement-details.md`](./project-requirement-details.md) (the `FR-*` IDs below); *how it looks* is in [`design.md`](./design.md); route-group rules are in [`standards/frontend.md §3`](./standards/frontend.md). If a flow here and the code disagree, the code is the fact — fix this file.
 >
-> **The north star:** For the **student**, every moment must feel like play, never like a test. A 3-year-old who cannot read must be able to use the app alone, guided by voice, and *want* to come back tomorrow. This document treats the child's emotional journey as a first-class requirement, not an afterthought.
+> **The north star:** For the **student**, every moment must feel like play, never like a test. A Class 1 child who has just started reading must be able to use the app alone — reading short, plain text, with any of it read aloud on demand — and *want* to come back tomorrow. This document treats the child's emotional journey as a first-class requirement, not an afterthought.
 
 ---
 
@@ -54,10 +56,10 @@
 
 ## 2. The three users at a glance
 
-| | 👧 Student (3–6) | 👩 Parent | 🛠️ Admin (internal) |
+| | 👧 Student (Class 1–5, ages 6–10) | 👩 Parent | 🛠️ Admin (internal) |
 |---|---|---|---|
 | **Goal** | Play, learn, feel proud | Watch progress, manage profiles | Produce & approve content |
-| **Reading required?** | **None** — voice-first | Yes | Yes |
+| **Reading required?** | **Early reading** — short, plain text; read-aloud on demand (FR-PROF-08) | Yes | Yes |
 | **Enters via** | Tapping their avatar | Google sign-in | Email + password |
 | **Surface** | Immersive, gamified, world-themed | Clean dashboard behind a Google sign-in | Plain desktop CMS |
 | **Can they leave the app?** | No external links, no ads, no chat | — | — |
@@ -71,7 +73,7 @@ flowchart TD
     Login -->|Parent signs in| Parent[👩 Parent Dashboard<br/>progress & profiles]
     Admin[🛠️ Admin] -->|separate login| CMS[Content Management<br/>+ AI pipeline]
     CMS -.published content.-> Student
-    Parent -.creates profiles<br/>sets grade & language.-> Student
+    Parent -.creates profiles<br/>sets class & language.-> Student
 ```
 
 A fourth surface, the **public site** — the homepage at `/` and the guides at `/guide/*` — is where parents and admins sign in. It is not part of the Student Portal and no student screen links to it, because it carries external links (NFR-SAFE-07).
@@ -94,7 +96,7 @@ flowchart LR
 
     AD -->|authors + AI-generates| RQ[Review Queue]
     RQ -->|human approves| PUB[(Published content)]
-    PUB -->|grade + language filtered| SP
+    PUB -->|class + language filtered| SP
 
     PD -->|create up to 5 profiles| PROF[(Child Profiles)]
     PROF --> SP
@@ -127,7 +129,7 @@ journey
       See my stars & streak 🔥: 5: Child
     section Learn
       Mascot greets me: 5: Child
-      Watch the fun video: 4: Child
+      Read the explainer cards: 4: Child
       Play the activity: 5: Child
     section Show what I know
       Answer the quiz (no pressure): 4: Child
@@ -154,7 +156,7 @@ flowchart TD
 
     Home --> Strip["Top: ⭐ stars · 🪙 coins · 🔥 streak chip"]
     Home --> Switch["👥 Switch profile<br/>→ /select-profile"]
-    Home --> Worlds["Big world cards:<br/>🌴 Jungle · 🌊 Ocean"]
+    Home --> Worlds["Big world cards:<br/>🌴 Jungle · 🌊 Ocean · 🚀 Space"]
     Home --> Stories["📚 Story time card"]
     Home --> Lock["🔒 tiny lock icon<br/>(corner, out of thumb reach)<br/>→ Parent area"]
 
@@ -170,10 +172,10 @@ flowchart TD
 - **Home (`/home`)** — Immersive and world-themed:
   - **Reward strip** at top: star count, coin count, and a **streak chip** shown as `🔥 3`. 🎈 For a brand-new child the flame is dimmed with *"Start a streak!"* — the goal is always visible, never hidden.
   - **Switch profile** — a big button back to the profile picker, so siblings can hand over.
-  - **World cards** — large gradient cards with the world's mascot and name. Tapping one opens that world's lessons; 🎈 the world name *plays aloud* on tap so pre-readers navigate by ear.
+  - **World cards** — large gradient cards with the world's mascot and name: 🌴 **Jungle** (Bangla, English, Bangladesh & Global Studies), 🌊 **Ocean** (Mathematics) and 🚀 **Space** (Primary Science, promoted to MVP — FR-WORLD-02..04). Tapping one opens that world's lessons; 🎈 the world name *plays aloud* on tap, so a Class 1 child still navigating by ear can find their way.
   - **Story time card** — opens the story library (§4.8).
   - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
-- **World (`/world/[worldId]`)** — the world's lessons as big picture tiles with names (≥20px), grouped by topic. One tap opens the lesson; 🎈 names play aloud.
+- **World (`/world/[worldId]`)** — the world's lessons as big picture tiles with names (≥20px; 18px once spec 43 lands), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). One tap opens the lesson; 🎈 names play aloud.
 - **Orientation:** portrait stacks cards vertically (lessons 2-up); landscape places them side-by-side (lessons 3–4-up). Never any horizontal scrolling.
 
 ### 4.3 The 5-step lesson adventure
@@ -182,9 +184,9 @@ The lesson player lives at `/lesson/[id]`. Every single lesson follows the **sam
 
 ```mermaid
 flowchart LR
-    I["1 · Intro<br/>🗣️ mascot greets"] --> V["2 · Video<br/>📺 1–3 min"]
+    I["1 · Intro<br/>🗣️ mascot greets"] --> V["2 · Explain<br/>🃏 3–6 explainer cards"]
     V --> A["3 · Activity<br/>✋ hands-on"]
-    A --> Q["4 · Quiz<br/>❓ 3–5 questions"]
+    A --> Q["4 · Quiz<br/>❓ 5–8 questions"]
     Q --> R["5 · Reward<br/>🎉 celebration"]
     R --> Done([Back to world])
 
@@ -199,17 +201,17 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph S1["Step 1 — Intro"]
-        I1[Mascot bobs gently] --> I2[🗣️ Narration auto-plays<br/>no tap needed]
-        I2 --> I3["🔊 Replay button (≥64px)"]
-        I2 --> I4["'Let's go!' button<br/>always enabled, pulses when ready"]
+        I1[Mascot bobs gently] --> I2[Short greeting text<br/>🗣️ auto-plays if read-aloud is on]
+        I2 --> I3["🔊 Read-aloud button"]
+        I2 --> I4["'Let's go!' button<br/>always enabled"]
     end
-    subgraph S2["Step 2 — Video"]
-        V1[Poster shows instantly<br/>skeleton while loading] --> V2[Auto-play; big ▶ if blocked]
-        V2 --> V3[Custom controls only:<br/>play/pause + replay<br/>NO fullscreen/seek/download 🔒]
-        V3 --> V4["'Done — next!' pulses<br/>when video ends"]
+    subgraph S2["Step 2 — Explain (spec 44)"]
+        V1["Card 1 of 3–6:<br/>title · short text · picture or diagram"] --> V2["🔊 Read-aloud button<br/>words highlight as they are read"]
+        V2 --> V3["'Next' → next card<br/>'Back' to re-read"]
+        V3 --> V4["Last card → step done<br/>nothing to fail"]
     end
     subgraph S3["Step 3 — Activity"]
-        A1[🗣️ Instruction auto-plays] --> A2[Child completes one<br/>hands-on task]
+        A1[Instruction text + icon<br/>🗣️ read aloud on demand] --> A2[Child completes one<br/>hands-on task]
         A2 --> A3{Correct?}
         A3 -->|Yes| A4[🎉 Confetti + cheer]
         A3 -->|No| A5[Gentle wiggle + encouraging voice<br/>RETRY — no fail state 🎈]
@@ -218,14 +220,14 @@ flowchart TD
     S1 --> S2 --> S3 --> S4
     subgraph S4["Step 4 — Quiz → Step 5 — Reward"]
         direction LR
-        Q1[3–5 questions, one at a time] --> RWD[🎉 Stars, coins, badges]
+        Q1[5–8 questions, one at a time<br/>💡 hint after a wrong try] --> RWD[🎉 Stars, coins, badges]
     end
 ```
 
-- **Intro** — The world mascot appears and *speaks* what the child will learn. The `Let's go!` button is **always tappable** — 🎈 we never trap a child waiting for audio to finish.
-- **Video** — A 1–3 minute animated clip with narration. 🔒 **No native player controls** (no fullscreen, no seek bar, no download) so the child can't wander off or get stuck. They can rewatch freely; nothing penalizes replays.
+- **Intro** — The world mascot appears with a short line of text saying what the child will learn; with read-aloud on it also *speaks* it (FR-LSN-01, FR-PROF-08). The `Let's go!` button is **always tappable** — 🎈 we never trap a child waiting for audio to finish.
+- **Explain** — 3–6 illustrated explainer cards, one at a time (FR-LSN-02, spec 44): a title, a short text of at most 60 words, and a picture or a diagram — a number line, a ten-frame, a fraction bar, a labelled picture or a bar chart ([`design.md §8`](./design.md#8-component-architecture)). The 🔊 button reads the card aloud with each word highlighted, like the story reader. The child moves at their own pace, can go back and re-read freely, and the step completes on the last card. This replaces the 1–3 minute lesson video, removed 2026-12-16 (requirements §12 resolution 10).
 - **Activity** — One hands-on practice task (see §4.4).
-- **Quiz** — 3–5 gentle questions (see §4.5).
+- **Quiz** — 5–8 gentle questions, with a hint after a wrong try (see §4.5).
 - **Reward** — The celebration payoff (see §4.6).
 
 ### 4.4 The four activity types
@@ -234,7 +236,7 @@ All four share the same emotional contract: **immediate, joyful feedback on succ
 
 ```mermaid
 flowchart TD
-    Entry[Activity opens<br/>🗣️ instruction auto-plays] --> Type{Activity type}
+    Entry[Activity opens<br/>instruction text + icon · 🔊 on demand] --> Type{Activity type}
 
     Type --> DD["✋ Drag & Drop<br/>drag item → target"]
     Type --> TR["✏️ Trace<br/>follow dotted letter/number"]
@@ -256,8 +258,8 @@ flowchart TD
 
 | Type | What the child does | Success feel | Miss feel |
 |------|--------------------|--------------|-----------|
-| **Drag & Drop** | Drags item cards from a tray onto big target zones (≥64px) | Item locks + confetti burst at finger + cheer | Snaps back to tray with a wiggle + warm voice |
-| **Trace** | Traces a dotted letter/number; a crayon ink-trail follows the finger | 🎈 Tolerant — only ~90% coverage needed; drift is fine; each completed stroke cheers | Drifting off-path triggers *no* error; continue where you left off |
+| **Drag & Drop** | Drags item cards from a tray onto big target zones (≥64px; ≥48px once spec 43 lands) | Item locks + confetti burst at finger + cheer | Snaps back to tray with a wiggle + warm voice |
+| **Trace** | Traces a dotted Bangla or English letter, a Bangla conjunct, or a number (FR-ACT-02); a crayon ink-trail follows the finger | 🎈 Tolerant — only ~90% coverage needed; drift is fine; each completed stroke cheers | Drifting off-path triggers *no* error; continue where you left off |
 | **Match** | Taps a card, then its pair in the other set | Both lock with a shared pastel color + a line drawn between them + cheer | Both wiggle, selection clears, try again |
 | **Puzzle** | Drags image pieces onto a faint "ghost" of the full picture | Piece snaps to full opacity + locks; full image shines when done | Piece snaps back to tray + wiggle |
 
@@ -265,12 +267,12 @@ flowchart TD
 
 ### 4.5 The quiz — low-pressure by design
 
-Quizzes end every lesson but must feel like **more play, not an exam**. One question at a time, read aloud, with a friendly "fruit dot" progress strip.
+Quizzes end every lesson but must feel like **more play, not an exam**. **5–8 questions** (FR-LSN-04), one at a time, readable text with a read-aloud button, and a friendly "fruit dot" progress strip. The quiz grows with the child: every question is tagged easy, medium or hard, and the server picks the mix from the child's recent accuracy in that subject — more easy questions after a hard week, more hard ones after a strong one — by fixed rules, with no model running while the child plays (FR-QUIZ-10, spec 48).
 
 ```mermaid
 flowchart TD
     Start[Quiz begins<br/>🍎 fruit-dot progress strip] --> Qn[Question N appears]
-    Qn --> Audio[🗣️ Prompt reads aloud automatically<br/>🔊 replay always available]
+    Qn --> Audio[Question text · 🔊 read-aloud button<br/>auto-plays if read-aloud is on]
     Audio --> Fmt{Question format}
     Fmt --> MCQ["Multiple choice<br/>tap one of 3–4 big cards"]
     Fmt --> Pic["Picture select<br/>tap one image in a 2×2 grid"]
@@ -283,7 +285,8 @@ flowchart TD
     Drag --> Ans
     Ans -->|Yes| Right[Card glows green · cheer · auto-advance ~1.2s]
     Ans -->|No| Wrong[Choice dims to 40% · kind voice · retry remaining 🎈]
-    Wrong --> Qn
+    Wrong --> Hint["💡 Hint button appears<br/>(1–2 pre-written hints, spec 48)"]
+    Hint --> Qn
     Right --> More{More questions?}
     More -->|Yes| Qn
     More -->|No| Score[⭐ Score screen:<br/>one big star per question<br/>NO red marks · NO % · mascot praise]
@@ -293,6 +296,8 @@ flowchart TD
 🎈 **No-pressure guarantees:**
 - **A single tap commits** — no "select then confirm" double-step.
 - **Wrong answers dim gently** (40% opacity) and play an *encouraging* voice — never a red ✗, never a buzzer.
+- **A hint after a wrong try** (FR-QUIZ-09, spec 48): a 💡 button offers one of the question's 1–2 hints — it points at what to look at, never gives the answer away. Hints were drafted by AI and approved by a human with the quiz; nothing is generated while the child plays (FR-AI-16). Using a hint lowers that question's coins but never blocks progress.
+- **Read-aloud follows the child's setting** — on by default for Class 1–2, off for Class 3–5; the 🔊 button works either way, and is hidden on a question that has no audio (FR-QUIZ-05).
 - **The score screen never shows a percentage or grey/empty stars.** It shows a filled star per question and the mascot always praises the child, regardless of score.
 - The child cannot "lose."
 
@@ -320,7 +325,7 @@ flowchart TD
 
 **What's earned (server-computed):**
 - **+2 stars** for completing the lesson, **+1 star** for attempting the quiz.
-- **+2 coins** per correct quiz answer.
+- **+2 coins** per correct quiz answer (fewer when a hint was used — FR-QUIZ-09, spec 48).
 - **+5 coins** once per day for the first activity completed.
 
 🎈 **Resilience:** even if the network hiccups and the server can't confirm, **the celebration still plays warmly** — the child never sees an error or blank screen. And on a *replay*, the celebration is identical even though no new rewards are granted — the child never feels "this counted for nothing."
@@ -334,10 +339,9 @@ Three long-term motivators that pull the child back day after day.
 ```mermaid
 flowchart LR
     subgraph Badges["🏅 Badges (milestones)"]
-        B1[Alphabet Hero]
-        B2[Math Champion]
+        B1[Bangla Reader · English Explorer]
+        B2[Math Champion · Science Star]
         B3[Reading Star · 10 stories]
-        B4[Animal Expert · 20 animals]
         B5[Streak Starter · 3 days]
         B6[Week Warrior · 7 days]
     end
@@ -367,7 +371,7 @@ flowchart TD
     Card -->|tap different card| Speak
 
     Reader --> Page["Full screen, one page at a time:<br/>illustration + large text"]
-    Page --> Narr[🗣️ Page narration auto-plays<br/>🔊 replay button]
+    Page --> Narr[🔊 Read-aloud button<br/>auto-plays if read-aloud is on]
     Narr --> Nav{Navigate}
     Nav -->|Next / swipe| Page
     Nav -->|Auto-advance ON| Page
@@ -379,7 +383,7 @@ flowchart TD
 
 - **Reading earns a small reward once** (1 star + 5 coins on first completion); 🎈 **replays are unlimited and free**, encouraging the re-reading that builds fluency.
 - **Orientation:** portrait = illustration on top, text below; landscape = illustration left, text + controls right.
-- **Auto-advance** (on by default) turns each page ~1.5s after narration ends — a hands-free read-along for the youngest users. Manual navigation cancels it.
+- **Auto-advance** turns each page ~1.5s after narration ends; manual navigation cancels it. It was on by default for pre-readers; for ages 6–10 it follows the read-aloud preference — on for a child with read-aloud on, **off** otherwise (FR-PROF-08, spec 43). Narration plays on demand, automatically when read-aloud is on (FR-STORY-02).
 
 ### 4.9 Kid-UX golden rules
 
@@ -387,9 +391,9 @@ These are the non-negotiable rules that protect the child's joy. Every new scree
 
 | # | Rule | Why it matters to a child |
 |---|------|---------------------------|
-| 1 | **No fail states** | A 4-year-old quits forever after one "wrong" buzzer. |
-| 2 | **Voice-first** | Pre-readers must operate everything by ear. |
-| 3 | **Huge touch targets (≥64px)** | Small fingers, low precision. |
+| 1 | **No fail states** | A young child quits forever after one "wrong" buzzer. |
+| 2 | **Read first, hear on demand** | Early readers read short text themselves; a 🔊 button reads any of it aloud. (Was "voice-first" for pre-readers until 2026-12-16.) |
+| 3 | **Big touch targets (≥64px; ≥48px minimum once spec 43 lands)** | Small fingers, less precision than an adult. |
 | 4 | **One thing at a time** | No menus, no choices to overwhelm. |
 | 5 | **Instant feedback** | Taps respond at the moment of contact. |
 | 6 | **Predictable structure** | Same 5 steps every lesson = comfort. |
@@ -427,13 +431,13 @@ A mandatory, ordered onboarding the very first time a parent signs in:
 ```mermaid
 flowchart LR
     L["1 · Continue with Google"] --> Co["2 · COPPA consent<br/>(unchecked box must be ticked)"]
-    Co --> Ch["3 · First child profile<br/>name · age · grade · language · avatar"]
+    Co --> Ch["3 · First child profile<br/>name · age · class · language · avatar"]
     Ch --> Done([Parent area])
 ```
 
 - **Google only** — there is no email/password field anywhere. One "Continue with Google" button, in the **Parent sign-in** dialog. On the homepage it opens from **Parent sign-in** (`/?signin=parent`), and from **Start learning** when nobody is signed in; a signed-out visit to a `/parent/*` page lands there too. A signed-out session on the child's screens gets the same dialog in place, with no close button, rather than being sent to the homepage — the homepage carries external links and a child must not reach it (NFR-SAFE-07).
 - 🔒 **Consent before any child** (`/parent/onboarding/consent`) — no child-profile UI is reachable until consent is recorded (COPPA). The button stays disabled until the box is ticked.
-- **First child** (`/parent/onboarding/child`) — first name (1–50 characters), age (3–6), grade (Nursery / KG-1 — KG-2 is not offered at MVP), language (English / Bangla), and an avatar from a starter grid.
+- **First child** (`/parent/onboarding/child`) — first name (1–50 characters), age (6–10), class (a **Class 1–5** picker; at MVP only Class 1–3 are offered, Class 4–5 follow in Phase 2), language (English / Bangla), and an avatar from a starter grid (FR-PROF-02). Read-aloud is set from the class — on for Class 1–2, off for Class 3–5 — and the parent can change it later (FR-PROF-08). The age and class options change in spec 42; until then the form offers ages 3–6 and Nursery / KG-1.
 
 ### 5.2 Reaching the parent area
 
@@ -464,8 +468,8 @@ edit and delete child profiles. The two things that soften it are deliberate and
 
 ```mermaid
 flowchart TD
-    List["👨‍👩‍👧 Children page<br/>cards: avatar · name · grade · language"] --> Add{Fewer than 5?}
-    Add -->|Yes| Create["+ Add child<br/>name · age · grade · language · avatar"]
+    List["👨‍👩‍👧 Children page<br/>cards: avatar · name · class · language"] --> Add{Fewer than 5?}
+    Add -->|Yes| Create["+ Add child<br/>name · age · class · language · avatar"]
     Add -->|No| Hidden["'Add' hidden<br/>'Maximum of 5 children reached'"]
     List --> Edit[✏️ Edit any field anytime]
     List --> Del["🗑️ Delete<br/>(type child's exact name to confirm)"]
@@ -475,7 +479,7 @@ flowchart TD
 
 - **Routes:** the list is `/parent/children`, adding is `/parent/children/new`, editing is `/parent/children/[id]/edit`.
 - **Up to 5 profiles** per account; the Add button disappears at the limit.
-- **Edit anything, anytime** — name, age, grade, language, avatar.
+- **Edit anything, anytime** — name, age, class, language, avatar, and the read-aloud setting (FR-PROF-08).
 - 🔒 **Delete is guarded** — the parent must type the child's exact first name before the delete button enables, preventing accidental one-tap loss. Deletion cascades: all of that child's progress, quiz responses, rewards, streaks, and reports are removed.
 
 ### 5.4 The dashboard
@@ -522,14 +526,15 @@ A digest generated per child, per week (Monday–Sunday), viewable anytime at `/
 ```mermaid
 flowchart TD
     Open["📈 Reports page"] --> Latest["Latest week card"]
-    Latest --> Stats["Stats grid:<br/>active days · learning time ·<br/>lessons · stories · quiz accuracy ·<br/>new letters/words/numbers"]
+    Latest --> Stats["Stats grid:<br/>active days · learning time ·<br/>lessons · stories · quiz accuracy per subject ·<br/>key terms met"]
     Latest --> BadgesW[🏅 Badges earned this week]
     Latest --> Note["💬 Encouraging note in a<br/>mascot speech bubble"]
     Open --> Past["Past weeks list →<br/>tap to view any prior week"]
 ```
 
-- Captures **active days, learning minutes, new letters/words/numbers encountered, lessons & stories completed, quiz accuracy (first-attempt), badges earned**, plus an **encouraging note**.
-- The note is chosen from deterministic, localized templates (e.g., *"Amazing! You learned every single day this week!"* for a 7-day week; *"Every little bit counts!"* as a gentle fallback) — positive in every case.
+- Captures **active days, learning minutes, key terms met, lessons & stories completed, quiz accuracy (first-attempt) per subject, badges earned**, plus an **encouraging note** (FR-DASH-05).
+- **Today** the note is chosen from deterministic, localized templates (e.g., *"Amazing! You learned every single day this week!"* for a 7-day week; *"Every little bit counts!"* as a gentle fallback) — positive in every case.
+- **Target (FR-AI-15, spec 49):** the note is written by AI in the weekly job, from that week's **aggregate figures only** — counts, accuracy, subject names; no name, no free text, no identifiers reach the model (NFR-SAFE-08). The child's first name is inserted by the template afterwards. The output is schema-validated and length-capped, and the rule-based note above is the fallback whenever generation fails or no provider is configured. The note is shown to parents only — never on the child's screens.
 - Reports are generated lazily on first view and/or by a weekly cron, and are idempotent (re-running never duplicates).
 
 ### 5.6 Account & data deletion
@@ -555,9 +560,9 @@ The admin is the **content factory and the safety gate**. Their interface is a p
 ```mermaid
 flowchart TD
     Login["🔐 Admin sign-in dialog on /<br/>email + password"] --> CMS["CMS workspace /admin<br/>(sidebar nav)"]
-    CMS --> Content["Content<br/>📚 Curriculum · 📖 Stories · 🎬 Media · 🏅 Badges"]
+    CMS --> Content["Content<br/>📚 Curriculum · 📖 Stories · 🖼️ Media · 🏅 Badges"]
     CMS --> Review["Review<br/>🤖 AI Queue (badge = pending count) · 🔑 AI assistants"]
-    CMS --> Insights["Insights<br/>📊 Analytics"]
+    CMS --> Insights["Insights<br/>📊 Analytics · AI usage & cost"]
     CMS --> Help["Help<br/>📘 Curriculum guide"]
 ```
 
@@ -575,53 +580,61 @@ flowchart LR
     Subjects["Subjects pane<br/>create · reorder · archive"] -->|select| Topics["Topics pane<br/>create · reorder · status"]
     Topics -->|select| Lessons["Lessons pane<br/>create · reorder · preview · transition"]
     Lessons -->|click| Form["Lesson edit dialog<br/>(en / bn tabs)"]
-    Form --> Fields["Per language: title · intro script · video asset<br/>Shared: world · grade levels ·<br/>activity id · quiz id · concepts introduced"]
+    Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: world · class levels ·<br/>activity id · quiz id · concepts introduced"]
 ```
 
-Lessons are authored per-locale (English/Bangla tabs) — a title, the intro script the mascot speaks, and a video asset — plus shared fields: world, grade levels, the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`; these feed the weekly report's "new letters/words/numbers").
+Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44; until it lands, a per-locale video asset). Shared fields: world, class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). From spec 49 the weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
 
 ### 6.3 Media & content editors
 
 ```mermaid
 flowchart TD
-    Media["🎬 Media library"] --> Up["Upload (video/audio/image)"]
+    Media["🖼️ Media library"] --> Up["Upload (audio/image)"]
     Up --> Cloud["Direct upload to Cloudinary<br/>(bytes bypass our server)"]
     Cloud --> Register[Register asset → appears in grid]
-    Register --> Attach["Attach to: lesson video ·<br/>story illustration · quiz audio/image ·<br/>world mascot · badge icon"]
+    Register --> Attach["Attach to: explainer-card image ·<br/>story illustration · quiz audio/image ·<br/>world mascot · badge icon"]
 
     Editors["Content editors<br/>/admin/curriculum/quiz/:id · /activity/:id"] --> QE["Quiz question editor<br/>format → fields → LIVE validation<br/>→ live preview (real renderer)"]
     Editors --> AE["Activity editor<br/>type → fields → live preview"]
+    Editors --> XE["Explainer-card editor (spec 44)<br/>cards → layout · text · image or diagram<br/>→ live preview"]
     Editors --> BE["Badge editor<br/>name · icon · rule type + params"]
 ```
 
-- **Media upload** goes **directly to Cloudinary** — only the resulting URL/metadata is registered in the database.
+- **Media upload** goes **directly to Cloudinary** — only the resulting URL/metadata is registered in the database. Video upload is removed with the lesson video (FR-CMS-02, spec 44); audio and images remain.
 - **Editors** validate against shared Zod schemas in real time and show a **live preview using the exact component the child will see** — what the admin builds is what the child gets.
 
 ### 6.4 The AI generation pipeline
 
 AI produces content at scale; **a human always reviews before publication.** There are two ways in, and both land in the same review queue — the full walkthrough is [`ai-integration-guide.md`](./ai-integration-guide.md):
 
-- **Gemini, inside the CMS** — the admin picks a generator below and the server calls the model.
+- **Inside the CMS** — the admin picks a generator below and the server calls the model. Today that is Gemini; with spec 45 each task is **routed** to the provider that does it best, with a fallback — lessons, explainer cards and stories to Claude, quizzes and hints to Gemini Flash, illustrations to Gemini image, narration to Google Cloud TTS (FR-AI-11). Any provider can be unconfigured; the pipeline runs on whichever keys exist.
 - **The admin's own AI assistant** (Claude, ChatGPT, Cursor, …) over MCP (FR-AI-10) — the admin issues a token at *AI assistants*, and the assistant submits drafts that are validated against the same schemas.
 
 ```mermaid
 flowchart TD
-    Pick["Admin picks generator"] --> L["🤖 Lesson<br/>grade · subject · topic · focus · langs"]
-    Pick --> S["🤖 Story<br/>grades · theme · world · langs · pages"]
-    Pick --> Q["🤖 Quiz<br/>lesson · count · langs"]
+    Pick["Admin picks generator"] --> L["🤖 Lesson<br/>class · subject · NCTB topic · focus · langs<br/>→ intro + explainer cards + quiz"]
+    Pick --> S["🤖 Story<br/>classes · theme · world · langs · pages"]
+    Pick --> Q["🤖 Quiz<br/>lesson · count · langs<br/>→ questions + difficulty + hints"]
     Pick --> N["🤖 Narration (audio)<br/>fills missing language audio"]
-    Pick --> Img["🤖 Illustration (image)<br/>per story page"]
+    Pick --> Img["🤖 Illustration (image)<br/>per story page · per explainer card"]
 
-    L --> Job
-    S --> Job
-    Q --> Job
-    N --> Job
-    Img --> Job
-    Job["AIGenerationJob created<br/>status: awaiting_review<br/>content saved as DRAFT"]
-    Job --> RQ([→ Review Queue])
+    L --> Route
+    S --> Route
+    Q --> Route
+    N --> Route
+    Img --> Route
+    Route["Routing table picks provider<br/>fallback on 429/5xx/timeout<br/>(spec 45)"] --> Job
+    Job["AIGenerationJob created<br/>prompt version + provider calls recorded<br/>content saved as DRAFT"]
+    Job --> Judge["🔍 AI review report<br/>moderation pre-check +<br/>a different provider checks the draft<br/>(spec 47)"]
+    Judge --> RQ([→ Review Queue<br/>status: awaiting_review])
 ```
 
-Each generator collects inputs, calls the model, validates the structured output (retrying once on a schema mismatch), and lands the result as **draft** content plus a job in the review queue. Nothing is auto-published — content sits invisible to students until approved. Daily rate caps protect cost.
+Each generator collects inputs, calls the model, validates the structured output (retrying once on a schema mismatch), and lands the result as **draft** content plus a job in the review queue. Nothing is auto-published — content sits invisible to students until approved. Daily rate caps protect cost — per provider once spec 45 lands. The target additions:
+
+- **Provider routing** (FR-AI-11, spec 45) — a safety refusal is never retried on another provider.
+- **AI review report** (FR-AI-12, spec 47) — before a draft reaches the queue, a moderation pre-check runs and a model from a *different provider than the author* scores it for class fit, NCTB alignment, factual accuracy, English and Bangla naturalness, and safety. The report informs the reviewer; it never approves or publishes anything.
+- **Observability** (FR-AI-14, spec 49) — every provider call records provider, model, prompt version, tokens, estimated cost, latency and outcome; *Analytics* shows usage and cost per provider and task.
+- **No personal data in any prompt** (NFR-SAFE-08) — prompts carry curriculum text and the admin's inputs only.
 
 ### 6.5 The review queue — the human gate
 
@@ -629,7 +642,7 @@ This is the **single most important safety mechanism** in the whole system: no A
 
 ```mermaid
 flowchart TD
-    Queue["🤖 AI Queue<br/>filter by type/lang/grade"] --> Detail["Job detail<br/>read text · listen audio · view images"]
+    Queue["🤖 AI Queue<br/>filter by type/lang/class"] --> Detail["Job detail<br/>read text · listen audio · view images & diagrams<br/>📋 AI review report (spec 47)"]
     Detail --> Decide{Reviewer decision}
     Decide -->|Approve| Pub["Walks content<br/>draft→in_review→approved→published<br/>✅ visible to students"]
     Decide -->|Edit then approve| Editor["Open editor pre-filled<br/>→ fix → save → publish<br/>(decision logged as edit_then_approve)"]
@@ -639,6 +652,8 @@ flowchart TD
     Pub -.blocked if.-> Guard{Pending image<br/>placeholders?}
     Guard -->|Yes| Stop["⛔ Must replace before publishing"]
 ```
+
+The **AI review report** sits at the top of the job detail (FR-CMS-05): an overall verdict, a score per check, and the specific passages it flagged, plus which provider wrote the draft and which reviewed it. It is advice to the human, not a decision — a clean report still needs a reviewer's approve, and a flagged one can still be approved after a human reads it.
 
 🔒 **Hard invariant:** any AI-originated row is *forbidden* from reaching `published` unless its job carries an `approve` or `edit_then_approve` decision — enforced server-side, with no bypass path. Every decision (who, when, why) is logged for audit.
 
@@ -676,22 +691,22 @@ Tying the three journeys together — the full lifecycle of one lesson, from ide
 flowchart LR
     A1["🛠️ Admin generates/authors lesson"] --> A2["🤖 Review queue"]
     A2 -->|human approves| A3["✅ Published"]
-    P1["👩 Parent creates child profile<br/>(grade + language)"] -.sets the filter.-> C1
-    A3 -->|filtered by grade+language| C1["👧 Child sees the lesson tile"]
+    P1["👩 Parent creates child profile<br/>(class + language)"] -.sets the filter.-> C1
+    A3 -->|filtered by class+language| C1["👧 Child sees the lesson tile"]
     C1 --> C2["Plays 5-step lesson"]
     C2 --> C3["🎉 Earns stars/coins/badges"]
     C3 --> S1["Server records progress + minutes"]
     S1 --> R1["📈 Parent sees it in dashboard<br/>+ weekly report"]
 ```
 
-> **The loop closes:** the admin's approved content, filtered to the child's grade and language, becomes the child's joyful adventure — and the child's joyful effort becomes the parent's weekly report. Three journeys, one virtuous circle.
+> **The loop closes:** the admin's approved content, filtered to the child's class and language, becomes the child's joyful adventure — and the child's joyful effort becomes the parent's weekly report. Three journeys, one virtuous circle.
 
 ---
 
 ## 8. UX principles summary
 
 **For the child (the priority):**
-- Joy over assessment. Encouragement over correction. Voice over text. There is no failure — only "not yet."
+- Joy over assessment. Encouragement over correction. Read first, hear on demand. There is no failure — only "not yet."
 - Predictable structure (same 5 steps) creates safety; celebration creates the pull to return tomorrow.
 
 **For the parent:**
@@ -700,7 +715,7 @@ flowchart LR
 **For the admin:**
 - Efficiency through AI, safety through the mandatory human gate, and confidence through live previews and a complete audit trail.
 
-**The thread through all three:** the child never sees the machinery. The parent and admin do all the work so that, for a 3-to-6-year-old, KidLearn feels like nothing more than a wonderful place to play and grow.
+**The thread through all three:** the child never sees the machinery. The parent and admin do all the work so that, for a 6-to-10-year-old in Class 1–5, KidLearn feels like nothing more than a wonderful place to play and grow.
 
 ---
 

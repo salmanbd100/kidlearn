@@ -5,7 +5,7 @@ description: Use when building ANY UI component for kidlearn — kid-surface wid
 
 # Create a kidlearn Component
 
-You are building a component for **kidlearn**, a visual-first educational SaaS for ages 3–5
+You are building a component for **kidlearn**, an educational SaaS for Class 1–5 children (ages 6–10)
 (immersive Student Portal) plus a professional Parent/Admin Dashboard.
 
 **Read [`document/design.md`](../../../document/design.md) first.** It is the source of truth
@@ -47,7 +47,7 @@ scope the search to source (`apps`, `packages`) and exclude `.next`, `coverage`,
 
 ```
 Who renders it?
-├── One feature, kid surface     → apps/web/features/<domain>/        → rounded, big, springy, ≥20px text, ≥64px targets
+├── One feature, kid surface     → apps/web/features/<domain>/        → rounded, big, springy, kid text and target sizes from `design.md` §3/§7
 ├── One feature, parent / admin  → apps/web/features/<domain>/        → dense, calm, Inter, ≥44px targets
 ├── Two+ features, kid surface   → apps/web/shared/components/kid/
 ├── Two+ features, elsewhere     → apps/web/shared/components/
@@ -136,7 +136,7 @@ export function RewardBadge({ tone, size, className, ...props }: RewardBadgeProp
 | --- | --- |
 | "I'll just hard-code this blue / 14px / 8px." | Use the token. If it's missing, add it to design.md first. |
 | "I'll build my own dropdown/modal." | Compose the shadcn primitive — a11y is already handled there. |
-| "Kid text at 14px is fine." | Kid surfaces are ≥20px, ≥64px targets. Non-negotiable. |
+| "Kid text at 14px is fine." | Kid surfaces follow the floor in `design.md` §3.2 and §7 (≥20px / ≥64px until spec 43 lowers it for ages 6–10). Non-negotiable. |
 | "Animation looks cool here." | Motion must communicate state and respect reduced-motion. |
 | "I'll let callers restyle via className." | Expose `variant`/`size`/`tone` props instead. |
 | "I'll add the English string inline." | All user-facing text goes through i18next. |

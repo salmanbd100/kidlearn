@@ -11,7 +11,7 @@ Port letter and number tracing to native: the glyph outline, direction arrows an
 
 ## Context & Current State
 
-- `TraceActivitySchema` (`packages/types/src/activity/schemas.ts`) carries: `schemaVersion: 1`, `type: "trace"`, `instructionAudio`, `glyph` (the character being traced — "A", "৩", …), `pathData` (the SVG path; one subpath per `M`), `guideDots` (≥2 waypoints, in trace order), and two optional fields: **`strokeOrder`** (the order the subpaths are traced; ignored unless it is a permutation of the subpath indices) and **`tolerance`** (max finger stray, in a **reference 0–100 glyph space** the renderer scales; `≤ 50`).
+- `TraceActivitySchema` (`packages/types/src/activity/schemas.ts`) carries: `schemaVersion: 1`, `type: "trace"`, `instructionAudio`, `glyph` (the character being traced — "A", "৩", and for Class 1–2 Bangla a conjunct such as "ক্ষ", FR-ACT-02 — …), `pathData` (the SVG path; one subpath per `M`), `guideDots` (≥2 waypoints, in trace order), and two optional fields: **`strokeOrder`** (the order the subpaths are traced; ignored unless it is a permutation of the subpath indices) and **`tolerance`** (max finger stray, in a **reference 0–100 glyph space** the renderer scales; `≤ 50`).
 - `apps/web/features/activities/TraceActivity.tsx` and `apps/web/features/activities/trace/` are the reference. The rules to carry over exactly:
   - `trace/geometry.ts`: `splitStrokes(pathData, strokeOrder)` → one path per stroke; `samplePath(d, n)` via `svg-path-properties` (`SAMPLES_PER_STROKE = 40` in `use-trace-state.ts`); `glyphFrameOf(points)` derives the `viewBox` from the sampled points (`REFERENCE_EXTENT = 100`, padded) and a `unit`; `toPathUnits(length, frame)` converts reference units into path units; `arrowsAlong` places the direction arrows.
   - `trace/coverage.ts`: per-stroke coverage over the sampled points, matching only a window around the frontier (`JITTER_BEHIND = 2` behind, `LOOK_AHEAD = 5` ahead) so a finger cannot jump to the end; `DEFAULT_TOLERANCE = 12` reference units; a stroke is complete at `COMPLETE_RATIO = 0.9` of its points covered. Strokes are traced in order; finishing one calls `feedback.success` and starts the next.
@@ -28,12 +28,12 @@ Port letter and number tracing to native: the glyph outline, direction arrows an
 
 1. **Renderer** `components/activities/TraceActivity.tsx`, registered in M16's registry under `trace`. Implements the game only: the engine still owns instruction audio and the celebration.
 2. **Canvas layout.** An `Svg` sized to the available width (safe area and shell padding accounted for) with `viewBox = glyphFrameOf(...)`'s value. Scale by the `viewBox`, **never** by rewriting the path string — the maths runs in path coordinates. Convert touches into path coordinates with the inverse of the current scale and offset.
-3. **Layers, drawn in order:** the current stroke's outline (wide, pale — the "road"), finished strokes as solid ink, the direction arrows and start dot on the current stroke, and the child's covered portion. Stroke widths come from web's constants in reference units (`OUTLINE_WIDTH`, `INK_WIDTH`, …) converted with `toPathUnits`.
+3. **Layers, drawn in order (web's):** the whole glyph's outline (wide, pale — the "road", the full `pathData`), a dotted guide along the current stroke, finished strokes as solid ink, the current stroke's covered portion as ink, the live finger trail, then the start dot (its halo pulses, not the dot) and the direction arrows, which hide while the finger is down. Stroke widths come from web's constants in reference units (`OUTLINE_WIDTH`, `INK_WIDTH`, `GUIDE_WIDTH`, …) converted with `toPathUnits`.
 4. **Progress model.** The lifted `updateCoverage` / `isStrokeComplete` over `samplePath` points, one stroke at a time in `splitStrokes` order. No second implementation of the matching rule.
 5. **Tolerance.** `toPathUnits(definition.tolerance ?? DEFAULT_TOLERANCE, frame)` — the payload's value in reference glyph units, exactly as web. Because it is relative to the glyph, it already scales with the canvas; a fingertip on a 360px phone may still need more. If device tuning says so, add a **floor** expressed in dp (converted through the current canvas scale) and take the larger of the two — never replace the payload's value, which an author set on purpose. This is a tuning step, and the file is not done until it feels right on hardware.
 6. **Forgiveness, not failure.** As web: coverage survives a lift; a lift with nothing covered on the current stroke calls `feedback.retry()` once; there is no wrong ending to a trace, only "not finished yet".
 7. **Completion.** Each finished stroke calls `feedback.success(anchor)`; after the last, `onActivityComplete()`. Show the completed glyph as solid ink for a beat before the engine's celebration takes over.
-8. **Restart.** A ≥64px "try again" control clears coverage and ink and returns to the first stroke without leaving the step. Tracing is a motor-skill exercise; repeating it is the point.
+8. **Restart.** A ≥48px "try again" control clears coverage and ink and returns to the first stroke without leaving the step — a native addition; web has no restart control. Tracing is a motor-skill exercise; repeating it is the point.
 9. **Multi-stroke glyphs.** Handled by `splitStrokes` + `strokeOrder`: each subpath is its own stroke, completed in order, with a finger lift between them allowed and expected.
 10. **Both orientations and tablets.** The canvas grows with the screen but keeps its aspect ratio; on a tablet in landscape it is centred rather than stretched. Re-derive the screen→path transform on layout change — a rotation mid-trace keeps coverage (it lives in path coordinates).
 11. **Accessibility.** Mirror web's keyboard path: the canvas is an adjustable element (`accessibilityRole="adjustable"`, `accessibilityActions` `increment`) whose increment advances the frontier by `KEYBOARD_STEP` points; it announces the glyph and "stroke n of m", and "done" at the end. No fake gesture, no skip — the step is completable without one.
@@ -72,7 +72,7 @@ const tolerance = useMemo(
 
 Coverage updates come from the pan gesture's `onUpdate`. Run the hit-testing on the JS side at most once per frame (web batches through `requestAnimationFrame` and compares identity before touching state), and only set React state when `updateCoverage` returns a new object.
 
-Render the covered portion as a polyline through the covered sample points (web's `coveredPoints`), not a freehand trail — it snaps the ink to the letter, which is what a tracing exercise wants.
+Render the covered portion as a polyline through the covered sample points (web's `coveredPoints`) — it snaps the ink to the letter, which is what a tracing exercise wants. Web also draws the raw finger `trail` on top while the finger is down, and clears it on every lift and stroke completion; only the snapped ink persists.
 
 ## Step-by-Step Plan
 
@@ -82,7 +82,7 @@ Render the covered portion as a polyline through the covered sample points (web'
 4. Add the pan gesture and the screen→path transform. (~30 min)
 5. Add arrows, start dot, restart and the solid-ink completion beat. Test each. (~30 min)
 6. Add the accessibility increment action and its announcements. (~20 min)
-7. Device tuning pass — **the important one**: trace on a physical small Android phone, a large phone and a tablet, in both orientations, with the payload's default tolerance; add the dp floor only if a 4-year-old's finger cannot complete a letter. Rotate mid-trace and confirm progress survives. (~40 min)
+7. Device tuning pass — **the important one**: trace on a physical small Android phone, a large phone and a tablet, in both orientations, with the payload's default tolerance; add the dp floor only if a six-year-old's finger cannot complete a letter. Rotate mid-trace and confirm progress survives. (~40 min)
 8. `pnpm lint && pnpm typecheck && pnpm --filter mobile test`; commit; update the tracker. (~15 min)
 
 ## Acceptance Criteria
@@ -93,7 +93,7 @@ Render the covered portion as a polyline through the covered sample points (web'
 - [ ] Tracing feels achievable on a 360px phone **and** controlled on a tablet — confirmed on hardware; any dp floor is documented with the device it was tuned on.
 - [ ] Leaving the path never fails the attempt; `retry` fires only for a lift with nothing covered.
 - [ ] Each stroke completion calls `success`; the last hands over to the engine via `onActivityComplete` exactly once.
-- [ ] A restart control (≥64px) clears the ink without leaving the step.
+- [ ] A restart control (≥48px) clears the ink without leaving the step.
 - [ ] Rotating the device mid-trace keeps progress.
 - [ ] With a screen reader active, the glyph is completable through the adjustable increment action.
 - [ ] Rendering stays smooth on a low-end Android device.

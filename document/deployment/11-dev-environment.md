@@ -40,7 +40,7 @@ at the end of this page. Each step below also starts with a **When** line.
 
 | Step | What | When |
 |---|---|---|
-| 29 | Dev accounts (Gemini, Cloudinary) | **Once.** Again only if you replace a key |
+| 29 | Dev accounts (Gemini, Cloudinary; optional Anthropic and OpenAI from spec 45) | **Once.** Again only if you replace a key |
 | 30 | Dev secrets in Parameter Store | **Once.** Change one value later if a secret changes, then redeploy |
 | 31a | DNS record for `api.dev` | **Once** |
 | 31b | Caddy fetches the HTTPS certificate | **Once.** Caddy renews it by itself — never after a code change |
@@ -84,9 +84,15 @@ queue would use up the daily allowance and leave the real admin unable to work.
    does not, sign up for a second free account with another email. Copy its
    **cloud name**, **API key** and **API secret**.
 3. **Google Text-to-Speech** — **reuse the production key.** Nothing to create.
+4. *Optional, only once spec 45 ships, and only if production has them* —
+   **Anthropic** and **OpenAI**: make a **second** key in each console, named
+   `kidlearn dev`, exactly as [Step 10b](04-database-and-services.md) does for
+   production, with the spend limit already set there covering it. Never reuse
+   the production key: dev testing would eat production's daily quota.
 
 ✅ **Check:** your sheet has a new section, `kidlearn dev`, with the Gemini key
-and the three Cloudinary values.
+and the three Cloudinary values (plus the dev Anthropic and OpenAI keys, if you
+made them).
 
 ## Step 30 · 💻🌐 Dev secrets — Parameter Store
 
@@ -148,6 +154,8 @@ Postgres ([`runbook.md` §4](../runbook.md) explains both).
 | `/kidlearn/dev/CLOUDINARY_API_SECRET` | dev cloud |
 | `/kidlearn/dev/GEMINI_API_KEY` | dev key, Step 29 |
 | `/kidlearn/dev/GOOGLE_TTS_API_KEY` | **the same value as production** |
+| `/kidlearn/dev/ANTHROPIC_API_KEY` | dev key, Step 29 — **optional**; leave it out to skip |
+| `/kidlearn/dev/OPENAI_API_KEY` | dev key, Step 29 — **optional**; leave it out to skip |
 
 No backup or heartbeat parameters: dev is never backed up and runs no cron.
 
@@ -161,7 +169,7 @@ aws ssm get-parameters-by-path --path /kidlearn/dev/ --region ap-south-1 \
   --query 'Parameters[].Name' --output text | tr '\t' '\n' | sort
 ```
 
-Exactly **14 names**. Then prove the secrets really differ, without printing
+Exactly **14 names**, plus one for each optional AI key you added. Then prove the secrets really differ, without printing
 any of them — 💻:
 
 ```bash

@@ -6,7 +6,9 @@
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
 ![Express 5](https://img.shields.io/badge/Express-5-000?logo=express)
 
-> A bilingual (English/Bangla) learning platform for children aged 3–6, with a parent dashboard, an admin CMS and an AI content pipeline that never publishes without human review. I built it for my two daughters.
+> A bilingual (English/Bangla) learning platform for Class 1–5 children (ages 6–10) on the Bangladesh NCTB curriculum, with a parent dashboard, an admin CMS and a multi-provider AI content pipeline — Claude, Gemini and OpenAI, each where it fits best — that never publishes without human review. I built it for my two daughters.
+
+> **v2 in progress (December 2026).** The product is moving from ages 3–6 with video lessons to Class 1–5 with illustrated explainer cards and multi-provider AI. The documents describe the target; the code catches up spec by spec ([`implementation/42–49`](document/implementation/00-progress-tracker.md)). Why, and what it shows: [**case study**](document/case-study.md).
 
 **[kidlearn.net](https://kidlearn.net)** · [API reference](https://api.dev.kidlearn.net/docs) · [Engineering guide](https://kidlearn.net/guide/engineering)
 
@@ -33,7 +35,7 @@ Dev runs unreviewed builds against its own database and is not listed by search 
 - **The docs can't fall behind the code.** [`coverage.test.ts`](apps/server/src/openapi/coverage.test.ts) walks the live Express routers and fails the build if any route is undocumented. Every successful response in a route test passes through [`assertContract`](apps/server/src/openapi/assert-contract.ts) against its published schema.
 - **The server owns progress.** Stars, streaks, learning time and lesson completion are computed server-side. The server enforces lesson step order, needs evidence before it pays a completion, rate-limits client events and [refuses writes without current parental consent](apps/server/src/shared/middleware/require-consent.ts).
 - **Content is data, not code.** Activities and quizzes are versioned JSONB payloads ([`activity`](packages/types/src/activity/), [`quiz`](packages/types/src/quiz/)) rendered by generic engines. A new lesson needs no deploy.
-- **AI output is drafted, never published.** Gemini generates lessons, stories, quizzes, narration and illustrations into a review queue. An [MCP server](apps/server/src/modules/mcp/) lets AI assistants author drafts too, scoped so they cannot publish. Only an admin moves content to `published`.
+- **AI output is drafted, never published.** Each task goes to the provider that does it best (Claude for long-form lessons and stories, Gemini for quizzes, hints and images, OpenAI for moderation and fallback), a model from a *different* provider writes a review report on every draft, and the whole pipeline runs on any single key. Every call is logged with tokens, cost and latency, and prompt changes are measured against an eval set ([AI guide](document/ai-integration-guide.md)). Nothing a child sees is generated live. An [MCP server](apps/server/src/modules/mcp/) lets AI assistants author drafts too, scoped so they cannot publish. Only an admin moves content to `published`.
 - **Child safety is enforced by tests.** The student portal has no ads, no external links and no social features. [`no-external-links.test.tsx`](<apps/web/app/(student)/no-external-links.test.tsx>) fails if any student screen links off-site. Postgres [row-level security](packages/db/prisma/migrations/20261010120000_enable_row_level_security/migration.sql) is [tested against a real database](apps/server/src/shared/testing/row-level-security.db.test.ts).
 - **One gate for every change.** A single CI job runs lint, build, typecheck, 240+ test files with coverage, the real-Postgres suites and three Docker builds. It is a required check on `main` and `dev`, which only accept pull requests.
 
@@ -54,7 +56,7 @@ flowchart LR
   web -- "REST + session cookie" --> caddy
   api --> db[("Supabase Postgres<br/>JSONB content · RLS")]
   jobs --> db
-  api -- "generate drafts" --> ai["Gemini text + image<br/>Google Cloud TTS"]
+  api -- "route · generate · review" --> ai["Claude · Gemini · OpenAI<br/>Google Cloud TTS"]
   assistant([AI assistant]) -- "MCP · drafts only" --> caddy
   admin -.->|"review → publish"| api
 ```
@@ -65,7 +67,9 @@ flowchart LR
 
 I am a developer and a father. The best educational apps I found for my daughters were too expensive, not available in Bangla, or not built around how young children actually learn. So I built one.
 
-**KidLearn** ("Learning Adventure") is a safe, gamified, voice-guided web platform for early learners (Nursery, KG-1, KG-2). Lessons are short and cover Language, Mathematics, Science and Social Skills, with animated characters, interactive activities, stories and quizzes, in a focused 30-to-60-minute daily session.
+**KidLearn** ("Learning Adventure") is a safe, gamified web platform for primary-school children (Class 1–5). Lessons follow the NCTB syllabus — Bangla, English, Mathematics, Primary Science, and Bangladesh & Global Studies — with illustrated explainer cards, interactive activities, stories and quizzes, in a focused 30-to-60-minute daily session.
+
+It started as a pre-school app for ages 3–6. Two decisions reshaped it: three is too young for a learning app to be the right tool, and narrated video in two languages was the costliest content to make and maintain. The [case study](document/case-study.md) tells that story.
 
 ---
 
@@ -73,10 +77,10 @@ I am a developer and a father. The best educational apps I found for my daughter
 
 | Pillar | Description |
 |---|---|
-| **Visual-first, voice-guided** | Children who cannot yet read can navigate and learn independently — every instruction is spoken aloud |
-| **Chunked learning flow** | Each lesson follows the same five-step structure: Introduction → Video → Activity → Quiz → Reward, so children always know what comes next |
+| **Read first, hear on demand** | Short, illustrated text sized for young readers; any card, instruction or question can be read aloud — on by default for Class 1–2 |
+| **Chunked learning flow** | Each lesson follows the same five-step structure: Introduction → Explainer cards → Activity → Quiz → Reward, so children always know what comes next |
 | **Dual portal** | A distraction-free **Student Portal** (no ads, no external links, no social features) and a **Parent Dashboard** for progress and weekly reports, with an **Admin CMS** behind them and a public **homepage and guides** in front |
-| **AI content pipeline** | Lessons, stories, quizzes, narration audio, and illustrations are AI-generated at scale — but every piece goes through a mandatory human admin review before any child sees it |
+| **AI content pipeline** | Lessons, explainer cards, stories, quizzes, hints, narration and illustrations are AI-generated at scale, reviewed by a second model, and approved by a human before any child sees them |
 | **Multilingual from day one** | English and Bangla at launch; the i18n architecture is data-driven, so Arabic, Hindi, and Spanish roll out as asset sets, not code changes |
 | **Gamification** | Stars, coins, badges, character unlocks, and daily learning streaks — all earned through learning, never purchased |
 
@@ -95,10 +99,10 @@ I am a developer and a father. The best educational apps I found for my daughter
 | Validation | Zod — one schema per contract, shared between the API and the web app (`packages/types`) |
 | Testing | Vitest — Supertest for API routes, React Testing Library for components |
 | i18n | i18next on frontend + per-language asset refs in DB |
-| AI — text & quizzes | Gemini text models (free tier) → typed JSON payloads validated against shared schemas |
+| AI — text & quizzes | Claude, Gemini and OpenAI behind one provider layer, routed per task with fallback → typed JSON payloads validated against shared schemas |
+| AI — review | A different provider than the author writes a structured review report; OpenAI moderation pre-check; an eval set measures every prompt change |
 | AI — audio | Google Cloud Text-to-Speech (Standard voices, one per language) |
-| AI — images | Gemini image models (free tier) |
-| AI — video | Made outside the app in Google Veo or Runway Gen-3 from the generated narration script, then uploaded through the CMS |
+| AI — images | Gemini image models, OpenAI images as fallback |
 | AI — authoring | MCP server — AI assistants create drafts that go through the same review queue |
 | Auth | better-auth — Google sign-in for parents, password for seeded admins |
 | Linting & formatting | Biome (repo-wide, replaces ESLint + Prettier) |
@@ -142,14 +146,14 @@ The product uses AI to draft content, and I use it to help write code. In both c
 
 ## MVP Scope
 
-The first release targets **ages 3–5** (Nursery + KG-1) in **English and Bangla**:
+The first v2 release targets **Class 1–3** (ages 6–8) in **English and Bangla**:
 
-- Alphabet (A–Z), Numbers (1–20), Shapes, Colors
+- NCTB Bangla, English and Mathematics for Class 1–3; Primary Science and Bangladesh & Global Studies for Class 3
 - 20 starter stories
 - All four interactive activity types (drag-drop, trace, match, puzzle)
-- All four quiz formats (multiple choice, match-pair, drag-answer, picture selection)
-- Parent dashboard with learning time and weekly reports
-- AI content pipeline with human review queue
+- All four quiz formats (multiple choice, match-pair, drag-answer, picture selection), with hints and adaptive difficulty
+- Parent dashboard with learning time and weekly reports, with an AI-written note from aggregate figures
+- Multi-provider AI content pipeline with AI review reports, evals, cost tracking and the human review queue
 
 ---
 
@@ -157,9 +161,9 @@ The first release targets **ages 3–5** (Nursery + KG-1) in **English and Bangl
 
 | Phase | Scope |
 |---|---|
-| **Phase 1 (MVP)** | Ages 3–5, English + Bangla, core curriculum, AI pipeline |
-| **Phase 2** | KG-2, Arabic, teacher role + virtual classrooms, Space World subjects |
-| **Phase 3** | Hindi + Spanish, Grade 1+, school administration |
+| **Phase 1 (MVP)** | Class 1–3, English + Bangla, NCTB curriculum, multi-provider AI pipeline |
+| **Phase 2** | Class 4–5, Arabic, teacher role + virtual classrooms |
+| **Phase 3** | Hindi + Spanish, Class 6+ or a second curriculum, school administration |
 
 ---
 
@@ -168,6 +172,8 @@ The first release targets **ages 3–5** (Nursery + KG-1) in **English and Bangl
 Detailed specs live in `document/`:
 
 - [`project-requirement-details.md`](document/project-requirement-details.md) — full functional + non-functional requirements
+- [`case-study.md`](document/case-study.md) — the problem, the decisions and the AI engineering, in one read
+- [`ai-integration-guide.md`](document/ai-integration-guide.md) — how the multi-provider AI pipeline works
 - [`design.md`](document/design.md) — UI/UX design decisions
 - [`database-design.md`](document/database-design.md) — full data model
 - [`engineering-standards.md`](document/engineering-standards.md) — coding standards index, routing to:

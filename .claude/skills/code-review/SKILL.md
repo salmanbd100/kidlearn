@@ -324,7 +324,7 @@ Read `design.md §11` and `frontend.md §1`.
   passing a long `className` to restyle internals means the variant is missing.
 - No theme branching in JS; `ThemeScope` on the layout boundary only — a bare `data-theme` div leaves portalled dialogs and menus in the kid theme.
 - `kid/`/`parent/` compose from `primitives/` rather than duplicating markup.
-- Touch targets ≥64px kid, ≥44px parent; no text below 20px on kid surfaces (`design.md §7`).
+- Touch targets and kid text at the floor in `design.md §3.2`/`§7` (kid), ≥44px parent.
 - Motion animates only `transform` and `opacity` and respects `prefers-reduced-motion`
   (`design.md §5`).
 - Fonts via the `font-display`/`font-body`/`font-ui` tokens and `next/font`; images via
@@ -336,7 +336,7 @@ Read `design.md §11` and `frontend.md §1`.
 
 ### F — Security and children's data
 
-kidlearn holds data about children aged 3–6, so a privacy slip is a safety slip.
+kidlearn holds data about children aged 6–10, so a privacy slip is a safety slip. No child or parent personal data may reach an AI provider, and nothing a child sees may be generated live (NFR-SAFE-08, FR-AI-16).
 
 - **Object-level authorisation (IDOR).** Every handler taking an id from params, query or body:
   where is ownership established? A parent reaching another parent's child, session or
@@ -380,7 +380,7 @@ kidlearn holds data about children aged 3–6, so a privacy slip is a safety sli
   that creates a duplicate or double-awards a reward. Server-authoritative progress must be
   idempotent per event.
 - **Check-then-act races.** `findFirst` then `create` where a unique constraint should decide.
-- **Error paths of external calls** (Google OAuth, Gemini, email, storage): no timeout, no
+- **Error paths of external calls** (Google OAuth, AI providers, email, storage): no timeout, no
   handling of a non-2xx, a failure that leaves half-written state, a retry with no backoff.
 - **Client data fetching.** A waterfall of sequential requests that could be one; no loading or
   error state, so a failed request renders as an empty screen; an optimistic update with no
