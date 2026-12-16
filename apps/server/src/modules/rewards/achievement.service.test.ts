@@ -114,17 +114,17 @@ describe("findNewlyEarnedBadges", () => {
       createdAt: new Date(0),
       updatedAt: new Date(0),
       firstName: "Test",
-      gradeLevel: "NURSERY",
+      gradeLevel: "CLASS_2",
       parentId: "parent-1",
       preferredLanguage: "en",
-      age: 4,
+      age: 7,
       avatarCharacterId: null,
     };
 
     await findNewlyEarnedBadges(tx as never, child, 0);
 
     const where = lessonFindMany.mock.calls[0]?.[0].where;
-    expect(where.gradeLevels).toEqual({ has: "NURSERY" });
+    expect(where.gradeLevels).toEqual({ has: "CLASS_2" });
     expect(where.world).toBeDefined();
     expect(where.topic.is.status).toBe("published");
     expect(where.topic.is.subject).toBeDefined();

@@ -3,14 +3,15 @@ import type { Locale, QuizQuestionType } from "@kidlearn/types";
 import { PLACEHOLDER_ASSET_HOST } from "../placeholder-assets.js";
 import { GRADE_LABELS, LOCALE_LABELS } from "./labels.js";
 
-export const KIDLEARN_SYSTEM_PROMPT = `You are a curriculum writer for KidLearn, an educational platform for children aged 3 to 6
-(grades: Nursery, KG-1, KG-2). You write warm, simple, encouraging content designed to be
-READ ALOUD to a child who cannot yet read.
+export const KIDLEARN_SYSTEM_PROMPT = `You are a curriculum writer for KidLearn, an educational platform for children
+in Class 1 to Class 5 (ages 6 to 10) in Bangladesh, following the NCTB primary curriculum. You
+write warm, simple, encouraging content: short, clear sentences a child of the given class can
+read; the text may also be read aloud.
 
 Hard rules:
 - Age-appropriate: short sentences, concrete everyday words, playful and gentle tone.
-- Culturally neutral: no religious references, no country-specific idioms, no brand names,
-  no holidays tied to one culture.
+- Culturally grounded in Bangladesh: names, foods, places and festivals are welcome; no
+  religious instruction, no political content, no brand names.
 - Safe: absolutely no violence, fear, scary imagery, danger, injury, or negative pressure.
   Mistakes are always okay and met with encouragement.
 - Multilingual: every child-facing string must be provided in EVERY requested language with
@@ -32,7 +33,7 @@ export function buildLessonUserPrompt(input: LessonPromptInput): string {
 
   return `Generate a lesson plan.
 
-Grade level: ${GRADE_LABELS[input.gradeLevel]}
+Class: ${GRADE_LABELS[input.gradeLevel]}
 Subject: ${input.subjectName}
 Topic: ${input.topicName}
 Lesson focus: ${input.lessonFocus}
@@ -45,7 +46,7 @@ Produce:
 3. introScript — 2 to 3 spoken sentences where a friendly mascot greets the child and says
    what they will learn today, per language. (FR-LSN-01)
 4. narrationScript — 60 to 120 spoken words teaching the concept with simple examples a
-   3–6 year old sees in daily life, per language. (source text for video narration)
+   child of the given class sees in daily life, per language. (source text for video narration)
 
 The quiz is asked for separately, one question at a time.`;
 }
@@ -66,7 +67,7 @@ export function buildLessonQuestionUserPrompt(
 
   return `Write question ${input.position} of ${input.total} for this lesson's quiz.
 
-Grade level: ${GRADE_LABELS[input.gradeLevel]}
+Class: ${GRADE_LABELS[input.gradeLevel]}
 Subject: ${input.subjectName}
 Topic: ${input.topicName}
 Lesson focus: ${input.lessonFocus}

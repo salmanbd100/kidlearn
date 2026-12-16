@@ -52,7 +52,7 @@ const SHARING_MONKEY: StoryFixture = {
   title: "The Sharing Monkey",
   theme: "sharing",
   worldSlug: "jungle",
-  gradeLevels: ["NURSERY", "KG1"],
+  gradeLevels: ["CLASS_1"],
   cover: asset("000000000601", "/dev/story-sharing-monkey.png", "image"),
   translations: {
     en: {
@@ -228,7 +228,7 @@ const DOT_COUNTS_THE_FISH: StoryFixture = {
   title: "Dot Counts the Fish",
   theme: "curiosity",
   worldSlug: "ocean",
-  gradeLevels: ["NURSERY", "KG1"],
+  gradeLevels: ["CLASS_1"],
   cover: asset("000000000621", "/dev/story-dot-counts-the-fish.png", "image"),
   translations: {
     en: {

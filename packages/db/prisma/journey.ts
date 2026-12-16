@@ -728,7 +728,7 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
       slug: "ocean-life",
       name: "Ocean Life",
       sortOrder: 1,
-      gradeLevels: ["NURSERY", "KG1"],
+      gradeLevels: ["CLASS_1"],
       status: "published",
       subjectId: science.id,
     },
@@ -791,7 +791,7 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
     const row = {
       title: lesson.title,
       sortOrder: lesson.sortOrder,
-      gradeLevels: ["NURSERY", "KG1"] as const,
+      gradeLevels: ["CLASS_1"] as const,
       status: "published" as const,
       worldId: lesson.worldSlug === "jungle" ? jungle : ocean,
       activityId,

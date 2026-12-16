@@ -7,7 +7,7 @@ export function mcpLessonArgs(
   overrides: Record<string, unknown> = {},
 ) {
   return {
-    gradeLevel: "KG1",
+    gradeLevel: "CLASS_1",
     subjectId: curriculum.subject.id,
     topicId: curriculum.topic.id,
     worldId: curriculum.world.id,
@@ -33,7 +33,7 @@ export function mcpStoryArgs(
   overrides: Record<string, unknown> = {},
 ) {
   return {
-    gradeLevels: ["KG1"],
+    gradeLevels: ["CLASS_1"],
     theme: "Sharing with friends",
     worldId: curriculum.world.id,
     languages: ["en"],

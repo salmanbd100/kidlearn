@@ -28,7 +28,7 @@ const JOB: AiJobDetail = {
   source: "mcp",
   requestedBy: "Ayesha",
   client: { name: "claude-code", version: "2.1.0" },
-  gradeLevels: ["KG1"],
+  gradeLevels: ["CLASS_1"],
   languages: ["en", "bn"],
   entityLabel: "The letter A",
   createdAt: "2026-09-01T09:00:00.000Z",

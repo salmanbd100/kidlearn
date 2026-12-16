@@ -84,8 +84,8 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
   return {
     id: "child_1",
     firstName: "Ava",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: null,
     parentId: PARENT.id,
@@ -142,7 +142,7 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
     slug: "letter-a-sounds",
     title: "The Letter A",
     sortOrder: 1,
-    gradeLevels: ["NURSERY", "KG1"],
+    gradeLevels: ["CLASS_2", "CLASS_1"],
     status: "published",
     activityId: "activity_1",
     quizId: "quiz_1",
@@ -354,7 +354,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
       slug: "letters",
       name: "Letters",
       sortOrder: 1,
-      gradeLevels: ["NURSERY"],
+      gradeLevels: ["CLASS_2"],
       status: "published",
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -430,7 +430,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
   });
 
   it("gates the lesson, its topic and its subject — not the lesson alone", async () => {
-    signInAs(childProfile({ gradeLevel: "KG1" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await request(app).get(`/api/content/worlds/${WORLD_ID}/lessons`);
 
@@ -438,7 +438,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
       where: {
         worldId: JUNGLE_WORLD.id,
         status: "published",
-        gradeLevels: { has: "KG1" },
+        gradeLevels: { has: "CLASS_1" },
         // A lesson can sit under a topic tagged for another grade or a subject still in
         // draft; neither shows on the lesson's own row. The world gate rides along
         // because all four come from one `visibleLessonWhere`.
@@ -446,9 +446,9 @@ describe("GET /api/content/worlds/:id/lessons", () => {
         topic: {
           is: {
             status: "published",
-            gradeLevels: { has: "KG1" },
+            gradeLevels: { has: "CLASS_1" },
             subject: {
-              is: { status: "published", gradeLevels: { has: "KG1" } },
+              is: { status: "published", gradeLevels: { has: "CLASS_1" } },
             },
           },
         },
@@ -521,7 +521,7 @@ describe("GET /api/content/subjects", () => {
         slug: "language",
         name: "Language",
         sortOrder: 1,
-        gradeLevels: ["NURSERY"],
+        gradeLevels: ["CLASS_2"],
         status: "published",
       },
     ]);
@@ -546,11 +546,11 @@ describe("GET /api/content/subjects", () => {
   });
 
   it("filters on published status and grade at every level of the query", async () => {
-    signInAs(childProfile({ gradeLevel: "KG1" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await request(app).get("/api/content/subjects");
 
-    const visible = { status: "published", gradeLevels: { has: "KG1" } };
+    const visible = { status: "published", gradeLevels: { has: "CLASS_1" } };
     expect(db.subjectFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -625,7 +625,7 @@ describe("GET /api/content/subjects/:id/topics", () => {
         where: {
           id: SUBJECT_ID,
           status: "published",
-          gradeLevels: { has: "NURSERY" },
+          gradeLevels: { has: "CLASS_2" },
         },
       }),
     );
@@ -671,15 +671,15 @@ describe("GET /api/content/topics/:id/lessons", () => {
       where: {
         topicId: TOPIC_ID,
         status: "published",
-        gradeLevels: { has: "NURSERY" },
+        gradeLevels: { has: "CLASS_2" },
         // World, topic and subject each carry their own status; the list must agree with the detail endpoint (same `visibleLessonWhere`).
         world: { is: { status: "published" } },
         topic: {
           is: {
             status: "published",
-            gradeLevels: { has: "NURSERY" },
+            gradeLevels: { has: "CLASS_2" },
             subject: {
-              is: { status: "published", gradeLevels: { has: "NURSERY" } },
+              is: { status: "published", gradeLevels: { has: "CLASS_2" } },
             },
           },
         },
@@ -1030,7 +1030,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
   });
 
   it("gates the lesson row itself on status and grade, on every lesson query", async () => {
-    signInAs(childProfile({ gradeLevel: "NURSERY" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_2" }));
     const worldId = "55555555-5555-4555-8555-555555555555";
     await request(app).get(`/api/content/worlds/${worldId}/lessons`);
     await request(app).get(`/api/content/topics/${TOPIC_ID}/lessons`);
@@ -1048,13 +1048,13 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
     for (const where of lessonWheres) {
       expect(where).toMatchObject({
         status: "published",
-        gradeLevels: { has: "NURSERY" },
+        gradeLevels: { has: "CLASS_2" },
       });
     }
   });
 
   it("returns 404 for a lesson that is not tagged for the child's grade", async () => {
-    signInAs(childProfile({ gradeLevel: "NURSERY" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_2" }));
     // A kg2-only lesson fails the grade condition: 404, not 403 (a 403 would confirm the row exists).
     db.lessonFindFirst.mockResolvedValue(null);
 
@@ -1067,14 +1067,14 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
         where: {
           id: LESSON_ID,
           status: "published",
-          gradeLevels: { has: "NURSERY" },
+          gradeLevels: { has: "CLASS_2" },
           world: { is: { status: "published" } },
           topic: {
             is: {
               status: "published",
-              gradeLevels: { has: "NURSERY" },
+              gradeLevels: { has: "CLASS_2" },
               subject: {
-                is: { status: "published", gradeLevels: { has: "NURSERY" } },
+                is: { status: "published", gradeLevels: { has: "CLASS_2" } },
               },
             },
           },
@@ -1084,7 +1084,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
   });
 
   it("returns 404 for a lesson whose topic has been withdrawn to draft", async () => {
-    signInAs(childProfile({ gradeLevel: "NURSERY" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_2" }));
     // Regression: the detail endpoint gated the lesson and its world but not topic
     // or subject, so a withdrawn topic left a bookmarked lesson playable, recording
     // progress against unreviewed curriculum. The `where` is the guard, so assert it (rule 2).
@@ -1111,15 +1111,15 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
   });
 
   it("ignores a gradeLevel query parameter — grade comes from the child row only", async () => {
-    signInAs(childProfile({ gradeLevel: "NURSERY" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_2" }));
 
     await request(app).get(
-      `/api/content/topics/${TOPIC_ID}/lessons?gradeLevel=KG2&status=draft`,
+      `/api/content/topics/${TOPIC_ID}/lessons?gradeLevel=CLASS_3&status=draft`,
     );
 
     const clauses = JSON.stringify(everyWhereClause());
-    expect(clauses).toContain('"has":"NURSERY"');
-    expect(clauses).not.toContain("KG2");
+    expect(clauses).toContain('"has":"CLASS_2"');
+    expect(clauses).not.toContain("CLASS_3");
     expect(clauses).not.toContain("draft");
   });
 

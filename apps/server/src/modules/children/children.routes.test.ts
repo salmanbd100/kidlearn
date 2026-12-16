@@ -172,8 +172,8 @@ const CHARACTERS: CharacterRow[] = [
 
 const VALID_BODY = {
   firstName: "Ayaan",
-  age: 4,
-  gradeLevel: "KG1",
+  age: 7,
+  gradeLevel: "CLASS_1",
   preferredLanguage: "bn",
   avatarCharacterId: "character_default",
 };
@@ -190,8 +190,8 @@ function seedChild(
   const child: ChildProfile = {
     id: `child_${state.nextChildId}`,
     firstName: "Ayaan",
-    age: 4,
-    gradeLevel: "KG1",
+    age: 7,
+    gradeLevel: "CLASS_1",
     preferredLanguage: "bn",
     avatarCharacterId: "character_default",
     parentId: fixture.parent.id,
@@ -518,8 +518,8 @@ describe("POST /api/children", () => {
     assertContract(ChildProfileResponseSchema, res.body, "POST /api/children");
     expect(res.body.data).toMatchObject({
       firstName: "Ayaan",
-      age: 4,
-      gradeLevel: "KG1",
+      age: 7,
+      gradeLevel: "CLASS_1",
       preferredLanguage: "bn",
       avatarCharacterId: "character_default",
       stats: { stars: 0, coins: 0, badges: 0, currentStreak: 0 },
@@ -548,8 +548,8 @@ describe("POST /api/children", () => {
   });
 
   it.each([
-    ["an out-of-range age", { age: 7 }],
-    ["a fractional age", { age: 4.5 }],
+    ["an out-of-range age", { age: 11 }],
+    ["a fractional age", { age: 7.5 }],
     ["an unknown gradeLevel", { gradeLevel: "grade1" }],
     ["an unsupported preferredLanguage", { preferredLanguage: "ar" }],
     ["a blank firstName", { firstName: "   " }],
@@ -909,7 +909,7 @@ describe("GET /api/children/:id", () => {
 
 describe("PATCH /api/children/:id", () => {
   it("applies a partial update and leaves the other fields untouched", async () => {
-    const child = seedChild(PARENT_A, { firstName: "Ayaan", age: 4 });
+    const child = seedChild(PARENT_A, { firstName: "Ayaan", age: 7 });
 
     const res = await authedAgentFor(PARENT_A)
       .patch(`/api/children/${child.id}`)
@@ -923,8 +923,8 @@ describe("PATCH /api/children/:id", () => {
     );
     expect(res.body.data).toMatchObject({
       firstName: "Nabila",
-      age: 4,
-      gradeLevel: "KG1",
+      age: 7,
+      gradeLevel: "CLASS_1",
     });
     expect(state.children[0].firstName).toBe("Nabila");
   });

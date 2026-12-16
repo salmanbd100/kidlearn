@@ -30,7 +30,7 @@ async function createStory() {
       title: "The Brave Hen",
       theme: "courage",
       worldId: world.id,
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       status: "published",
       translations: { create: { language: "en", title: "The Brave Hen" } },
     },

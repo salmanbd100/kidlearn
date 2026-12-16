@@ -9,9 +9,11 @@ datasource db {
 }
 
 enum GradeLevel {
-  NURSERY
-  KG1
-  KG2
+  CLASS_1
+  CLASS_2
+  CLASS_3
+  CLASS_4
+  CLASS_5
 }
 
 enum Language {

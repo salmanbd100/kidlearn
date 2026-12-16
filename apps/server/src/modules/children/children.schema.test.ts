@@ -7,8 +7,8 @@ import {
 
 const VALID_BODY = {
   firstName: "Ayaan",
-  age: 4,
-  gradeLevel: "KG1",
+  age: 7,
+  gradeLevel: "CLASS_1",
   preferredLanguage: "bn",
   avatarCharacterId: "character_1",
 };
@@ -43,19 +43,19 @@ describe("CreateChildBodySchema", () => {
     ).toBe(false);
   });
 
-  it.each([2, 7, 3.5])("rejects age %s — only whole years 3–6", (age) => {
+  it.each([5, 11, 6.5])("rejects age %s — only whole years 6–10", (age) => {
     expect(
       CreateChildBodySchema.safeParse({ ...VALID_BODY, age }).success,
     ).toBe(false);
   });
 
-  it.each([3, 4, 5, 6])("accepts age %s", (age) => {
+  it.each([6, 7, 8, 9, 10])("accepts age %s", (age) => {
     expect(
       CreateChildBodySchema.safeParse({ ...VALID_BODY, age }).success,
     ).toBe(true);
   });
 
-  it("rejects a gradeLevel outside the NURSERY/KG1/KG2 set", () => {
+  it("rejects a gradeLevel outside CLASS_1..CLASS_5", () => {
     expect(
       CreateChildBodySchema.safeParse({ ...VALID_BODY, gradeLevel: "grade1" })
         .success,
@@ -69,11 +69,14 @@ describe("CreateChildBodySchema", () => {
     ).toBe(false);
   });
 
-  it.each(["NURSERY", "KG1", "KG2"])("accepts gradeLevel %s", (gradeLevel) => {
-    expect(
-      CreateChildBodySchema.safeParse({ ...VALID_BODY, gradeLevel }).success,
-    ).toBe(true);
-  });
+  it.each(["CLASS_2", "CLASS_1", "CLASS_3"])(
+    "accepts gradeLevel %s",
+    (gradeLevel) => {
+      expect(
+        CreateChildBodySchema.safeParse({ ...VALID_BODY, gradeLevel }).success,
+      ).toBe(true);
+    },
+  );
 
   it("rejects a preferredLanguage outside en/bn", () => {
     expect(
@@ -110,7 +113,7 @@ describe("UpdateChildBodySchema", () => {
   });
 
   it("applies the same field validators as create", () => {
-    expect(UpdateChildBodySchema.safeParse({ age: 9 }).success).toBe(false);
+    expect(UpdateChildBodySchema.safeParse({ age: 11 }).success).toBe(false);
     expect(
       UpdateChildBodySchema.safeParse({ gradeLevel: "grade1" }).success,
     ).toBe(false);

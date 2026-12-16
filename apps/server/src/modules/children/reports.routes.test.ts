@@ -126,8 +126,8 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
   return {
     id: CHILD_ID,
     firstName: "Ava",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: null,
     parentId: PARENT.id,

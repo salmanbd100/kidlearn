@@ -24,7 +24,7 @@ const NO_ACTIVE_CHILD_RESPONSE = errorResponse(
 const FILTERED = [
   "Filtered to `status = published` and the active child's `gradeLevel`, with text resolved to their `preferredLanguage` (falling back to English).",
   "",
-  "Grade and language come **only** from the server-side child record — this API accepts no query parameters at all, so `?gradeLevel=KG2` changes nothing (FR-PROF-03).",
+  "Grade and language come **only** from the server-side child record — this API accepts no query parameters at all, so `?gradeLevel=CLASS_3` changes nothing (FR-PROF-03).",
 ].join("\n");
 
 const CONTENT_ID_PARAM = (subject: string) =>

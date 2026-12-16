@@ -58,7 +58,7 @@ export function GenerateLessonDialog({
   const [subject, setSubject] = useState(subjectId ?? "");
   const [topic, setTopic] = useState(topicId ?? "");
   const [world, setWorld] = useState("");
-  const [gradeLevel, setGradeLevel] = useState<GradeLevelValue>("KG1");
+  const [gradeLevel, setGradeLevel] = useState<GradeLevelValue>("CLASS_1");
   const [lessonFocus, setLessonFocus] = useState("");
   const [languages, setLanguages] = useState<Locale[]>([...LOCALES]);
   const [isBusy, setIsBusy] = useState(false);

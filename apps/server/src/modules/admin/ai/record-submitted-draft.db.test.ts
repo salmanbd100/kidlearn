@@ -50,7 +50,7 @@ function options(
           worldId: curriculum.world.id,
           slug: `mcp-${jobId}`,
           title: parsed.title,
-          gradeLevels: ["KG1"],
+          gradeLevels: ["CLASS_1"],
           aiJobId: jobId,
         },
         select: { id: true },

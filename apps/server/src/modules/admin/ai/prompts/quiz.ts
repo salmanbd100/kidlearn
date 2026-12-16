@@ -44,7 +44,7 @@ export function buildQuizUserPrompt(input: QuizPromptInput): string {
   return `Write question ${input.position} of ${input.total} for an existing lesson's quiz.
 
 Lesson title: ${input.lessonTitle}
-Grade levels: ${gradeLevels}
+Classes: ${gradeLevels}
 What the lesson taught:
 ${input.lessonContext}
 Languages: ${languages}

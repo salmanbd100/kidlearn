@@ -18,9 +18,11 @@ import {
 
 /** Every grade the API can return, not every grade this app's form offers. */
 const GRADE_LABEL_KEYS: Record<GradeLevelValue, string> = {
-  NURSERY: "form.gradeNursery",
-  KG1: "form.gradeKg1",
-  KG2: "form.gradeKg2",
+  CLASS_1: "form.gradeClass1",
+  CLASS_2: "form.gradeClass2",
+  CLASS_3: "form.gradeClass3",
+  CLASS_4: "form.gradeClass4",
+  CLASS_5: "form.gradeClass5",
 };
 export interface ChildCardProps {
   child: ChildProfileResponse;

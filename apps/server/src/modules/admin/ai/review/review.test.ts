@@ -246,7 +246,7 @@ function seedLessonJob(
     status: overrides.jobStatus ?? "awaiting_review",
     decision: overrides.decision ?? null,
     input: {
-      gradeLevel: "KG1",
+      gradeLevel: "CLASS_1",
       languages: ["en", "bn"],
       lessonFocus: "The letter A",
     },
@@ -705,7 +705,7 @@ describe("listJobs", () => {
 
     expect(result.total).toBe(1);
     expect(result.jobs[0]).toMatchObject({
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       languages: ["en", "bn"],
       entityLabel: "The letter A",
     });

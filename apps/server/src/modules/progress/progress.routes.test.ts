@@ -223,8 +223,8 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
   return {
     id: CHILD_ID,
     firstName: "Ava",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: null,
     parentId: PARENT.id,
@@ -2291,7 +2291,7 @@ describe("POST /api/progress/stories/:id/complete", () => {
   });
 
   it("gates the story on the same clause the content API reads it with", async () => {
-    signInAs(childProfile({ gradeLevel: "KG1" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await finish();
 
@@ -2301,7 +2301,7 @@ describe("POST /api/progress/stories/:id/complete", () => {
       where: {
         id: STORY_ID,
         status: "published",
-        gradeLevels: { has: "KG1" },
+        gradeLevels: { has: "CLASS_1" },
         world: { is: { status: "published" } },
       },
       select: { id: true },
@@ -2357,15 +2357,15 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
   const VISIBILITY_WHERE = {
     id: LESSON_ID,
     status: "published",
-    gradeLevels: { has: "NURSERY" },
+    gradeLevels: { has: "CLASS_2" },
     world: { is: { status: "published" } },
     // The topic and subject gates the content list endpoints apply; without them a withdrawn topic's lessons stayed recordable via a bookmarked id.
     topic: {
       is: {
         status: "published",
-        gradeLevels: { has: "NURSERY" },
+        gradeLevels: { has: "CLASS_2" },
         subject: {
-          is: { status: "published", gradeLevels: { has: "NURSERY" } },
+          is: { status: "published", gradeLevels: { has: "CLASS_2" } },
         },
       },
     },
@@ -2449,14 +2449,14 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
       where: {
         quizId: QUIZ_ID,
         status: "published",
-        gradeLevels: { has: "NURSERY" },
+        gradeLevels: { has: "CLASS_2" },
         world: { is: { status: "published" } },
         topic: {
           is: {
             status: "published",
-            gradeLevels: { has: "NURSERY" },
+            gradeLevels: { has: "CLASS_2" },
             subject: {
-              is: { status: "published", gradeLevels: { has: "NURSERY" } },
+              is: { status: "published", gradeLevels: { has: "CLASS_2" } },
             },
           },
         },
@@ -2489,10 +2489,10 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
   });
 
   it("takes the grade from the child row, never from the request", async () => {
-    signInAs(childProfile({ gradeLevel: "KG2" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_3" }));
 
     await request(app)
-      .post(`/api/progress/lessons/${LESSON_ID}/step?gradeLevel=NURSERY`)
+      .post(`/api/progress/lessons/${LESSON_ID}/step?gradeLevel=CLASS_2`)
       .send({ step: "intro", completed: false, childId: "someone_else" });
 
     // The extra body key is rejected by the strict schema before anything runs.
@@ -2501,7 +2501,7 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
     await postStep("intro", false);
     expect(db.lessonFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ gradeLevels: { has: "KG2" } }),
+        where: expect.objectContaining({ gradeLevels: { has: "CLASS_3" } }),
       }),
     );
   });

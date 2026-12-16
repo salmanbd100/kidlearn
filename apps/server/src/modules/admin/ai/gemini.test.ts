@@ -25,7 +25,7 @@ describe("the style prefix", () => {
   it("is present even with no character sheets", () => {
     const prompt = buildIllustrationPrompt("An empty meadow at dawn");
 
-    expect(prompt).toContain("suitable for ages 3-6");
+    expect(prompt).toContain("suitable for children aged 6-10");
   });
 
   it("forbids text in the image", () => {

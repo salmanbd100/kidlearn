@@ -4,7 +4,7 @@ import { CHILD_SAFETY_SETTINGS, getClient } from "./google-genai-client.js";
 
 const STYLE_PREFIX =
   "Children's book illustration, soft rounded cartoon style, bright cheerful colors, " +
-  "thick outlines, no text in image, friendly expressions, suitable for ages 3-6.";
+  "thick outlines, no text in image, friendly expressions, suitable for children aged 6-10.";
 
 export type CharacterSheetRef = Pick<CharacterSheet, "name" | "description">;
 

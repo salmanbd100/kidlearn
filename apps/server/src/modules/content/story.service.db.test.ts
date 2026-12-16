@@ -10,7 +10,7 @@ let child: ChildProfile;
 
 beforeEach(async () => {
   const parent = await createParent();
-  child = await createChild(parent.id, { gradeLevel: "KG1" });
+  child = await createChild(parent.id, { gradeLevel: "CLASS_1" });
 });
 
 let counter = 0;
@@ -37,7 +37,7 @@ async function createStory(
       title: "The Brave Hen",
       theme: "courage",
       worldId: world.id,
-      gradeLevels: options.gradeLevels ?? ["KG1"],
+      gradeLevels: options.gradeLevels ?? ["CLASS_1"],
       status: options.status ?? "published",
       translations: { create: { language: "en", title: "The Brave Hen" } },
       pages: {
@@ -74,7 +74,7 @@ describe("the story visibility gate against Postgres", () => {
     ["the story is a draft", { status: "draft" as const }],
     ["the story is in review", { status: "in_review" as const }],
     ["its world is a draft", { worldStatus: "draft" as const }],
-    ["it is tagged for another grade", { gradeLevels: ["NURSERY" as const] }],
+    ["it is tagged for another grade", { gradeLevels: ["CLASS_2" as const] }],
   ])("hides it when %s", async (_, options) => {
     const story = await createStory(options);
 

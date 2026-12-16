@@ -41,7 +41,7 @@ const submit = () =>
 function fillEnglishOnly() {
   fill("Slug", "letter-a");
   fill("Internal title", "Letter A");
-  fireEvent.click(screen.getByRole("button", { name: "KG-1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Class 1" }));
   fill("Title a child sees (English)", "Letter A");
   fill("Intro script (English)", "Say A!");
 }
@@ -96,7 +96,7 @@ describe("LessonForm", () => {
       expect.objectContaining({
         slug: "letter-a",
         title: "Letter A",
-        gradeLevels: ["KG1"],
+        gradeLevels: ["CLASS_1"],
         activityId: null,
         quizId: null,
         translations: {

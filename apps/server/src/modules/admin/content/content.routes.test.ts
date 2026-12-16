@@ -322,7 +322,7 @@ function seed(table: Row[], row: Partial<Row> & { id: string }): Row {
   const full: Row = {
     status: "draft",
     sortOrder: 0,
-    gradeLevels: ["KG1"],
+    gradeLevels: ["CLASS_1"],
     conceptsIntroduced: [],
     palette: {},
     mascotAssetId: null,
@@ -422,7 +422,7 @@ describe("POST /api/admin/content/subjects", () => {
   const body = {
     slug: "letters",
     name: "Letters",
-    gradeLevels: ["NURSERY", "KG1"],
+    gradeLevels: ["CLASS_2", "CLASS_1"],
     translations: localizedName("Letters"),
   };
 
@@ -435,7 +435,7 @@ describe("POST /api/admin/content/subjects", () => {
       slug: "letters",
       name: "Letters",
       status: "draft",
-      gradeLevels: ["NURSERY", "KG1"],
+      gradeLevels: ["CLASS_2", "CLASS_1"],
       translations: { en: "Letters", bn: "Letters (bn)" },
     });
     expect(store.subjects).toHaveLength(1);
@@ -502,7 +502,7 @@ describe("POST /api/admin/content/lessons", () => {
     worldId: WORLD_ID,
     slug: "letter-a",
     title: "Letter A",
-    gradeLevels: ["KG1"],
+    gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["letter:A"],
     translations: lessonTranslations("Letter A"),
   };
@@ -835,7 +835,7 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
       slug: "letter-a",
       title: "Letter A",
       status,
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
     });
   }
 
@@ -1045,7 +1045,7 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
 });
 
 describe("publishing is immediate visibility (FR-CMS-06)", () => {
-  const CHILD = { gradeLevel: "KG1" } as unknown as Parameters<
+  const CHILD = { gradeLevel: "CLASS_1" } as unknown as Parameters<
     typeof publishedForChild
   >[0];
 
@@ -1065,7 +1065,7 @@ describe("publishing is immediate visibility (FR-CMS-06)", () => {
       slug: "letter-a",
       title: "Letter A",
       status: "approved",
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
     });
   });
 

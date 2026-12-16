@@ -15,7 +15,7 @@ describe("GradeLevelPicker", () => {
   it("offers every grade, none selected to begin with", () => {
     render(<Harness />);
 
-    for (const name of ["Nursery", "KG-1", "KG-2"]) {
+    for (const name of ["Class 2", "Class 1", "Class 3"]) {
       expect(grade(name)).toHaveAttribute("aria-pressed", "false");
     }
   });
@@ -23,20 +23,20 @@ describe("GradeLevelPicker", () => {
   it("adds a grade on click and removes it on the next", () => {
     render(<Harness />);
 
-    fireEvent.click(grade("KG-1"));
-    expect(grade("KG-1")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(grade("Class 1"));
+    expect(grade("Class 1")).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(grade("KG-1"));
-    expect(grade("KG-1")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(grade("Class 1"));
+    expect(grade("Class 1")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("keeps the others alone when one is toggled", () => {
-    render(<Harness initial={["NURSERY", "KG2"]} />);
+    render(<Harness initial={["CLASS_2", "CLASS_3"]} />);
 
-    fireEvent.click(grade("KG-1"));
+    fireEvent.click(grade("Class 1"));
 
-    expect(grade("Nursery")).toHaveAttribute("aria-pressed", "true");
-    expect(grade("KG-2")).toHaveAttribute("aria-pressed", "true");
+    expect(grade("Class 2")).toHaveAttribute("aria-pressed", "true");
+    expect(grade("Class 3")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("says why an empty selection blocks the save, and links it to the group", () => {
@@ -50,7 +50,7 @@ describe("GradeLevelPicker", () => {
   });
 
   it("swaps the warning for the explanation once something is picked", () => {
-    render(<Harness initial={["KG1"]} />);
+    render(<Harness initial={["CLASS_1"]} />);
 
     expect(screen.queryByText(/Pick at least one/)).toBeNull();
     expect(
@@ -61,7 +61,7 @@ describe("GradeLevelPicker", () => {
   it("disables every toggle while a write is in flight", () => {
     render(<GradeLevelPicker value={[]} onChange={vi.fn()} isBusy={true} />);
 
-    for (const name of ["Nursery", "KG-1", "KG-2"]) {
+    for (const name of ["Class 2", "Class 1", "Class 3"]) {
       expect(grade(name)).toBeDisabled();
     }
   });

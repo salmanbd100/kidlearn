@@ -87,7 +87,7 @@ describe("what the dialog sends", () => {
 
     await waitFor(() => expect(generateStory).toHaveBeenCalledTimes(1));
     expect(generateStory).toHaveBeenCalledWith({
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       theme: "Sharing toys makes playing more fun",
       worldId: WORLD_ID,
       languages: ["en", "bn"],
@@ -110,15 +110,15 @@ describe("what the dialog sends", () => {
     renderDialog();
     theme("Sharing toys");
     world(WORLD_ID);
-    fireEvent.click(screen.getByRole("button", { name: "KG-2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Nursery" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
     submit();
 
     await waitFor(() => expect(generateStory).toHaveBeenCalled());
     expect(generateStory.mock.calls[0][0].gradeLevels).toEqual([
-      "NURSERY",
-      "KG1",
-      "KG2",
+      "CLASS_1",
+      "CLASS_2",
+      "CLASS_3",
     ]);
   });
 
@@ -173,7 +173,7 @@ describe("what the dialog refuses to send", () => {
     renderDialog();
     theme("Sharing toys");
     world(WORLD_ID);
-    fireEvent.click(screen.getByRole("button", { name: "KG-1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 1" }));
 
     expect(
       screen.getByRole("button", { name: "Generate draft" }),

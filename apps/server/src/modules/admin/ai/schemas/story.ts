@@ -62,7 +62,7 @@ export function buildStoryGenerationOutputSchema({
                 .describe("1-based and sequential, with no gaps or repeats."),
               text: localized(
                 languages,
-                "One to three short sentences a 3–6 year old follows when they are read aloud.",
+                "One to three short sentences a child of the given class reads comfortably.",
               ),
               illustrationPrompt: z
                 .string()

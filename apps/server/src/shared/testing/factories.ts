@@ -58,8 +58,8 @@ export async function createChild(
   return prisma.childProfile.create({
     data: {
       firstName: "Mina",
-      age: 4,
-      gradeLevel: "KG1",
+      age: 7,
+      gradeLevel: "CLASS_1",
       parentId,
       ...overrides,
     },
@@ -97,7 +97,7 @@ export async function createCurriculum(
     data: {
       slug: `subject-${suffix}`,
       name: "Test Subject",
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       status,
       ...overrides.subject,
     },
@@ -107,7 +107,7 @@ export async function createCurriculum(
       subjectId: subject.id,
       slug: `topic-${suffix}`,
       name: "Test Topic",
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       status,
       ...overrides.topic,
     },
@@ -118,7 +118,7 @@ export async function createCurriculum(
       worldId: world.id,
       slug: `lesson-${suffix}`,
       title: "Test Lesson",
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       status,
       translations: {
         create: { language: "en", title: "Test Lesson", introScript: "Hi!" },

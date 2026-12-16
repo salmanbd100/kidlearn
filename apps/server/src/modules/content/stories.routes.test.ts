@@ -68,8 +68,8 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
   return {
     id: "child_1",
     firstName: "Ava",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: null,
     parentId: PARENT.id,
@@ -143,7 +143,7 @@ function storyRow(overrides: Record<string, unknown> = {}) {
     theme: "sharing",
     worldId: JUNGLE_WORLD.id,
     world: JUNGLE_WORLD,
-    gradeLevels: ["NURSERY", "KG1"],
+    gradeLevels: ["CLASS_2", "CLASS_1"],
     status: "published",
     coverAssetId: "asset_cover",
     coverAsset: { url: "/dev/story-sharing-monkey-cover.png" },
@@ -310,16 +310,16 @@ describe("GET /api/content/stories", () => {
   });
 
   it("asks Prisma only for published stories tagged for this child's grade", async () => {
-    signInAs(childProfile({ gradeLevel: "KG1" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await request(app).get("/api/content/stories");
 
-    // The draft and Nursery-only stories never leave the database; this clause keeps them there (stub rule 2).
+    // The draft and Class 2-only stories never leave the database; this clause keeps them there (stub rule 2).
     expect(db.storyFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           status: "published",
-          gradeLevels: { has: "KG1" },
+          gradeLevels: { has: "CLASS_1" },
           // A story in a draft world would theme its cover from unreviewed content.
           world: { is: { status: "published" } },
         },
@@ -328,7 +328,7 @@ describe("GET /api/content/stories", () => {
   });
 
   it("returns an empty library rather than an error when nothing matches the grade", async () => {
-    signInAs(childProfile({ gradeLevel: "KG2" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_3" }));
     db.storyFindMany.mockResolvedValue([]);
 
     const res = await request(app).get("/api/content/stories");
@@ -670,7 +670,7 @@ describe("GET /api/content/stories/:id", () => {
   });
 
   it("gates the story and its world on the same clause the list uses", async () => {
-    signInAs(childProfile({ gradeLevel: "KG1" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await request(app).get(`/api/content/stories/${SHARING_MONKEY_ID}`);
 
@@ -679,7 +679,7 @@ describe("GET /api/content/stories/:id", () => {
         where: {
           id: SHARING_MONKEY_ID,
           status: "published",
-          gradeLevels: { has: "KG1" },
+          gradeLevels: { has: "CLASS_1" },
           world: { is: { status: "published" } },
         },
       }),
