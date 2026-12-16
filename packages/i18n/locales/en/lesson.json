@@ -14,8 +14,7 @@
   },
   "next": "Next",
   "intro": {
-    "letsGo": "Let's go!",
-    "replay": "Say it again"
+    "letsGo": "Let's go!"
   },
   "video": {
     "play": "Play",
@@ -27,7 +26,6 @@
     "tryAgain": "Try again"
   },
   "activity": {
-    "replay": "Say it again",
     "tray": "Things to move",
     "targets": "Where they go",
     "celebrate": "You did it!",
@@ -68,7 +66,6 @@
     }
   },
   "quiz": {
-    "replay": "Say it again",
     "progress": "Question {{current}} of {{total}}",
     "empty": "No questions today.",
     "optionTried": "already tried",
@@ -149,5 +146,8 @@
   "notFound": "That lesson is closed.",
   "preview": {
     "banner": "Preview — nothing here is recorded"
+  },
+  "readAloud": {
+    "play": "Read it to me"
   }
 }

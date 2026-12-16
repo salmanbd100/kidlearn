@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StudentGuard } from "@/app/(student)/StudentGuard";
 import { fetchAdminMe } from "@/features/admin/api/admin-api";
+import { ReadAloudPreview } from "@/features/children/active-child";
 import { LessonPlayer } from "@/features/lesson/LessonPlayer";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 
@@ -36,11 +37,13 @@ export function LessonPreviewGate({
 
   if (isAdmin) {
     return (
-      <LessonPlayer
-        lessonId={lessonId}
-        isPreview
-        previewLanguage={previewLanguage}
-      />
+      <ReadAloudPreview>
+        <LessonPlayer
+          lessonId={lessonId}
+          isPreview
+          previewLanguage={previewLanguage}
+        />
+      </ReadAloudPreview>
     );
   }
 

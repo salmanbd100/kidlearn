@@ -19,7 +19,9 @@ export interface ItemDraft {
 
 export interface ActivityDraft {
   type: ActivityType;
-  /** Per-locale instruction audio URLs. Required in both, for every type. */
+  /** What to do, in both locales; the instruction a child reads when there is no audio (NFR-A11Y-01). */
+  instruction: LocalizedDraft;
+  /** Per-locale instruction audio URLs: both or neither. Optional when `instruction` is written (spec 43). */
   instructionAudio: LocalizedDraft;
   items: ItemDraft[];
   /** `drag_drop` targets / `match` right-hand set. */
@@ -59,6 +61,7 @@ export const MAXIMUM_ITEMS = 6;
 export function emptyActivityDraft(type: ActivityType): ActivityDraft {
   return {
     type,
+    instruction: emptyLocalized(),
     instructionAudio: emptyLocalized(),
     items: [emptyItem(0, "item"), emptyItem(1, "item")],
     targets: [emptyItem(0, "target"), emptyItem(1, "target")],
@@ -111,7 +114,7 @@ function numberList(value: string): Array<number | string> | undefined {
   );
 }
 
-function compileItem(item: ItemDraft, isImageRequired: boolean) {
+function compileItem(item: ItemDraft) {
   const hasImage = item.imageUrl !== "";
   const alt = localizedText(item.imageAlt);
   const audio = localizedAudio(item.audio);
@@ -119,8 +122,8 @@ function compileItem(item: ItemDraft, isImageRequired: boolean) {
     id: item.id,
     label: localizedText(item.label),
     ...(audio === undefined ? {} : { audio }),
-    // Keep the key when empty so the schema reports the missing URL against the visible field.
-    ...(hasImage || isImageRequired
+    // An item, a drop zone and either side of a match may each go without a picture: Class 3+ sorts words (spec 43 D5).
+    ...(hasImage
       ? {
           image: {
             kind: "image",
@@ -142,9 +145,11 @@ export function puzzleSlots(rows: number, cols: number): PuzzleSlot[] {
 
 export function compileActivity(draft: ActivityDraft): unknown {
   const audio = localizedAudio(draft.instructionAudio);
+  const instruction = localizedText(draft.instruction);
   const shared = {
     schemaVersion: 1,
     type: draft.type,
+    ...(Object.keys(instruction).length === 0 ? {} : { instruction }),
     ...(audio === undefined ? {} : { instructionAudio: audio }),
   };
 
@@ -180,17 +185,16 @@ export function compileActivity(draft: ActivityDraft): unknown {
   if (draft.type === "match") {
     return {
       ...shared,
-      leftSet: draft.items.map((item) => compileItem(item, false)),
-      rightSet: draft.targets.map((item) => compileItem(item, false)),
+      leftSet: draft.items.map(compileItem),
+      rightSet: draft.targets.map(compileItem),
       pairs: pairsFrom(draft),
     };
   }
 
   return {
     ...shared,
-    items: draft.items.map((item) => compileItem(item, false)),
-    // A drop zone always shows an image: a pre-reader cannot rely on the label.
-    targets: draft.targets.map((item) => compileItem(item, true)),
+    items: draft.items.map(compileItem),
+    targets: draft.targets.map(compileItem),
     correctMappings: draft.items
       .filter((item) => draft.mapping[item.id] !== undefined)
       .map((item) => ({
@@ -228,6 +232,8 @@ export function knownActivityPaths(draft: ActivityDraft): string[] {
   const base = [
     "type",
     "schemaVersion",
+    "instruction",
+    ...LOCALES.map((locale) => `instruction.${locale}`),
     "instructionAudio",
     ...LOCALES.flatMap((locale) => [
       `instructionAudio.${locale}`,
@@ -277,9 +283,13 @@ export function draftFromActivity(
 ): ActivityDraft {
   const base: ActivityDraft = {
     ...emptyActivityDraft(definition.type),
+    instruction: {
+      en: definition.instruction?.en ?? "",
+      bn: definition.instruction?.bn ?? "",
+    },
     instructionAudio: {
-      en: definition.instructionAudio.en.url,
-      bn: definition.instructionAudio.bn.url,
+      en: definition.instructionAudio?.en.url ?? "",
+      bn: definition.instructionAudio?.bn.url ?? "",
     },
   };
 

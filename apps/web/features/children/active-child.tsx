@@ -63,6 +63,33 @@ export function useActiveChild(): ActiveChildValue {
   return value;
 }
 
+const ReadAloudPreviewContext = createContext(false);
+
+/**
+ * Marks an admin preview of a child's screen. The lesson preview renders inside the `(student)`
+ * layout, so inside `ActiveChildProvider` with no child — without this it would read nothing aloud.
+ */
+export function ReadAloudPreview({ children }: { children: ReactNode }) {
+  return (
+    <ReadAloudPreviewContext.Provider value={true}>
+      {children}
+    </ReadAloudPreviewContext.Provider>
+  );
+}
+
+/**
+ * Whether narration should start by itself (FR-PROF-08). Admin previews — the lesson preview under
+ * `ReadAloudPreview`, the editors outside the provider — keep the read-aloud behaviour the engines had
+ * before the preference existed. Before a child is picked, it is on if any child on the device wants it.
+ */
+export function useReadAloud(): boolean {
+  const isPreview = useContext(ReadAloudPreviewContext);
+  const value = useContext(ActiveChildContext);
+  if (isPreview || value === undefined) return true;
+  if (value.child !== undefined) return value.child.readAloud;
+  return value.profiles.some((profile) => profile.readAloud);
+}
+
 export function ActiveChildProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [status, setStatus] = useState<ActiveChildStatus>("loading");

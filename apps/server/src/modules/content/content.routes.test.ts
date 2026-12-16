@@ -10,7 +10,9 @@ import {
   SubjectListResponseSchema,
   TopicListResponseSchema,
   validDragDrop,
+  validDragDropTextOnly,
   validMcq,
+  validMcqWithoutAudio,
   validPictureSelect,
   WorldLessonsResponseSchema,
   WorldListResponseSchema,
@@ -87,6 +89,7 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
     age: 7,
     gradeLevel: "CLASS_2",
     preferredLanguage: "en",
+    readAloud: true,
     avatarCharacterId: null,
     parentId: PARENT.id,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -828,6 +831,39 @@ describe("GET /api/content/lessons/:id", () => {
     expect(res.body.data.lesson.quiz.questions[0].definition).toEqual(validMcq);
     expect(res.text).not.toContain("from a newer deploy");
     expect(res.text).not.toContain("difficulty");
+  });
+
+  it("serves a Class 3+ activity and question that carry no narration (FR-QUIZ-05)", async () => {
+    signInAs(childProfile());
+    const row = lessonRow({
+      activity: {
+        id: "activity_1",
+        type: "drag_drop",
+        schemaVersion: 1,
+        status: "published",
+        definition: validDragDropTextOnly,
+      },
+    });
+    row.quiz.questions[0] = {
+      ...row.quiz.questions[0],
+      definition: validMcqWithoutAudio,
+    };
+    db.lessonFindFirst.mockResolvedValue(row);
+
+    const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
+
+    expect(res.status).toBe(200);
+    assertContract(
+      LessonDetailResponseSchema,
+      res.body,
+      "GET /api/content/lessons/{id}",
+    );
+    expect(res.body.data.lesson.activity.definition).toEqual(
+      validDragDropTextOnly,
+    );
+    expect(res.body.data.lesson.quiz.questions[0].definition).toEqual(
+      validMcqWithoutAudio,
+    );
   });
 
   it("omits a corrupt published quiz question and keeps the others", async () => {

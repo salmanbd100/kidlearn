@@ -7,13 +7,12 @@ import {
   readActivityDefinition,
 } from "@kidlearn/types";
 import { useIsMotionReduced } from "@kidlearn/ui";
-import { Volume2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAudio } from "@/shared/components/AudioProvider";
+import { useReadAloud } from "@/features/children/active-child";
 import { oopsAudioUrl } from "@/shared/components/kid/feedback-audio";
-import { IconControl } from "@/shared/components/kid/IconControl";
+import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { ActivityUnavailable } from "./ActivityUnavailable";
 import { FeedbackLayer } from "./FeedbackLayer";
 import { renderActivity } from "./registry";
@@ -79,17 +78,9 @@ function PlayableActivity({
   onComplete: () => void;
 }) {
   const { t } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
+  const isReadAloud = useReadAloud();
   const { feedback, canvasRef } = useActivityFeedback(locale);
   const [isCelebrating, setIsCelebrating] = useState(false);
-
-  const instructionUrl = definition.instructionAudio[locale].url;
-
-  const speakInstruction = useCallback(() => {
-    void play(instructionUrl, { interrupt: true });
-  }, [play, instructionUrl]);
-
-  useEffect(speakInstruction, [speakInstruction]);
 
   // The timer and a tap-through can race; report the step once.
   const hasCompleted = useRef(false);
@@ -110,14 +101,25 @@ function PlayableActivity({
   return (
     <div
       data-testid="activity-engine"
-      // Replay control sits above the board in portrait, beside it in landscape: a sideways phone
-      // has ~240px, room for the board or a 64px control, not both (design.md §6).
+      // The instruction sits above the board in portrait, beside it in landscape: a sideways phone has
+      // ~240px, room for the board or a control, not both (design.md §6).
       className="relative flex flex-1 flex-col gap-4 landscape:flex-row landscape:items-center"
     >
-      <div className="flex justify-center">
-        <IconControl label={t("activity.replay")} onPress={speakInstruction}>
-          <Volume2 aria-hidden="true" className="size-8" />
-        </IconControl>
+      {/* The schema guarantees one of the two (NFR-A11Y-01): text a Class 3+ child reads, audio a Class 1 child hears. */}
+      <div className="flex items-center justify-center gap-4 landscape:max-w-xs landscape:flex-col">
+        {definition.instruction === undefined ? null : (
+          <p
+            data-testid="activity-instruction"
+            className="max-w-prose text-center font-display text-2xl text-foreground"
+          >
+            {definition.instruction[locale]}
+          </p>
+        )}
+        <ReadAloudButton
+          url={definition.instructionAudio?.[locale].url}
+          label={t("readAloud.play")}
+          isAutoPlay={isReadAloud}
+        />
       </div>
 
       {renderActivity({

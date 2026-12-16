@@ -4,6 +4,7 @@ import {
   validDragAnswer,
   validMatchPair,
   validMcq,
+  validMcqWithoutAudio,
   validPictureSelect,
 } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
@@ -153,6 +154,7 @@ describe("compileQuestion", () => {
 describe("draftFromDefinition", () => {
   it.each([
     ["mcq", validMcq],
+    ["mcq without narration", validMcqWithoutAudio],
     ["picture_select", validPictureSelect],
     ["match_pair", validMatchPair],
     ["drag_answer", validDragAnswer],

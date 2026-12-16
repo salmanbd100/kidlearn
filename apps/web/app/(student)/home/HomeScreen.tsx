@@ -9,7 +9,7 @@ import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useActiveChild } from "@/features/children/active-child";
+import { useActiveChild, useReadAloud } from "@/features/children/active-child";
 import { listWorlds } from "@/features/content/content-api";
 import { WorldCard } from "@/features/content/WorldCard";
 import { StoryTimeCard } from "@/features/stories/StoryTimeCard";
@@ -38,7 +38,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
   );
   const [isWakingUp, setIsWakingUp] = useState(false);
 
-  useScreenNarration("home");
+  useScreenNarration("home", useReadAloud());
 
   useEffect(() => {
     let isCurrent = true;

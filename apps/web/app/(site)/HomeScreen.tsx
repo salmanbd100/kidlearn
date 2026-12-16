@@ -76,7 +76,7 @@ export function HomeScreen() {
             {t("home.lead")}
           </p>
           <div className="flex flex-col gap-4 sm:flex-row">
-            <Button asChild size="kid">
+            <Button asChild size="kidPrimary">
               {/* The portal needs a parent's session: signed out, ask for it here rather than on the bare page. */}
               {role === "signedOut" ? (
                 <Link href={PARENT_ROUTES.login} replace scroll={false}>

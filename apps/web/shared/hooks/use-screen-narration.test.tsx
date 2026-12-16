@@ -17,8 +17,8 @@ const { screenNarrationUrl, useScreenNarration } = await import(
   "./use-screen-narration"
 );
 
-function Screen() {
-  useScreenNarration("home");
+function Screen({ isAutoPlay = true }: { isAutoPlay?: boolean }) {
+  useScreenNarration("home", isAutoPlay);
   return <p>home</p>;
 }
 
@@ -40,6 +40,16 @@ describe("useScreenNarration", () => {
     expect(audio.play).toHaveBeenCalledWith("/audio/ui/home.en.mp3", {
       interrupt: true,
     });
+  });
+
+  it("stays quiet when the child's read-aloud setting is off (FR-PROF-08)", () => {
+    render(
+      <Providers locale="en">
+        <Screen isAutoPlay={false} />
+      </Providers>,
+    );
+
+    expect(audio.play).not.toHaveBeenCalled();
   });
 
   it("speaks it in the child's language", () => {

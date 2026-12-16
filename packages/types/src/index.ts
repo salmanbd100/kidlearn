@@ -33,6 +33,7 @@ export * from "./domain/learning-time.js";
 export * from "./domain/locale.js";
 // Shared because the reducer in `apps/web` and the monotonic guard in `apps/server` must walk the same step array.
 export * from "./domain/progress.js";
+export * from "./domain/quiz-length.js";
 export * from "./primitives.js";
 export * from "./quiz/evaluate.js";
 export * from "./quiz/parse.js";

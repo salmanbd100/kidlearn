@@ -85,7 +85,7 @@ export function IconTile({
           />
         )}
       </span>
-      {/* text-lg is the 20px floor for anything a child reads (design.md §3.2). */}
+      {/* text-lg is the 18px floor for anything a child reads (design.md §3.2). */}
       <span className={cn(iconTileLabelVariants({ size }))}>{label}</span>
     </motion.button>
   );

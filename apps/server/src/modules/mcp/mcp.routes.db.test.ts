@@ -19,6 +19,7 @@ import {
 } from "../../shared/testing/factories.js";
 import { connectMcp, type McpEra } from "../../shared/testing/mcp-client.js";
 import {
+  MCP_QUIZ_QUESTIONS,
   mcpLessonArgs,
   mcpQuizArgs,
   mcpStoryArgs,
@@ -149,7 +150,7 @@ describe.each<McpEra>(["legacy", "modern"])(
       expect(job.lessons).toHaveLength(1);
       expect(job.lessons[0].status).toBe("draft");
       expect(job.quizzes[0].status).toBe("draft");
-      expect(job.quizQuestions).toHaveLength(3);
+      expect(job.quizQuestions).toHaveLength(MCP_QUIZ_QUESTIONS.length);
       expect(submitted.reviewUrl).toMatch(
         new RegExp(`/admin/ai-queue/${job.id}$`),
       );
@@ -263,6 +264,30 @@ describe("clientRequestId", () => {
 });
 
 describe("stories and quizzes", () => {
+  it.each([
+    ["four", 4],
+    ["nine", 9],
+  ])(
+    "refuses %s quiz questions, outside 5–8 (FR-LSN-04)",
+    async (_name, count) => {
+      const client = await connect();
+      const questions = Array.from(
+        { length: count },
+        (_, index) => MCP_QUIZ_QUESTIONS[index % MCP_QUIZ_QUESTIONS.length],
+      );
+
+      const result = await client.callTool({
+        name: "submit_quiz_questions",
+        arguments: quizArgs({ questions }),
+      });
+
+      expect(errorText(result)).toContain(
+        `submit 5 to 8 questions; this has ${count}`,
+      );
+      expect(await prisma.aIGenerationJob.count()).toBe(0);
+    },
+  );
+
   it("writes a story with its pages", async () => {
     const client = await connect();
 
@@ -308,7 +333,7 @@ describe("stories and quizzes", () => {
     });
     expect(structured(result).status).toBe("awaiting_review");
     expect(lesson.quiz?.status).toBe("draft");
-    expect(lesson.quiz?.questions).toHaveLength(3);
+    expect(lesson.quiz?.questions).toHaveLength(MCP_QUIZ_QUESTIONS.length);
   });
 
   it("refuses questions for a published quiz, where a question would be live at once", async () => {

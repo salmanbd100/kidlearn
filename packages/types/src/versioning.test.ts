@@ -68,13 +68,15 @@ describe.each(readers)("reading a stored $name", (reader) => {
 describe("unknown keys on read", () => {
   // Every depth a newer deploy might add a field at: the payload, an item, an
   // asset ref inside it, the localised text inside that, and the audio map.
+  const dragDropAudio = activityFixtures.validDragDrop.instructionAudio;
+  if (dragDropAudio === undefined) throw new Error("fixture lost its audio");
   const withNewFields = {
     ...activityFixtures.validDragDrop,
     hint: "added by a newer deploy",
     instructionAudio: {
-      ...activityFixtures.validDragDrop.instructionAudio,
+      ...dragDropAudio,
       en: {
-        ...activityFixtures.validDragDrop.instructionAudio.en,
+        ...dragDropAudio.en,
         durationMs: 1200,
       },
     },
@@ -115,7 +117,7 @@ describe("unknown keys on read", () => {
   });
 
   it("do not excuse a missing required field", () => {
-    const { instructionAudio: _, ...rest } = activityFixtures.validTrace;
+    const { pathData: _, ...rest } = activityFixtures.validTrace;
 
     expect(readActivityDefinition({ ...rest, hint: "x" }).success).toBe(false);
   });

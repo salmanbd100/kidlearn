@@ -145,8 +145,8 @@ export function QuizQuestionEditor({
         </Fieldset>
 
         <Fieldset
-          legend="Prompt audio"
-          hint="Required in both locales — a three-year-old cannot read the question (FR-QUIZ-05)."
+          legend="Narration (optional for Class 3–5)"
+          hint="Both locales or neither. Class 1–2 questions should carry it; without it the question shows no speaker (FR-QUIZ-05)."
           error={issues.under(["promptAudio"])}
         >
           {LOCALES.map((locale) => (

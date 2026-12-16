@@ -5,7 +5,7 @@ import {
   readerReducer,
 } from "./reader-machine";
 
-const THREE_PAGES = initialReaderState(3);
+const THREE_PAGES = initialReaderState(3, true);
 
 function walk(
   state: ReaderState,
@@ -15,15 +15,22 @@ function walk(
 }
 
 describe("initialReaderState", () => {
-  it("opens on page one with auto-advance already on", () => {
-    // On by default because the child this is for cannot read the toggle: the
-    // story has to keep going by itself, and turning it off is the deliberate act.
+  it("opens on page one with auto-advance on for a child with read-aloud on", () => {
     expect(THREE_PAGES).toEqual({
       pageIndex: 0,
       pageCount: 3,
       autoAdvance: true,
       phase: "reading",
       completionRequested: false,
+    });
+  });
+
+  it("opens with auto-advance off for a child who reads for themselves (FR-STORY-02)", () => {
+    // Turning pages under a child who is still reading them is worse than not turning them.
+    expect(initialReaderState(3, false)).toMatchObject({
+      pageIndex: 0,
+      autoAdvance: false,
+      phase: "reading",
     });
   });
 });
@@ -139,7 +146,7 @@ describe("completion", () => {
 });
 
 describe("a story with no pages", () => {
-  const EMPTY = initialReaderState(0);
+  const EMPTY = initialReaderState(0, true);
 
   it("cannot be paged into", () => {
     expect(walk(EMPTY, { type: "NEXT" }).pageIndex).toBe(0);

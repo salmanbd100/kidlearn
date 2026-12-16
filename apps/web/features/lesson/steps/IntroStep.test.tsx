@@ -36,6 +36,14 @@ vi.mock("@/shared/components/AudioProvider", async () => {
   return { ...actual, useAudio: () => audio };
 });
 
+const readAloud = vi.hoisted(() => ({ isOn: true }));
+vi.mock("@/features/children/active-child", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/features/children/active-child")
+  >("@/features/children/active-child");
+  return { ...actual, useReadAloud: () => readAloud.isOn };
+});
+
 const AUDIO_URL = "https://cdn.kidlearn.test/audio/en/letter-a-intro.mp3";
 const MASCOT_URL = "https://cdn.kidlearn.test/mascot/jungle.png";
 
@@ -97,6 +105,38 @@ describe("IntroStep", () => {
     resetI18nForTests();
     audio.play.mockClear();
     audio.stop.mockClear();
+    readAloud.isOn = true;
+  });
+
+  describe("with read-aloud off (FR-PROF-08)", () => {
+    beforeEach(() => {
+      readAloud.isOn = false;
+    });
+
+    it("stays quiet on arrival", () => {
+      renderIntro();
+
+      expect(audio.play).not.toHaveBeenCalled();
+    });
+
+    it("still reads the intro on a tap of the speaker", () => {
+      renderIntro();
+
+      fireEvent.click(screen.getByRole("button", { name: "Read it to me" }));
+
+      expect(audio.play).toHaveBeenCalledWith(
+        AUDIO_URL,
+        expect.objectContaining({ interrupt: true }),
+      );
+    });
+
+    it("cues the advance at once, with no narration to wait for", () => {
+      renderIntro();
+
+      expect(
+        screen.getByRole("button", { name: /Let's go!/ }).className,
+      ).toContain("animate-pulse");
+    });
   });
 
   it("speaks the intro on arrival without waiting for a tap (FR-LSN-01)", () => {
@@ -127,7 +167,7 @@ describe("IntroStep", () => {
     renderIntro();
     audio.play.mockClear();
 
-    fireEvent.click(screen.getByRole("button", { name: "Say it again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Read it to me" }));
 
     expect(audio.play).toHaveBeenCalledWith(
       AUDIO_URL,
@@ -158,7 +198,7 @@ describe("IntroStep", () => {
     const advance = screen.getByRole("button", { name: /Let's go!/ });
     expect(advance.className).not.toContain("animate-pulse");
 
-    fireEvent.click(screen.getByRole("button", { name: "Say it again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Read it to me" }));
     finishNarration();
 
     expect(
@@ -181,7 +221,7 @@ describe("IntroStep", () => {
     renderIntro({ introAudioUrl: null });
 
     expect(
-      screen.queryByRole("button", { name: "Say it again" }),
+      screen.queryByRole("button", { name: "Read it to me" }),
     ).not.toBeInTheDocument();
   });
 

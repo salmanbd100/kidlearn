@@ -88,7 +88,7 @@ export function addPairingIssues(
   }
 }
 
-/** Validates a single-answer option list: unique ids, the correct answer resolves, every option is perceivable by a pre-reader. */
+/** Validates a single-answer option list: unique ids, the correct answer resolves, every option is perceivable: text or image. */
 export function addAnswerOptionIssues(
   ctx: z.RefinementCtx,
   options: readonly Renderable[],

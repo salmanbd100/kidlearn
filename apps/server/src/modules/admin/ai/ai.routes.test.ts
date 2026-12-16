@@ -133,7 +133,7 @@ function storyBody(overrides: Record<string, unknown> = {}) {
 function quizBody(overrides: Record<string, unknown> = {}) {
   return {
     lessonId: LESSON_ID,
-    count: 4,
+    count: 6,
     languages: ["en", "bn"],
     ...overrides,
   };
@@ -494,15 +494,28 @@ describe("POST /api/admin/ai/generate/quiz", () => {
     );
   });
 
-  it("400s on a count outside the 3–5 range FR-QUIZ-01 sets", async () => {
-    const res = await request(app)
-      .post(QUIZ_PATH)
-      .send(quizBody({ count: 9 }));
+  it.each([4, 9])(
+    "400s on a count of %i, outside the 5–8 a lesson quiz asks (FR-LSN-04)",
+    async (count) => {
+      const res = await request(app).post(QUIZ_PATH).send(quizBody({ count }));
 
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("VALIDATION_FAILED");
-    expect(service.generateQuiz).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_FAILED");
+      expect(service.generateQuiz).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([5, 8])(
+    "accepts a count of %i, at the edge of 5–8",
+    async (count) => {
+      await request(app).post(QUIZ_PATH).send(quizBody({ count }));
+
+      expect(service.generateQuiz).toHaveBeenCalledWith(
+        expect.objectContaining({ count }),
+        REQUESTED_BY,
+      );
+    },
+  );
 
   it("400s on a grade level, which comes from the lesson and not the caller", async () => {
     // A body naming a grade could ask for questions pitched at an age the lesson was not written for.

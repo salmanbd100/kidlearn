@@ -19,7 +19,7 @@ const MARK_EDGE = 0.8;
 
 /**
  * The start dot is drawn at the tolerance radius so the aim target is the hit target: ~64px at
- * 360px portrait, the kid floor (design.md §7).
+ * 360px portrait, above the 48px kid floor (design.md §7).
  */
 const MIN_START_DOT_RADIUS = 12;
 

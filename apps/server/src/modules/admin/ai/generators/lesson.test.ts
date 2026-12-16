@@ -11,7 +11,7 @@
  * The Gemini client is mocked (external boundary).
  */
 
-import { validMcq } from "@kidlearn/types";
+import { DEFAULT_QUIZ_LENGTH, validMcq } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, unknown> & { id: string };
@@ -153,7 +153,6 @@ vi.mock("../../../../config/prisma.js", () => {
 
 const { generateLesson } = await import("./lesson.js");
 const { PLACEHOLDER_ASSET_HOST } = await import("../placeholder-assets.js");
-const { LESSON_QUESTION_COUNT } = await import("../schemas/lesson.js");
 
 const TOPIC_ID = "11111111-1111-4111-8111-111111111111";
 const SUBJECT_ID = "22222222-2222-4222-8222-222222222222";
@@ -172,7 +171,7 @@ function mcq(promptEn: string, audioUrl?: string) {
       : {
           promptAudio: {
             ...validMcq.promptAudio,
-            en: { ...validMcq.promptAudio.en, url: audioUrl },
+            en: { kind: "audio" as const, url: audioUrl },
           },
         }),
   };
@@ -191,10 +190,12 @@ function validBody(languages: Array<"en" | "bn"> = ["en", "bn"]) {
 }
 
 function validQuestions() {
-  return [mcq("q1"), mcq("q2"), mcq("q3"), mcq("q4")];
+  return Array.from({ length: DEFAULT_QUIZ_LENGTH }, (_, index) =>
+    mcq(`q${index + 1}`),
+  );
 }
 
-const CALLS_PER_ATTEMPT = 1 + LESSON_QUESTION_COUNT;
+const CALLS_PER_ATTEMPT = 1 + DEFAULT_QUIZ_LENGTH;
 
 function mockGeneration(
   round: (attempt: number) => { body: unknown; questions: unknown[] },
@@ -264,7 +265,7 @@ describe("what a successful generation writes", () => {
     expect(result.status).toBe("awaiting_review");
     expect(store.lessons).toHaveLength(2);
     expect(store.quizzes).toHaveLength(1);
-    expect(store.questions).toHaveLength(LESSON_QUESTION_COUNT);
+    expect(store.questions).toHaveLength(DEFAULT_QUIZ_LENGTH);
     expect(store.jobs[0].status).toBe("awaiting_review");
   });
 
@@ -300,9 +301,9 @@ describe("what a successful generation writes", () => {
   it("numbers the questions from one, in the order the model returned them", async () => {
     await generateLesson(request());
 
-    expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
-      1, 2, 3, 4,
-    ]);
+    expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual(
+      Array.from({ length: DEFAULT_QUIZ_LENGTH }, (_, index) => index + 1),
+    );
   });
 
   it("gives each locale the title the model wrote for it, not the focus line", async () => {
@@ -361,8 +362,10 @@ describe("what a successful generation writes", () => {
     // Questions are asked for one at a time, so question three's prompt is not the lesson prompt (FR-AI-08).
     const questionPrompts = (store.jobs[0].input as Record<string, string[]>)
       .questionPrompts;
-    expect(questionPrompts).toHaveLength(LESSON_QUESTION_COUNT);
-    expect(questionPrompts[1]).toContain("question 2 of 4");
+    expect(questionPrompts).toHaveLength(DEFAULT_QUIZ_LENGTH);
+    expect(questionPrompts[1]).toContain(
+      `question 2 of ${DEFAULT_QUIZ_LENGTH}`,
+    );
     expect(questionPrompts[1]).toContain("match_pair");
   });
 });
@@ -373,9 +376,7 @@ describe("asset URLs", () => {
       body: validBody(),
       questions: [
         mcq("q1", "https://cdn.evil.example/audio/en/q1.mp3"),
-        mcq("q2"),
-        mcq("q3"),
-        mcq("q4"),
+        ...validQuestions().slice(1),
       ],
     }));
 
@@ -484,7 +485,7 @@ describe("when the model gets it wrong", () => {
   });
 
   it("fails the job and writes nothing after two invalid responses", async () => {
-    // Two questions where the schema's floor is three.
+    // Two questions where the schema's floor is five.
     mockGeneration(() => ({
       body: validBody(),
       questions: [mcq("q1"), mcq("q2")],

@@ -58,7 +58,7 @@ export function BigButton({
     <Button
       asChild
       variant={BUTTON_VARIANT_BY_TONE[variant]}
-      size="kid"
+      size="kidPrimary"
       className={bigButtonVariants({ size, isPulsing })}
     >
       <motion.button

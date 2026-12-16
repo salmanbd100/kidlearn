@@ -309,6 +309,7 @@ async function seedDevFixtures({
       age: 6,
       gradeLevel: "CLASS_1",
       preferredLanguage: "en",
+      readAloud: true,
       parentId: parent.id,
     },
   });

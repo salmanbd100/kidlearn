@@ -12,6 +12,7 @@ const CHILD: ChildProfileResponse = {
   age: 7,
   gradeLevel: "CLASS_2",
   preferredLanguage: "en",
+  readAloud: true,
   avatarCharacterId: "char_lion",
   createdAt: "2026-07-01T00:00:00.000Z",
   stats: { stars: 0, coins: 0, badges: 0, currentStreak: 0 },

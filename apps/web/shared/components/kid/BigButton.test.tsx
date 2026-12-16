@@ -38,7 +38,7 @@ describe("BigButton", () => {
 
     const button = screen.getByRole("button", { name: "Let's go!" });
     expect(button).toHaveClass("min-h-16", "min-w-16", "rounded-pill");
-    // 20px floor for kid text (design.md §3.2).
+    // 18px floor for kid text (design.md §3.2).
     expect(button).toHaveClass("text-lg");
   });
 

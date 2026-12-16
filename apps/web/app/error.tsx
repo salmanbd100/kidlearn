@@ -24,7 +24,7 @@ export default function RootError({
       <p role="alert" className="font-display text-2xl text-foreground">
         {t("errors.unknown")}
       </p>
-      <Button size="kid" onClick={reset}>
+      <Button size="kidPrimary" onClick={reset}>
         {t("actions.tryAgain")}
       </Button>
     </main>

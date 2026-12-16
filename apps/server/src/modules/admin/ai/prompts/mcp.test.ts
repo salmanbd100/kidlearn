@@ -37,3 +37,14 @@ describe("the submit tool descriptions", () => {
     expect(description).toContain("AI Queue");
   });
 });
+
+describe("quiz length (FR-LSN-04)", () => {
+  it("tells the assistant 5–8 questions everywhere it states a count", () => {
+    const guide = buildAuthoringGuide();
+
+    expect(guide).toContain("quizQuestions (5–8)");
+    expect(guide).toContain("Quiz: 5–8 questions");
+    expect(SUBMIT_LESSON_DESCRIPTION).toContain("5–8 quiz questions");
+    expect(SUBMIT_QUIZ_DESCRIPTION).toContain("Submit 5–8 quiz questions");
+  });
+});

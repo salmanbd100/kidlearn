@@ -2,10 +2,10 @@
 
 import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import { ArrowRight, Moon } from "lucide-react";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useAudio } from "@/shared/components/AudioProvider";
+import { useReadAloud } from "@/features/children/active-child";
 import { BigButton } from "@/shared/components/kid/BigButton";
+import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 
 export function ActivityUnavailable({
   message,
@@ -17,12 +17,7 @@ export function ActivityUnavailable({
   onSkip: () => void;
 }) {
   const { t } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
-
-  useEffect(() => {
-    if (audioUrl === undefined) return;
-    void play(audioUrl, { interrupt: true });
-  }, [play, audioUrl]);
+  const isReadAloud = useReadAloud();
 
   return (
     <div
@@ -37,6 +32,11 @@ export function ActivityUnavailable({
       <p className="max-w-prose font-display text-2xl text-foreground">
         {message}
       </p>
+      <ReadAloudButton
+        url={audioUrl}
+        label={t("readAloud.play")}
+        isAutoPlay={isReadAloud}
+      />
       <BigButton
         size="lg"
         isPulsing

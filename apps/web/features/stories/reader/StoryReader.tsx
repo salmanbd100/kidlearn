@@ -16,6 +16,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useReadAloud } from "@/features/children/active-child";
 import { getStory } from "@/features/content/content-api";
 import { trackEvent, useHeartbeat } from "@/features/events/use-heartbeat";
 import { completeStory } from "@/shared/api/progress-api";
@@ -130,14 +131,13 @@ function StoryLoader({
 function ReadingSurface({ story }: { story: StoryDetailResponse }) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const router = useRouter();
-  const { play, stop } = useAudio();
+  const { play, stop, isPlaying } = useAudio();
   // Mounted here so beats start only when a story is on screen; the loading and "put away" states are not reading time.
   // Nothing renders the returned total; it is the session's own figure.
   useHeartbeat();
-  const [state, dispatch] = useReducer(
-    readerReducer,
-    story.pages.length,
-    initialReaderState,
+  const isReadAloud = useReadAloud();
+  const [state, dispatch] = useReducer(readerReducer, undefined, () =>
+    initialReaderState(story.pages.length, isReadAloud),
   );
   const [completion, setCompletion] = useState<
     StoryCompletionResponse | undefined
@@ -202,12 +202,17 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
     [play, cancelPendingAdvance],
   );
 
+  // Hands-free mode narrates each page as it arrives; otherwise the child reads and taps the speaker (FR-STORY-02). Read through
+  // a ref so flipping the toggle mid-page neither restarts nor cuts off the voice — it takes effect on the next page.
+  const isAutoAdvanceRef = useRef(state.autoAdvance);
+  isAutoAdvanceRef.current = state.autoAdvance;
+
   // Narration follows the page, keyed on the page not its url, so a reused recording still restarts. The cleanup leaves one voice
   // playing after fast taps and silences the last page on the way to the ending.
   useEffect(() => {
     if (!isReading || page === undefined || page.narrationUrl === null) return;
 
-    playNarration(page.narrationUrl);
+    if (isAutoAdvanceRef.current) playNarration(page.narrationUrl);
 
     return () => {
       cancelPendingAdvance();
@@ -328,7 +333,13 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
               : "reader.autoAdvanceOff",
           )}
           isPressed={state.autoAdvance}
-          onPress={() => act({ type: "TOGGLE_AUTO_ADVANCE" })}
+          onPress={() => {
+            act({ type: "TOGGLE_AUTO_ADVANCE" });
+            // Switching hands-free on reads the page now rather than leaving the child waiting for a turn that never comes.
+            if (!state.autoAdvance && narrationUrl !== null && !isPlaying) {
+              playNarration(narrationUrl);
+            }
+          }}
         >
           <BookOpen aria-hidden="true" className="size-8" />
         </IconControl>
@@ -351,7 +362,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         {state.pageIndex === 0 ? (
           // A spacer, not a disabled button: page one has nothing before it, and
           // a greyed-out arrow is a thing to keep tapping.
-          <span aria-hidden="true" className="size-16" />
+          <span aria-hidden="true" className="size-12" />
         ) : (
           <IconControl
             label={t("reader.previous")}
@@ -363,7 +374,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         )}
 
         {narrationUrl === null ? (
-          <span aria-hidden="true" className="size-16" />
+          <span aria-hidden="true" className="size-12" />
         ) : (
           <IconControl
             label={t("reader.replay")}
@@ -382,6 +393,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         <IconControl
           label={t(isLastPage ? "reader.finishStory" : "reader.next")}
           tone="primary"
+          size="primary"
           onPress={() => act({ type: "NEXT" })}
         >
           <ArrowRight aria-hidden="true" className="size-9" />

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,9 +24,11 @@ const heartbeat = vi.hoisted(() => ({
   useHeartbeat: () => ({ minutesToday: null }),
   trackEvent: vi.fn(),
 }));
+const readAloud = vi.hoisted(() => ({ isOn: true }));
 const audio = vi.hoisted(() => ({
   play: vi.fn(),
   stop: vi.fn(),
+  isPlaying: false,
   finishCurrentClip: (_outcome: "ended" | "unplayed" = "ended") => {},
 }));
 
@@ -33,6 +36,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/features/content/content-api", () => content);
 vi.mock("@/shared/api/progress-api", () => progress);
 vi.mock("@/features/events/use-heartbeat", () => heartbeat);
+vi.mock("@/features/children/active-child", () => ({
+  useReadAloud: () => readAloud.isOn,
+}));
 vi.mock("@/shared/components/AudioProvider", () => ({
   useAudio: () => audio,
   AudioProvider: ({ children }: { children: ReactNode }) => children,
@@ -98,6 +104,7 @@ async function finishNarrationAndWait(outcome: "ended" | "unplayed" = "ended") {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   resetI18nForTests();
+  readAloud.isOn = true;
   router.push.mockReset();
   audio.stop.mockReset();
   audio.play.mockReset().mockImplementation(async (_url, opts) => {
@@ -117,6 +124,45 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("a child with read-aloud off (FR-STORY-02)", () => {
+  beforeEach(() => {
+    readAloud.isOn = false;
+  });
+
+  it("plays nothing on arrival and leaves the pages to the child", async () => {
+    await renderReader();
+
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "You turn the pages" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("still reads the page on a tap of the speaker", async () => {
+    await renderReader();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hear this page again" }),
+    );
+
+    expect(audio.play).toHaveBeenCalledWith(
+      "/dev/sharing-monkey-1.en.mp3",
+      expect.objectContaining({ interrupt: true }),
+    );
+  });
+
+  it("reads the page at once when the child switches hands-free on", async () => {
+    await renderReader();
+
+    fireEvent.click(screen.getByRole("button", { name: "You turn the pages" }));
+
+    expect(audio.play).toHaveBeenCalledWith(
+      "/dev/sharing-monkey-1.en.mp3",
+      expect.objectContaining({ interrupt: true }),
+    );
+  });
 });
 
 describe("reading a story", () => {
@@ -325,6 +371,15 @@ describe("the follow-along highlight", () => {
     expect(highlighted()).toEqual(["page"]);
   });
 
+  it("keeps the page turn, the reader's primary action, at 64px (design.md §7)", async () => {
+    await renderReader();
+
+    expect(screen.getByRole("button", { name: /next page/i })).toHaveClass(
+      "min-h-16",
+      "min-w-16",
+    );
+  });
+
   it("starts again from the first word on the next page", async () => {
     await renderReader();
     now = 9000;
@@ -401,6 +456,26 @@ describe("finishing", () => {
   it("reads the moral aloud (FR-STORY-03)", async () => {
     await readToTheEnd();
 
+    expect(audio.play).toHaveBeenLastCalledWith(
+      "/dev/sharing-monkey-moral.en.mp3",
+      expect.objectContaining({ interrupt: true }),
+    );
+  });
+
+  it("keeps the moral silent until tapped when read-aloud is off (FR-STORY-02)", async () => {
+    readAloud.isOn = false;
+    await readToTheEnd();
+
+    expect(audio.play).not.toHaveBeenCalledWith(
+      "/dev/sharing-monkey-moral.en.mp3",
+      expect.anything(),
+    );
+
+    fireEvent.click(
+      within(screen.getByTestId("story-finish")).getByRole("button", {
+        name: "Read it to me",
+      }),
+    );
     expect(audio.play).toHaveBeenLastCalledWith(
       "/dev/sharing-monkey-moral.en.mp3",
       expect.objectContaining({ interrupt: true }),

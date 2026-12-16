@@ -88,7 +88,7 @@ describe.each([
 });
 
 describe("type scale", () => {
-  it("sets text-lg to the 20px design.md §3.2 requires, not Tailwind's 18px", () => {
-    expect(css).toMatch(/--text-lg:\s*1\.25rem;/);
+  it("sets text-lg to the 18px kid floor design.md §3.2 requires", () => {
+    expect(css).toMatch(/--text-lg:\s*1\.125rem;/);
   });
 });

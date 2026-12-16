@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_QUIZ_LENGTH } from "@kidlearn/types";
 import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import {
@@ -74,7 +75,7 @@ const NODES: Record<NodeId, TreeNode> = {
   },
   quiz: {
     label: "Quiz",
-    example: "4 questions",
+    example: `${DEFAULT_QUIZ_LENGTH} questions`,
     icon: ListChecks,
     tag: "Optional · own status",
     where: "Selected lesson → Create quiz",

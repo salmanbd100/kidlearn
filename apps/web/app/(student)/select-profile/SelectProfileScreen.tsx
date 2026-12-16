@@ -19,7 +19,12 @@ export function SelectProfileScreen() {
   const [pendingId, setPendingId] = useState<string | undefined>();
   const [hasFailed, setHasFailed] = useState(false);
 
-  useScreenNarration("selectProfile");
+  // Not `useReadAloud()`: a family switching back here still has the previous child active, and the
+  // picker speaks for whichever child is about to choose.
+  useScreenNarration(
+    "selectProfile",
+    profiles.some((profile) => profile.readAloud),
+  );
 
   const redirectTo =
     status === "ready" && parent?.hasCurrentConsent === false

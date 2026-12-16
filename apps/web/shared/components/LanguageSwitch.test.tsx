@@ -75,6 +75,6 @@ describe("LanguageSwitch", () => {
   it("meets the kid touch-target minimum by default", () => {
     renderSwitch();
 
-    expect(screen.getByRole("button")).toHaveClass("h-16", "min-w-16");
+    expect(screen.getByRole("button")).toHaveClass("min-h-12", "min-w-12");
   });
 });

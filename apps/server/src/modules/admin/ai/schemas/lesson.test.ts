@@ -9,7 +9,7 @@ function output(overrides: Record<string, unknown> = {}) {
     learningObjectives: ["Recognise the letter A", "Say the /a/ sound"],
     introScript: { en: "Hello!", bn: "হ্যালো!" },
     narrationScript: { en: "A is for apple.", bn: "A মানে আপেল।" },
-    quizQuestions: [validMcq, validMcq, validMcq],
+    quizQuestions: Array.from({ length: 5 }, () => validMcq),
     ...overrides,
   };
 }
@@ -84,18 +84,18 @@ describe("the child-facing title", () => {
 });
 
 describe("the bounds the spec fixes", () => {
-  it("rejects two quiz questions", () => {
+  it("rejects four quiz questions — a lesson quiz asks 5–8 (FR-LSN-04)", () => {
     const result = BOTH.safeParse(
-      output({ quizQuestions: [validMcq, validMcq] }),
+      output({ quizQuestions: Array.from({ length: 4 }, () => validMcq) }),
     );
 
     expect(result.success).toBe(false);
   });
 
-  it("rejects six quiz questions", () => {
+  it("rejects nine quiz questions", () => {
     const result = BOTH.safeParse({
       ...output(),
-      quizQuestions: Array.from({ length: 6 }, () => validMcq),
+      quizQuestions: Array.from({ length: 9 }, () => validMcq),
     });
 
     expect(result.success).toBe(false);
@@ -116,9 +116,9 @@ describe("the bounds the spec fixes", () => {
   it("rejects a quiz question the shared payload schema would reject", () => {
     const result = BOTH.safeParse(
       output({
+        // Five, so the count is legal and only the bad answer key can fail it.
         quizQuestions: [
-          validMcq,
-          validMcq,
+          ...Array.from({ length: 4 }, () => validMcq),
           { ...validMcq, correctOptionId: "not-an-option" },
         ],
       }),

@@ -13,7 +13,7 @@ export default function NotFound() {
       <p className="font-display text-2xl text-foreground">
         {t("errors.notFound")}
       </p>
-      <Button asChild size="kid">
+      <Button asChild size="kidPrimary">
         <Link href="/">{t("actions.goHome")}</Link>
       </Button>
     </main>

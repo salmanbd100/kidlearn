@@ -262,6 +262,8 @@ function seedLessonJob(
     title: "The letter A",
     status: overrides.lessonStatus ?? "draft",
     aiJobId: "job-lesson",
+    // Class 3: its questions may go without narration, so the FR-QUIZ-05 blocker stays out of these cases.
+    gradeLevels: ["CLASS_3"],
     createdAt: new Date(),
   });
   store.quizzes.push({

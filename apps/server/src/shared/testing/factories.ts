@@ -60,6 +60,7 @@ export async function createChild(
       firstName: "Mina",
       age: 7,
       gradeLevel: "CLASS_1",
+      readAloud: true,
       parentId,
       ...overrides,
     },

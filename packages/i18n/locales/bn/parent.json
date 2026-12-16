@@ -59,6 +59,8 @@
     "language": "ভাষা",
     "languageEn": "English",
     "languageBn": "বাংলা",
+    "readAloud": "লেখা স্বয়ংক্রিয়ভাবে পড়ে শোনান",
+    "readAloudHelp": "আপনার শিশু যেকোনো লেখার পাশে স্পিকারে ট্যাপ করে শুনতে পারবে।",
     "avatar": "অবতার",
     "avatarHint": "আপনার শিশু প্রতিটি পর্দায় এই চরিত্রটি দেখবে।",
     "avatarChoose": "{{name}} বাছুন",

@@ -60,7 +60,7 @@ const dialogCloseVariants = cva(
       closeSize: {
         // 44px, so the parent surface's minimum target holds (design.md §7).
         default: "size-11 rounded-sm [&_svg]:size-5",
-        // 64px — the kid floor — for a dialog a child answers.
+        // 64px for a dialog a child answers: its way out is the dialog's primary control (design.md §7).
         kid: "size-16 rounded-pill [&_svg]:size-8",
       },
     },

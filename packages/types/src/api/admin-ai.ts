@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  DEFAULT_QUIZ_LENGTH,
+  QUIZ_LENGTH_BOUNDS,
+} from "../domain/quiz-length.js";
 import { LocaleSchema } from "../primitives.js";
 import { ContentStatusSchema } from "./admin-content.js";
 import { GradeLevelSchema } from "./children.js";
@@ -67,7 +71,15 @@ export type GenerateStoryBody = z.infer<typeof GenerateStorySchema>;
 export const GenerateQuizSchema = z
   .object({
     lessonId: z.string().uuid(),
-    count: z.number().int().min(3).max(5).optional(),
+    count: z
+      .number()
+      .int()
+      .min(QUIZ_LENGTH_BOUNDS.min)
+      .max(QUIZ_LENGTH_BOUNDS.max)
+      .optional()
+      .describe(
+        `How many questions to write, ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max}; ${DEFAULT_QUIZ_LENGTH} when omitted.`,
+      ),
     languages: GenerationLanguagesSchema,
   })
   .strict();

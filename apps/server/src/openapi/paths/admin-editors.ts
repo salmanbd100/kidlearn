@@ -240,7 +240,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         "",
         definitionNote("QuizQuestion", "format"),
         "",
-        "Every format carries `prompt` and `promptAudio` in **both** locales, because a three-year-old cannot read the question and it must always be speakable (FR-QUIZ-05). A missing `bn` prompt is a `400`, not a fallback.",
+        "Every format carries `prompt` in **both** locales; a missing `bn` prompt is a `400`, not a fallback. `promptAudio` is optional — Class 3–5 questions may ship without narration, and the child then sees no speaker (FR-QUIZ-05) — but when present it covers both locales.",
       ].join("\n"),
       parameters: [quizId, JOB_ID_QUERY_PARAM],
       requestBody: jsonRequestBody("AdminQuizQuestionBody"),
@@ -351,6 +351,8 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         definitionNote("ActivityDefinition", "type"),
         "",
         "`schemaVersion` is read from the payload rather than supplied: the column and the JSONB must agree about which version of the shape was stored, and one of them being authoritative is what makes that true.",
+        "",
+        "Every activity tells the child what to do (NFR-A11Y-01): `instruction` (text, both locales), `instructionAudio` (both locales), or both. Both are optional in the schema below, but a payload with neither is a `400` with the issue at `definition.instruction` — a rule the schema cannot express.",
       ].join("\n"),
       requestBody: jsonRequestBody("AdminActivityBody"),
       responses: {

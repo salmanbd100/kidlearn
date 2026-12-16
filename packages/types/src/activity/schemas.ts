@@ -29,12 +29,12 @@ const ActivityItemSchema = z
   .strict();
 export type ActivityItem = z.infer<typeof ActivityItemSchema>;
 
-/** Drop zones always show an image — a pre-reader cannot rely on the label alone. */
+/** The label is always there; the image is optional so a text-only sort (nouns vs verbs) is possible for Class 3+. */
 const DropTargetSchema = z
   .object({
     id: z.string().min(1),
     label: LocalizedTextSchema,
-    image: ImageAssetRefSchema,
+    image: ImageAssetRefSchema.optional(),
   })
   .strict();
 export type DropTarget = z.infer<typeof DropTargetSchema>;
@@ -52,11 +52,32 @@ function addUnknownMappingIdIssue(
   });
 }
 
+/**
+ * NFR-A11Y-01: every activity tells the child what to do. Narration became optional for Class 3–5 (spec 43), and
+ * an activity has no prompt text of its own to fall back on, so one without audio must carry `instruction`.
+ */
+function addMissingInstructionIssue(
+  ctx: z.RefinementCtx,
+  value: { instruction?: unknown; instructionAudio?: unknown },
+): void {
+  if (value.instruction !== undefined || value.instructionAudio !== undefined) {
+    return;
+  }
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path: ["instruction"],
+    message:
+      "an activity needs an instruction the child can read or hear: instruction, instructionAudio, or both",
+  });
+}
+
 export const DragDropActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("drag_drop"),
-    instructionAudio: LocalizedAudioSchema,
+    /** What to do, shown above the board; the only instruction a payload without `instructionAudio` has. */
+    instruction: LocalizedTextSchema.optional(),
+    instructionAudio: LocalizedAudioSchema.optional(),
     items: z.array(ActivityItemSchema).min(2).max(6),
     targets: z.array(DropTargetSchema).min(2).max(6),
     correctMappings: z
@@ -69,6 +90,7 @@ export const DragDropActivitySchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    addMissingInstructionIssue(ctx, value);
     addDuplicateIdIssues(ctx, value.items, "items");
     addDuplicateIdIssues(ctx, value.targets, "targets");
 
@@ -110,7 +132,9 @@ export const TraceActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("trace"),
-    instructionAudio: LocalizedAudioSchema,
+    /** What to do, shown above the board; the only instruction a payload without `instructionAudio` has. */
+    instruction: LocalizedTextSchema.optional(),
+    instructionAudio: LocalizedAudioSchema.optional(),
     /** The glyph being traced — a letter, Bangla character, or digit, e.g. "A" or "৩". */
     glyph: z.string().min(1),
     /** SVG path the child's finger follows. */
@@ -132,6 +156,7 @@ export const TraceActivitySchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    addMissingInstructionIssue(ctx, value);
     if (value.pathData.trim().length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -146,7 +171,9 @@ export const MatchActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("match"),
-    instructionAudio: LocalizedAudioSchema,
+    /** What to do, shown above the board; the only instruction a payload without `instructionAudio` has. */
+    instruction: LocalizedTextSchema.optional(),
+    instructionAudio: LocalizedAudioSchema.optional(),
     leftSet: z.array(ActivityItemSchema).min(2).max(6),
     rightSet: z.array(ActivityItemSchema).min(2).max(6),
     pairs: z
@@ -159,6 +186,7 @@ export const MatchActivitySchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    addMissingInstructionIssue(ctx, value);
     addDuplicateIdIssues(ctx, value.leftSet, "leftSet");
     addDuplicateIdIssues(ctx, value.rightSet, "rightSet");
     addPairingIssues(ctx, value.leftSet, value.rightSet, value.pairs, "pairs");
@@ -179,7 +207,9 @@ export const PuzzleActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("puzzle"),
-    instructionAudio: LocalizedAudioSchema,
+    /** What to do, shown above the board; the only instruction a payload without `instructionAudio` has. */
+    instruction: LocalizedTextSchema.optional(),
+    instructionAudio: LocalizedAudioSchema.optional(),
     image: ImageAssetRefSchema,
     grid: z
       .object({
@@ -196,6 +226,7 @@ export const PuzzleActivitySchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    addMissingInstructionIssue(ctx, value);
     const { rows, cols } = value.grid;
     const expectedSlotCount = rows * cols;
 

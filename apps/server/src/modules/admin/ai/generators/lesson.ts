@@ -1,5 +1,9 @@
 import type { GradeLevel, Prisma } from "@kidlearn/db";
-import { type Locale, safeParseQuizQuestion } from "@kidlearn/types";
+import {
+  DEFAULT_QUIZ_LENGTH,
+  type Locale,
+  safeParseQuizQuestion,
+} from "@kidlearn/types";
 import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { slugify } from "../../../../shared/utils/slug.js";
@@ -18,7 +22,6 @@ import { runGenerationJob } from "../run-generation-job.js";
 import {
   buildLessonBodyOutputSchema,
   buildLessonGenerationOutputSchema,
-  LESSON_QUESTION_COUNT,
   type LessonGenerationOutput,
 } from "../schemas/lesson.js";
 import type { GenerationContext } from "../types.js";
@@ -100,7 +103,7 @@ export async function generateLesson(
     languages: input.languages,
   };
   const userPrompt = buildLessonUserPrompt(promptInput);
-  const formats = planQuestionFormats(LESSON_QUESTION_COUNT);
+  const formats = planQuestionFormats(DEFAULT_QUIZ_LENGTH);
 
   return runGenerationJob<LessonGenerationOutput>({
     type: "lesson",

@@ -59,6 +59,8 @@
     "language": "Language",
     "languageEn": "English",
     "languageBn": "বাংলা",
+    "readAloud": "Read text aloud automatically",
+    "readAloudHelp": "Your child can still tap the speaker on any text.",
     "avatar": "Avatar",
     "avatarHint": "Your child will see this character on every screen.",
     "avatarChoose": "Choose {{name}}",

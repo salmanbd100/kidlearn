@@ -2,23 +2,29 @@
 
 import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import { useIsMotionReduced } from "@kidlearn/ui";
-import { Volume2 } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAudio } from "@/shared/components/AudioProvider";
+import { useReadAloud } from "@/features/children/active-child";
 import { BigButton } from "@/shared/components/kid/BigButton";
-import { IconControl } from "@/shared/components/kid/IconControl";
+import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import type { LessonStepProps } from "./lesson-step-props";
 
 const MASCOT_PX = 320;
 
 export function IntroStep({ lesson, onComplete }: LessonStepProps) {
   const { t } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
-  const [hasNarrationFinished, setHasNarrationFinished] = useState(false);
+  const isReadAloud = useReadAloud();
   const { introAudioUrl } = lesson;
+  // Nothing to wait for when no clip plays on arrival: silence must not read as "still loading".
+  const [hasNarrationFinished, setHasNarrationFinished] = useState(
+    introAudioUrl === null || !isReadAloud,
+  );
+  const handleNarrationFinished = useCallback(
+    () => setHasNarrationFinished(true),
+    [],
+  );
 
   useEffect(() => {
     if (
@@ -32,28 +38,6 @@ export function IntroStep({ lesson, onComplete }: LessonStepProps) {
       );
     }
   }, [lesson.assetFallbacks.introAudioUrl, lesson.id]);
-
-  useEffect(() => {
-    if (introAudioUrl === null) {
-      // No recording yet: the advance cue appears immediately, as silence must not read as "still
-      // loading".
-      setHasNarrationFinished(true);
-      return;
-    }
-    setHasNarrationFinished(false);
-    void play(introAudioUrl, {
-      interrupt: true,
-      onFinished: () => setHasNarrationFinished(true),
-    });
-  }, [play, introAudioUrl]);
-
-  const replay = () => {
-    if (introAudioUrl === null) return;
-    void play(introAudioUrl, {
-      interrupt: true,
-      onFinished: () => setHasNarrationFinished(true),
-    });
-  };
 
   return (
     <section
@@ -69,11 +53,13 @@ export function IntroStep({ lesson, onComplete }: LessonStepProps) {
       )}
 
       <div className="flex w-full items-center justify-center gap-4">
-        {introAudioUrl === null ? null : (
-          <IconControl label={t("intro.replay")} onPress={replay}>
-            <Volume2 aria-hidden="true" className="size-8" />
-          </IconControl>
-        )}
+        <ReadAloudButton
+          key={lesson.id}
+          url={introAudioUrl ?? undefined}
+          label={t("readAloud.play")}
+          isAutoPlay={isReadAloud}
+          onFinished={handleNarrationFinished}
+        />
 
         <BigButton
           size="lg"

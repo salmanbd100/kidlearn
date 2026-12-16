@@ -15,12 +15,17 @@ export function screenNarrationUrl(
   return `/audio/ui/${key}.${locale}.mp3`;
 }
 
-export function useScreenNarration(key: ScreenNarrationKey): void {
+/** `isAutoPlay` is the child's read-aloud preference (`useReadAloud`); off, the screen stays quiet. */
+export function useScreenNarration(
+  key: ScreenNarrationKey,
+  isAutoPlay: boolean,
+): void {
   const { play } = useAudio();
   const { i18n } = useTranslation();
   const locale = toLocale(i18n.resolvedLanguage);
 
   useEffect(() => {
+    if (!isAutoPlay) return;
     void play(screenNarrationUrl(key, locale), { interrupt: true });
-  }, [play, key, locale]);
+  }, [play, key, locale, isAutoPlay]);
 }
