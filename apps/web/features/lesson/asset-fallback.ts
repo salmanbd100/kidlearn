@@ -7,10 +7,9 @@ export function stepAssetFallback(
   switch (step) {
     case "intro":
       return fallbacks.introAudioUrl;
-    case "video":
-      return fallbacks.videoUrl;
-    // Activity, quiz and reward carry their own localized payloads, so there is no server-resolved
-    // URL to fall back from.
+    // Explain, activity, quiz and reward carry their own localized payloads, so there is no
+    // server-resolved URL to fall back from.
+    case "explain":
     case "activity":
     case "quiz":
     case "reward":

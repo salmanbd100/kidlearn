@@ -7,8 +7,11 @@ import {
 import {
   CONTENT_RESOURCES,
   type ContentResourceName,
+  type Explainer,
   ORDERABLE_CONTENT_RESOURCES,
   type OrderableContentResourceName,
+  readExplainer,
+  SCHEMA_VERSION,
 } from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
@@ -16,8 +19,11 @@ import { withSerializationRetry } from "../../../shared/utils/serializable-retry
 import { asSlugConflict } from "../../../shared/utils/slug-conflict.js";
 import {
   assertAiPublishable,
+  assertAssetsRegistered,
   assertEditable,
+  assertExplainerPresent,
   assertTransition,
+  readLessonGuard,
 } from "../../content/content-status.service.js";
 import type {
   LessonCreateBody,
@@ -65,7 +71,6 @@ export type AdminTopicDto = AdminSubjectDto & { subjectId: string };
 export type AdminLessonTranslationDto = {
   title: string;
   introScript: string;
-  videoAssetId: string | null;
 };
 
 export type AdminLessonDto = AuditFields & {
@@ -80,6 +85,7 @@ export type AdminLessonDto = AuditFields & {
   activityId: string | null;
   quizId: string | null;
   conceptsIntroduced: string[];
+  explainer: Explainer | null;
   translations: {
     en: AdminLessonTranslationDto;
     bn: AdminLessonTranslationDto;
@@ -405,6 +411,7 @@ const lessonSelect = {
   activityId: true,
   quizId: true,
   conceptsIntroduced: true,
+  explainer: true,
   updatedBy: true,
   createdAt: true,
   updatedAt: true,
@@ -413,7 +420,6 @@ const lessonSelect = {
       language: true,
       title: true,
       introScript: true,
-      videoAssetId: true,
     },
   },
 } satisfies Prisma.LessonSelect;
@@ -423,8 +429,23 @@ type LessonRow = Prisma.LessonGetPayload<{ select: typeof lessonSelect }>;
 const EMPTY_LESSON_TRANSLATION: AdminLessonTranslationDto = {
   title: "",
   introScript: "",
-  videoAssetId: null,
 };
+
+// Read lenient, as the child API does, so a card a newer deploy wrote does not break the editor. A row that no longer
+// parses at all comes back `null`: the editor then starts the deck again, and publishing is refused until it does.
+function readAdminExplainer(row: LessonRow): Explainer | null {
+  if (row.explainer === null) return null;
+  const parsed = readExplainer(row.explainer);
+  return parsed.success ? parsed.data : null;
+}
+
+function explainerWrite(explainer: Explainer | null | undefined) {
+  if (explainer === undefined) return {};
+  if (explainer === null) {
+    return { explainer: Prisma.DbNull, explainerSchemaVersion: SCHEMA_VERSION };
+  }
+  return { explainer, explainerSchemaVersion: explainer.schemaVersion };
+}
 
 function toAdminLesson(row: LessonRow): AdminLessonDto {
   const forLanguage = (language: Language): AdminLessonTranslationDto => {
@@ -433,7 +454,6 @@ function toAdminLesson(row: LessonRow): AdminLessonDto {
     return {
       title: found.title,
       introScript: found.introScript,
-      videoAssetId: found.videoAssetId,
     };
   };
 
@@ -449,6 +469,7 @@ function toAdminLesson(row: LessonRow): AdminLessonDto {
     activityId: row.activityId,
     quizId: row.quizId,
     conceptsIntroduced: row.conceptsIntroduced,
+    explainer: readAdminExplainer(row),
     updatedBy: row.updatedBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -502,6 +523,7 @@ export async function createLesson(
         conceptsIntroduced: input.conceptsIntroduced ?? [],
         activityId: input.activityId ?? null,
         quizId: input.quizId ?? null,
+        ...explainerWrite(input.explainer),
         sortOrder,
         updatedBy: adminId,
         translations: {
@@ -509,7 +531,6 @@ export async function createLesson(
             language,
             title: input.translations[language].title,
             introScript: input.translations[language].introScript,
-            videoAssetId: input.translations[language].videoAssetId ?? null,
           })),
         },
       },
@@ -542,6 +563,7 @@ export async function updateLesson(
           ]),
           ...optionalNullable("activityId", input.activityId),
           ...optionalNullable("quizId", input.quizId),
+          ...explainerWrite(input.explainer),
           updatedBy: adminId,
           ...(translations === undefined
             ? {}
@@ -551,7 +573,6 @@ export async function updateLesson(
                     const write = {
                       title: translations[language].title,
                       introScript: translations[language].introScript,
-                      videoAssetId: translations[language].videoAssetId ?? null,
                     };
                     return {
                       where: { lessonId_language: { lessonId: id, language } },
@@ -590,7 +611,7 @@ export const READ_BY_RESOURCE: Record<
 
 type ContentWriter = Pick<
   typeof prisma,
-  "world" | "subject" | "topic" | "lesson"
+  "world" | "subject" | "topic" | "lesson" | "mediaAsset"
 >;
 
 export async function transitionContent(
@@ -604,7 +625,13 @@ export async function transitionContent(
       async (tx) => {
         const current = await readGuardFields(tx, resource, id);
         assertTransition(current.status, to);
-        if (to === "published") await assertAiPublishable(current.aiJobIds, tx);
+        if (to === "published") {
+          if (current.hasExplainer !== undefined) {
+            assertExplainerPresent(current.hasExplainer);
+          }
+          assertAssetsRegistered(current.unregisteredUrls);
+          await assertAiPublishable(current.aiJobIds, tx);
+        }
         await writeStatus(tx, resource, id, to, adminId);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -618,7 +645,7 @@ async function readGuardFields(
   tx: ContentWriter,
   resource: ContentResource,
   id: string,
-): Promise<{ status: ContentStatus; aiJobIds: (string | null)[] }> {
+): Promise<GuardFields> {
   const select = { status: true } as const;
   // Media assets carry their own `aiJobId`; one awaiting review can be linked by a plain edit, so the row's job is not the whole question.
   const asset = { select: { aiJobId: true } } as const;
@@ -629,19 +656,23 @@ async function readGuardFields(
       select: { ...select, mascotAsset: asset },
     });
     if (!row) throw ApiError.notFound("No such world");
-    return { status: row.status, aiJobIds: [row.mascotAsset?.aiJobId ?? null] };
+    return {
+      status: row.status,
+      aiJobIds: [row.mascotAsset?.aiJobId ?? null],
+      unregisteredUrls: [],
+    };
   }
 
   if (resource === "subjects") {
     const row = await tx.subject.findUnique({ where: { id }, select });
     if (!row) throw ApiError.notFound("No such subject");
-    return { status: row.status, aiJobIds: [] };
+    return { status: row.status, aiJobIds: [], unregisteredUrls: [] };
   }
 
   if (resource === "topics") {
     const row = await tx.topic.findUnique({ where: { id }, select });
     if (!row) throw ApiError.notFound("No such topic");
-    return { status: row.status, aiJobIds: [] };
+    return { status: row.status, aiJobIds: [], unregisteredUrls: [] };
   }
 
   const row = await tx.lesson.findUnique({
@@ -649,29 +680,34 @@ async function readGuardFields(
     select: {
       ...select,
       aiJobId: true,
-      translations: {
-        select: {
-          introAudioAsset: asset,
-          videoAsset: asset,
-          videoPosterAsset: asset,
-        },
-      },
+      translations: { select: { introAudioAsset: asset } },
     },
   });
   if (!row) throw ApiError.notFound("No such lesson");
+  // Card images and narration are URLs inside the payload, not foreign keys, so the library lookup finds their jobs.
+  const explainer = await readLessonGuard(id, tx);
 
   return {
     status: row.status,
     aiJobIds: [
       row.aiJobId ?? null,
-      ...row.translations.flatMap((translation) => [
-        translation.introAudioAsset?.aiJobId ?? null,
-        translation.videoAsset?.aiJobId ?? null,
-        translation.videoPosterAsset?.aiJobId ?? null,
-      ]),
+      ...row.translations.map(
+        (translation) => translation.introAudioAsset?.aiJobId ?? null,
+      ),
+      ...explainer.aiJobIds,
     ],
+    unregisteredUrls: explainer.unregisteredUrls,
+    hasExplainer: explainer.hasExplainer,
   };
 }
+
+type GuardFields = {
+  status: ContentStatus;
+  aiJobIds: (string | null)[];
+  unregisteredUrls: string[];
+  /** Lessons only. */
+  hasExplainer?: boolean;
+};
 
 async function readStatus(
   tx: ContentWriter,

@@ -57,7 +57,7 @@ const NODES: Record<NodeId, TreeNode> = {
     tag: "Grade-tagged · one world",
     where: "Select a topic → Lessons column → New",
     points: [
-      "What a child actually plays: a mascot intro, a video, then an optional activity and quiz.",
+      "What a child actually plays: a mascot intro, 3–6 explainer cards, then an optional activity and quiz.",
       "Usually one grade — the writing is pitched at a reading age.",
       "Every child-facing field is written in English and Bangla.",
     ],

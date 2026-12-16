@@ -2,6 +2,7 @@
 
 // Fixtures ship from the package root by design: the content seed and AI prompt examples reuse them.
 export * from "./__fixtures__/activities.js";
+export * from "./__fixtures__/explainer.js";
 export * from "./__fixtures__/quiz.js";
 export * from "./activity/parse.js";
 export * from "./activity/schemas.js";
@@ -31,9 +32,12 @@ export * from "./domain/children.js";
 export * from "./domain/concepts.js";
 export * from "./domain/learning-time.js";
 export * from "./domain/locale.js";
+export * from "./domain/narration.js";
 // Shared because the reducer in `apps/web` and the monotonic guard in `apps/server` must walk the same step array.
 export * from "./domain/progress.js";
 export * from "./domain/quiz-length.js";
+export * from "./lesson/diagram.js";
+export * from "./lesson/explainer.js";
 export * from "./primitives.js";
 export * from "./quiz/evaluate.js";
 export * from "./quiz/parse.js";

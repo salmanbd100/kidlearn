@@ -14,7 +14,7 @@ describe("LESSON_STEPS", () => {
   it("orders the five steps as the player walks them", () => {
     expect([...LESSON_STEPS]).toEqual([
       "intro",
-      "video",
+      "explain",
       "activity",
       "quiz",
       "reward",
@@ -24,8 +24,8 @@ describe("LESSON_STEPS", () => {
 
 describe("nextLessonStep", () => {
   it.each([
-    ["intro", "video"],
-    ["video", "activity"],
+    ["intro", "explain"],
+    ["explain", "activity"],
     ["activity", "quiz"],
     ["quiz", "reward"],
   ] as const)("advances %s to %s", (from, to) => {
@@ -43,8 +43,8 @@ describe("resumeLessonStep", () => {
   });
 
   it.each([
-    ["intro", "video"],
-    ["video", "activity"],
+    ["intro", "explain"],
+    ["explain", "activity"],
     ["activity", "quiz"],
     ["quiz", "reward"],
   ] as const)("resumes after a finished %s at %s", (lastCompleted, target) => {
@@ -72,7 +72,7 @@ describe("LessonStepReportSchema", () => {
     ).toBe(true);
   });
 
-  it.each(["intro", "video", "activity", "quiz"] as const)(
+  it.each(["intro", "explain", "activity", "quiz"] as const)(
     "rejects completed: true on %s — only the last step finishes a lesson",
     (step) => {
       const result = LessonStepReportSchema.safeParse({
@@ -114,7 +114,7 @@ describe("SessionEventReportSchema", () => {
   const validEvent = {
     type: "step_complete",
     lessonId: LESSON_ID,
-    step: "video",
+    step: "explain",
     clientTs: "2026-08-10T09:00:00.000Z",
   };
 

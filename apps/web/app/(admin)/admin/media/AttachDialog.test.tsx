@@ -5,7 +5,6 @@ import { AttachDialog } from "./AttachDialog";
 
 const api = vi.hoisted(() => ({
   fetchWorlds: vi.fn(),
-  fetchLessons: vi.fn(),
   updateContent: vi.fn(),
   fetchBadges: vi.fn(),
   updateBadge: vi.fn(),
@@ -48,7 +47,6 @@ beforeEach(() => {
       world("world-2", "Ocean", "published"),
     ],
   });
-  api.fetchLessons.mockResolvedValue({ ok: true, data: [] });
   api.fetchBadges.mockResolvedValue({ ok: true, data: [] });
   api.updateContent.mockResolvedValue({ ok: true, data: {} });
 });

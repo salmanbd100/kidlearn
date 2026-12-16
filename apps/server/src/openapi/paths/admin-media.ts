@@ -45,7 +45,7 @@ const GUARD_RESPONSES = {
 const DIRECT_UPLOAD = [
   "**No file byte passes through this API.** The browser asks this endpoint for a signature, `POST`s the file straight to `https://api.cloudinary.com/v1_1/{cloudName}/auto/upload`, and then registers the delivery URL it got back with `POST /api/admin/media`.",
   "",
-  "That is not an optimisation. This service runs on a free tier that sleeps and has no disk, so proxying a lesson video through it would be a request that times out on a cold start against a memory ceiling nobody can raise.",
+  "That is not an optimisation. This service runs on a free tier that sleeps and has no disk, so proxying a large upload through it would be a request that times out on a cold start against a memory ceiling nobody can raise.",
   "",
   "The visible consequence is that an upload is two requests and can half-fail. That trade is deliberate: an upload that succeeded at Cloudinary but failed to register leaves an orphan file in the account, which costs storage and is collectable, whereas the reverse — a row pointing at nothing — is content a child cannot play.",
 ].join("\n");

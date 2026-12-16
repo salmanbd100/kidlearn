@@ -168,8 +168,8 @@
       "intro": "Your child taps their picture, picks a world and plays. Everything is spoken aloud, so a child who cannot read yet can still find their way.",
       "lessons": {
         "tab": "Lessons",
-        "p1": "Every lesson follows the same five steps in the same order: a friendly mascot says what it is about, a short video of one to three minutes, a hands-on activity such as tracing a letter or matching pairs, a short quiz, and a celebration.",
-        "p2": "Progress is saved after each step, so if the tablet runs out of battery your child picks up where they left off. The video has no controls to wander off with: no full screen, no download and no links."
+        "p1": "Every lesson follows the same five steps in the same order: a friendly mascot says what it is about, three to six illustrated cards that explain the idea, with pictures and simple diagrams, a hands-on activity such as tracing a letter or matching pairs, a short quiz, and a celebration.",
+        "p2": "Progress is saved after each step, so if the tablet runs out of battery your child picks up where they left off. Every card can be read aloud on request, and nothing on them links anywhere else."
       },
       "quiz": {
         "tab": "Quizzes",
@@ -272,11 +272,11 @@
     "curriculum": {
       "title": "Building the curriculum",
       "p1": "Content is organised as subjects, then topics, then lessons, shown side by side in three panes. You can drag to reorder at any level. A lesson's world, the setting a child sees it in, is a field on the lesson rather than another level.",
-      "p2": "Each lesson has an English tab and a Bangla tab, each with a title, intro and narration scripts, videos and grade levels, and links to one activity and one quiz. The quiz and activity editors check what you type as you go, and preview it with the same component a child will see."
+      "p2": "Each lesson has an English tab and a Bangla tab, each with a title and an intro script, plus grade levels, three to six explainer cards written in both languages, and links to one activity and one quiz. The card, quiz and activity editors check what you type as you go, and preview it with the same component a child will see."
     },
     "media": {
       "title": "Media",
-      "p1": "Videos, audio and images upload straight from your browser to Cloudinary. No file passes through our server, which keeps only each file's address and details. You can attach media to lesson videos, story pictures, quiz questions, world mascots and badge icons."
+      "p1": "Audio and images upload straight from your browser to Cloudinary. No file passes through our server, which keeps only each file's address and details. You can attach media to explainer cards, story pictures, quiz questions, world mascots and badge icons."
     },
     "ai": {
       "title": "The AI pipeline",

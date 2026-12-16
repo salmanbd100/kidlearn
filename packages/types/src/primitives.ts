@@ -16,7 +16,7 @@ export const LOCALES = ["en", "bn"] as const;
 export const LocaleSchema = z.enum(LOCALES);
 export type Locale = z.infer<typeof LocaleSchema>;
 
-export const ASSET_KINDS = ["image", "audio", "video"] as const;
+export const ASSET_KINDS = ["image", "audio"] as const;
 export const AssetKindSchema = z.enum(ASSET_KINDS);
 export type AssetKind = z.infer<typeof AssetKindSchema>;
 

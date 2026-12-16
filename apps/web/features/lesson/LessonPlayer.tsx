@@ -30,11 +30,11 @@ import { createPendingWrites, type PendingWrites } from "./pending-writes";
 import { StepContainer } from "./StepContainer";
 import { createStepReporter } from "./step-reports";
 import { ActivityStep } from "./steps/ActivityStep";
+import { ExplainStep } from "./steps/ExplainStep";
 import { IntroStep } from "./steps/IntroStep";
 import type { LessonStepProps } from "./steps/lesson-step-props";
 import { QuizStep } from "./steps/QuizStep";
 import { RewardStep } from "./steps/RewardStep";
-import { VideoStep } from "./steps/VideoStep";
 
 function hasReachedStep(step: LessonStep, target: LessonStep): boolean {
   return LESSON_STEPS.indexOf(step) >= LESSON_STEPS.indexOf(target);
@@ -45,7 +45,7 @@ const STEP_COMPONENTS: Record<
   (props: LessonStepProps) => ReactNode
 > = {
   intro: IntroStep,
-  video: VideoStep,
+  explain: ExplainStep,
   activity: ActivityStep,
   quiz: QuizStep,
   reward: RewardStep,

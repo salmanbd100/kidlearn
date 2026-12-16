@@ -15,6 +15,7 @@ import {
   AiJobDetailResponseSchema,
   AiJobListResponseSchema,
   AiReviewResultResponseSchema,
+  validExplainerWithoutMedia,
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../../openapi/assert-contract.js";
@@ -251,6 +252,7 @@ function seedLessonJob(overrides: Record<string, unknown> = {}): void {
     aiJobId: LESSON_JOB_ID,
     // Class 3: its questions may go without narration, so the FR-QUIZ-05 blocker stays out of these cases.
     gradeLevels: ["CLASS_3"],
+    explainer: validExplainerWithoutMedia,
     createdAt: new Date(),
   });
   store.quizzes.push({
@@ -518,6 +520,11 @@ describe("GET /api/admin/ai/jobs/:id", () => {
     expect(res.status).toBe(200);
     assertContract(AiJobDetailResponseSchema, res.body, OPERATION);
     expect(res.body.data.entities).toHaveLength(2);
+    expect(res.body.data.entities[0]).toMatchObject({
+      resource: "lessons",
+      explainer: validExplainerWithoutMedia,
+    });
+    expect(res.body.data.entities[1]).not.toHaveProperty("explainer");
     expect(res.body.data.rawOutput).toMatchObject({
       attempts: [{ attempt: 1 }],
     });

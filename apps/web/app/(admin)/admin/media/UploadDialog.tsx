@@ -38,7 +38,6 @@ const NO_LANGUAGE = "none";
 const KIND_LABELS: Record<AssetKind, string> = {
   image: "Image",
   audio: "Audio",
-  video: "Video",
 };
 
 const LANGUAGE_LABELS: Record<Locale, string> = {

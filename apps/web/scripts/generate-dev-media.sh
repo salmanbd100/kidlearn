@@ -48,14 +48,6 @@ render() {
   echo "  image  $name.png ($2 x $3)"
 }
 
-# Renders a scene to $OUT/$1.jpg at exactly $2 x $3 (video posters are jpg).
-render_jpg() {
-  local name="$1"
-  scene "$@"
-  sips -s format jpeg "$TMP/$name.png" --out "$OUT/$name.jpg" >/dev/null 2>&1
-  echo "  image  $name.jpg ($2 x $3)"
-}
-
 # Speaks $3 in voice $2 to $OUT/$1.mp3. `say` writes AIFF; `lame` is the only
 # step that needs installing, and the seeded urls all end in .mp3.
 speak() {
@@ -80,21 +72,6 @@ render mascot-ocean-dolphin 512 512 "#B3E5FC" <<'EOF'
 <path d="M330 232 Q 350 240 336 250" stroke="#01579B" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M40 420 Q 130 385 220 420 Q 310 455 470 415" stroke="#4FC3F7" stroke-width="16" fill="none" stroke-linecap="round"/>
 EOF
-
-echo "video posters"
-
-poster() { # $1 name, $2 wash, $3 glyph, $4 glyph colour
-  render_jpg "$1" 1280 720 "$2" <<EOF
-<circle cx="640" cy="330" r="190" fill="#FFFFFF" opacity="0.9"/>
-<text x="640" y="415" font-family="Helvetica,Arial" font-size="230" font-weight="bold" fill="$4" text-anchor="middle">$3</text>
-<path d="M0 620 Q 320 560 640 620 Q 960 680 1280 610 L 1280 720 L 0 720 Z" fill="#FFFFFF" opacity="0.35"/>
-EOF
-}
-
-poster letter-a.en         "#FFF3E0" "A" "#F57C00"
-poster trace-letter-a.en   "#FFE0B2" "A" "#EF6C00"
-poster meet-the-dolphin.en "#81D4FA" "D" "#0277BD"
-poster count-the-fish.en   "#80DEEA" "3" "#00838F"
 
 echo "story covers"
 

@@ -1,5 +1,6 @@
 import { validDragDrop, validMcq, validPictureSelect } from "@kidlearn/types";
 import { type Prisma, PrismaClient } from "@prisma/client";
+import { explainerFor } from "./explainers.js";
 import { seedJourney } from "./journey.js";
 import { seedStories } from "./seed-stories.js";
 
@@ -487,29 +488,6 @@ async function seedDevFixtures({
     },
   });
 
-  const letterAVideoEn = await prisma.mediaAsset.upsert({
-    where: { id: "00000000-0000-0000-0000-000000000402" },
-    update: { url: "/dev/letter-a.en.mp4" },
-    create: {
-      id: "00000000-0000-0000-0000-000000000402",
-      url: "/dev/letter-a.en.mp4",
-      kind: "video",
-      language: "en",
-    },
-  });
-
-  // Absent for `bn` on purpose: exercises the `assetFallbacks.videoUrl` fallback (FR-I18N-01).
-  const letterAPosterEn = await prisma.mediaAsset.upsert({
-    where: { id: "00000000-0000-0000-0000-000000000404" },
-    update: { url: "/dev/letter-a.en.jpg" },
-    create: {
-      id: "00000000-0000-0000-0000-000000000404",
-      url: "/dev/letter-a.en.jpg",
-      kind: "image",
-      language: "en",
-    },
-  });
-
   const letterAIntroAudioEn = await prisma.mediaAsset.upsert({
     where: { id: "00000000-0000-0000-0000-000000000405" },
     update: { url: "/dev/letter-a-intro.en.mp3" },
@@ -518,17 +496,6 @@ async function seedDevFixtures({
       url: "/dev/letter-a-intro.en.mp3",
       kind: "audio",
       language: "en",
-    },
-  });
-
-  const letterAVideoBn = await prisma.mediaAsset.upsert({
-    where: { id: "00000000-0000-0000-0000-000000000403" },
-    update: { url: "/dev/letter-a.bn.mp4" },
-    create: {
-      id: "00000000-0000-0000-0000-000000000403",
-      url: "/dev/letter-a.bn.mp4",
-      kind: "video",
-      language: "bn",
     },
   });
 
@@ -598,9 +565,11 @@ async function seedDevFixtures({
     // Shares `letter:A` with the draft lesson on purpose: the report's dedupe stops a child who finished both being credited twice.
     update: {
       conceptsIntroduced: ["letter:A", "word:apple", "word:alligator"],
+      explainer: explainerFor("letter-a-sounds"),
     },
     create: {
       slug: "letter-a-sounds",
+      explainer: explainerFor("letter-a-sounds"),
       title: "The Letter A",
       sortOrder: 2,
       gradeLevels: ["CLASS_1"],
@@ -619,8 +588,6 @@ async function seedDevFixtures({
     },
     update: {
       title: "The Letter A",
-      videoAssetId: letterAVideoEn.id,
-      videoPosterAssetId: letterAPosterEn.id,
       introAudioAssetId: letterAIntroAudioEn.id,
     },
     create: {
@@ -628,8 +595,6 @@ async function seedDevFixtures({
       language: "en",
       title: "The Letter A",
       introScript: "Hello! Today we are going to learn the letter A.",
-      videoAssetId: letterAVideoEn.id,
-      videoPosterAssetId: letterAPosterEn.id,
       introAudioAssetId: letterAIntroAudioEn.id,
     },
   });
@@ -638,14 +603,13 @@ async function seedDevFixtures({
     where: {
       lessonId_language: { lessonId: letterASounds.id, language: "bn" },
     },
-    update: { title: "অক্ষর A", videoAssetId: letterAVideoBn.id },
+    update: { title: "অক্ষর A" },
     create: {
       lessonId: letterASounds.id,
       language: "bn",
       title: "অক্ষর A",
       introScript: "হ্যালো! আজ আমরা A বর্ণটি শিখব।",
-      videoAssetId: letterAVideoBn.id,
-      // No Bangla poster or narration: exercises both `assetFallbacks` flags (FR-I18N-01).
+      // No Bangla narration: exercises `assetFallbacks.introAudioUrl` (FR-I18N-01).
     },
   });
 
@@ -654,9 +618,13 @@ async function seedDevFixtures({
       topicId_slug: { topicId: alphabet.id, slug: "letter-a-practice" },
     },
     // Practice, not new ground: revisits `letter:A`, so an empty array is the honest value.
-    update: { conceptsIntroduced: [] },
+    update: {
+      conceptsIntroduced: [],
+      explainer: explainerFor("letter-a-practice"),
+    },
     create: {
       slug: "letter-a-practice",
+      explainer: explainerFor("letter-a-practice"),
       title: "Practise the Letter A",
       sortOrder: 3,
       gradeLevels: ["CLASS_1"],
@@ -672,18 +640,12 @@ async function seedDevFixtures({
     where: {
       lessonId_language: { lessonId: letterAPractice.id, language: "en" },
     },
-    update: {
-      title: "Practise the Letter A",
-      videoAssetId: letterAVideoEn.id,
-      videoPosterAssetId: letterAPosterEn.id,
-    },
+    update: { title: "Practise the Letter A" },
     create: {
       lessonId: letterAPractice.id,
       language: "en",
       title: "Practise the Letter A",
       introScript: "Let's practise the letter A together!",
-      videoAssetId: letterAVideoEn.id,
-      videoPosterAssetId: letterAPosterEn.id,
     },
   });
 
@@ -703,6 +665,7 @@ async function seedDevFixtures({
     },
   });
 
+  // Published with no explainer, as every lesson was before spec 44: its Explain step completes at once.
   await prisma.lesson.upsert({
     where: {
       topicId_slug: { topicId: alphabet.id, slug: "letter-z-advanced" },
@@ -723,7 +686,7 @@ async function seedDevFixtures({
   // Last: the fixtures resolve their worlds by slug. Also runnable alone via `seed:stories`.
   await seedStories(prisma);
 
-  // Last: resolves worlds, subjects and reused video assets by the ids created above.
+  // Last: resolves worlds and subjects by the slugs created above.
   await seedJourney(prisma);
 }
 

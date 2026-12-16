@@ -7,7 +7,7 @@
   },
   "steps": {
     "intro": "চলো শুরু করি!",
-    "video": "দেখো",
+    "explain": "শিখি",
     "activity": "খেলো",
     "quiz": "তোমার পালা",
     "reward": "তুমি পেরেছ!"
@@ -16,14 +16,23 @@
   "intro": {
     "letsGo": "চলো যাই!"
   },
-  "video": {
-    "play": "চালাও",
-    "pause": "থামাও",
-    "replay": "আবার দেখো",
-    "loading": "ভিডিও তৈরি হচ্ছে…",
-    "done": "হয়েছে — পরেরটা!",
-    "error": "ভিডিওটা চলল না।",
-    "tryAgain": "আবার চেষ্টা করো"
+  "explain": {
+    "next": "পরের",
+    "done": "চলো খেলি!",
+    "back": "আগের",
+    "cardOf": "কার্ড {{current}} / {{total}}",
+    "keyTerm": "নতুন শব্দ",
+    "diagram": {
+      "numberLine": "{{min}} থেকে {{max}} পর্যন্ত সংখ্যারেখা",
+      "numberLineJump": "{{from}} থেকে {{to}} পর্যন্ত একটি লাফ",
+      "numberLineMarked": "চিহ্নিত {{values}}",
+      "tenFrame": "দশ ঘরের ছকে {{capacity}}টির মধ্যে {{filled}}টি ঘর ভরা",
+      "fractionBar": "{{parts}}টি সমান ভাগের {{shaded}}টি রং করা",
+      "fractionCompare": "তুলনা: {{parts}}টি ভাগের {{shaded}}টি",
+      "labelledImage": "লেবেলসহ ছবি: {{labels}}",
+      "barChart": "স্তম্ভ লেখ: {{bars}}",
+      "bar": "{{label}}, {{value}}"
+    }
   },
   "activity": {
     "tray": "যেগুলো সরাবে",

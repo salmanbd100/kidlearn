@@ -488,6 +488,34 @@ and is a missing variable.
   (drop) in a later one. A migration that cannot be written this way needs a
   maintenance window and says so in its header.
 
+### 2026-12-17 — spec 44: explainer cards replace lesson video
+
+Two migrations, deployed in this order, on dev and then prod:
+
+1. **`20261217000000_explainer_cards` needs a maintenance window.** It renames
+   `LessonStep.video` and drops two `LessonTranslation` columns, so the previous
+   API cannot read lessons once it has run. Deploy with `--migrate` while the
+   site is quiet; there is no expand/contract form of the rename.
+2. **Purge video assets, then `20261217010000_drop_media_kind_video`.** That
+   migration raises `MediaAsset rows with kind=video remain` and changes nothing
+   while any remain. 💻 Mac, inside the repo, with the environment's SSM
+   parameters loaded exactly as `seed:admin` loads them
+   ([`admin-account-guide.md` §3](admin-account-guide.md#3-kidlearnnet-and-devkidlearnnet)),
+   swapping the last command for:
+
+   ```bash
+   pnpm --filter server purge:video-assets           # dry run: id, URL, Cloudinary public id
+   pnpm --filter server purge:video-assets --apply   # deletes the rows, not the files
+   ```
+
+   Then delete each listed file in the Cloudinary console (resource type
+   **video**) — the script never touches Cloudinary. Audio stays under that same
+   resource type, so delete by the listed public ids, not by type.
+
+Lessons published before this keep playing with an empty Explain step until an
+admin adds 3–6 cards; a lesson cannot be published again without them
+(`409 EXPLAINER_REQUIRED`).
+
 ---
 
 ## 4. Where every value lives

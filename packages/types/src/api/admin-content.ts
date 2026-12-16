@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ExplainerSchema } from "../lesson/explainer.js";
 import { GradeLevelSchema } from "./children.js";
 import { PaletteSchema } from "./content.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
@@ -127,8 +128,6 @@ export const AdminLessonTranslationSchema = z
   .object({
     title: z.string(),
     introScript: z.string(),
-    /** `MediaAsset.id`, or `null` until the media library fills it in. */
-    videoAssetId: z.string().nullable(),
   })
   .strict();
 
@@ -146,6 +145,11 @@ export const AdminLessonSchema = AuditFieldsSchema.extend({
   quizId: z.string().nullable(),
   /** Prefixed tokens the weekly report unions across a week. */
   conceptsIntroduced: z.array(z.string()),
+  /**
+   * The Explain step's cards (spec 44), language-neutral with both locales inside. `null` on a draft
+   * that has none yet; publishing requires a valid one (409 `EXPLAINER_REQUIRED`).
+   */
+  explainer: ExplainerSchema.nullable(),
   translations: z
     .object({
       en: AdminLessonTranslationSchema,

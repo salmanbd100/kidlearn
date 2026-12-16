@@ -17,7 +17,6 @@ export function uploadFolderFor(kind: MediaKind): string {
 export const ALLOWED_UPLOAD_FORMATS: Record<MediaKind, string> = {
   image: "png,jpg,jpeg,webp,gif",
   audio: "mp3,m4a,aac,wav,ogg",
-  video: "mp4,webm,mov",
 };
 
 export type UploadSignature = {
@@ -110,6 +109,7 @@ export function registerAsset(
 
 export type UploadResourceType = "image" | "video";
 
+// Cloudinary files audio under its `video` resource type; that is the only reason "video" survives here (spec 44 D7).
 export function resourceTypeFor(kind: MediaKind): UploadResourceType {
   return kind === "image" ? "image" : "video";
 }

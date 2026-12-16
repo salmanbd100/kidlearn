@@ -1,0 +1,127 @@
+"use client";
+
+import { LESSON_NAMESPACE } from "@kidlearn/i18n";
+import type {
+  ExplainerCard as ExplainerCardData,
+  Locale,
+} from "@kidlearn/types";
+import { cn } from "@kidlearn/ui";
+import { cva } from "class-variance-authority";
+import Image from "next/image";
+import type { ReactNode, Ref } from "react";
+import { useTranslation } from "react-i18next";
+import { NarratedText } from "@/shared/components/kid/NarratedText";
+import { Diagram } from "./diagrams/Diagram";
+
+const IMAGE_PX = 640;
+
+// Visual over text in portrait below `md`; `image-left` goes side by side from `md` or in landscape (design.md
+// "Explainer card"). The text column reserves room to grow, so a longer Bangla body never overlaps the picture.
+const cardVariants = cva(
+  "flex w-full flex-col gap-4 rounded-lg bg-card p-4 text-left text-card-foreground shadow-sm sm:p-6",
+  {
+    variants: {
+      layout: {
+        "image-left":
+          "md:flex-row md:items-center landscape:flex-row landscape:items-center",
+        "image-top": "",
+        diagram: "",
+        example: "",
+      },
+    },
+  },
+);
+
+const visualVariants = cva("flex w-full items-center justify-center", {
+  variants: {
+    layout: {
+      "image-left": "md:w-1/2 landscape:w-1/2",
+      "image-top": "",
+      diagram: "",
+      example: "",
+    },
+  },
+});
+
+export interface ExplainerCardProps {
+  card: ExplainerCardData;
+  locale: Locale;
+  /** Milliseconds into this card's narration while it plays; absent when nothing is being read, so no word is lit. */
+  elapsedMs?: number;
+  titleRef?: Ref<HTMLHeadingElement>;
+  /** The read-aloud control, which the step owns so it sits in the thumb zone. */
+  actions?: ReactNode;
+}
+
+/** One card, as the child sees it — also the CMS preview, which mounts this same component (FR-CMS-05). */
+export function ExplainerCard({
+  card,
+  locale,
+  elapsedMs,
+  titleRef,
+  actions,
+}: ExplainerCardProps) {
+  const { t } = useTranslation(LESSON_NAMESPACE);
+  const timings =
+    elapsedMs === undefined
+      ? null
+      : (card.narration?.[locale]?.timings ?? null);
+
+  const visual =
+    card.diagram !== undefined ? (
+      <Diagram spec={card.diagram} locale={locale} />
+    ) : card.image !== undefined ? (
+      <Image
+        src={card.image.url}
+        alt={card.image.alt?.[locale] ?? ""}
+        width={IMAGE_PX}
+        height={IMAGE_PX}
+        sizes="(min-width: 768px) 50vw, 100vw"
+        className="h-auto max-h-[40dvh] w-auto max-w-full rounded-md object-contain"
+      />
+    ) : null;
+
+  return (
+    <article
+      data-card={card.id}
+      data-layout={card.layout}
+      className={cn(cardVariants({ layout: card.layout }))}
+    >
+      {visual === null ? null : (
+        <div className={cn(visualVariants({ layout: card.layout }))}>
+          {visual}
+        </div>
+      )}
+
+      <div className="flex flex-1 flex-col gap-3">
+        <h2
+          ref={titleRef}
+          tabIndex={-1}
+          className="font-display text-2xl text-foreground outline-none sm:text-3xl"
+        >
+          {card.title[locale]}
+        </h2>
+        <NarratedText
+          size="card"
+          text={card.body[locale]}
+          timings={timings}
+          elapsedMs={elapsedMs}
+        />
+        {card.keyTerm === undefined ? null : (
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="font-body text-lg text-muted-foreground">
+              {t("explain.keyTerm")}
+            </span>
+            <span
+              data-testid="key-term"
+              className="rounded-pill border-2 border-foreground bg-accent px-3 py-1 font-display text-lg text-foreground"
+            >
+              {card.keyTerm[locale]}
+            </span>
+          </p>
+        )}
+        {actions}
+      </div>
+    </article>
+  );
+}

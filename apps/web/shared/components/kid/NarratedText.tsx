@@ -2,8 +2,25 @@
 
 import type { NarrationTimings } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
+import { cva, type VariantProps } from "class-variance-authority";
 
-export interface NarratedTextProps {
+// `max-w-prose` keeps lines near ~66 characters (design.md §3.3); past that a new reader loses their place.
+const narratedTextVariants = cva(
+  "max-w-prose text-balance font-body leading-relaxed text-foreground",
+  {
+    variants: {
+      size: {
+        page: "mx-auto portrait:text-center landscape:mx-0 text-2xl sm:text-3xl",
+        // An explainer card shares its box with a picture, so the body sits a step down, still over the 18px floor.
+        card: "text-xl sm:text-2xl",
+      },
+    },
+    defaultVariants: { size: "page" },
+  },
+);
+
+export interface NarratedTextProps
+  extends VariantProps<typeof narratedTextVariants> {
   text: string;
   timings: NarrationTimings | null;
   /** Milliseconds into the current narration clip. Ignored without `timings`. */
@@ -14,6 +31,7 @@ export function NarratedText({
   text,
   timings,
   elapsedMs = 0,
+  size,
 }: NarratedTextProps) {
   const segments =
     timings === null ? null : toSegments(text, timings, elapsedMs);
@@ -21,8 +39,7 @@ export function NarratedText({
   return (
     <p
       data-testid="narrated-text"
-      // `max-w-prose` keeps lines near ~66 characters (design.md §3.3); past that a new reader loses their place.
-      className="mx-auto max-w-prose text-balance font-body portrait:text-center landscape:mx-0 text-2xl leading-relaxed text-foreground sm:text-3xl"
+      className={cn(narratedTextVariants({ size }))}
     >
       {segments === null
         ? text

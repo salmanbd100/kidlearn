@@ -7,15 +7,17 @@ import type {
   AiJobList,
   AiJobSummary,
   AiReviewResult,
+  Explainer,
   GradeLevelValue,
   Locale,
 } from "@kidlearn/types";
-import { GRADE_LEVELS, LOCALES } from "@kidlearn/types";
+import { GRADE_LEVELS, LOCALES, readExplainer } from "@kidlearn/types";
 import type { prisma } from "../../../../config/prisma.js";
 import { asRecord, readString } from "../../../../shared/utils/json-record.js";
 import {
   type ContentsGuard,
   readActivityGuard,
+  readLessonGuard,
   readQuizGuard,
 } from "../../../content/content-status.service.js";
 
@@ -30,6 +32,10 @@ export type LinkedRow = {
   status: ContentStatus;
   aiJobIds: string[];
   unregisteredUrls: string[];
+  /** Lessons only: whether it has explainer cards that would play (spec 44). */
+  hasExplainer?: boolean;
+  /** Lessons only, on the detail read: the cards the reviewer previews; `null` when none would play. */
+  explainer?: Explainer | null;
 };
 
 export type ReviewWriter = Pick<
@@ -56,7 +62,13 @@ export async function linkedContentRows(
   const [lessons, quizzes, activities, stories, questions] = await Promise.all([
     tx.lesson.findMany({
       where: { aiJobId: jobId },
-      select: { id: true, title: true, status: true, aiJobId: true },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        aiJobId: true,
+        explainer: true,
+      },
       orderBy: { createdAt: "asc" },
     }),
     tx.quiz.findMany({
@@ -92,6 +104,7 @@ export async function linkedContentRows(
       status: row.status,
       aiJobIds: idList(row.aiJobId),
       unregisteredUrls: [],
+      explainer: readStoredExplainer(row.explainer),
     })),
     ...quizzes.map((row) => ({
       resource: "quizzes" as const,
@@ -136,12 +149,16 @@ export async function linkedContentRows(
   // A quiz publishes its questions, so the publish guard must see their jobs, including those of a
   // different job than the one reviewed (FR-AI-07).
   for (const row of rows) {
-    const contents: ContentsGuard =
-      row.resource === "quizzes"
-        ? await readQuizGuard(row.id, tx)
-        : row.resource === "activities"
-          ? await readActivityGuard(row.id, tx)
-          : { aiJobIds: [], unregisteredUrls: [] };
+    let contents: ContentsGuard = { aiJobIds: [], unregisteredUrls: [] };
+    if (row.resource === "quizzes") {
+      contents = await readQuizGuard(row.id, tx);
+    } else if (row.resource === "activities") {
+      contents = await readActivityGuard(row.id, tx);
+    } else if (row.resource === "lessons") {
+      const lesson = await readLessonGuard(row.id, tx);
+      contents = lesson;
+      row.hasExplainer = lesson.hasExplainer;
+    }
     row.aiJobIds = [...new Set([...row.aiJobIds, ...contents.aiJobIds])];
     row.unregisteredUrls = contents.unregisteredUrls;
   }
@@ -263,7 +280,14 @@ export function toEntity(row: LinkedRow): AiJobEntity {
     id: row.id,
     label: row.label,
     status: row.status,
+    ...(row.explainer === undefined ? {} : { explainer: row.explainer }),
   };
+}
+
+function readStoredExplainer(json: unknown): Explainer | null {
+  if (json === null) return null;
+  const parsed = readExplainer(json);
+  return parsed.success ? parsed.data : null;
 }
 
 // The lesson generator records `gradeLevel`, the story generator `gradeLevels`; folded into one array.

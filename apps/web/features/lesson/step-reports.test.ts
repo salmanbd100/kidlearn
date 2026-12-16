@@ -27,7 +27,13 @@ function outOfOrder(currentStep: LessonStep | null): Result {
 
 /** A server holding the furthest step it accepted, refusing a jump as `assertReachable` does. */
 function fakeServer(initial: LessonStep | null, drops: LessonStep[] = []) {
-  const order: LessonStep[] = ["intro", "video", "activity", "quiz", "reward"];
+  const order: LessonStep[] = [
+    "intro",
+    "explain",
+    "activity",
+    "quiz",
+    "reward",
+  ];
   let stored = initial;
   const pendingDrops = [...drops];
   const send = vi.fn(
@@ -57,9 +63,9 @@ describe("createStepReporter", () => {
     const report = createStepReporter(LESSON_ID, "intro", server.send);
 
     await report("intro");
-    await report("video");
+    await report("explain");
 
-    expect(sentSteps(server.send)).toEqual(["intro", "video"]);
+    expect(sentSteps(server.send)).toEqual(["intro", "explain"]);
     expect(server.send).toHaveBeenCalledWith(LESSON_ID, {
       step: "intro",
       completed: false,
@@ -72,20 +78,20 @@ describe("createStepReporter", () => {
     const report = createStepReporter(LESSON_ID, "intro", server.send);
 
     await report("intro");
-    await report("video");
+    await report("explain");
     await report("activity");
 
     expect(sentSteps(server.send)).toEqual([
       "intro",
       "intro",
-      "video",
+      "explain",
       "activity",
     ]);
     expect(server.stored()).toBe("activity");
   });
 
   it("starts from the resume point, not the beginning", async () => {
-    const server = fakeServer("video");
+    const server = fakeServer("explain");
     const report = createStepReporter(LESSON_ID, "activity", server.send);
 
     await report("activity");
@@ -94,13 +100,13 @@ describe("createStepReporter", () => {
   });
 
   it("resyncs once from the step the server holds when it refuses the order", async () => {
-    // The resume read said `video`, but the server holds only `intro`.
+    // The resume read said `explain`, but the server holds only `intro`.
     const server = fakeServer("intro");
     const report = createStepReporter(LESSON_ID, "activity", server.send);
 
     await report("activity");
 
-    expect(sentSteps(server.send)).toEqual(["activity", "video", "activity"]);
+    expect(sentSteps(server.send)).toEqual(["activity", "explain", "activity"]);
     expect(server.stored()).toBe("activity");
   });
 
@@ -108,7 +114,7 @@ describe("createStepReporter", () => {
     const send = vi.fn(async () => outOfOrder(null));
     const report = createStepReporter(LESSON_ID, "intro", send);
 
-    await report("video");
+    await report("explain");
 
     // `intro` refused, resync to the start, `intro` refused again: stop.
     expect(send).toHaveBeenCalledTimes(2);

@@ -1,5 +1,5 @@
 import type { ChildProfile } from "@kidlearn/db";
-import { validDragDrop, validMcq } from "@kidlearn/types";
+import { validDragDrop, validExplainer, validMcq } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../config/prisma.js";
 import {
@@ -146,5 +146,40 @@ describe("relations loaded with include carry their own gate", () => {
 
     expect(detail.activity).toBeNull();
     expect(detail.quiz).toBeNull();
+  });
+});
+
+describe("the lesson explainer (spec 44)", () => {
+  it("serves a published lesson's explainer cards", async () => {
+    const { lesson } = await createCurriculum("published", {
+      lesson: { explainer: validExplainer },
+    });
+
+    const detail = await getLessonForChild(child, lesson.id, log);
+
+    expect(detail.explainer).toEqual(validExplainer);
+  });
+
+  it("serves null for a lesson that has none", async () => {
+    const { lesson } = await createCurriculum();
+
+    const detail = await getLessonForChild(child, lesson.id, log);
+
+    expect(detail.explainer).toBeNull();
+  });
+
+  it("serves null and logs for a stored explainer that no longer parses", async () => {
+    log.error.mockClear();
+    const { lesson } = await createCurriculum("published", {
+      lesson: { explainer: { schemaVersion: 1, cards: [] } },
+    });
+
+    const detail = await getLessonForChild(child, lesson.id, log);
+
+    expect(detail.explainer).toBeNull();
+    expect(log.error).toHaveBeenCalledWith(
+      expect.objectContaining({ lessonId: lesson.id }),
+      expect.stringContaining("explainer"),
+    );
   });
 });

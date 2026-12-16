@@ -73,7 +73,10 @@ import {
   DashboardSummarySchema,
   DeletedResponseSchema,
   DeletionRequestResponseSchema,
+  DiagramSpecSchema,
   ErrorEnvelopeSchema,
+  ExplainerCardSchema,
+  ExplainerSchema,
   GenerationJobRefResponseSchema,
   GenerationJobRefSchema,
   HealthResponseSchema,
@@ -425,9 +428,12 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   StoryCompletion: StoryCompletionSchema,
   StoryCompletionResponse: StoryCompletionResponseSchema,
 
-  // Registered so the activity and quiz JSONB contracts are readable from the spec alone.
+  // Registered so the activity, quiz and explainer JSONB contracts are readable from the spec alone.
   ActivityDefinition: ActivityDefinitionSchema,
   QuizQuestion: QuizQuestionSchema,
+  Explainer: ExplainerSchema,
+  ExplainerCard: ExplainerCardSchema,
+  DiagramSpec: DiagramSpecSchema,
 };
 
 export const COMPONENT_SCHEMAS = buildComponentSchemas(SCHEMA_DEFINITIONS);
@@ -537,7 +543,7 @@ export const TAGS = [
   {
     name: "Admin CMS: Media",
     description:
-      "The media library: images, audio and video, held as Cloudinary delivery URLs (file 33, FR-CMS-02).\n\n**No file byte passes through this API.** The browser asks `POST /api/admin/media/sign` for a signature, `POST`s the file straight to Cloudinary, then registers the URL it got back with `POST /api/admin/media`. Not an optimisation — this service runs on a free tier that sleeps and has no disk, so proxying a lesson video through it would be a request that times out on a cold start.\n\nThe visible consequence is that an upload is two requests and can half-fail. That trade is deliberate: a file uploaded but never registered is an orphan that costs storage and is collectable; the reverse — a row pointing at nothing — is content a child cannot play.",
+      "The media library: images and audio, held as Cloudinary delivery URLs (file 33, FR-CMS-02).\n\n**No file byte passes through this API.** The browser asks `POST /api/admin/media/sign` for a signature, `POST`s the file straight to Cloudinary, then registers the URL it got back with `POST /api/admin/media`. Not an optimisation — this service runs on a free tier that sleeps and has no disk, so proxying a large file through it would be a request that times out on a cold start.\n\nThe visible consequence is that an upload is two requests and can half-fail. That trade is deliberate: a file uploaded but never registered is an orphan that costs storage and is collectable; the reverse — a row pointing at nothing — is content a child cannot play.",
   },
   {
     name: "Admin CMS: Characters",

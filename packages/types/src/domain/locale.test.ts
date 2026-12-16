@@ -18,9 +18,9 @@ describe("pickLocale", () => {
 
   it("falls back to English when the requested locale is present but empty", () => {
     // A LessonTranslation row can exist for `bn` while the field it carries —
-    // a video asset, say — is null.
-    expect(pickLocale({ en: "https://a/en.mp4", bn: null }, "bn")).toEqual({
-      value: "https://a/en.mp4",
+    // a narration clip, say — is null.
+    expect(pickLocale({ en: "https://a/en.mp3", bn: null }, "bn")).toEqual({
+      value: "https://a/en.mp3",
       locale: "en",
     });
   });
@@ -53,14 +53,14 @@ describe("toLocaleMap", () => {
 
   it("normalises an absent selected field to null so pickLocale can fall back", () => {
     const rows = [
-      { language: "en" as const, videoUrl: "https://a/en.mp4" },
-      { language: "bn" as const, videoUrl: undefined },
+      { language: "en" as const, audioUrl: "https://a/en.mp3" },
+      { language: "bn" as const, audioUrl: undefined },
     ];
 
-    const map = toLocaleMap(rows, (row) => row.videoUrl);
+    const map = toLocaleMap(rows, (row) => row.audioUrl);
 
-    expect(map).toEqual({ en: "https://a/en.mp4", bn: null });
-    expect(pickLocale(map, "bn").value).toBe("https://a/en.mp4");
+    expect(map).toEqual({ en: "https://a/en.mp3", bn: null });
+    expect(pickLocale(map, "bn").value).toBe("https://a/en.mp3");
   });
 
   it("returns an empty map for a lesson with no translations", () => {

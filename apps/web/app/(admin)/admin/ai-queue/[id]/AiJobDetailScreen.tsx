@@ -1,7 +1,14 @@
 "use client";
 
-import type { AiJobAsset, AiJobDetail, AiJobEntity } from "@kidlearn/types";
-import { Button, cn } from "@kidlearn/ui";
+import type {
+  AiJobAsset,
+  AiJobDetail,
+  AiJobEntity,
+  Explainer,
+  Locale,
+} from "@kidlearn/types";
+import { LOCALES } from "@kidlearn/types";
+import { Button, cn, ThemeScope } from "@kidlearn/ui";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -19,9 +26,11 @@ import {
 } from "@/features/admin/api/ai-api";
 import { RejectDialog } from "@/features/admin/review/RejectDialog";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
+import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
 import { GRADE_LABELS, LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
 import { JsonInspector } from "@/features/admin/ui/JsonInspector";
 import { Chip, StatusChip } from "@/features/admin/ui/StatusChip";
+import { ExplainerCard } from "@/features/lesson/explainer/ExplainerCard";
 import { LoadingState } from "@/shared/components/LoadingState";
 
 export function AiJobDetailScreen({ jobId }: { jobId: string }) {
@@ -210,6 +219,16 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
         </section>
       )}
 
+      {job.entities.map((entity) =>
+        entity.explainer ? (
+          <ExplainerPreview
+            key={`explainer:${entity.id}`}
+            label={entity.label}
+            explainer={entity.explainer}
+          />
+        ) : null,
+      )}
+
       {isBlocked ? (
         <section
           className="flex flex-col gap-1 rounded-(--radius) border border-warning/40 bg-warning/10 p-3"
@@ -280,6 +299,48 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
   );
 }
 
+/** The cards as a child will see them, with the same component the Explain step mounts (FR-CMS-05). */
+function ExplainerPreview({
+  label,
+  explainer,
+}: {
+  label: string;
+  explainer: Explainer;
+}) {
+  const [locale, setLocale] = useState<Locale>("en");
+  return (
+    <section
+      aria-label={`Explainer cards for ${label}`}
+      className="flex flex-col gap-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-medium text-foreground text-sm">
+          Explainer cards — {label}
+        </h2>
+        <div className="flex gap-1.5">
+          {LOCALES.map((one) => (
+            <AdminFilterChip
+              key={one}
+              isSelected={locale === one}
+              onClick={() => setLocale(one)}
+            >
+              {LOCALE_LABELS[one]}
+            </AdminFilterChip>
+          ))}
+        </div>
+      </div>
+      <ThemeScope
+        theme="kid"
+        className="flex flex-col gap-3 rounded-(--radius) border border-border bg-background p-3"
+      >
+        {explainer.cards.map((card) => (
+          <ExplainerCard key={card.id} card={card} locale={locale} />
+        ))}
+      </ThemeScope>
+    </section>
+  );
+}
+
 function EntityRow({ entity, jobId }: { entity: AiJobEntity; jobId: string }) {
   const editHref =
     entity.resource === "quizzes"
@@ -337,17 +398,6 @@ function AssetMedia({ asset }: { asset: AiJobAsset }) {
   if (asset.kind === "audio") {
     // biome-ignore lint/a11y/useMediaCaption: the words are rendered beside the player — this clip *is* the narration of them, so a track file would be the same text twice.
     return <audio className="w-full" controls preload="none" src={asset.url} />;
-  }
-  if (asset.kind === "video") {
-    return (
-      // biome-ignore lint/a11y/useMediaCaption: no generator produces video; this branch exists so the union is exhaustive rather than to be reached.
-      <video
-        className="max-h-96 w-full rounded-(--radius) bg-muted"
-        controls
-        preload="none"
-        src={asset.url}
-      />
-    );
   }
   return (
     <Image

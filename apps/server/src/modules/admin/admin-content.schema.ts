@@ -1,5 +1,6 @@
 import {
   ContentStatusSchema,
+  ExplainerSchema,
   GradeLevelSchema,
   PaletteSchema,
 } from "@kidlearn/types";
@@ -30,7 +31,6 @@ const LessonTranslationSchema = z
   .object({
     title: z.string().min(1).max(200),
     introScript: z.string().min(1).max(2000),
-    videoAssetId: z.string().uuid().nullable().optional(),
   })
   .strict();
 
@@ -121,6 +121,8 @@ export const LessonCreateSchema = z
       .optional(),
     activityId: z.string().uuid().nullable().optional(),
     quizId: z.string().uuid().nullable().optional(),
+    /** Strict on write, as activity definitions are. `null` clears it; a draft may have none. */
+    explainer: ExplainerSchema.nullable().optional(),
     translations: LessonTranslationsSchema,
   })
   .strict();

@@ -257,7 +257,7 @@ function postStep(step: string, completed: boolean, lessonId = LESSON_ID) {
 
 /** Steps must be reported in order, so reaching `reward` means walking every step before it. */
 async function playThroughQuiz(lessonId = LESSON_ID) {
-  for (const step of ["intro", "video", "activity", "quiz"] as const) {
+  for (const step of ["intro", "explain", "activity", "quiz"] as const) {
     await postStep(step, false, lessonId);
   }
 }
@@ -726,7 +726,7 @@ describe("POST /api/progress/lessons/:id/step", () => {
   it("advances currentStep across the whole flow", async () => {
     signInAs(childProfile());
 
-    for (const step of ["intro", "video", "activity", "quiz"] as const) {
+    for (const step of ["intro", "explain", "activity", "quiz"] as const) {
       const res = await postStep(step, false);
       expect(res.body.data.progress.currentStep).toBe(step);
     }
@@ -736,13 +736,25 @@ describe("POST /api/progress/lessons/:id/step", () => {
     expect(currentRow().currentStep).toBe("reward");
   });
 
+  it('records a "video" step from a bundle older than spec 44 as explain', async () => {
+    signInAs(childProfile());
+    await postStep("intro", false);
+
+    const res = await postStep("video", false);
+
+    expect(res.status).toBe(200);
+    assertContract(LessonProgressResponseSchema, res.body, "lesson step");
+    expect(res.body.data.progress.currentStep).toBe("explain");
+    expect(currentRow().currentStep).toBe("explain");
+  });
+
   it("does not regress currentStep when an earlier step is replayed", async () => {
     signInAs(childProfile());
     await postStep("intro", false);
-    await postStep("video", false);
+    await postStep("explain", false);
     await postStep("activity", false);
 
-    // A replay walks the flow from the start; absorbed, never a step backwards, or a resuming child gets the video twice.
+    // A replay walks the flow from the start; absorbed, never a step backwards, or a resuming child sees the explainer twice.
     const res = await postStep("intro", false);
 
     expect(res.status).toBe(200);
@@ -837,7 +849,7 @@ describe("POST /api/progress/lessons/:id/step", () => {
   it("rejects completed: true on any step but the reward", async () => {
     signInAs(childProfile());
 
-    for (const step of ["intro", "video", "activity", "quiz"] as const) {
+    for (const step of ["intro", "explain", "activity", "quiz"] as const) {
       const res = await postStep(step, true);
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe("VALIDATION_FAILED");
@@ -857,7 +869,7 @@ describe("POST /api/progress/lessons/:id/step", () => {
   it("reads the row and writes it inside one Serializable transaction", async () => {
     signInAs(childProfile());
 
-    await postStep("video", false);
+    await postStep("explain", false);
 
     // The read-then-write is a lost update under READ COMMITTED. Whether Postgres
     // honours the level needs a real database; that it is asked for is testable.
@@ -881,7 +893,7 @@ describe("POST /api/progress/lessons/:id/step", () => {
         id: "progress_1",
         childId: CHILD_ID,
         lessonId: LESSON_ID,
-        currentStep: "video",
+        currentStep: "explain",
         completedAt: null,
         score: null,
         timeSpentSec: 0,
@@ -889,7 +901,7 @@ describe("POST /api/progress/lessons/:id/step", () => {
       };
     });
 
-    const res = await postStep("video", false);
+    const res = await postStep("explain", false);
 
     expect(res.status).toBe(200);
     expect(attempts).toBe(2);
@@ -987,7 +999,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
   it("refuses a lesson opened but abandoned before the activity", async () => {
     signInAs(childProfile());
     playThrough();
-    (store.progressRows as ProgressRow[])[0].currentStep = "video";
+    (store.progressRows as ProgressRow[])[0].currentStep = "explain";
 
     const res = await request(app).post(
       `/api/progress/lessons/${LESSON_ID}/complete`,
@@ -1566,7 +1578,7 @@ describe("GET /api/progress/lessons/:id", () => {
   it("returns the last finished step so the player can resume after it", async () => {
     signInAs(childProfile());
     await postStep("intro", false);
-    await postStep("video", false);
+    await postStep("explain", false);
 
     const res = await request(app).get(`/api/progress/lessons/${LESSON_ID}`);
 
@@ -1578,7 +1590,7 @@ describe("GET /api/progress/lessons/:id", () => {
     );
     expect(res.body.data.progress).toEqual({
       lessonId: LESSON_ID,
-      currentStep: "video",
+      currentStep: "explain",
       completedAt: null,
     });
   });
@@ -1633,12 +1645,12 @@ describe("POST /api/progress/events", () => {
     await postEvent({
       type: "step_complete",
       lessonId: LESSON_ID,
-      step: "video",
+      step: "explain",
       clientTs: CLIENT_TS,
     });
 
     expect(store.events[0]).toMatchObject({
-      payload: { lessonId: LESSON_ID, step: "video" },
+      payload: { lessonId: LESSON_ID, step: "explain" },
     });
   });
 
@@ -1648,13 +1660,13 @@ describe("POST /api/progress/events", () => {
     await postEvent({
       type: "step_complete",
       lessonId: LESSON_ID,
-      step: "video",
+      step: "explain",
       fallback: true,
       clientTs: CLIENT_TS,
     });
 
     expect(store.events[0]).toMatchObject({
-      payload: { lessonId: LESSON_ID, step: "video", fallback: true },
+      payload: { lessonId: LESSON_ID, step: "explain", fallback: true },
     });
   });
 
@@ -1705,7 +1717,7 @@ describe("POST /api/progress/events", () => {
       lessonId: LESSON_ID,
       clientTs: CLIENT_TS,
     });
-    for (const step of ["intro", "video", "activity", "quiz", "reward"]) {
+    for (const step of ["intro", "explain", "activity", "quiz", "reward"]) {
       await postEvent({
         type: "step_complete",
         lessonId: LESSON_ID,

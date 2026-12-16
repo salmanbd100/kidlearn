@@ -40,7 +40,7 @@ describe("StepContainer", () => {
 
   it.each([
     ["intro", ["current", "todo", "todo", "todo", "todo"]],
-    ["video", ["done", "current", "todo", "todo", "todo"]],
+    ["explain", ["done", "current", "todo", "todo", "todo"]],
     ["activity", ["done", "done", "current", "todo", "todo"]],
     ["quiz", ["done", "done", "done", "current", "todo"]],
     ["reward", ["done", "done", "done", "done", "current"]],
@@ -60,8 +60,8 @@ describe("StepContainer", () => {
         </StepContainer>
       </Providers>
     );
-    const { rerender } = render(view("video"));
-    screen.getByRole("button", { name: "video answer" }).focus();
+    const { rerender } = render(view("explain"));
+    screen.getByRole("button", { name: "explain answer" }).focus();
 
     rerender(view("activity"));
 
@@ -79,7 +79,7 @@ describe("StepContainer", () => {
   });
 
   it("calls onExit when the exit button is tapped", () => {
-    const onExit = renderContainer("video");
+    const onExit = renderContainer("explain");
 
     fireEvent.click(screen.getByRole("button", { name: "Leave the lesson" }));
 

@@ -85,7 +85,7 @@ export const PROGRESS_ROUTES: RouteDoc[] = [
       description: [
         `Where this child left off, for resuming a lesson (FR-LSN-06). ${AUTHORITATIVE}`,
         "",
-        "**`currentStep` is the last step the child *finished*, not the one they are looking at.** A player resuming should therefore open at its *successor* — after a finished `video`, at `activity`. Reading it as the current position replays a step the child has already done.",
+        "**`currentStep` is the last step the child *finished*, not the one they are looking at.** A player resuming should therefore open at its *successor* — after a finished `explain`, at `activity`. Reading it as the current position replays a step the child has already done.",
         "",
         '`progress` is `null` when this child has never opened this lesson. That is a distinct state from a fresh row and cannot be folded into one: since `currentStep` means *finished*, no value of it could express "started, nothing done".',
         "",
@@ -116,7 +116,9 @@ export const PROGRESS_ROUTES: RouteDoc[] = [
       description: [
         `Upserts the child's \`LessonProgress\` row for this lesson (FR-LSN-06). ${AUTHORITATIVE}`,
         "",
-        "**`currentStep` never moves backwards.** A replay re-posts `intro` while the row already says `quiz`; that call succeeds and answers `200` with the row unchanged, rather than regressing it and handing a resuming child the video again. Steps are compared by position in the ordered flow (`intro → video → activity → quiz → reward`), so an out-of-order or repeated report is acknowledged and absorbed. A child mashing taps must never lose progress.",
+        "**`currentStep` never moves backwards.** A replay re-posts `intro` while the row already says `quiz`; that call succeeds and answers `200` with the row unchanged, rather than regressing it and handing a resuming child the explainer again. Steps are compared by position in the ordered flow (`intro → explain → activity → quiz → reward`), so an out-of-order or repeated report is acknowledged and absorbed. A child mashing taps must never lose progress.",
+        "",
+        "**Deprecated alias:** `step: \"video\"` is still accepted and recorded as `explain` — the step's name before spec 44 — so a web bundle from before that deploy does not lose a child's progress. It will be removed one release later; new clients send `explain`.",
         "",
         '**`completed: true` is legal only with `step: "reward"`** — a lesson is not finished until its last step is. Any other pairing is a `400`; the rule is a Zod `.superRefine()`, which JSON Schema cannot express, so it is stated here (`backend.md §7`).',
         "",
@@ -253,7 +255,7 @@ export const PROGRESS_ROUTES: RouteDoc[] = [
         "",
         "`step` belongs on `step_complete` and is absent on the two lesson-level events. It is stored inside the row's `payload` alongside `lessonId`, because `SessionEvent` is one log shared by heartbeats, lessons and stories — a lesson-step column would be null on most of its rows.",
         "",
-        "`fallback` is optional and rides in `payload` the same way. It says the finished step played an English asset because the child's locale had none (`LessonDetail.assetFallbacks`, FR-I18N-01), and it is reported by the client rather than derived here because only the step knows which of the lesson's assets it actually used — the intro consumed the narration, the video the film. It feeds a content-gap report and nothing a child sees, so a client that reports it wrongly skews a report and affects no limit.",
+        "`fallback` is optional and rides in `payload` the same way. It says the finished step played an English asset because the child's locale had none (`LessonDetail.assetFallbacks`, FR-I18N-01), and it is reported by the client rather than derived here because only the step knows which of the lesson's assets it actually used — the intro consumed the narration. It feeds a content-gap report and nothing a child sees, so a client that reports it wrongly skews a report and affects no limit.",
       ].join("\n"),
       requestBody: jsonRequestBody("SessionEventBody"),
       responses: {

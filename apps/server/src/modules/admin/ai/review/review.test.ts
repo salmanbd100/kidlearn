@@ -7,6 +7,7 @@
  *     as "job not decided", and Serializable isolation against the options passed to `$transaction`.
  */
 
+import { validExplainerWithoutMedia } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { PLACEHOLDER_ASSET_HOST } from "../placeholder-assets.js";
@@ -264,6 +265,7 @@ function seedLessonJob(
     aiJobId: "job-lesson",
     // Class 3: its questions may go without narration, so the FR-QUIZ-05 blocker stays out of these cases.
     gradeLevels: ["CLASS_3"],
+    explainer: validExplainerWithoutMedia,
     createdAt: new Date(),
   });
   store.quizzes.push({
@@ -431,6 +433,19 @@ describe("approveJob", () => {
 
     expect(store.lessons[0].status).toBe("draft");
     expect(store.jobs[0].status).toBe("awaiting_review");
+  });
+
+  it("blocks approving a lesson that has no explainer cards yet, and publishes nothing", async () => {
+    const jobId = seedLessonJob();
+    store.lessons[0].explainer = null;
+
+    const error = await expectRejection(approveJob(jobId, REVIEWER));
+
+    expect(error.statusCode).toBe(409);
+    expect(error.details).toMatchObject({ code: "APPROVAL_BLOCKED" });
+    expect(JSON.stringify(error.details)).toContain("no explainer cards");
+    expect(store.lessons[0].status).toBe("draft");
+    expect(store.quizzes[0].status).toBe("draft");
   });
 
   it("names the offending question in the refusal", async () => {

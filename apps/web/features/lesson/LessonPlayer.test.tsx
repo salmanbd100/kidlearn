@@ -1,5 +1,5 @@
 import type { LessonDetailResponse, LessonStep } from "@kidlearn/types";
-import { validMcq } from "@kidlearn/types";
+import { validExplainer, validMcq } from "@kidlearn/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
@@ -63,13 +63,10 @@ function lessonDetail(): LessonDetailResponse {
     locale: "en",
     introScript: "Hello! Today we learn the letter A.",
     introAudioUrl: null,
-    videoUrl: null,
-    videoPosterUrl: null,
     assetFallbacks: {
       introAudioUrl: false,
-      videoUrl: false,
-      videoPosterUrl: false,
     },
+    explainer: validExplainer,
     activity: null,
     quiz: null,
     progress: null,
@@ -93,7 +90,7 @@ function currentStep(): string | null {
 
 const ADVANCE_LABEL: Record<string, RegExp> = {
   intro: /Let's go!/,
-  video: /Done — next!/,
+  explain: /Let's play!/,
   // This lesson has no activity, so the step shows the way onward it gives a child whose activity
   // failed to parse.
   activity: /Let's go on!/,
@@ -104,13 +101,19 @@ const ADVANCE_LABEL: Record<string, RegExp> = {
 
 function completeStep() {
   const step = currentStep() ?? "";
+  // Explain completes from its last card: page through the others first.
+  if (step === "explain") {
+    for (let card = 1; card < validExplainer.cards.length; card += 1) {
+      fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+    }
+  }
   fireEvent.click(
     screen.getByRole("button", { name: ADVANCE_LABEL[step] ?? "Next" }),
   );
 }
 
 async function walkTheLesson() {
-  for (const step of ["intro", "video", "activity", "quiz"] as const) {
+  for (const step of ["intro", "explain", "activity", "quiz"] as const) {
     completeStep();
     await waitFor(() => expect(currentStep()).not.toBe(step));
   }
@@ -203,7 +206,7 @@ describe("LessonPlayer", () => {
     renderPlayer();
     await waitFor(() => expect(currentStep()).toBe("intro"));
 
-    for (const step of ["intro", "video", "activity", "quiz"] as const) {
+    for (const step of ["intro", "explain", "activity", "quiz"] as const) {
       expect(currentStep()).toBe(step);
       completeStep();
       await waitFor(() => expect(currentStep()).not.toBe(step));
@@ -227,7 +230,7 @@ describe("LessonPlayer", () => {
     // reward report and writes the grants.
     expect(progress.reportStep.mock.calls.map(([, report]) => report)).toEqual([
       { step: "intro", completed: false },
-      { step: "video", completed: false },
+      { step: "explain", completed: false },
       { step: "activity", completed: false },
       { step: "quiz", completed: false },
     ]);
@@ -256,12 +259,7 @@ describe("LessonPlayer", () => {
         step: "intro",
         fallback: false,
       },
-      {
-        type: "step_complete",
-        lessonId: LESSON_ID,
-        step: "video",
-        fallback: false,
-      },
+      { type: "step_complete", lessonId: LESSON_ID, step: "explain" },
       { type: "step_complete", lessonId: LESSON_ID, step: "activity" },
       { type: "step_complete", lessonId: LESSON_ID, step: "quiz" },
       { type: "step_complete", lessonId: LESSON_ID, step: "reward" },
@@ -276,9 +274,7 @@ describe("LessonPlayer", () => {
         lesson: {
           ...lessonDetail(),
           assetFallbacks: {
-            introAudioUrl: false,
-            videoUrl: true,
-            videoPosterUrl: false,
+            introAudioUrl: true,
           },
         },
       },
@@ -287,7 +283,7 @@ describe("LessonPlayer", () => {
     await waitFor(() => expect(currentStep()).toBe("intro"));
 
     completeStep();
-    await waitFor(() => expect(currentStep()).toBe("video"));
+    await waitFor(() => expect(currentStep()).toBe("explain"));
     completeStep();
     await waitFor(() => expect(currentStep()).toBe("activity"));
 
@@ -296,14 +292,10 @@ describe("LessonPlayer", () => {
         type: "step_complete",
         lessonId: LESSON_ID,
         step: "intro",
-        fallback: false,
-      },
-      {
-        type: "step_complete",
-        lessonId: LESSON_ID,
-        step: "video",
         fallback: true,
       },
+      // The cards carry both locales; there is no server-substituted asset to report.
+      { type: "step_complete", lessonId: LESSON_ID, step: "explain" },
     ]);
   });
 
@@ -331,7 +323,7 @@ describe("resuming (FR-LSN-06)", () => {
       data: {
         progress: {
           lessonId: LESSON_ID,
-          currentStep: "video",
+          currentStep: "explain",
           completedAt: null,
         },
       },
@@ -367,8 +359,8 @@ describe("resuming (FR-LSN-06)", () => {
   }
 
   it.each([
-    ["intro", "video"],
-    ["video", "activity"],
+    ["intro", "explain"],
+    ["explain", "activity"],
     ["activity", "quiz"],
     ["quiz", "reward"],
   ] as const)(
@@ -382,7 +374,7 @@ describe("resuming (FR-LSN-06)", () => {
   );
 
   it("does not report the step it resumed past as freshly completed", async () => {
-    withSavedProgress("video");
+    withSavedProgress("explain");
     renderPlayer();
 
     await waitFor(() => expect(currentStep()).toBe("activity"));
@@ -396,7 +388,7 @@ describe("resuming (FR-LSN-06)", () => {
       ok: true,
       data: { lesson: { ...lessonDetail(), introAudioUrl } },
     });
-    withSavedProgress("video");
+    withSavedProgress("explain");
     renderPlayer();
 
     await waitFor(() => expect(currentStep()).toBe("activity"));
@@ -417,7 +409,7 @@ describe("resuming (FR-LSN-06)", () => {
   });
 
   it("reports the resumed step when the child finishes it", async () => {
-    withSavedProgress("video");
+    withSavedProgress("explain");
     renderPlayer();
     await waitFor(() => expect(currentStep()).toBe("activity"));
 
@@ -505,13 +497,13 @@ describe("leaving (FR-LSN-06, Pillar A)", () => {
     renderPlayer();
     await waitFor(() => expect(currentStep()).toBe("intro"));
     completeStep();
-    await waitFor(() => expect(currentStep()).toBe("video"));
+    await waitFor(() => expect(currentStep()).toBe("explain"));
 
     fireEvent.click(screen.getByRole("button", { name: "Leave the lesson" }));
     fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(currentStep()).toBe("video");
+    expect(currentStep()).toBe("explain");
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -537,7 +529,7 @@ describe("leaving (FR-LSN-06, Pillar A)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
 
-    // The intro is reported when it finishes, not on the way out, so a tablet dying mid-video still
+    // The intro is reported when it finishes, not on the way out, so a tablet dying mid-explainer still
     // resumes correctly.
     expect(progress.reportStep).toHaveBeenCalledTimes(1);
   });
@@ -621,7 +613,7 @@ describe("a lesson that is not there", () => {
     );
     await waitFor(() => expect(currentStep()).toBe("intro"));
 
-    for (const step of ["intro", "video", "activity"] as const) {
+    for (const step of ["intro", "explain", "activity"] as const) {
       completeStep();
       await waitFor(() => expect(currentStep()).not.toBe(step));
     }

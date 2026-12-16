@@ -7,7 +7,7 @@
   },
   "steps": {
     "intro": "Let's start!",
-    "video": "Watch",
+    "explain": "Learn",
     "activity": "Play",
     "quiz": "Your turn",
     "reward": "You did it!"
@@ -16,14 +16,23 @@
   "intro": {
     "letsGo": "Let's go!"
   },
-  "video": {
-    "play": "Play",
-    "pause": "Pause",
-    "replay": "Watch it again",
-    "loading": "Getting the video ready…",
-    "done": "Done — next!",
-    "error": "That video didn't want to play.",
-    "tryAgain": "Try again"
+  "explain": {
+    "next": "Next",
+    "done": "Let's play!",
+    "back": "Back",
+    "cardOf": "Card {{current}} of {{total}}",
+    "keyTerm": "Word to know",
+    "diagram": {
+      "numberLine": "Number line from {{min}} to {{max}}",
+      "numberLineJump": "a hop from {{from}} to {{to}}",
+      "numberLineMarked": "marked {{values}}",
+      "tenFrame": "Ten frame with {{filled}} of {{capacity}} spaces filled",
+      "fractionBar": "{{shaded}} of {{parts}} equal parts shaded",
+      "fractionCompare": "compared with {{shaded}} of {{parts}}",
+      "labelledImage": "Picture with labels: {{labels}}",
+      "barChart": "Bar chart: {{bars}}",
+      "bar": "{{label}}, {{value}}"
+    }
   },
   "activity": {
     "tray": "Things to move",

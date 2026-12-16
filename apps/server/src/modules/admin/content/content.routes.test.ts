@@ -23,6 +23,8 @@ import {
   CharacterSheetResponseSchema,
   PromotedCharacterSheetsResponseSchema,
   ReorderedIdsResponseSchema,
+  validExplainer,
+  validExplainerWithoutMedia,
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../../openapi/assert-contract.js";
@@ -63,6 +65,7 @@ const store = vi.hoisted(() => ({
   slugCheckMisses: 0,
   stories: [] as Row[],
   jobs: [] as Row[],
+  mediaAssets: [] as Row[],
   isolationLevels: [] as Array<string | undefined>,
 }));
 
@@ -174,6 +177,7 @@ vi.mock("../../../config/prisma.js", async () => {
           createdAt: new Date("2026-08-23T00:00:00.000Z"),
           updatedAt: new Date("2026-08-23T00:00:00.000Z"),
           updatedBy: null,
+          explainer: null,
           translations: [],
           ...scalars,
         };
@@ -285,6 +289,13 @@ vi.mock("../../../config/prisma.js", async () => {
       findUnique: async ({ where }: { where: { id: string } }) =>
         store.stories.find((row) => row.id === where.id) ?? null,
     },
+    /** The library lookup the publish guard runs over explainer URLs. */
+    mediaAsset: {
+      findMany: async ({ where }: { where: { url: { in: string[] } } }) =>
+        store.mediaAssets.filter((row) =>
+          where.url.in.includes(row.url as string),
+        ),
+    },
     aIGenerationJob: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         store.jobs.find((row) => row.id === where.id) ?? null,
@@ -318,6 +329,12 @@ const lessonTranslations = (title: string) => ({
   bn: { title: `${title} (bn)`, introScript: `${title} শিখি।` },
 });
 
+function collectFixtureUrls(): string[] {
+  return [...JSON.stringify(validExplainer).matchAll(/"url":"([^"]+)"/g)].map(
+    (match) => match[1] as string,
+  );
+}
+
 function seed(table: Row[], row: Partial<Row> & { id: string }): Row {
   const full: Row = {
     status: "draft",
@@ -328,6 +345,7 @@ function seed(table: Row[], row: Partial<Row> & { id: string }): Row {
     mascotAssetId: null,
     activityId: null,
     quizId: null,
+    explainer: validExplainerWithoutMedia,
     createdAt: new Date("2026-08-01T00:00:00.000Z"),
     updatedAt: new Date("2026-08-01T00:00:00.000Z"),
     updatedBy: null,
@@ -337,14 +355,12 @@ function seed(table: Row[], row: Partial<Row> & { id: string }): Row {
         name: "Seeded",
         title: "Seeded",
         introScript: "Hi",
-        videoAssetId: null,
       },
       {
         language: "bn",
         name: "Seeded (bn)",
         title: "Seeded (bn)",
         introScript: "হাই",
-        videoAssetId: null,
       },
     ],
     ...row,
@@ -363,6 +379,7 @@ beforeEach(() => {
   store.slugCheckMisses = 0;
   store.stories = [];
   store.jobs = [];
+  store.mediaAssets = [];
   store.isolationLevels = [];
   db.adminFindUnique.mockReset();
   db.adminFindUnique.mockImplementation(
@@ -534,11 +551,35 @@ describe("POST /api/admin/content/lessons", () => {
       conceptsIntroduced: ["letter:A"],
       activityId: null,
       quizId: null,
+      explainer: null,
       translations: {
-        en: { title: "Letter A", videoAssetId: null },
+        en: { title: "Letter A" },
         bn: { title: "Letter A (bn)" },
       },
     });
+    expect(res.body.data.translations.en).not.toHaveProperty("videoAssetId");
+  });
+
+  it("stores an explainer sent with the lesson, and refuses one that breaks the card rules", async () => {
+    const created = await request(app)
+      .post(`${BASE}/lessons`)
+      .send({ ...body, explainer: validExplainer });
+
+    expect(created.status).toBe(201);
+    assertContract(AdminLessonResponseSchema, created.body, OPERATION);
+    expect(created.body.data.explainer).toEqual(validExplainer);
+    expect(store.lessons[0]).toMatchObject({ explainerSchemaVersion: 1 });
+
+    const tooFew = {
+      ...validExplainer,
+      cards: validExplainer.cards.slice(0, 2),
+    };
+    const refused = await request(app)
+      .post(`${BASE}/lessons`)
+      .send({ ...body, slug: "letter-b", explainer: tooFew });
+
+    expect(refused.status).toBe(400);
+    expect(refused.body.error.code).toBe("VALIDATION_FAILED");
   });
 
   it("answers 404 for a topic that does not exist, not a 500", async () => {
@@ -880,6 +921,47 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     expect(store.lessons[0].status).toBe("published");
   });
 
+  it("409s EXPLAINER_REQUIRED publishing a lesson with no explainer cards", async () => {
+    seedLesson("approved");
+    store.lessons[0].explainer = null;
+
+    const res = await request(app).post(path).send({ to: "published" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toMatchObject({
+      code: "EXPLAINER_REQUIRED",
+    });
+    expect(store.lessons[0].status).toBe("approved");
+  });
+
+  it("409s EXPLAINER_REQUIRED for a stored explainer that no longer parses", async () => {
+    seedLesson("approved");
+    store.lessons[0].explainer = { schemaVersion: 1, cards: [] };
+
+    const res = await request(app).post(path).send({ to: "published" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toMatchObject({
+      code: "EXPLAINER_REQUIRED",
+    });
+  });
+
+  it("409s UNREGISTERED_ASSET for an explainer URL outside the media library", async () => {
+    seedLesson("approved");
+    store.lessons[0].explainer = validExplainer;
+
+    const res = await request(app).post(path).send({ to: "published" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toMatchObject({
+      code: "UNREGISTERED_ASSET",
+    });
+    expect(res.body.error.details.urls).toEqual(
+      expect.arrayContaining(collectFixtureUrls()),
+    );
+    expect(store.lessons[0].status).toBe("approved");
+  });
+
   it("refuses draft → published, so nothing skips a reviewer", async () => {
     seedLesson("draft");
 
@@ -928,7 +1010,7 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
         {
           language: "en",
           title: "Letter A",
-          videoAsset: { aiJobId: "job-asset" },
+          introAudioAsset: { aiJobId: "job-asset" },
         },
       ];
       store.jobs = [
@@ -980,6 +1062,28 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
       expect(res.status).toBe(200);
       assertContract(AdminLessonResponseSchema, res.body, OPERATION);
       expect(store.lessons[0].status).toBe("published");
+    });
+
+    it("409s when an explainer card's picture comes from a job still awaiting review", async () => {
+      seedLesson("approved");
+      store.lessons[0].explainer = validExplainer;
+      store.mediaAssets = collectFixtureUrls().map((url) => ({
+        id: url,
+        url,
+        aiJobId: url.endsWith(".png") ? "job-card" : null,
+      }));
+      store.jobs = [
+        { id: "job-card", status: "awaiting_review", decision: null },
+      ];
+
+      const res = await request(app).post(path).send({ to: "published" });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.details).toMatchObject({
+        code: "AI_REVIEW_REQUIRED",
+        jobId: "job-card",
+      });
+      expect(store.lessons[0].status).toBe("approved");
     });
 
     it("leaves human-authored content alone", async () => {
