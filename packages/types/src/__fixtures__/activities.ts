@@ -54,10 +54,14 @@ export const validDragDrop: DragDropActivity = {
   ],
 };
 
-/** Class 3+ sorting: words, no pictures and no narration (FR-QUIZ-05, spec 43 D5). */
+/** Class 3+ sorting: words, no pictures and no narration, so the instruction is text (FR-QUIZ-05, spec 43 D5). */
 export const validDragDropTextOnly: DragDropActivity = {
   schemaVersion: 1,
   type: "drag_drop",
+  instruction: {
+    en: "Put each word with its kind.",
+    bn: "প্রতিটি শব্দ তার ধরনের সাথে রাখো।",
+  },
   items: [
     { id: "run", label: { en: "run", bn: "দৌড়ানো" } },
     { id: "ball", label: { en: "ball", bn: "বল" } },

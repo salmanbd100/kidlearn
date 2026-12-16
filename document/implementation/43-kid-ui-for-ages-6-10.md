@@ -94,6 +94,13 @@ the authored bounds to 5–8.
 | D3 | The speaker control renders only when there is audio for the child's locale; with read-aloud **on** it also auto-plays | FR-QUIZ-05: "a question without audio still renders, with the read-aloud control hidden" | Browser speech synthesis as a fallback — Bangla voice quality varies by device and it is live machine output on the child's surface |
 | D4 | Story `autoAdvance` initial value = the child's `readAloud`; the toggle stays | FR-STORY-02 — narration plays automatically only when read-aloud is on; turning pages under a child who is reading is worse than not turning them | Always off — loses the hands-free story mode Class 1 still uses |
 | D5 | Drop-target `image` becomes optional, with a refinement "a target needs a label or an image" kept implicit by the required `label` | Text-only sorting (e.g. nouns vs verbs) is a Class 3 exercise | Keep the image required — blocks text-first activities |
+| D6 | The migration keeps `DEFAULT true` on `readAloud`; Req. 2's "then drops the default" is overridden | `runbook.md` §3 "Safe for the previous release": the release before this one inserts `ChildProfile` without the column during a deploy and after a rollback, and a `NOT NULL` column with no default fails every "Add child". The server still always sets the value; a later contract migration drops the default | Drop it in this release — breaks the previous release |
+| D7 | `useReadAloud` lives beside `ActiveChildProvider` in `features/children/active-child.tsx`, not `shared/hooks/`; `useScreenNarration` takes the value as an argument | `shared/` never imports a feature | A shared hook reaching into the feature |
+| D8 | `useReadAloud` is `true` in admin previews: outside the provider (the editors) and under `ReadAloudPreview` (the lesson preview, which renders inside the `(student)` layout). Before a child is picked it is on if any profile has it on; the profile picker uses that rule directly, since a family switching back still has the previous child active | An admin checks narration in the preview; the picker speaks for whichever child is about to choose | Previews silent — an admin cannot check Step 8 there |
+| D9 | `ReadAloudButton` has no "stop" label: `aria-pressed` and a stop icon show its clip is playing, and a second tap stops it and counts as the clip being over for the caller | One control, one accessible name; the intro's "Let's go" still cues after a stop | A separate `readAloud.stop` key and a second button |
+| D10 | The story reader keeps its own page speaker rather than `ReadAloudButton`; the story's moral and the "activity unavailable" message use `ReadAloudButton`. Reward and score sounds (`/audio/feedback/*`) are feedback, not text read aloud, and play whatever the setting | Word highlighting and the page-turn timer depend on the reader's own speaker | Gating feedback sounds — the reward screen falls silent for Class 3–5 |
+| D11 | An activity may carry `instruction` (text, both locales); a payload needs `instruction`, `instructionAudio` or both | NFR-A11Y-01 — an activity has no prompt text to fall back on, so optional audio alone would leave a Class 3+ child a bare board | Keep `instructionAudio` required — blocks text-first activities |
+| D12 | A generated or submitted question with no `promptAudio`, in a quiz whose lesson includes Class 1–2, is an approval blocker in the AI queue | FR-QUIZ-05 "Question audio is expected for Class 1–2 content"; the placeholder-asset blocker no longer catches a question with no audio at all | Schema-level rule — a payload does not know its lesson's class |
 
 ## Detailed Requirements
 
@@ -201,8 +208,7 @@ read-aloud off.
 
 Change every bound in the table above to **5–8**: `QUIZ_QUESTION_BOUNDS`, `QUIZ_COUNT_BOUNDS`,
 `admin-ai.ts:70` (`min(5).max(8)`), `LESSON_QUESTION_COUNT = 6`. `MIN_DISTINCT_FORMATS` stays 3. The
-route test becomes "400s on a count outside 5–8" (4 and 9). `prompts/mcp.ts` interpolates and its
-snapshot updates. `openapi/paths/admin-ai.ts` and the request schema's description say 5–8. `GenerateQuizButton.tsx:37` sends a hard-coded `QUESTION_COUNT`; set it inside 5–8 (6) and import
+route test becomes "400s on a count outside 5–8" (4 and 9). `prompts/mcp.ts` interpolates, and `mcp.test.ts` asserts the 5–8 wording. `openapi/paths/admin-ai.ts` and the request schema's description say 5–8. `GenerateQuizButton.tsx:37` sends a hard-coded `QUESTION_COUNT`; set it inside 5–8 (6) and import
 it from a shared constant rather than repeating the number.
 
 ## Step-by-Step Plan

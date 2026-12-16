@@ -249,6 +249,8 @@ function seedLessonJob(overrides: Record<string, unknown> = {}): void {
     title: "The letter A",
     status: "draft",
     aiJobId: LESSON_JOB_ID,
+    // Class 3: its questions may go without narration, so the FR-QUIZ-05 blocker stays out of these cases.
+    gradeLevels: ["CLASS_3"],
     createdAt: new Date(),
   });
   store.quizzes.push({

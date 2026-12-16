@@ -1,7 +1,7 @@
 import {
-  ACTIVITY_SCHEMAS,
   safeParseActivityDefinition,
   validDragDrop,
+  validDragDropTextOnly,
   validMatch,
   validPuzzle,
   validTrace,
@@ -17,6 +17,7 @@ import {
 describe("compileActivity", () => {
   it.each([
     ["drag_drop", validDragDrop],
+    ["drag_drop without pictures or narration", validDragDropTextOnly],
     ["trace", validTrace],
     ["match", validMatch],
     ["puzzle", validPuzzle],
@@ -33,16 +34,12 @@ describe("compileActivity", () => {
     },
   );
 
-  it("names the missing drop-zone picture rather than failing silently", () => {
-    // `drag_drop` targets need an image (pre-readers cannot rely on labels); the empty key lands the issue on the visible picker.
-    const draft = emptyActivityDraft("drag_drop");
+  it("saves a drop zone without a picture (spec 43 D5)", () => {
+    const compiled = compileActivity(emptyActivityDraft("drag_drop")) as {
+      targets: Array<Record<string, unknown>>;
+    };
 
-    const parsed = ACTIVITY_SCHEMAS.drag_drop.safeParse(compileActivity(draft));
-
-    expect(parsed.success).toBe(false);
-    if (parsed.success) return;
-    const paths = parsed.error.issues.map((issue) => issue.path.join("."));
-    expect(paths).toContain("targets.0.image.url");
+    expect(compiled.targets[0]).not.toHaveProperty("image");
   });
 
   it("leaves an optional item picture out entirely when none is chosen", () => {

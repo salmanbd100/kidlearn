@@ -5,7 +5,7 @@ import type { ChildProfileCreate, ChildProfileResponse } from "@kidlearn/types";
 import {
   ChildProfileCreateSchema,
   defaultReadAloud,
-  type GradeLevelValue,
+  GradeLevelSchema,
   MAX_CHILD_AGE,
   MAX_CHILD_FIRST_NAME_LENGTH,
   MIN_CHILD_AGE,
@@ -243,9 +243,9 @@ export function ChildProfileForm({
         }))}
         onChange={(value) => {
           update("gradeLevel", value);
-          if (!hasChosenReadAloud) {
-            // The segmented field only offers GRADE_OPTIONS' values.
-            update("readAloud", defaultReadAloud(value as GradeLevelValue));
+          const grade = GradeLevelSchema.safeParse(value);
+          if (!hasChosenReadAloud && grade.success) {
+            update("readAloud", defaultReadAloud(grade.data));
           }
         }}
       />
@@ -263,9 +263,9 @@ export function ChildProfileForm({
 
       <div className="flex flex-col gap-1">
         {/* A native checkbox carries `role="switch"` and its checked state; the padded label is the 44px target (design.md §7). */}
-        <label
+        <Label
           htmlFor={`${fieldId}-readAloud`}
-          className="flex min-h-11 cursor-pointer items-center gap-3 py-1 font-medium text-foreground text-sm"
+          className="flex min-h-11 cursor-pointer items-center gap-3 py-1"
         >
           <input
             id={`${fieldId}-readAloud`}
@@ -281,7 +281,7 @@ export function ChildProfileForm({
             className="size-5 shrink-0 accent-(--primary) focus-ring"
           />
           <span>{t("form.readAloud")}</span>
-        </label>
+        </Label>
         <p
           id={`${fieldId}-readAloud-hint`}
           className="text-muted-foreground text-sm"

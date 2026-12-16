@@ -26,6 +26,8 @@ export interface AudioChannel {
   play: (url: string, opts?: PlayOptions) => Promise<void>;
   stop: () => void;
   isPlaying: boolean;
+  /** The clip being heard, so a control can tell its own clip from another that took the channel. */
+  playingUrl: string | undefined;
   muted: boolean;
   setMuted: (muted: boolean) => void;
 }
@@ -34,7 +36,8 @@ const AudioChannelContext = createContext<AudioChannel | undefined>(undefined);
 
 export function AudioProvider({ children }: { children: ReactNode }) {
   const currentRef = useRef<HTMLAudioElement | undefined>(undefined);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playingUrl, setPlayingUrl] = useState<string | undefined>();
+  const isPlaying = playingUrl !== undefined;
   const [muted, setMutedState] = useState(false);
   // `play` reads this, not `muted`: with `muted` as a dependency, toggling mute re-ran every effect keyed on `play`.
   const mutedRef = useRef(false);
@@ -46,7 +49,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       current.currentTime = 0;
       currentRef.current = undefined;
     }
-    setIsPlaying(false);
+    setPlayingUrl(undefined);
   }, []);
 
   // Read after mount: the server has no localStorage and seeding from it would break hydration. Child
@@ -101,7 +104,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
         const isSuperseded = currentRef.current !== element;
         if (!isSuperseded) {
           currentRef.current = undefined;
-          setIsPlaying(false);
+          setPlayingUrl(undefined);
         }
         // `ended` and `error` are both registered `once`, but a clip that fails
         // after starting can fire the second while the first has already run.
@@ -117,7 +120,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       try {
         await element.play();
         // A newer clip may have replaced this one while `play()` was pending.
-        if (currentRef.current === element) setIsPlaying(true);
+        if (currentRef.current === element) setPlayingUrl(url);
       } catch {
         // Autoplay policies reject before any user gesture. A missing voice-over
         // must never break the screen — every prompt also has text and an icon.
@@ -131,8 +134,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => stop, [stop]);
 
   const channel = useMemo<AudioChannel>(
-    () => ({ play, stop, isPlaying, muted, setMuted }),
-    [play, stop, isPlaying, muted, setMuted],
+    () => ({ play, stop, isPlaying, playingUrl, muted, setMuted }),
+    [play, stop, isPlaying, playingUrl, muted, setMuted],
   );
 
   return (

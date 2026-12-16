@@ -1,18 +1,24 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Square, Volume2 } from "lucide-react";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useAudio } from "@/shared/components/AudioProvider";
-import { IconControl } from "./IconControl";
+import { IconControl } from "@/shared/components/kid/IconControl";
 
 export interface ReadAloudButtonProps {
-  /** The clip for the child's locale; `null` hides the control (FR-QUIZ-05). */
-  url: string | null;
+  /** The clip for the child's locale; absent hides the control (FR-QUIZ-05). */
+  url?: string;
   /** Accessible name. Kept constant while playing: `aria-pressed` carries the state. */
   label: string;
   /** Play once on mount — pass the child's read-aloud preference (FR-PROF-08). */
-  autoPlay: boolean;
-  /** Called when the clip is over or could not play, so a caller can cue the next step. */
+  isAutoPlay: boolean;
+  /** Called when the clip is over, could not play, or the child stopped it, so a caller can cue the next step. */
   onFinished?: () => void;
 }
 
@@ -23,14 +29,14 @@ export interface ReadAloudButtonProps {
 export function ReadAloudButton({
   url,
   label,
-  autoPlay,
+  isAutoPlay,
   onFinished,
-}: ReadAloudButtonProps) {
-  const { play, stop, isPlaying } = useAudio();
+}: ReadAloudButtonProps): ReactElement | null {
+  const { play, stop, playingUrl } = useAudio();
   const [isPlayingHere, setIsPlayingHere] = useState(false);
 
   const speak = useCallback(() => {
-    if (url === null) return;
+    if (url === undefined) return;
     setIsPlayingHere(true);
     void play(url, {
       interrupt: true,
@@ -42,22 +48,23 @@ export function ReadAloudButton({
   }, [play, url, onFinished]);
 
   // Read through refs so only arrival speaks: a re-render with a new `onFinished` must not restart the clip.
-  const arrival = useRef({ autoPlay, speak });
+  const arrival = useRef({ isAutoPlay, speak });
   useEffect(() => {
-    if (arrival.current.autoPlay) arrival.current.speak();
+    if (arrival.current.isAutoPlay) arrival.current.speak();
   }, []);
 
-  // `stop()` or mute ended the channel without calling back. On the falling edge only: the clip
-  // started on arrival is not playing yet when this first runs.
-  const wasPlaying = useRef(isPlaying);
+  // `stop()`, mute or another clip ended this one without calling back. On the falling edge only:
+  // the clip started on arrival is not heard yet when this first runs.
+  const wasHeard = useRef(false);
   useEffect(() => {
-    if (wasPlaying.current && !isPlaying) setIsPlayingHere(false);
-    wasPlaying.current = isPlaying;
-  }, [isPlaying]);
+    const isHeard = url !== undefined && playingUrl === url;
+    if (wasHeard.current && !isHeard) setIsPlayingHere(false);
+    wasHeard.current = isHeard;
+  }, [playingUrl, url]);
 
-  if (url === null) return null;
+  if (url === undefined) return null;
 
-  const isPressed = isPlayingHere && isPlaying;
+  const isPressed = isPlayingHere && playingUrl === url;
 
   return (
     <IconControl
@@ -67,12 +74,19 @@ export function ReadAloudButton({
         if (isPressed) {
           stop();
           setIsPlayingHere(false);
+          // `stop()` never calls back; the child choosing silence is still the clip being over.
+          onFinished?.();
         } else {
           speak();
         }
       }}
     >
-      <Volume2 aria-hidden="true" className="size-8" />
+      {/* The icon carries the state too, not only `aria-pressed`: a second tap stops rather than replays. */}
+      {isPressed ? (
+        <Square aria-hidden="true" data-icon="stop" className="size-7" />
+      ) : (
+        <Volume2 aria-hidden="true" data-icon="speaker" className="size-8" />
+      )}
     </IconControl>
   );
 }

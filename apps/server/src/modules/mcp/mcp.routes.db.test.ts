@@ -264,6 +264,30 @@ describe("clientRequestId", () => {
 });
 
 describe("stories and quizzes", () => {
+  it.each([
+    ["four", 4],
+    ["nine", 9],
+  ])(
+    "refuses %s quiz questions, outside 5–8 (FR-LSN-04)",
+    async (_name, count) => {
+      const client = await connect();
+      const questions = Array.from(
+        { length: count },
+        (_, index) => MCP_QUIZ_QUESTIONS[index % MCP_QUIZ_QUESTIONS.length],
+      );
+
+      const result = await client.callTool({
+        name: "submit_quiz_questions",
+        arguments: quizArgs({ questions }),
+      });
+
+      expect(errorText(result)).toContain(
+        `submit 5 to 8 questions; this has ${count}`,
+      );
+      expect(await prisma.aIGenerationJob.count()).toBe(0);
+    },
+  );
+
   it("writes a story with its pages", async () => {
     const client = await connect();
 

@@ -3,11 +3,11 @@
 import { LESSON_NAMESPACE, STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import type { StoryCompletionResponse } from "@kidlearn/types";
 import { BookOpen, Coins, RotateCcw, Star } from "lucide-react";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useAudio } from "@/shared/components/AudioProvider";
+import { useReadAloud } from "@/features/children/active-child";
 import { BadgeReveal } from "@/shared/components/kid/BadgeReveal";
 import { BigButton } from "@/shared/components/kid/BigButton";
+import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { unlockNames } from "@/shared/lib/unlock-names";
 
 /** Narrower than `StoryCompletionResponse`: `streak` and `totals` are server running figures the reader has no honest value for on an unposted replay (`REPLAY_COMPLETION`). */
@@ -34,12 +34,7 @@ export function FinishScreen({
   const { t } = useTranslation(STUDENT_NAMESPACE);
   // The unlock copy is the lesson celebration's, reused: a badge from reading and one from a lesson are the same event to a child.
   const { t: tLesson } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
-
-  useEffect(() => {
-    if (moralAudioUrl === null) return;
-    void play(moralAudioUrl, { interrupt: true });
-  }, [play, moralAudioUrl]);
+  const isReadAloud = useReadAloud();
 
   const granted = completion?.granted ?? null;
   /** Nothing true to say about the reward yet. */
@@ -89,12 +84,19 @@ export function FinishScreen({
       </h1>
 
       {moral === null ? null : (
-        <p
-          data-testid="story-moral"
-          className="max-w-prose font-display text-2xl text-foreground sm:text-3xl"
-        >
-          {moral}
-        </p>
+        <div className="flex flex-col items-center gap-4">
+          <p
+            data-testid="story-moral"
+            className="max-w-prose font-display text-2xl text-foreground sm:text-3xl"
+          >
+            {moral}
+          </p>
+          <ReadAloudButton
+            url={moralAudioUrl ?? undefined}
+            label={tLesson("readAloud.play")}
+            isAutoPlay={isReadAloud}
+          />
+        </div>
       )}
 
       {/* `aria-hidden`: the sentence above already said it. */}

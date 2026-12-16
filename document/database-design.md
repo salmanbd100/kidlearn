@@ -221,7 +221,7 @@ erDiagram
 | | age | Int | | 03, 42 | 6–10, validated at API (`MIN_CHILD_AGE`/`MAX_CHILD_AGE`; 3–6 before spec 42) |
 | | gradeLevel | GradeLevel | | 03, 42 | content filter (FR-PROF-03); Class 1–5 (FR-PROF-02) |
 | | preferredLanguage | Language | @default(en) | 03 | |
-| | readAloud | Boolean | set at creation from the class — `true` for Class 1–2, `false` for Class 3–5 | 43 | **(spec 43)** read-aloud preference (FR-PROF-08); parent-editable. Off still lets the child play any single text on demand |
+| | readAloud | Boolean | set at creation from the class — `true` for Class 1–2, `false` for Class 3–5; column default `true` kept for the previous release until a contract migration drops it | 43 | **(spec 43)** read-aloud preference (FR-PROF-08); parent-editable. Off still lets the child play any single text on demand |
 | | avatarCharacterId | String? | FK → Character | 06 | was `avatarCharacterRef String?` in 03; upgraded to FK in 06 |
 | | createdAt / updatedAt | DateTime | | 03 | |
 

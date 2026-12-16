@@ -21,8 +21,6 @@ import {
 } from "../schemas/quiz.js";
 import type { GenerationContext } from "../types.js";
 
-export const DEFAULT_QUESTION_COUNT = DEFAULT_QUIZ_LENGTH;
-
 const PUBLISHED_QUIZ_MESSAGE =
   "Unpublish the lesson's quiz before generating questions — a quiz question has no status of its own, so a new one would be live immediately";
 
@@ -69,7 +67,7 @@ export async function prepareQuiz(
     throw quizPublishedConflict();
   }
 
-  const count = input.count ?? DEFAULT_QUESTION_COUNT;
+  const count = input.count ?? DEFAULT_QUIZ_LENGTH;
   const lessonContext = await buildLessonContext(lesson);
 
   return {

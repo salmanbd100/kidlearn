@@ -303,7 +303,7 @@ function DraggableOption({
         fallbackLabel={fallbackLabel}
       />
       {label === undefined ? null : (
-        // 20px floor on a kid surface (design.md §3.2); the word is the answer, so the larger end
+        // 18px floor on a kid surface (design.md §3.2); the word is the answer, so the larger end
         // of the scale.
         <span className="font-display text-2xl leading-tight">{label}</span>
       )}

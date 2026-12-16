@@ -6,7 +6,7 @@ import type { PlayOptions } from "@/shared/components/AudioProvider";
 const audio = vi.hoisted(() => ({
   play: vi.fn(async (_url: string, _opts?: unknown) => {}),
   stop: vi.fn(),
-  isPlaying: false,
+  playingUrl: undefined as string | undefined,
 }));
 
 vi.mock("@/shared/components/AudioProvider", () => ({
@@ -27,12 +27,12 @@ describe("ReadAloudButton", () => {
   beforeEach(() => {
     audio.play.mockClear();
     audio.stop.mockClear();
-    audio.isPlaying = false;
+    audio.playingUrl = undefined;
   });
 
   it("renders nothing when there is no clip for the locale (FR-QUIZ-05)", () => {
     const { container } = render(
-      <ReadAloudButton url={null} label="Read it to me" autoPlay />,
+      <ReadAloudButton label="Read it to me" isAutoPlay />,
     );
 
     expect(container).toBeEmptyDOMElement();
@@ -41,9 +41,9 @@ describe("ReadAloudButton", () => {
 
   it("plays once on arrival when read-aloud is on", () => {
     const { rerender } = render(
-      <ReadAloudButton url={CLIP} label="Read it to me" autoPlay />,
+      <ReadAloudButton url={CLIP} label="Read it to me" isAutoPlay />,
     );
-    rerender(<ReadAloudButton url={CLIP} label="Read it to me" autoPlay />);
+    rerender(<ReadAloudButton url={CLIP} label="Read it to me" isAutoPlay />);
 
     expect(audio.play).toHaveBeenCalledTimes(1);
     expect(audio.play).toHaveBeenCalledWith(
@@ -54,7 +54,7 @@ describe("ReadAloudButton", () => {
 
   it("waits for a tap when read-aloud is off", () => {
     render(
-      <ReadAloudButton url={CLIP} label="Read it to me" autoPlay={false} />,
+      <ReadAloudButton url={CLIP} label="Read it to me" isAutoPlay={false} />,
     );
     expect(audio.play).not.toHaveBeenCalled();
 
@@ -68,7 +68,7 @@ describe("ReadAloudButton", () => {
 
   it("meets the 48px kid touch-target floor", () => {
     render(
-      <ReadAloudButton url={CLIP} label="Read it to me" autoPlay={false} />,
+      <ReadAloudButton url={CLIP} label="Read it to me" isAutoPlay={false} />,
     );
 
     expect(screen.getByRole("button", { name: "Read it to me" })).toHaveClass(
@@ -77,22 +77,55 @@ describe("ReadAloudButton", () => {
     );
   });
 
-  it("reports itself pressed while its clip plays, and stops on a second tap", () => {
-    const { rerender } = render(
-      <ReadAloudButton url={CLIP} label="Read it to me" autoPlay={false} />,
+  it("shows and reports a stop control while its clip plays, and stops on a second tap", () => {
+    const onFinished = vi.fn();
+    const { container, rerender } = render(
+      <ReadAloudButton
+        url={CLIP}
+        label="Read it to me"
+        isAutoPlay={false}
+        onFinished={onFinished}
+      />,
     );
     const button = screen.getByRole("button", { name: "Read it to me" });
 
     fireEvent.click(button);
-    audio.isPlaying = true;
+    audio.playingUrl = CLIP;
     rerender(
-      <ReadAloudButton url={CLIP} label="Read it to me" autoPlay={false} />,
+      <ReadAloudButton
+        url={CLIP}
+        label="Read it to me"
+        isAutoPlay={false}
+        onFinished={onFinished}
+      />,
     );
     expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('[data-icon="stop"]')).not.toBeNull();
 
     fireEvent.click(button);
     expect(audio.stop).toHaveBeenCalledTimes(1);
     expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector('[data-icon="speaker"]')).not.toBeNull();
+    // Stopping is the clip being over for the caller: the intro's "Let's go" must still cue.
+    expect(onFinished).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not pressed while another clip holds the channel", () => {
+    const { rerender } = render(
+      <ReadAloudButton url={CLIP} label="Read it to me" isAutoPlay={false} />,
+    );
+    const button = screen.getByRole("button", { name: "Read it to me" });
+
+    fireEvent.click(button);
+    audio.playingUrl = "/audio/feedback/correct-1.mp3";
+    rerender(
+      <ReadAloudButton url={CLIP} label="Read it to me" isAutoPlay={false} />,
+    );
+
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button);
+    expect(audio.stop).not.toHaveBeenCalled();
+    expect(audio.play).toHaveBeenCalledTimes(2);
   });
 
   it("calls back when the clip is over", () => {
@@ -101,7 +134,7 @@ describe("ReadAloudButton", () => {
       <ReadAloudButton
         url={CLIP}
         label="Read it to me"
-        autoPlay
+        isAutoPlay
         onFinished={onFinished}
       />,
     );

@@ -49,7 +49,7 @@ export function ExitConfirm({
             {t("exit.title")}
           </DialogTitle>
           {/*
-            text-lg is the 20px floor for text a child reads (design.md §3.2); overrides the
+            text-lg is the 18px floor for text a child reads (design.md §3.2); overrides the
             primitive's `text-sm`.
           */}
           <DialogDescription className="text-foreground text-lg">

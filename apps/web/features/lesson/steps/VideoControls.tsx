@@ -41,7 +41,7 @@ export function VideoControls({
         <button
           type="button"
           data-testid="video-play-pause"
-          // 80px, above the 64px kid minimum: aimed at while the screen is a moving picture
+          // 80px, above even a primary action's 64px: aimed at while the screen is a moving picture
           // (design.md §7).
           className="pointer-events-auto inline-flex size-20 items-center justify-center rounded-pill bg-background/80 text-foreground shadow-lg backdrop-blur transition-[background-color,opacity] touch-manipulation hover:bg-background focus-ring data-[playing=true]:opacity-0 data-[playing=true]:hover:opacity-100 data-[playing=true]:focus-visible:opacity-100"
           // Fades rather than unmounts: a control that disappears cannot be tapped, and one that

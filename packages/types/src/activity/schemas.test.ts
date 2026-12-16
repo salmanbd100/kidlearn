@@ -126,8 +126,6 @@ describe("DragDropActivitySchema", () => {
     expect(DragDropActivitySchema.parse(validDragDrop)).toEqual(validDragDrop);
   });
 
-  // The mirror of "rejects an item mapped to two targets" below: the constraint
-  // runs one way only, and a renderer may not assume the other.
   it("parses a payload with no instruction audio and text-only targets (spec 43)", () => {
     expect(DragDropActivitySchema.parse(validDragDropTextOnly)).toEqual(
       validDragDropTextOnly,
@@ -139,6 +137,8 @@ describe("DragDropActivitySchema", () => {
     expect(DragDropActivitySchema.safeParse(validDragDrop).success).toBe(true);
   });
 
+  // The mirror of "rejects an item mapped to two targets" below: the constraint
+  // runs one way only, and a renderer may not assume the other.
   it("accepts two items mapped to the same target", () => {
     expect(DragDropActivitySchema.parse(validDragDropManyToOne)).toEqual(
       validDragDropManyToOne,
@@ -461,6 +461,35 @@ describe("parseActivityDefinition", () => {
 
   it("succeeds when safe-parsing valid input", () => {
     const result = safeParseActivityDefinition(validPuzzle);
+    expect(result.success).toBe(true);
+  });
+  it.each(VALID_ACTIVITY_FIXTURES)(
+    "refuses a %s payload with neither instruction text nor audio (NFR-A11Y-01)",
+    (_type, fixture) => {
+      const {
+        instruction: _text,
+        instructionAudio: _audio,
+        ...silent
+      } = fixture as Record<string, unknown>;
+
+      const result = safeParseActivityDefinition(silent);
+
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(
+        result.error.issues.map((issue) => issue.path.join(".")),
+      ).toContain("instruction");
+    },
+  );
+
+  it("accepts instruction text in place of audio", () => {
+    const { instructionAudio: _audio, ...textOnly } = validTrace;
+
+    const result = safeParseActivityDefinition({
+      ...textOnly,
+      instruction: { en: "Trace the letter.", bn: "অক্ষরটি আঁকো।" },
+    });
+
     expect(result.success).toBe(true);
   });
 });

@@ -1,5 +1,4 @@
 import {
-  DEFAULT_QUIZ_LENGTH,
   type Locale,
   QUIZ_LENGTH_BOUNDS,
   QuizQuestionSchema,
@@ -8,9 +7,6 @@ import { z } from "zod";
 import { localized } from "./localized.js";
 
 export const LEARNING_OBJECTIVE_BOUNDS = { min: 2, max: 4 } as const;
-export const QUIZ_QUESTION_BOUNDS = QUIZ_LENGTH_BOUNDS;
-
-export const LESSON_QUESTION_COUNT = DEFAULT_QUIZ_LENGTH;
 
 // Shares the 200-char `LessonTranslation.title` cap with the admin body.
 const TITLE_MAX = 200;
@@ -56,8 +52,8 @@ export function buildLessonGenerationOutputSchema(
       ...bodyShape(languages),
       quizQuestions: z
         .array(QuizQuestionSchema)
-        .min(QUIZ_QUESTION_BOUNDS.min)
-        .max(QUIZ_QUESTION_BOUNDS.max),
+        .min(QUIZ_LENGTH_BOUNDS.min)
+        .max(QUIZ_LENGTH_BOUNDS.max),
     })
     .strict();
 }

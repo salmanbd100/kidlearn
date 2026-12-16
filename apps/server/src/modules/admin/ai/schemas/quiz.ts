@@ -1,11 +1,5 @@
-import {
-  QUIZ_LENGTH_BOUNDS,
-  QUIZ_QUESTION_TYPES,
-  QuizQuestionSchema,
-} from "@kidlearn/types";
+import { QUIZ_QUESTION_TYPES, QuizQuestionSchema } from "@kidlearn/types";
 import { z } from "zod";
-
-export const QUIZ_COUNT_BOUNDS = QUIZ_LENGTH_BOUNDS;
 
 // Three rather than all four formats: variety without forcing a format the topic does not suit (a sentence blank in a counting lesson).
 export const MIN_DISTINCT_FORMATS = 3;

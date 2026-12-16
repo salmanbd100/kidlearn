@@ -393,6 +393,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         <IconControl
           label={t(isLastPage ? "reader.finishStory" : "reader.next")}
           tone="primary"
+          size="primary"
           onPress={() => act({ type: "NEXT" })}
         >
           <ArrowRight aria-hidden="true" className="size-9" />

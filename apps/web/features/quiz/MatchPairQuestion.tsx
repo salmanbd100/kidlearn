@@ -21,7 +21,7 @@ import { isWiggling, useWiggle } from "@/shared/hooks/use-wiggle";
 import type { QuestionProps, QuizAnswerValue } from "./types";
 
 const matchCardVariants = cva(
-  // 96px square, as in the match activity: half again the 64px kid minimum, as two are tapped in
+  // 96px square, as in the match activity: half again the 64px of a child's primary action, as two are tapped in
   // sequence.
   "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-2 text-card-foreground transition-transform touch-manipulation focus-ring",
   {

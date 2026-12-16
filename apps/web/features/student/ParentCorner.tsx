@@ -11,7 +11,7 @@ import { ParentAvatar } from "@/shared/components/ParentAvatar";
 
 const PARENT_DESTINATION = "/parent/children";
 
-/** The lesson player and story reader have their own 64px exit X and toggle in the top-right corner; the lock would take those taps, so those screens hide it. */
+/** The lesson player and story reader have their own 48px exit X and toggle in the top-right corner; the lock would take those taps, so those screens hide it. */
 function isFullScreenPlayer(pathname: string): boolean {
   return pathname.startsWith("/lesson/") || /^\/stories\/[^/]+$/.test(pathname);
 }

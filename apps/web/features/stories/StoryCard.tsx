@@ -102,7 +102,7 @@ export function StoryCard({ story, isSelected, onPress }: StoryCardProps) {
         ) : null}
       </span>
 
-      {/* text-lg is the 20px floor for anything a child reads (design.md §3.2). */}
+      {/* text-lg is the 18px floor for anything a child reads (design.md §3.2). */}
       <span className="text-center font-display text-lg leading-tight">
         {story.title}
       </span>

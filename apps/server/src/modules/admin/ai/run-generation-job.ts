@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { prisma } from "../../../config/prisma.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
 import { assertWithinDailyCap } from "./rate-guard.js";
-import { failStaleJobs } from "./stale-jobs.js";
+import { failStaleJobs, GENERATION_MAX_ATTEMPTS } from "./stale-jobs.js";
 import type { GenerationStopReason, TokenUsage } from "./types.js";
 
 export function buildRetryFeedback(flattenedIssues: string): string {
@@ -46,7 +46,7 @@ type Attempt = {
   stopReason?: GenerationStopReason | null;
 };
 
-const MAX_ATTEMPTS = 2;
+const MAX_ATTEMPTS = GENERATION_MAX_ATTEMPTS;
 
 export async function runGenerationJob<TParsed>(
   options: RunGenerationJobOptions<TParsed>,

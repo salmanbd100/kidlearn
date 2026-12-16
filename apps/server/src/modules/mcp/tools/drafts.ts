@@ -1,5 +1,5 @@
 import type { AIJobType } from "@kidlearn/db";
-import type { McpDraftSubmitted } from "@kidlearn/types";
+import { type McpDraftSubmitted, QUIZ_LENGTH_BOUNDS } from "@kidlearn/types";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import { env } from "../../../config/env.js";
@@ -29,10 +29,7 @@ import {
   flatten,
 } from "../../admin/ai/run-generation-job.js";
 import { buildLessonGenerationOutputSchema } from "../../admin/ai/schemas/lesson.js";
-import {
-  buildQuizGenerationOutputSchema,
-  QUIZ_COUNT_BOUNDS,
-} from "../../admin/ai/schemas/quiz.js";
+import { buildQuizGenerationOutputSchema } from "../../admin/ai/schemas/quiz.js";
 import {
   buildStoryGenerationOutputSchema,
   STORY_PAGE_BOUNDS,
@@ -221,13 +218,13 @@ export function registerDraftTools(server: McpServer, caller: McpCaller): void {
         if (earlier !== undefined) return submitted("quiz", earlier);
 
         const count = Array.isArray(questions) ? questions.length : 0;
-        if (count < QUIZ_COUNT_BOUNDS.min || count > QUIZ_COUNT_BOUNDS.max) {
+        if (count < QUIZ_LENGTH_BOUNDS.min || count > QUIZ_LENGTH_BOUNDS.max) {
           return rejected(
             caller,
             tool,
             1,
             toolError(
-              `questions: submit ${QUIZ_COUNT_BOUNDS.min} to ${QUIZ_COUNT_BOUNDS.max} questions; this has ${count}.`,
+              `questions: submit ${QUIZ_LENGTH_BOUNDS.min} to ${QUIZ_LENGTH_BOUNDS.max} questions; this has ${count}.`,
             ),
           );
         }

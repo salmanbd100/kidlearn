@@ -4,7 +4,7 @@ import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useActiveChild, useReadAloud } from "@/features/children/active-child";
+import { useActiveChild } from "@/features/children/active-child";
 import { ParentSignInGate } from "@/features/parent/ParentSignInDialog";
 import { PARENT_ROUTES } from "@/features/parent/parent-redirect";
 import { ProfileCard } from "@/features/student/ProfileCard";
@@ -19,7 +19,12 @@ export function SelectProfileScreen() {
   const [pendingId, setPendingId] = useState<string | undefined>();
   const [hasFailed, setHasFailed] = useState(false);
 
-  useScreenNarration("selectProfile", useReadAloud());
+  // Not `useReadAloud()`: a family switching back here still has the previous child active, and the
+  // picker speaks for whichever child is about to choose.
+  useScreenNarration(
+    "selectProfile",
+    profiles.some((profile) => profile.readAloud),
+  );
 
   const redirectTo =
     status === "ready" && parent?.hasCurrentConsent === false

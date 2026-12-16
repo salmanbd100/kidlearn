@@ -27,7 +27,7 @@ export function StoryGrid({ stories, onOpen }: StoryGridProps) {
 
   return (
     // Two up on the narrowest phone, wider as soon as there is room for it — a
-    // cover stays well above the 64px touch minimum at every step (design.md §6).
+    // cover stays well above the 48px touch floor at every step (design.md §6).
     <ul className="grid grid-cols-2 gap-4 landscape:grid-cols-3 sm:grid-cols-3 lg:grid-cols-4">
       {stories.map((story) => (
         <li key={story.id} className="contents">

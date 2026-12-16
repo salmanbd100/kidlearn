@@ -55,9 +55,9 @@ export function IntroStep({ lesson, onComplete }: LessonStepProps) {
       <div className="flex w-full items-center justify-center gap-4">
         <ReadAloudButton
           key={lesson.id}
-          url={introAudioUrl}
+          url={introAudioUrl ?? undefined}
           label={t("readAloud.play")}
-          autoPlay={isReadAloud}
+          isAutoPlay={isReadAloud}
           onFinished={handleNarrationFinished}
         />
 

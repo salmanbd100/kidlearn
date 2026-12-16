@@ -109,15 +109,36 @@ export function ActivityEditor({
         </div>
 
         <Fieldset
+          legend="Instruction"
+          hint="What the child should do, in both locales. Needed when there is no narration: without either, the child gets a board and no idea what to do."
+          error={issues.under(["instruction"])}
+        >
+          {LOCALES.map((locale) => (
+            <Field
+              key={locale}
+              id={`instruction-${locale}`}
+              label={`Instruction (${LOCALE_LABELS[locale]})`}
+              value={draft.instruction[locale]}
+              isDisabled={isBusy}
+              onChange={(text) =>
+                update({
+                  instruction: { ...draft.instruction, [locale]: text },
+                })
+              }
+            />
+          ))}
+        </Fieldset>
+
+        <Fieldset
           legend="Narration (optional for Class 3–5)"
-          hint="Both locales or neither. Without it the child reads the instruction and no speaker is shown (FR-QUIZ-05)."
+          hint="Both locales or neither. Without it the child reads the instruction above and no speaker is shown (FR-QUIZ-05)."
           error={issues.under(["instructionAudio"])}
         >
           {LOCALES.map((locale) => (
             <MediaPicker
               key={locale}
               id={`instruction-audio-${locale}`}
-              label={`Instruction (${LOCALE_LABELS[locale]})`}
+              label={`Instruction audio (${LOCALE_LABELS[locale]})`}
               kind="audio"
               language={locale}
               value={draft.instructionAudio[locale]}
@@ -257,7 +278,6 @@ export function ActivityEditor({
               field={draft.type === "match" ? "leftSet" : "items"}
               legend={draft.type === "match" ? "Left set" : "Draggable items"}
               items={draft.items}
-              isImageRequired={false}
               issues={issues}
               isBusy={isBusy}
               onChange={(items) => update({ items })}
@@ -266,8 +286,6 @@ export function ActivityEditor({
               field={draft.type === "match" ? "rightSet" : "targets"}
               legend={draft.type === "match" ? "Right set" : "Drop zones"}
               items={draft.targets}
-              // A drop zone always shows a picture; a `match` right-hand item need not.
-              isImageRequired={draft.type === "drag_drop"}
               issues={issues}
               isBusy={isBusy}
               onChange={(targets) => update({ targets })}
@@ -557,7 +575,6 @@ function ItemList({
   field,
   legend,
   items,
-  isImageRequired,
   issues,
   isBusy,
   onChange,
@@ -565,7 +582,6 @@ function ItemList({
   field: "items" | "targets" | "leftSet" | "rightSet";
   legend: string;
   items: ItemDraft[];
-  isImageRequired: boolean;
   issues: IssueMap;
   isBusy: boolean;
   onChange: (items: ItemDraft[]) => void;
@@ -612,7 +628,7 @@ function ItemList({
 
           <MediaPicker
             id={`${field}-${index}-image`}
-            label={isImageRequired ? "Picture (required)" : "Picture"}
+            label="Picture"
             kind="image"
             value={item.imageUrl}
             isDisabled={isBusy}

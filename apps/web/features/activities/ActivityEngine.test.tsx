@@ -2,6 +2,7 @@ import {
   invalidActivityUnknownType,
   invalidDragDropUnmappedItem,
   validDragDrop,
+  validDragDropTextOnly,
   validMatch,
   validPuzzle,
   validTrace,
@@ -151,10 +152,12 @@ describe("ActivityEngine", () => {
       ).toBeInTheDocument();
     });
 
-    it("hides the speaker for an activity with no instruction audio", () => {
-      const { instructionAudio: _omitted, ...silent } = validDragDrop;
-      renderEngine(silent);
+    it("shows the written instruction and hides the speaker when there is no audio", () => {
+      renderEngine(validDragDropTextOnly);
 
+      expect(screen.getByTestId("activity-instruction")).toHaveTextContent(
+        "Put each word with its kind.",
+      );
       expect(
         screen.queryByRole("button", { name: "Read it to me" }),
       ).toBeNull();

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { defaultReadAloud, GRADE_LEVELS } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma.js";
 import {
@@ -116,5 +118,36 @@ describe("readAloud against Postgres (FR-PROF-08)", () => {
       where: { id: child.id },
     });
     expect(stored).toMatchObject({ gradeLevel: "CLASS_4", readAloud: true });
+  });
+
+  it("backfills existing rows to the class default, as the migration ran in production", async () => {
+    const migration = readFileSync(
+      new URL(
+        "../../../../../packages/db/prisma/migrations/20261216010000_child_read_aloud/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const backfill = /^UPDATE "ChildProfile".*;$/m.exec(migration)?.[0];
+    expect(backfill).toBeDefined();
+
+    const parent = await createParent();
+    // Rows as they stood straight after the ADD COLUMN: every one at the column default.
+    for (const gradeLevel of GRADE_LEVELS) {
+      await createChild(parent.id, { gradeLevel, readAloud: true });
+    }
+
+    await prisma.$executeRawUnsafe(backfill ?? "");
+
+    const stored = await prisma.childProfile.findMany({
+      select: { gradeLevel: true, readAloud: true },
+    });
+    expect(stored).toHaveLength(GRADE_LEVELS.length);
+    for (const { gradeLevel, readAloud } of stored) {
+      expect({ gradeLevel, readAloud }).toEqual({
+        gradeLevel,
+        readAloud: defaultReadAloud(gradeLevel),
+      });
+    }
   });
 });

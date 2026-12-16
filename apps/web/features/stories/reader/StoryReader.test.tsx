@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -370,6 +371,15 @@ describe("the follow-along highlight", () => {
     expect(highlighted()).toEqual(["page"]);
   });
 
+  it("keeps the page turn, the reader's primary action, at 64px (design.md §7)", async () => {
+    await renderReader();
+
+    expect(screen.getByRole("button", { name: /next page/i })).toHaveClass(
+      "min-h-16",
+      "min-w-16",
+    );
+  });
+
   it("starts again from the first word on the next page", async () => {
     await renderReader();
     now = 9000;
@@ -446,6 +456,26 @@ describe("finishing", () => {
   it("reads the moral aloud (FR-STORY-03)", async () => {
     await readToTheEnd();
 
+    expect(audio.play).toHaveBeenLastCalledWith(
+      "/dev/sharing-monkey-moral.en.mp3",
+      expect.objectContaining({ interrupt: true }),
+    );
+  });
+
+  it("keeps the moral silent until tapped when read-aloud is off (FR-STORY-02)", async () => {
+    readAloud.isOn = false;
+    await readToTheEnd();
+
+    expect(audio.play).not.toHaveBeenCalledWith(
+      "/dev/sharing-monkey-moral.en.mp3",
+      expect.anything(),
+    );
+
+    fireEvent.click(
+      within(screen.getByTestId("story-finish")).getByRole("button", {
+        name: "Read it to me",
+      }),
+    );
     expect(audio.play).toHaveBeenLastCalledWith(
       "/dev/sharing-monkey-moral.en.mp3",
       expect.objectContaining({ interrupt: true }),

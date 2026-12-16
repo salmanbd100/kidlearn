@@ -87,7 +87,7 @@ export function StepContainer({
         </ol>
 
         {/*
-          64px: a child uses this control (design.md §7), unlike the deliberately small parent-
+          48px, the kid floor: a child uses this control (design.md §7), unlike the deliberately small parent-
           corner lock.
         */}
         <IconControl label={t("exit.open")} tone="quiet" onPress={onExit}>

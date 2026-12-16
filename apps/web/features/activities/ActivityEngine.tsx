@@ -101,19 +101,26 @@ function PlayableActivity({
   return (
     <div
       data-testid="activity-engine"
-      // The speaker sits above the board in portrait, beside it in landscape: a sideways phone has
+      // The instruction sits above the board in portrait, beside it in landscape: a sideways phone has
       // ~240px, room for the board or a control, not both (design.md §6).
       className="relative flex flex-1 flex-col gap-4 landscape:flex-row landscape:items-center"
     >
-      {definition.instructionAudio === undefined ? null : (
-        <div className="flex justify-center">
-          <ReadAloudButton
-            url={definition.instructionAudio[locale].url}
-            label={t("readAloud.play")}
-            autoPlay={isReadAloud}
-          />
-        </div>
-      )}
+      {/* The schema guarantees one of the two (NFR-A11Y-01): text a Class 3+ child reads, audio a Class 1 child hears. */}
+      <div className="flex items-center justify-center gap-4 landscape:max-w-xs landscape:flex-col">
+        {definition.instruction === undefined ? null : (
+          <p
+            data-testid="activity-instruction"
+            className="max-w-prose text-center font-display text-2xl text-foreground"
+          >
+            {definition.instruction[locale]}
+          </p>
+        )}
+        <ReadAloudButton
+          url={definition.instructionAudio?.[locale].url}
+          label={t("readAloud.play")}
+          isAutoPlay={isReadAloud}
+        />
+      </div>
 
       {renderActivity({
         definition,

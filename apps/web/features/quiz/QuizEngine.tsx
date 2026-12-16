@@ -143,9 +143,9 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         <ReadAloudButton
           // Keyed on the question, not its clip: two questions may share one and must each speak on arrival.
           key={current.id}
-          url={current.definition.promptAudio?.[locale].url ?? null}
+          url={current.definition.promptAudio?.[locale].url}
           label={t("readAloud.play")}
-          autoPlay={isReadAloud}
+          isAutoPlay={isReadAloud}
         />
       </div>
 

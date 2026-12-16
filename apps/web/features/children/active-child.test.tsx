@@ -16,7 +16,8 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/features/parent/parent-api", () => api);
 
-const { ActiveChildProvider, useActiveChild } = await import("./active-child");
+const { ActiveChildProvider, ReadAloudPreview, useActiveChild, useReadAloud } =
+  await import("./active-child");
 const { apiFetch } = await import("@/shared/api/api-client");
 
 function child(
@@ -264,5 +265,106 @@ describe("ActiveChildProvider", () => {
     renderProvider();
 
     await screen.findByText("status: error");
+  });
+});
+
+function ReadAloudProbe() {
+  const { status } = useActiveChild();
+  const isReadAloud = useReadAloud();
+  return (
+    <p>
+      {status}: read-aloud {String(isReadAloud)}
+    </p>
+  );
+}
+
+function ReadAloudValue({ name }: { name: string }) {
+  return (
+    <p>
+      {name}: read-aloud {String(useReadAloud())}
+    </p>
+  );
+}
+
+describe("useReadAloud (FR-PROF-08)", () => {
+  const QUIET = child({
+    id: "child_quiet",
+    firstName: "Nila",
+    readAloud: false,
+  });
+
+  function signIn(
+    profiles: ChildProfileResponse[],
+    activeChildProfileId: string | null,
+  ) {
+    api.fetchAuthMe.mockResolvedValue({
+      ok: true,
+      data: {
+        parent: {
+          id: "parent_1",
+          email: "p@example.com",
+          hasCurrentConsent: true,
+        },
+        activeChildProfileId,
+      },
+    });
+    api.listChildren.mockResolvedValue({ ok: true, data: profiles });
+  }
+
+  function renderProbe(probe = <ReadAloudProbe />) {
+    return render(
+      <Providers locale="en">
+        <ActiveChildProvider>{probe}</ActiveChildProvider>
+      </Providers>,
+    );
+  }
+
+  beforeEach(() => {
+    resetI18nForTests();
+    for (const fn of Object.values(api)) fn.mockReset();
+    api.listAvatars.mockResolvedValue({ ok: true, data: [] });
+  });
+
+  it("follows the active child's own setting", async () => {
+    signIn([child(), QUIET], QUIET.id);
+    renderProbe();
+
+    await screen.findByText("ready: read-aloud false");
+  });
+
+  it("is on before a child is picked if any child on the device wants it", async () => {
+    signIn([QUIET, child()], null);
+    renderProbe();
+
+    await screen.findByText("ready: read-aloud true");
+  });
+
+  it("is off before a child is picked when no child wants it", async () => {
+    signIn([QUIET], null);
+    renderProbe();
+
+    await screen.findByText("ready: read-aloud false");
+  });
+
+  it("is on in an admin preview, which has no child of its own", async () => {
+    const signedOut = {
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "no session", status: 401 },
+    };
+    api.fetchAuthMe.mockResolvedValue(signedOut);
+    api.listChildren.mockResolvedValue(signedOut);
+    renderProbe(
+      <ReadAloudPreview>
+        <ReadAloudValue name="preview" />
+      </ReadAloudPreview>,
+    );
+
+    await screen.findByText("preview: read-aloud true");
+  });
+
+  it("is on outside the student portal (the admin editors' previews)", () => {
+    render(<ReadAloudValue name="bare" />);
+
+    expect(screen.getByText("bare: read-aloud true")).toBeInTheDocument();
   });
 });

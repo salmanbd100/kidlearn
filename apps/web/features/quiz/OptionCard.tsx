@@ -80,7 +80,7 @@ export function OptionCard({
       )}
 
       {label === undefined ? null : (
-        // 20px floor on a kid surface (design.md §3.2); the words are the answer, so the larger end
+        // 18px floor on a kid surface (design.md §3.2); the words are the answer, so the larger end
         // of the scale.
         <span
           className={cn(

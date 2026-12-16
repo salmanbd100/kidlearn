@@ -30,6 +30,24 @@ describe("IconControl", () => {
     }
   });
 
+  it("keeps a primary action at 64px", () => {
+    render(
+      <IconControl
+        label="Next page"
+        tone="primary"
+        size="primary"
+        onPress={vi.fn()}
+      >
+        <svg aria-hidden="true" />
+      </IconControl>,
+    );
+
+    expect(screen.getByRole("button", { name: "Next page" })).toHaveClass(
+      "min-h-16",
+      "min-w-16",
+    );
+  });
+
   it("reports a toggle's state, and only a toggle's", () => {
     render(
       <>
