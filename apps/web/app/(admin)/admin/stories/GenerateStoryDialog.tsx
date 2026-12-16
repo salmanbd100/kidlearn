@@ -24,7 +24,7 @@ import { generateStory } from "@/features/admin/api/ai-api";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
 import { GRADE_LABELS, LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
 
-/** The bounds the server enforces, and the length a 3–6 year old sits through. */
+/** The bounds the server enforces, and the length a child in Class 1–5 sits through. */
 const PAGE_COUNTS = [6, 7, 8] as const;
 const DEFAULT_PAGE_COUNT = 7;
 
@@ -194,7 +194,7 @@ export function GenerateStoryDialog({
                 </SelectMenuContent>
               </SelectMenu>
               <p className="text-muted-foreground text-xs">
-                About as long as a 3–6 year old sits through in one go.
+                About as long as a child in Class 1–5 sits through in one go.
               </p>
             </div>
           </div>
@@ -204,7 +204,7 @@ export function GenerateStoryDialog({
             aria-describedby="story-grades-hint"
           >
             <legend className="mb-2 font-medium text-foreground text-sm">
-              Grade levels
+              Classes
             </legend>
             <div className="flex flex-wrap gap-2">
               {GRADE_LEVELS.map((grade) => {

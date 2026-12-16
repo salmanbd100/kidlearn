@@ -9,6 +9,10 @@ CREATE TYPE "GradeLevel_new" AS ENUM ('CLASS_1', 'CLASS_2', 'CLASS_3', 'CLASS_4'
 ALTER TABLE "ChildProfile" ALTER COLUMN "gradeLevel" TYPE "GradeLevel_new"
   USING ('CLASS_1')::"GradeLevel_new";
 
+-- Ages 3–5 are outside the new 6–10 range the API validates, so a mapped child could not be edited
+-- without first changing an age the parent never touched. Raise them to the youngest Class 1 age.
+UPDATE "ChildProfile" SET "age" = 6 WHERE "age" < 6;
+
 -- An empty array stays empty and NULL stays NULL; anything else collapses to {CLASS_1}.
 ALTER TABLE "Subject" ALTER COLUMN "gradeLevels" TYPE "GradeLevel_new"[]
   USING (CASE WHEN cardinality("gradeLevels") > 0 THEN '{CLASS_1}' ELSE "gradeLevels"::text[] END)::"GradeLevel_new"[];
