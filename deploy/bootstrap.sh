@@ -72,7 +72,7 @@ install -d -m 0700 /opt/kidlearn/edge
 install -d -m 0755 /opt/kidlearn/deploy
 
 # --- Housekeeping ------------------------------------------------------------
-# A 20 GB EBS volume and two repositories of ~750 MB images fills faster than it
+# A 20 GB EBS volume and two repositories of 1.5–1.9 GB images fills faster than it
 # looks, and a full disk takes the PRODUCTION api down with it — one kernel, one
 # disk (file 38, "API runtime is soft-isolated"). Weekly, keeping the newest
 # KEEP images of each repository so a rollback target is always still on the box.

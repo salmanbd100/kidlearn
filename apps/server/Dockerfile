@@ -33,33 +33,52 @@ FROM deps AS build
 COPY --from=prune /repo/out/full/ ./
 RUN pnpm turbo run build --filter=server
 
+# The runtime images install from the pruned lockfile, never with `pnpm deploy`:
+# on pnpm 9 that ignores the lockfile and resolves every range afresh, so an image
+# could ship versions CI never tested. It once failed this build by fetching a
+# release published 40 seconds earlier, whose tarball was not yet on the registry.
+
 # Only @kidlearn/db's own dependencies, not the server's or the root's. Its
 # devDependencies stay because the Prisma CLI is one of them.
-FROM build AS migrate-prune
+FROM base AS migrate-prune
+COPY --from=prune /repo/out/json/ ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-  pnpm deploy --filter=@kidlearn/db /prod/db
+  pnpm install --frozen-lockfile --filter=@kidlearn/db --config.node-linker=hoisted
+COPY --from=prune /repo/out/full/packages/db/prisma ./packages/db/prisma
 
 FROM base AS migrate
 WORKDIR /app
 # node-owned so Prisma can write beside the schema if it needs to; it never
 # needs to write anywhere else, and the engines were fetched at install time.
-COPY --from=migrate-prune --chown=node:node /prod/db ./
+COPY --from=migrate-prune --chown=node:node /repo ./
+WORKDIR /app/packages/db
 USER node
-CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+CMD ["/app/node_modules/.bin/prisma", "migrate", "deploy"]
 
-FROM build AS prune-runtime
+# Production dependencies of the pruned workspace, hoisted so the runner needs no
+# pnpm store; then the compiled output of each workspace the server imports.
+FROM base AS prune-runtime
+COPY --from=prune /repo/out/json/ ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-  pnpm deploy --filter=server --prod --config.node-linker=hoisted /prod/server
+  pnpm install --frozen-lockfile --prod --config.node-linker=hoisted
+COPY --from=build /repo/apps/server/dist ./apps/server/dist
+COPY --from=build /repo/packages/db/dist ./packages/db/dist
+COPY --from=build /repo/packages/types/dist ./packages/types/dist
+COPY --from=build /repo/packages/db/prisma/schema.prisma ./packages/db/prisma/schema.prisma
 
-RUN cd /prod/server/node_modules/@kidlearn/db \
+# The Prisma CLI is a devDependency, so it is borrowed from the build stage; the
+# client it generates lands beside the hoisted @prisma/client in this stage.
+RUN --mount=type=bind,from=build,source=/repo,target=/build \
+  cd /repo/packages/db \
   && DATABASE_URL=postgresql://generate/placeholder \
      DIRECT_URL=postgresql://generate/placeholder \
-     /repo/packages/db/node_modules/.bin/prisma generate
+     /build/packages/db/node_modules/.bin/prisma generate
 
 FROM base AS runner
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=prune-runtime /prod/server ./
+COPY --from=prune-runtime /repo ./
+WORKDIR /app/apps/server
 USER node
 
 CMD ["node", "dist/server.js"]

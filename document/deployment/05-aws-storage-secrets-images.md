@@ -325,14 +325,18 @@ dialog sends; `-H` adds the headers the API checks; `-d` is the body; `-s -o
 
 ## Step 15 · 🌐 Image storage — ECR
 
-**Cost:** $0.10 per GB stored per month. One release is about 0.42 GB
-compressed (`kidlearn-api` ~167 MB + `kidlearn-migrate` ~251 MB, measured from
-local arm64 builds on 2026-10-06), so:
+**Cost:** $0.10 per GB stored per month. One release is about 0.78 GB
+compressed (`kidlearn-api` ~344 MB + `kidlearn-migrate` ~435 MB, measured from
+local arm64 builds on 2026-12-16, after both images began installing exactly
+what `pnpm-lock.yaml` pins), so:
 
 | Releases kept | Stored | $/month |
 |---|---|---|
-| 1 (first push) | ~0.42 GB | ~0.04 |
-| 10 (the cap set below) | at most ~4.2 GB | at most ~0.42 |
+| 1 (first push) | ~0.78 GB | ~0.08 |
+| 10 (the cap set below) | at most ~7.8 GB | at most ~0.78 |
+
+"At most" because ECR stores each layer once: releases that change no dependency
+share their `node_modules` layer and add only the compiled code.
 
 The 10-release figure is the ceiling. Releases share unchanged layers (the
 Node base image, and the dependencies when the lockfile has not changed), and
