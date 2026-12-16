@@ -54,6 +54,24 @@ export const validDragDrop: DragDropActivity = {
   ],
 };
 
+/** Class 3+ sorting: words, no pictures and no narration (FR-QUIZ-05, spec 43 D5). */
+export const validDragDropTextOnly: DragDropActivity = {
+  schemaVersion: 1,
+  type: "drag_drop",
+  items: [
+    { id: "run", label: { en: "run", bn: "দৌড়ানো" } },
+    { id: "ball", label: { en: "ball", bn: "বল" } },
+  ],
+  targets: [
+    { id: "verb", label: { en: "Doing word", bn: "ক্রিয়া" } },
+    { id: "noun", label: { en: "Naming word", bn: "বিশেষ্য" } },
+  ],
+  correctMappings: [
+    { itemId: "run", targetId: "verb" },
+    { itemId: "ball", targetId: "noun" },
+  ],
+};
+
 /** Sorting: four animals into two homes, so two items share each target. */
 export const validDragDropManyToOne: DragDropActivity = {
   schemaVersion: 1,

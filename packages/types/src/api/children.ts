@@ -40,6 +40,8 @@ export const ChildProfileSchema = z
     age: z.number().int(),
     gradeLevel: GradeLevelSchema,
     preferredLanguage: LocaleSchema,
+    /** Narration plays as text appears (FR-PROF-08); off, the child taps the speaker instead. */
+    readAloud: z.boolean(),
     avatarCharacterId: z.string().nullable(),
     createdAt: IsoDateTimeSchema,
     stats: ChildStatsSchema,
@@ -86,6 +88,9 @@ export const ChildProfileCreateSchema = z
     age: z.number().int().min(MIN_CHILD_AGE).max(MAX_CHILD_AGE),
     gradeLevel: GradeLevelSchema,
     preferredLanguage: LocaleSchema,
+    // Omitted, the server derives it from the class (`defaultReadAloud`). A later class change
+    // never rewrites it: the parent may have chosen it (spec 43 D2).
+    readAloud: z.boolean().optional(),
     // Nullable in the database so the column survives a character being retired, but required
     // here: a profile with no avatar has no valid rendering on the student home screen (FR-PROF-02).
     avatarCharacterId: z.string().min(1),

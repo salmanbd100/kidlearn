@@ -1,5 +1,19 @@
-import { validDragAnswer, validMatchPair, validMcq } from "@kidlearn/types";
+import {
+  validDragAnswer,
+  validMatchPair,
+  validMcq,
+  validPictureSelect,
+} from "@kidlearn/types";
 import type { Curriculum } from "./factories.js";
+
+/** The fewest a lesson quiz may hold (FR-LSN-04), across all four formats. */
+export const MCP_QUIZ_QUESTIONS = [
+  validMcq,
+  validMatchPair,
+  validDragAnswer,
+  validPictureSelect,
+  validMcq,
+];
 
 /** Valid `submit_lesson_draft` arguments against a seeded curriculum. */
 export function mcpLessonArgs(
@@ -21,7 +35,7 @@ export function mcpLessonArgs(
         en: "One, two, three apples.",
         bn: "এক, দুই, তিন আপেল।",
       },
-      quizQuestions: [validMcq, validMatchPair, validDragAnswer],
+      quizQuestions: MCP_QUIZ_QUESTIONS,
     },
     ...overrides,
   };
@@ -64,7 +78,7 @@ export function mcpQuizArgs(
   return {
     lessonId: curriculum.lesson.id,
     languages: ["en", "bn"],
-    questions: [validMcq, validMatchPair, validDragAnswer],
+    questions: MCP_QUIZ_QUESTIONS,
     ...overrides,
   };
 }

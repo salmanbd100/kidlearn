@@ -172,7 +172,7 @@ function mcq(promptEn: string, audioUrl?: string) {
       : {
           promptAudio: {
             ...validMcq.promptAudio,
-            en: { ...validMcq.promptAudio.en, url: audioUrl },
+            en: { kind: "audio" as const, url: audioUrl },
           },
         }),
   };
@@ -191,7 +191,9 @@ function validBody(languages: Array<"en" | "bn"> = ["en", "bn"]) {
 }
 
 function validQuestions() {
-  return [mcq("q1"), mcq("q2"), mcq("q3"), mcq("q4")];
+  return Array.from({ length: LESSON_QUESTION_COUNT }, (_, index) =>
+    mcq(`q${index + 1}`),
+  );
 }
 
 const CALLS_PER_ATTEMPT = 1 + LESSON_QUESTION_COUNT;
@@ -300,9 +302,9 @@ describe("what a successful generation writes", () => {
   it("numbers the questions from one, in the order the model returned them", async () => {
     await generateLesson(request());
 
-    expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
-      1, 2, 3, 4,
-    ]);
+    expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual(
+      Array.from({ length: LESSON_QUESTION_COUNT }, (_, index) => index + 1),
+    );
   });
 
   it("gives each locale the title the model wrote for it, not the focus line", async () => {
@@ -362,7 +364,9 @@ describe("what a successful generation writes", () => {
     const questionPrompts = (store.jobs[0].input as Record<string, string[]>)
       .questionPrompts;
     expect(questionPrompts).toHaveLength(LESSON_QUESTION_COUNT);
-    expect(questionPrompts[1]).toContain("question 2 of 4");
+    expect(questionPrompts[1]).toContain(
+      `question 2 of ${LESSON_QUESTION_COUNT}`,
+    );
     expect(questionPrompts[1]).toContain("match_pair");
   });
 });
@@ -373,9 +377,7 @@ describe("asset URLs", () => {
       body: validBody(),
       questions: [
         mcq("q1", "https://cdn.evil.example/audio/en/q1.mp3"),
-        mcq("q2"),
-        mcq("q3"),
-        mcq("q4"),
+        ...validQuestions().slice(1),
       ],
     }));
 
@@ -484,7 +486,7 @@ describe("when the model gets it wrong", () => {
   });
 
   it("fails the job and writes nothing after two invalid responses", async () => {
-    // Two questions where the schema's floor is three.
+    // Two questions where the schema's floor is five.
     mockGeneration(() => ({
       body: validBody(),
       questions: [mcq("q1"), mcq("q2")],

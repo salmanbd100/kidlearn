@@ -6,7 +6,11 @@ import {
   createParent,
   createSession,
 } from "../../shared/testing/factories.js";
-import { deleteChildProfile } from "./child-profile.service.js";
+import {
+  createChildProfile,
+  deleteChildProfile,
+  updateChildProfile,
+} from "./child-profile.service.js";
 
 describe("deleteChildProfile against Postgres", () => {
   it("cascades the profile's rows and clears the session acting as it", async () => {
@@ -60,5 +64,57 @@ describe("deleteChildProfile against Postgres", () => {
     ).toBe(1);
     expect(await prisma.parent.count()).toBe(1);
     expect(await prisma.lesson.count()).toBe(1);
+  });
+});
+
+describe("readAloud against Postgres (FR-PROF-08)", () => {
+  async function createStarterCharacter() {
+    return prisma.character.create({
+      data: {
+        slug: "starter",
+        name: "Starter",
+        isDefault: true,
+        unlockRule: {},
+        status: "published",
+      },
+    });
+  }
+
+  it("stores the class default at creation", async () => {
+    const parent = await createParent();
+    const avatar = await createStarterCharacter();
+    const body = {
+      firstName: "Mina",
+      age: 7,
+      preferredLanguage: "en",
+      avatarCharacterId: avatar.id,
+    } as const;
+
+    const classOne = await createChildProfile(parent.id, {
+      ...body,
+      gradeLevel: "CLASS_1",
+    });
+    const classThree = await createChildProfile(parent.id, {
+      ...body,
+      gradeLevel: "CLASS_3",
+    });
+
+    expect(classOne.readAloud).toBe(true);
+    expect(classThree.readAloud).toBe(false);
+  });
+
+  it("keeps the stored value when an update changes only the class", async () => {
+    const parent = await createParent();
+    const child = await createChild(parent.id, {
+      gradeLevel: "CLASS_2",
+      readAloud: true,
+    });
+
+    await updateChildProfile(child.id, { gradeLevel: "CLASS_4" });
+
+    const stored = await prisma.childProfile.findUniqueOrThrow({
+      where: { id: child.id },
+    });
+    expect(stored).toMatchObject({ gradeLevel: "CLASS_4", readAloud: true });
   });
 });

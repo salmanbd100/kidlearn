@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useReadAloud } from "@/features/children/active-child";
 import { listWorldLessons } from "@/features/content/content-api";
 import { LessonTile } from "@/features/content/LessonTile";
 import { BigButton } from "@/shared/components/kid/BigButton";
@@ -36,7 +37,7 @@ function WorldContent({
   );
   const [isWakingUp, setIsWakingUp] = useState(false);
 
-  useScreenNarration("world");
+  useScreenNarration("world", useReadAloud());
 
   useEffect(() => {
     let isCurrent = true;

@@ -45,7 +45,7 @@ export const McqQuestionSchema = z
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("mcq"),
     prompt: LocalizedTextSchema,
-    promptAudio: LocalizedAudioSchema,
+    promptAudio: LocalizedAudioSchema.optional(),
     options: z.array(QuizOptionSchema).min(3).max(4),
     correctOptionId: z.string().min(1),
   })
@@ -60,7 +60,7 @@ export const MatchPairQuestionSchema = z
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("match_pair"),
     prompt: LocalizedTextSchema,
-    promptAudio: LocalizedAudioSchema,
+    promptAudio: LocalizedAudioSchema.optional(),
     leftColumn: z.array(QuizOptionSchema).min(2).max(6),
     rightColumn: z.array(QuizOptionSchema).min(2).max(6),
     correctPairs: z
@@ -105,7 +105,7 @@ export const DragAnswerQuestionSchema = z
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("drag_answer"),
     prompt: LocalizedTextSchema,
-    promptAudio: LocalizedAudioSchema,
+    promptAudio: LocalizedAudioSchema.optional(),
     /** Carries exactly one `{blank}` token per locale — the drop position. */
     sentence: LocalizedTextSchema,
     options: z.array(QuizOptionSchema).min(2).max(4),
@@ -123,7 +123,7 @@ export const PictureSelectQuestionSchema = z
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("picture_select"),
     prompt: LocalizedTextSchema,
-    promptAudio: LocalizedAudioSchema,
+    promptAudio: LocalizedAudioSchema.optional(),
     options: z.array(PictureQuizOptionSchema).min(3).max(4),
     correctOptionId: z.string().min(1),
   })

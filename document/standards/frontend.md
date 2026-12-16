@@ -275,7 +275,7 @@ Before considering frontend work complete:
 - [ ] `'use client'` placed as low in the tree as possible; no data fetching in Client Components (except where the session cookie forces it — see §3)
 - [ ] All user-facing strings via `i18next` (except the `(admin)` CMS — see §4)
 - [ ] Images via `next/image`, fonts via `next/font`
-- [ ] Touch targets: ≥64px on kid surfaces (≥48px minimum for ages 6–10 once spec 43 lands), ≥44px on parent surfaces ([`design.md §7`](../design.md#7-accessibility-non-negotiable))
+- [ ] Touch targets: ≥48px on kid surfaces, ≥64px for a child's primary action (`BigButton`, an answer option), ≥44px on parent surfaces ([`design.md §7`](../design.md#7-accessibility-non-negotiable))
 - [ ] Kid text a child reads has a read-aloud control, hidden when the content has no audio ([`design.md §7`](../design.md#7-accessibility-non-negotiable))
 - [ ] Motion respects `prefers-reduced-motion`; animates only `transform` and `opacity` ([`design.md §5`](../design.md#5-motion))
 - [ ] New public `packages/ui` components exported from `src/index.ts` (the `exports` map's wildcards cover deep imports)

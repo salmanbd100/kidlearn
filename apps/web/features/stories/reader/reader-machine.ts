@@ -1,7 +1,7 @@
 export interface ReaderState {
   pageIndex: number;
   pageCount: number;
-  /** On by default: the child this is for cannot read the toggle. */
+  /** Hands-free reading: each page is narrated and turns itself. Starts from the child's read-aloud preference (FR-STORY-02); the toggle stays. */
   autoAdvance: boolean;
   phase: "reading" | "finished";
   completionRequested: boolean;
@@ -18,11 +18,14 @@ export type ReaderEvent =
   /** Back to page one, free and unlimited. */
   | { type: "READ_AGAIN" };
 
-export function initialReaderState(pageCount: number): ReaderState {
+export function initialReaderState(
+  pageCount: number,
+  autoAdvance: boolean,
+): ReaderState {
   return {
     pageIndex: 0,
     pageCount,
-    autoAdvance: true,
+    autoAdvance,
     phase: "reading",
     completionRequested: false,
   };

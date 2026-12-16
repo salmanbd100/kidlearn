@@ -193,6 +193,7 @@ function seedChild(
     age: 7,
     gradeLevel: "CLASS_1",
     preferredLanguage: "bn",
+    readAloud: true,
     avatarCharacterId: "character_default",
     parentId: fixture.parent.id,
     createdAt: new Date(2026, 0, state.nextChildId),
@@ -527,6 +528,60 @@ describe("POST /api/children", () => {
     expect(res.body.data.id).toEqual(expect.any(String));
     expect(res.body.data.createdAt).toEqual(expect.any(String));
     expect(state.children).toHaveLength(1);
+  });
+
+  describe("readAloud (FR-PROF-08)", () => {
+    it("defaults on for Class 1, whose children are still learning to read", async () => {
+      const res = await authedAgentFor(PARENT_A)
+        .post("/api/children")
+        .send({ ...VALID_BODY, gradeLevel: "CLASS_1" });
+
+      expect(res.status).toBe(201);
+      assertContract(
+        ChildProfileResponseSchema,
+        res.body,
+        "POST /api/children",
+      );
+      expect(res.body.data.readAloud).toBe(true);
+      expect(state.children[0].readAloud).toBe(true);
+    });
+
+    it("defaults off for Class 3", async () => {
+      const res = await authedAgentFor(PARENT_A)
+        .post("/api/children")
+        .send({ ...VALID_BODY, gradeLevel: "CLASS_3" });
+
+      expect(res.status).toBe(201);
+      assertContract(
+        ChildProfileResponseSchema,
+        res.body,
+        "POST /api/children",
+      );
+      expect(res.body.data.readAloud).toBe(false);
+    });
+
+    it("keeps the parent's explicit choice over the class default", async () => {
+      const res = await authedAgentFor(PARENT_A)
+        .post("/api/children")
+        .send({ ...VALID_BODY, gradeLevel: "CLASS_1", readAloud: false });
+
+      expect(res.status).toBe(201);
+      assertContract(
+        ChildProfileResponseSchema,
+        res.body,
+        "POST /api/children",
+      );
+      expect(res.body.data.readAloud).toBe(false);
+    });
+
+    it("rejects a non-boolean readAloud with 400", async () => {
+      const res = await authedAgentFor(PARENT_A)
+        .post("/api/children")
+        .send({ ...VALID_BODY, readAloud: "yes" });
+
+      expect(res.status).toBe(400);
+      expect(state.children).toHaveLength(0);
+    });
   });
 
   it("scopes the new profile to the session's parent and never echoes parentId", async () => {
@@ -927,6 +982,48 @@ describe("PATCH /api/children/:id", () => {
       gradeLevel: "CLASS_1",
     });
     expect(state.children[0].firstName).toBe("Nabila");
+  });
+
+  it("leaves readAloud alone when only the class changes (spec 43 D2)", async () => {
+    const child = seedChild(PARENT_A, {
+      gradeLevel: "CLASS_2",
+      readAloud: true,
+    });
+
+    const res = await authedAgentFor(PARENT_A)
+      .patch(`/api/children/${child.id}`)
+      .send({ gradeLevel: "CLASS_3" });
+
+    expect(res.status).toBe(200);
+    assertContract(
+      ChildProfileResponseSchema,
+      res.body,
+      "PATCH /api/children/{id}",
+    );
+    expect(res.body.data).toMatchObject({
+      gradeLevel: "CLASS_3",
+      readAloud: true,
+    });
+    expect(db.childUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { gradeLevel: "CLASS_3" } }),
+    );
+  });
+
+  it("lets the parent turn readAloud off", async () => {
+    const child = seedChild(PARENT_A, { readAloud: true });
+
+    const res = await authedAgentFor(PARENT_A)
+      .patch(`/api/children/${child.id}`)
+      .send({ readAloud: false });
+
+    expect(res.status).toBe(200);
+    assertContract(
+      ChildProfileResponseSchema,
+      res.body,
+      "PATCH /api/children/{id}",
+    );
+    expect(res.body.data.readAloud).toBe(false);
+    expect(state.children[0].readAloud).toBe(false);
   });
 
   it("rejects an empty body with 400", async () => {

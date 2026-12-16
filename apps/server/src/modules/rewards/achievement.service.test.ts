@@ -117,6 +117,7 @@ describe("findNewlyEarnedBadges", () => {
       gradeLevel: "CLASS_2",
       parentId: "parent-1",
       preferredLanguage: "en",
+      readAloud: true,
       age: 7,
       avatarCharacterId: null,
     };

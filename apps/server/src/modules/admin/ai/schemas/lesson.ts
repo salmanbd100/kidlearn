@@ -1,11 +1,16 @@
-import { type Locale, QuizQuestionSchema } from "@kidlearn/types";
+import {
+  DEFAULT_QUIZ_LENGTH,
+  type Locale,
+  QUIZ_LENGTH_BOUNDS,
+  QuizQuestionSchema,
+} from "@kidlearn/types";
 import { z } from "zod";
 import { localized } from "./localized.js";
 
 export const LEARNING_OBJECTIVE_BOUNDS = { min: 2, max: 4 } as const;
-export const QUIZ_QUESTION_BOUNDS = { min: 3, max: 5 } as const;
+export const QUIZ_QUESTION_BOUNDS = QUIZ_LENGTH_BOUNDS;
 
-export const LESSON_QUESTION_COUNT = 4;
+export const LESSON_QUESTION_COUNT = DEFAULT_QUIZ_LENGTH;
 
 // Shares the 200-char `LessonTranslation.title` cap with the admin body.
 const TITLE_MAX = 200;

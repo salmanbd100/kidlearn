@@ -240,7 +240,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         "",
         definitionNote("QuizQuestion", "format"),
         "",
-        "Every format carries `prompt` and `promptAudio` in **both** locales, because a three-year-old cannot read the question and it must always be speakable (FR-QUIZ-05). A missing `bn` prompt is a `400`, not a fallback.",
+        "Every format carries `prompt` in **both** locales; a missing `bn` prompt is a `400`, not a fallback. `promptAudio` is optional — Class 3–5 questions may ship without narration, and the child then sees no speaker (FR-QUIZ-05) — but when present it covers both locales.",
       ].join("\n"),
       parameters: [quizId, JOB_ID_QUERY_PARAM],
       requestBody: jsonRequestBody("AdminQuizQuestionBody"),

@@ -26,7 +26,7 @@ These are settled. Revisit only with a deliberate ADR-style note appended to thi
 | **Animation** | **Motion** (`motion`, formerly Framer Motion) | Declarative, spring-based, accessible (respects reduced-motion). Drives all micro-interactions and kid game feedback. |
 | **Kid game widgets** | **Custom**, built on Tailwind + Motion | No library ships balloon-pop / tracing / drag-drop matching. Built in-house on the shared token contract. |
 | **Theming model** | **One token contract, two themes** (`kid`, `parent`) | Shared primitives + components; only token *values* swap. Max consistency and reuse across the dual-portal product. |
-| **Kid aesthetic** | **Bright & playful, rounded — pitched at ages 6–10** | High engagement for Class 1–5 readers (ages 6–10); clear tactile targets, lively but calmer motion than a toddler app, rounded display type. Revised 2026-12-16 from "ages 3–5" (requirements §12 resolution 9); the size re-tune is spec 43. |
+| **Kid aesthetic** | **Bright & playful, rounded — pitched at ages 6–10** | High engagement for Class 1–5 readers (ages 6–10); clear tactile targets, lively but calmer motion than a toddler app, rounded display type. Revised 2026-12-16 from "ages 3–5" (requirements §12 resolution 9); sizes re-tuned by spec 43. |
 | **Layout target** | **Mobile-first** — phones & tablets are primary, scaling up to desktop | Children use kidlearn mostly on small touch devices; desktop is the enhancement, not the baseline. See §6 + the `responsive-design` skill. |
 | **Styling** | Tailwind CSS v4 (`@theme`, CSS variables) — no `tailwind.config` | Matches existing `apps/web` setup. Tokens live in CSS variables so themes swap at runtime. |
 
@@ -163,8 +163,8 @@ system fallback stack.
 
 Modular scale, ratio ~1.25 (major third). Sizes in `rem` (root = 16px).
 
-Only `text-lg` is a token: it is raised from Tailwind's 18px to 20px so the kid minimum is a
-single utility. The `text-display` and `text-h1`–`text-h3` rows are the **target sizes**, not
+Only `text-lg` is a token: it keeps Tailwind's 18px with a looser 1.5 leading, and is the kid
+minimum as a single utility. The `text-display` and `text-h1`–`text-h3` rows are the **target sizes**, not
 utilities that exist — write them with Tailwind's scale or `clamp()` (§6), and `text-base` /
 `text-sm` / `text-xs` are Tailwind's own.
 
@@ -174,18 +174,15 @@ utilities that exist — write them with Tailwind's scale or `clamp()` (§6), an
 | `text-h1` | 2.5rem / 40px | 1.1 | 700 | Page title |
 | `text-h2` | 2rem / 32px | 1.15 | 600 | Section |
 | `text-h3` | 1.5rem / 24px | 1.2 | 600 | Subsection / card title |
-| `text-lg` | 1.25rem / 20px | 1.4 | 500 | Lead, kid body |
+| `text-lg` | 1.125rem / 18px | 1.5 | 500 | Lead, kid body |
 | `text-base` | 1rem / 16px | 1.5 | 400 | Default body |
 | `text-sm` | 0.875rem / 14px | 1.5 | 400 | Parent UI, captions |
 | `text-xs` | 0.75rem / 12px | 1.4 | 500 | Labels, meta (parent only) |
 
-> **Kid surfaces never go below `text-lg` (20px) for any text a child reads.** `text-sm`
-> / `text-xs` are parent/admin only.
->
-> **Target (spec 43):** with the audience now ages 6–10, the kid body floor drops to **18px**,
-> with a readable line length (§3.3) taking over from sheer size. Until spec 43 lands, the 20px
-> floor above is what the code and its tests enforce — `packages/tokens/src/index.ts`,
-> `tokens.test.ts` and the kid-size tests change together with this table, not before it.
+> **Kid surfaces never go below `text-lg` (18px) for any text a child reads.** `text-sm`
+> / `text-xs` are parent/admin only. For readers aged 6–10 a readable line length (§3.3) does
+> the work that sheer size did for pre-readers; `packages/tokens/src/index.ts` and `tokens.test.ts`
+> pin the value.
 
 ### 3.3 Typography rules
 
@@ -283,9 +280,8 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   `flex-1`, because repeating them doubles the insets and overflows the viewport by their
   height. `app/(student)/viewport-chrome.test.ts` enforces this for the Student Portal.
 - **Fluid sizing.** Prefer `clamp()` for display type and large spacing so they scale smoothly
-  across phone→tablet. Kid text stays **≥20px** and touch targets **≥64px** at every width.
-  *Target (spec 43): ≥18px text and ≥48px touch targets, with a child's primary actions free to
-  stay larger.*
+  across phone→tablet. Kid text stays **≥18px** and touch targets **≥48px** at every width; a
+  child's primary action (next, an answer option) stays **≥64px**.
   **Engineering-guide diagram exception (2026-10-07):** labels inside the three SVG diagrams on
   `/guide/engineering` scale with the figure and fall to about 11–13px on a phone. The page is for an
   adult reader; each diagram has a 20px caption and an accessible name and sits in a section whose
@@ -317,9 +313,9 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
 
 ## 7. Accessibility (non-negotiable)
 
-- **Touch targets:** kid ≥ **64×64px**; parent ≥ **44×44px** (WCAG 2.5.5).
-  *Target (spec 43): kid ≥ **48×48px** minimum for ages 6–10 — a primary action (next, answer
-  option, read-aloud) may stay larger. Until spec 43, `size="kid"` (h-16) and its tests hold 64px.*
+- **Touch targets:** kid ≥ **48×48px** (`size="kid"`, `IconControl`); a child's primary action —
+  `BigButton`, a quiz answer option — ≥ **64×64px** (`size="kidPrimary"`); parent ≥ **44×44px**
+  (WCAG 2.5.5).
 - **Read-aloud control.** Every block of text a child reads — an explainer card, a quiz
   question, a story page, an instruction — has a speaker button that plays its narration on demand
   (FR-PROF-08, FR-QUIZ-05). When the content has no audio, the control is hidden rather than
@@ -512,8 +508,8 @@ they are never translated.
 
 - [ ] Uses semantic tokens, no raw hex / brand hues in component code
 - [ ] Works in both `kid` and `parent` themes (or is correctly scoped to one)
-- [ ] Type sizes legal for surface (kid ≥ 20px; 18px once spec 43 lands)
-- [ ] Touch targets met (kid 64px / parent 44px; kid 48px minimum once spec 43 lands)
+- [ ] Type sizes legal for surface (kid ≥ 18px)
+- [ ] Touch targets met (kid 48px, kid primary action 64px / parent 44px)
 - [ ] Every text a child reads has a read-aloud control (hidden when there is no audio)
 - [ ] Diagrams: SVG from JSON, token colours, localised labels and accessible name, settles under reduced motion
 - [ ] Visible focus ring; keyboard operable (parent)

@@ -16,6 +16,7 @@ import {
   validDragAnswer,
   validMatchPair,
   validMcq,
+  validMcqWithoutAudio,
   validPictureSelect,
 } from "../__fixtures__/quiz.js";
 import { parseQuizQuestion, safeParseQuizQuestion } from "./parse.js";
@@ -38,6 +39,19 @@ const VALID_QUIZ_FIXTURES = [
 describe("McqQuestionSchema", () => {
   it("parses a valid multiple-choice question", () => {
     expect(McqQuestionSchema.parse(validMcq)).toEqual(validMcq);
+  });
+
+  it("parses a question with no prompt audio (FR-QUIZ-05)", () => {
+    expect(McqQuestionSchema.parse(validMcqWithoutAudio)).toEqual(
+      validMcqWithoutAudio,
+    );
+  });
+
+  it("still rejects prompt audio that is missing a locale", () => {
+    const { bn: _bn, ...enOnly } = validMcq.promptAudio ?? {};
+    expect(
+      McqQuestionSchema.safeParse({ ...validMcq, promptAudio: enOnly }).success,
+    ).toBe(false);
   });
 
   it("rejects a correctOptionId that is not among the options", () => {
@@ -68,11 +82,6 @@ describe("McqQuestionSchema", () => {
     expect(
       McqQuestionSchema.safeParse(invalidMcqMissingBanglaPrompt).success,
     ).toBe(false);
-  });
-
-  it("rejects a question without prompt audio", () => {
-    const { promptAudio: _promptAudio, ...withoutAudio } = validMcq;
-    expect(McqQuestionSchema.safeParse(withoutAudio).success).toBe(false);
   });
 
   it("rejects an option with neither text nor image", () => {

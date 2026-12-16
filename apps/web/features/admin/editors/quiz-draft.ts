@@ -237,8 +237,8 @@ export function draftFromDefinition(
     ...emptyQuestionDraft(definition.type),
     prompt: { en: definition.prompt.en, bn: definition.prompt.bn },
     promptAudio: {
-      en: definition.promptAudio.en.url,
-      bn: definition.promptAudio.bn.url,
+      en: definition.promptAudio?.en.url ?? "",
+      bn: definition.promptAudio?.bn.url ?? "",
     },
   };
 

@@ -37,9 +37,9 @@ export const motion = {
   durationMs: { fast: 120, base: 220, slow: 400 },
 } as const;
 
-/** Only the step differing from Tailwind's default (`lg` is 1.125rem); kid surfaces never go below 20px. */
+/** Pins `text-lg` to Tailwind's 1.125rem with a looser leading: kid surfaces never go below 18px (design.md §3.2). */
 export const typeScale = {
-  lg: { sizeRem: 1.25, lineHeight: 1.4 },
+  lg: { sizeRem: 1.125, lineHeight: 1.5 },
 } as const;
 
 /** The semantic contract both themes implement (design.md §2.2). */

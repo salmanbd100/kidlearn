@@ -29,12 +29,12 @@ const ActivityItemSchema = z
   .strict();
 export type ActivityItem = z.infer<typeof ActivityItemSchema>;
 
-/** Drop zones always show an image — a pre-reader cannot rely on the label alone. */
+/** The label is always there; the image is optional so a text-only sort (nouns vs verbs) is possible for Class 3+. */
 const DropTargetSchema = z
   .object({
     id: z.string().min(1),
     label: LocalizedTextSchema,
-    image: ImageAssetRefSchema,
+    image: ImageAssetRefSchema.optional(),
   })
   .strict();
 export type DropTarget = z.infer<typeof DropTargetSchema>;
@@ -56,7 +56,7 @@ export const DragDropActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("drag_drop"),
-    instructionAudio: LocalizedAudioSchema,
+    instructionAudio: LocalizedAudioSchema.optional(),
     items: z.array(ActivityItemSchema).min(2).max(6),
     targets: z.array(DropTargetSchema).min(2).max(6),
     correctMappings: z
@@ -110,7 +110,7 @@ export const TraceActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("trace"),
-    instructionAudio: LocalizedAudioSchema,
+    instructionAudio: LocalizedAudioSchema.optional(),
     /** The glyph being traced — a letter, Bangla character, or digit, e.g. "A" or "৩". */
     glyph: z.string().min(1),
     /** SVG path the child's finger follows. */
@@ -146,7 +146,7 @@ export const MatchActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("match"),
-    instructionAudio: LocalizedAudioSchema,
+    instructionAudio: LocalizedAudioSchema.optional(),
     leftSet: z.array(ActivityItemSchema).min(2).max(6),
     rightSet: z.array(ActivityItemSchema).min(2).max(6),
     pairs: z
@@ -179,7 +179,7 @@ export const PuzzleActivitySchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("puzzle"),
-    instructionAudio: LocalizedAudioSchema,
+    instructionAudio: LocalizedAudioSchema.optional(),
     image: ImageAssetRefSchema,
     grid: z
       .object({

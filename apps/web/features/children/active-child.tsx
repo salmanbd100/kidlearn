@@ -63,6 +63,18 @@ export function useActiveChild(): ActiveChildValue {
   return value;
 }
 
+/**
+ * Whether narration should start by itself (FR-PROF-08). Before a child is picked the profile picker
+ * speaks if any child on the device wants it. Outside the provider — the admin lesson preview — it
+ * keeps the read-aloud behaviour the engines had before the preference existed.
+ */
+export function useReadAloud(): boolean {
+  const value = useContext(ActiveChildContext);
+  if (value === undefined) return true;
+  if (value.child !== undefined) return value.child.readAloud;
+  return value.profiles.some((profile) => profile.readAloud);
+}
+
 export function ActiveChildProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [status, setStatus] = useState<ActiveChildStatus>("loading");

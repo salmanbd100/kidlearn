@@ -45,6 +45,19 @@ export const validMcq: McqQuestion = {
   correctOptionId: "apple",
 };
 
+/** A Class 3+ question shipped without narration: it renders with the speaker hidden (FR-QUIZ-05). */
+export const validMcqWithoutAudio: McqQuestion = {
+  schemaVersion: 1,
+  type: "mcq",
+  prompt: { en: "Which word is a noun?", bn: "কোন শব্দটি বিশেষ্য?" },
+  options: [
+    { id: "ball", text: { en: "ball", bn: "বল" } },
+    { id: "run", text: { en: "run", bn: "দৌড়ানো" } },
+    { id: "quickly", text: { en: "quickly", bn: "দ্রুত" } },
+  ],
+  correctOptionId: "ball",
+};
+
 /** The answer key names an option that is not on screen. */
 export const invalidMcqBadCorrectId: unknown = {
   ...validMcq,

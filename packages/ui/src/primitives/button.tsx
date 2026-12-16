@@ -28,7 +28,10 @@ const buttonVariants = cva(
         default: "h-11 px-6 text-base",
         lg: "h-12 px-7 text-lg",
         xl: "h-14 px-8 text-lg",
-        kid: "h-16 min-w-16 rounded-pill px-8 text-lg shadow-pop",
+        /** 48px: the kid touch-target floor for ages 6–10 (design.md §7). */
+        kid: "min-h-12 min-w-12 rounded-pill px-6 text-lg shadow-pop",
+        /** 64px: a child's primary action, where a mis-tap costs most. */
+        kidPrimary: "h-16 min-w-16 rounded-pill px-8 text-lg shadow-pop",
         icon: "size-11",
       },
     },

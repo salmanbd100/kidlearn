@@ -19,6 +19,7 @@ import {
 } from "../../shared/testing/factories.js";
 import { connectMcp, type McpEra } from "../../shared/testing/mcp-client.js";
 import {
+  MCP_QUIZ_QUESTIONS,
   mcpLessonArgs,
   mcpQuizArgs,
   mcpStoryArgs,
@@ -149,7 +150,7 @@ describe.each<McpEra>(["legacy", "modern"])(
       expect(job.lessons).toHaveLength(1);
       expect(job.lessons[0].status).toBe("draft");
       expect(job.quizzes[0].status).toBe("draft");
-      expect(job.quizQuestions).toHaveLength(3);
+      expect(job.quizQuestions).toHaveLength(MCP_QUIZ_QUESTIONS.length);
       expect(submitted.reviewUrl).toMatch(
         new RegExp(`/admin/ai-queue/${job.id}$`),
       );
@@ -308,7 +309,7 @@ describe("stories and quizzes", () => {
     });
     expect(structured(result).status).toBe("awaiting_review");
     expect(lesson.quiz?.status).toBe("draft");
-    expect(lesson.quiz?.questions).toHaveLength(3);
+    expect(lesson.quiz?.questions).toHaveLength(MCP_QUIZ_QUESTIONS.length);
   });
 
   it("refuses questions for a published quiz, where a question would be live at once", async () => {

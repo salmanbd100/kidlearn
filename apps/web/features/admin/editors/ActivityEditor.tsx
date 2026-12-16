@@ -109,8 +109,8 @@ export function ActivityEditor({
         </div>
 
         <Fieldset
-          legend="Instruction audio"
-          hint="Required in both locales — it is how the child is told what to do."
+          legend="Narration (optional for Class 3–5)"
+          hint="Both locales or neither. Without it the child reads the instruction and no speaker is shown (FR-QUIZ-05)."
           error={issues.under(["instructionAudio"])}
         >
           {LOCALES.map((locale) => (

@@ -14,6 +14,7 @@ function child(gradeLevel: ChildProfile["gradeLevel"]): ChildProfile {
     age: 7,
     gradeLevel,
     preferredLanguage: "en",
+    readAloud: true,
     avatarCharacterId: null,
     parentId: "parent_1",
     createdAt: new Date("2026-01-01T00:00:00.000Z"),

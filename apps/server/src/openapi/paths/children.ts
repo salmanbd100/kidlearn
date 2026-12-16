@@ -63,6 +63,8 @@ export const CHILDREN_ROUTES: RouteDoc[] = [
         "The only route on this router gated by `requireConsent`: a child profile must not exist before the parent has accepted COPPA consent (FR-AUTH-03). The other routes read or amend a profile that consent already covers.",
         "",
         "`avatarCharacterId` must name a real `Character` row; an unknown one is a `400`, not a `404`, because it arrived in the body.",
+        "",
+        "**`readAloud` defaults from the class when omitted** (FR-PROF-08): `true` for `CLASS_1` and `CLASS_2`, whose children are still learning to read, `false` for `CLASS_3`–`CLASS_5`. The default applies only here, at creation — a later `PATCH` that changes `gradeLevel` leaves `readAloud` as it was, because the parent may have chosen it.",
       ].join("\n"),
       requestBody: jsonRequestBody("CreateChildBody"),
       responses: {
@@ -286,7 +288,7 @@ export const CHILDREN_ROUTES: RouteDoc[] = [
       tags: ["Children"],
       summary: "Update a child profile",
       description:
-        "Partial update (FR-PROF-05..06). Send only the fields that change.",
+        "Partial update (FR-PROF-05..06, FR-PROF-08). Send only the fields that change. Changing `gradeLevel` does not change `readAloud`.",
       parameters: [CHILD_ID_PARAM],
       requestBody: jsonRequestBody(
         "UpdateChildBody",

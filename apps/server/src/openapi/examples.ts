@@ -12,6 +12,7 @@ export const CHILD_PROFILE_LIST_EXAMPLE = {
       age: 7,
       gradeLevel: "CLASS_1",
       preferredLanguage: "en",
+      readAloud: true,
       avatarCharacterId: "clx8k2p9a0002qz7f4n5b6c7d",
       createdAt: "2026-02-11T09:14:22.301Z",
       stats: { stars: 148, coins: 62, badges: 4, currentStreak: 3 },
@@ -22,6 +23,8 @@ export const CHILD_PROFILE_LIST_EXAMPLE = {
       age: 8,
       gradeLevel: "CLASS_2",
       preferredLanguage: "bn",
+      // Class 2 starts on; this parent turned it off.
+      readAloud: false,
       // Nullable is the common case: created before the avatar picker, or skipped at onboarding.
       avatarCharacterId: null,
       createdAt: "2026-04-02T17:48:05.117Z",

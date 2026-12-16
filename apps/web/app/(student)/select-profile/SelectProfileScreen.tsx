@@ -4,7 +4,7 @@ import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useActiveChild } from "@/features/children/active-child";
+import { useActiveChild, useReadAloud } from "@/features/children/active-child";
 import { ParentSignInGate } from "@/features/parent/ParentSignInDialog";
 import { PARENT_ROUTES } from "@/features/parent/parent-redirect";
 import { ProfileCard } from "@/features/student/ProfileCard";
@@ -19,7 +19,7 @@ export function SelectProfileScreen() {
   const [pendingId, setPendingId] = useState<string | undefined>();
   const [hasFailed, setHasFailed] = useState(false);
 
-  useScreenNarration("selectProfile");
+  useScreenNarration("selectProfile", useReadAloud());
 
   const redirectTo =
     status === "ready" && parent?.hasCurrentConsent === false

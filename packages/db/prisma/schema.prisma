@@ -78,6 +78,8 @@ model ChildProfile {
   age               Int
   gradeLevel        GradeLevel
   preferredLanguage Language         @default(en)
+  /// Plays narration as text appears (FR-PROF-08). No default: the server sets it from the class at creation.
+  readAloud         Boolean
   avatarCharacterId String?
   avatarCharacter   Character?       @relation(fields: [avatarCharacterId], references: [id])
   parentId          String

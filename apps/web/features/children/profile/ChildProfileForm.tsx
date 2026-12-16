@@ -4,6 +4,8 @@ import { PARENT_NAMESPACE } from "@kidlearn/i18n";
 import type { ChildProfileCreate, ChildProfileResponse } from "@kidlearn/types";
 import {
   ChildProfileCreateSchema,
+  defaultReadAloud,
+  type GradeLevelValue,
   MAX_CHILD_AGE,
   MAX_CHILD_FIRST_NAME_LENGTH,
   MIN_CHILD_AGE,
@@ -45,6 +47,7 @@ type FormValues = {
   age: number;
   gradeLevel: string;
   preferredLanguage: string;
+  readAloud: boolean;
   avatarCharacterId: string;
 };
 
@@ -53,6 +56,7 @@ const EMPTY_VALUES: FormValues = {
   age: MIN_CHILD_AGE,
   gradeLevel: "CLASS_1",
   preferredLanguage: "en",
+  readAloud: defaultReadAloud("CLASS_1"),
   avatarCharacterId: "",
 };
 
@@ -85,9 +89,14 @@ export function ChildProfileForm({
           age: initial.age,
           gradeLevel: initial.gradeLevel,
           preferredLanguage: initial.preferredLanguage,
+          readAloud: initial.readAloud,
           avatarCharacterId: initial.avatarCharacterId ?? "",
         }
       : EMPTY_VALUES,
+  );
+  // A new profile's switch follows the class until the parent sets it; a saved one never does (spec 43 D2).
+  const [hasChosenReadAloud, setHasChosenReadAloud] = useState(
+    initial !== undefined,
   );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<ApiFailure | undefined>();
@@ -232,7 +241,13 @@ export function ChildProfileForm({
           value,
           label: t(labelKey),
         }))}
-        onChange={(value) => update("gradeLevel", value)}
+        onChange={(value) => {
+          update("gradeLevel", value);
+          if (!hasChosenReadAloud) {
+            // The segmented field only offers GRADE_OPTIONS' values.
+            update("readAloud", defaultReadAloud(value as GradeLevelValue));
+          }
+        }}
       />
 
       <SegmentedField
@@ -245,6 +260,35 @@ export function ChildProfileForm({
         }))}
         onChange={(value) => update("preferredLanguage", value)}
       />
+
+      <div className="flex flex-col gap-1">
+        {/* A native checkbox carries `role="switch"` and its checked state; the padded label is the 44px target (design.md §7). */}
+        <label
+          htmlFor={`${fieldId}-readAloud`}
+          className="flex min-h-11 cursor-pointer items-center gap-3 py-1 font-medium text-foreground text-sm"
+        >
+          <input
+            id={`${fieldId}-readAloud`}
+            type="checkbox"
+            role="switch"
+            checked={values.readAloud}
+            aria-checked={values.readAloud}
+            aria-describedby={`${fieldId}-readAloud-hint`}
+            onChange={(event) => {
+              setHasChosenReadAloud(true);
+              update("readAloud", event.target.checked);
+            }}
+            className="size-5 shrink-0 accent-(--primary) focus-ring"
+          />
+          <span>{t("form.readAloud")}</span>
+        </label>
+        <p
+          id={`${fieldId}-readAloud-hint`}
+          className="text-muted-foreground text-sm"
+        >
+          {t("form.readAloudHelp")}
+        </p>
+      </div>
 
       <div className="flex flex-col gap-2">
         <span className="font-medium text-foreground text-sm">

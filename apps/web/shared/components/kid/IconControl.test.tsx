@@ -15,14 +15,17 @@ describe("IconControl", () => {
     ).toBeInTheDocument();
   });
 
-  it("meets the 64px kid touch-target floor in every tone", () => {
+  it("meets the 48px kid touch-target floor in every tone", () => {
     for (const tone of ["primary", "secondary", "quiet"] as const) {
       const { unmount } = render(
         <IconControl label={tone} tone={tone} onPress={vi.fn()}>
           <svg aria-hidden="true" />
         </IconControl>,
       );
-      expect(screen.getByRole("button", { name: tone })).toHaveClass("size-16");
+      expect(screen.getByRole("button", { name: tone })).toHaveClass(
+        "min-h-12",
+        "min-w-12",
+      );
       unmount();
     }
   });

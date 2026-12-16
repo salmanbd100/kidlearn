@@ -10,9 +10,16 @@ describe("Button sizes", () => {
     expect(buttonVariants({ size: "default" })).toContain("h-11");
   });
 
-  it("is 64px and pill-shaped at size=kid", () => {
-    // `h-16` is 64px, the Student Portal floor for a control a child taps.
+  it("meets the 48px kid floor and is pill-shaped at size=kid", () => {
+    // `min-h-12` is 48px, the Student Portal floor for a control a child aged 6–10 taps.
     const classes = buttonVariants({ size: "kid" });
+    expect(classes).toContain("min-h-12");
+    expect(classes).toContain("min-w-12");
+    expect(classes).toContain("rounded-pill");
+  });
+
+  it("is 64px at size=kidPrimary, for a child's primary action", () => {
+    const classes = buttonVariants({ size: "kidPrimary" });
     expect(classes).toContain("h-16");
     expect(classes).toContain("min-w-16");
     expect(classes).toContain("rounded-pill");

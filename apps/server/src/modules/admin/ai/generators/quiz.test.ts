@@ -137,15 +137,31 @@ vi.mock("../../../../config/prisma.js", () => {
   return { prisma: client };
 });
 
-const { generateQuiz } = await import("./quiz.js");
+const { DEFAULT_QUESTION_COUNT, generateQuiz } = await import("./quiz.js");
 const { PLACEHOLDER_ASSET_HOST } = await import("../placeholder-assets.js");
 
 const LESSON_ID = "11111111-1111-4111-8111-111111111111";
 const LESSON_JOB_ID = "job-lesson-1";
 const USAGE = { inputTokens: 800, outputTokens: 1600 };
 
-function validQuestions() {
-  return [validMcq, validMatchPair, validDragAnswer, validPictureSelect];
+/** In the order `planQuestionFormats` asks for them: the four formats, then round again. */
+const FORMAT_ORDER = [
+  validMcq,
+  validMatchPair,
+  validDragAnswer,
+  validPictureSelect,
+];
+
+function validQuestions(): unknown[] {
+  return Array.from(
+    { length: DEFAULT_QUESTION_COUNT },
+    (_, index) => FORMAT_ORDER[index % FORMAT_ORDER.length],
+  );
+}
+
+/** A default-length set whose first question is replaced. */
+function withFirst(question: unknown): unknown[] {
+  return [question, ...validQuestions().slice(1)];
 }
 
 function mockGeneration(round: (attempt: number) => unknown[]) {
@@ -218,7 +234,7 @@ describe("what a successful generation writes", () => {
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(store.questions).toHaveLength(4);
+    expect(store.questions).toHaveLength(DEFAULT_QUESTION_COUNT);
     expect(store.jobs[0].status).toBe("awaiting_review");
   });
 
@@ -261,6 +277,8 @@ describe("what a successful generation writes", () => {
       "match_pair",
       "drag_answer",
       "picture_select",
+      "mcq",
+      "match_pair",
     ]);
     for (const data of creates("quizQuestion")) {
       expect(data.schemaVersion).toBe(1);
@@ -268,11 +286,15 @@ describe("what a successful generation writes", () => {
   });
 
   it("honours the count the admin asked for", async () => {
-    mockGeneration(() => [validMcq, validMatchPair, validDragAnswer]);
+    mockGeneration(() => [...FORMAT_ORDER, ...FORMAT_ORDER]);
 
-    await generateQuiz(request({ count: 3 }));
+    await generateQuiz(request({ count: 8 }));
 
-    expect(store.questions).toHaveLength(3);
+    expect(store.questions).toHaveLength(8);
+  });
+
+  it("asks for six questions when no count is given (FR-LSN-04)", () => {
+    expect(DEFAULT_QUESTION_COUNT).toBe(6);
   });
 });
 
@@ -283,7 +305,7 @@ describe("the quiz the questions are attached to", () => {
     expect(store.quizzes).toHaveLength(1);
     expect(store.lessons[0].quizId).toBe(store.quizzes[0].id);
     expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
-      1, 2, 3, 4,
+      1, 2, 3, 4, 5, 6,
     ]);
   });
 
@@ -311,7 +333,7 @@ describe("the quiz the questions are attached to", () => {
     await generateQuiz(request());
 
     expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
-      3, 4, 5, 6,
+      3, 4, 5, 6, 7, 8,
     ]);
   });
 });
@@ -376,7 +398,7 @@ describe("the published-quiz refusal (FR-AI-07)", () => {
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(store.questions).toHaveLength(4);
+    expect(store.questions).toHaveLength(DEFAULT_QUESTION_COUNT);
   });
 });
 
@@ -438,7 +460,7 @@ describe("what the prompt is grounded in", () => {
 
     const asked = (store.jobs[0].input as { userPrompts: string[] })
       .userPrompts;
-    expect(asked).toHaveLength(4);
+    expect(asked).toHaveLength(DEFAULT_QUESTION_COUNT);
     expect(asked[0]).toContain("Format: mcq");
     expect(asked[0]).not.toContain('"picture_select"');
     expect(asked[3]).toContain("Format: picture_select");
@@ -449,21 +471,18 @@ describe("what the prompt is grounded in", () => {
 describe("asset URLs", () => {
   it("rewrites every generated URL onto the reserved placeholder host", async () => {
     // A plausible CDN address would survive a review that read words rather than links, and a text model can neither draw nor record.
-    mockGeneration(() => [
-      {
+    mockGeneration(() =>
+      withFirst({
         ...validMcq,
         promptAudio: {
           ...validMcq.promptAudio,
           en: {
-            ...validMcq.promptAudio.en,
+            kind: "audio",
             url: "https://cdn.evil.example/audio/en/q1.mp3",
           },
         },
-      },
-      validMatchPair,
-      validDragAnswer,
-      validPictureSelect,
-    ]);
+      }),
+    );
 
     await generateQuiz(request());
 
@@ -494,37 +513,41 @@ describe("when the model gets it wrong", () => {
     };
 
     mockGeneration((attempt) =>
-      attempt === 0
-        ? [twoOptions, validMatchPair, validDragAnswer, validPictureSelect]
-        : validQuestions(),
+      attempt === 0 ? withFirst(twoOptions) : validQuestions(),
     );
 
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(ai.generateStructured).toHaveBeenCalledTimes(8);
+    expect(ai.generateStructured).toHaveBeenCalledTimes(
+      2 * DEFAULT_QUESTION_COUNT,
+    );
 
     // The first call of the second attempt.
-    const retry = ai.generateStructured.mock.calls[4][0] as {
+    const retry = ai.generateStructured.mock.calls[
+      DEFAULT_QUESTION_COUNT
+    ][0] as {
       messages: Array<{ content: string }>;
     };
     expect(retry.messages).toHaveLength(2);
     expect(retry.messages[1].content).toContain("failed schema validation");
     expect(retry.messages[1].content).toContain("questions");
-    expect(store.questions).toHaveLength(4);
+    expect(store.questions).toHaveLength(DEFAULT_QUESTION_COUNT);
   });
 
   it("retries once when the set leans on a single format", async () => {
     mockGeneration((attempt) =>
       attempt === 0
-        ? [validMcq, validMcq, validMcq, validMcq]
+        ? Array.from({ length: DEFAULT_QUESTION_COUNT }, () => validMcq)
         : validQuestions(),
     );
 
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    const retry = ai.generateStructured.mock.calls[4][0] as {
+    const retry = ai.generateStructured.mock.calls[
+      DEFAULT_QUESTION_COUNT
+    ][0] as {
       messages: Array<{ content: string }>;
     };
     expect(retry.messages[1].content).toContain("at least 3");
@@ -532,12 +555,9 @@ describe("when the model gets it wrong", () => {
 
   it("fails the job and writes nothing after two invalid responses", async () => {
     // A question the payload contract rejects, so the set never validates.
-    mockGeneration(() => [
-      { ...validMcq, options: validMcq.options.slice(0, 2) },
-      validMatchPair,
-      validDragAnswer,
-      validPictureSelect,
-    ]);
+    mockGeneration(() =>
+      withFirst({ ...validMcq, options: validMcq.options.slice(0, 2) }),
+    );
 
     const result = await generateQuiz(request());
 

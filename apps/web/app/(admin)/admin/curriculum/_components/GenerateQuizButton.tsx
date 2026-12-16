@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@kidlearn/types";
-import { LOCALES } from "@kidlearn/types";
+import { DEFAULT_QUIZ_LENGTH, LOCALES } from "@kidlearn/types";
 import { Button } from "@kidlearn/ui";
 import { useState } from "react";
 import { useAiCapabilities } from "@/app/(admin)/context/ai-capabilities";
@@ -9,8 +9,6 @@ import { generateQuiz } from "@/features/admin/api/ai-api";
 
 /** Both locales, always: a stored question requires both (FR-I18N-01). */
 const LANGUAGES: Locale[] = [...LOCALES];
-
-const QUESTION_COUNT = 4;
 
 export interface GenerateQuizButtonProps {
   lessonId: string;
@@ -34,7 +32,7 @@ export function GenerateQuizButton({
 
     const result = await generateQuiz({
       lessonId,
-      count: QUESTION_COUNT,
+      count: DEFAULT_QUIZ_LENGTH,
       languages: LANGUAGES,
     });
 
@@ -54,7 +52,7 @@ export function GenerateQuizButton({
     }
 
     onGenerated(
-      `${QUESTION_COUNT} draft questions added to this lesson's quiz. They are in the review queue and invisible to children until published.`,
+      `${DEFAULT_QUIZ_LENGTH} draft questions added to this lesson's quiz. They are in the review queue and invisible to children until published.`,
     );
   }
 

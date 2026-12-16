@@ -1,6 +1,6 @@
 // `Prisma` is a value import: the isolation level below is a runtime member.
 import { type ChildProfile, Prisma } from "@kidlearn/db";
-import { MAX_CHILDREN_PER_PARENT } from "@kidlearn/types";
+import { defaultReadAloud, MAX_CHILDREN_PER_PARENT } from "@kidlearn/types";
 import { env } from "../../config/env.js";
 import { prisma } from "../../config/prisma.js";
 import { ApiError } from "../../shared/errors/errors.js";
@@ -15,6 +15,7 @@ export type ChildProfileDto = {
   age: number;
   gradeLevel: ChildProfile["gradeLevel"];
   preferredLanguage: ChildProfile["preferredLanguage"];
+  readAloud: boolean;
   avatarCharacterId: string | null;
   createdAt: Date;
   stats: {
@@ -42,6 +43,7 @@ export function toChildProfileDto(
     age: child.age,
     gradeLevel: child.gradeLevel,
     preferredLanguage: child.preferredLanguage,
+    readAloud: child.readAloud,
     avatarCharacterId: child.avatarCharacterId,
     createdAt: child.createdAt,
     stats,
@@ -144,6 +146,7 @@ function createChildProfileOnce(
       // is ambiguous against Prisma's checked/unchecked XOR input.
       const data: Prisma.ChildProfileUncheckedCreateInput = {
         ...input,
+        readAloud: input.readAloud ?? defaultReadAloud(input.gradeLevel),
         parentId,
       };
       return tx.childProfile.create({ data });

@@ -45,6 +45,7 @@ function child(
     age: 7,
     gradeLevel: "CLASS_2",
     preferredLanguage: "en",
+    readAloud: true,
     avatarCharacterId: "char_lion",
     createdAt: "2026-07-01T00:00:00.000Z",
     stats: { stars: 0, coins: 0, badges: 0, currentStreak: 0 },
@@ -205,10 +206,64 @@ describe("ChildProfileForm", () => {
       age: 7,
       gradeLevel: "CLASS_1",
       preferredLanguage: "bn",
+      readAloud: true,
       avatarCharacterId: "char_owl",
     });
     // The real contract: whatever this form sends, the server's validator accepts.
     expect(ChildProfileCreateSchema.safeParse(payload).success).toBe(true);
+  });
+
+  describe("read-aloud switch (FR-PROF-08)", () => {
+    function readAloudSwitch() {
+      return screen.getByRole("switch", {
+        name: "Read text aloud automatically",
+      });
+    }
+
+    it("follows the class on a new profile until the parent sets it", async () => {
+      await renderForm();
+
+      expect(readAloudSwitch()).toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: "Class 3" }));
+      expect(readAloudSwitch()).not.toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: "Class 2" }));
+      expect(readAloudSwitch()).toBeChecked();
+    });
+
+    it("keeps the parent's choice when the class changes afterwards", async () => {
+      const { onSubmit } = await renderForm();
+
+      fireEvent.click(readAloudSwitch());
+      fireEvent.click(screen.getByRole("radio", { name: "Class 2" }));
+      expect(readAloudSwitch()).not.toBeChecked();
+
+      typeName("Ayaan");
+      chooseAvatar("Leo the Lion");
+      submit();
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({
+        gradeLevel: "CLASS_2",
+        readAloud: false,
+      });
+    });
+
+    it("never rewrites a saved profile's setting from its class", async () => {
+      await renderForm({
+        initial: child({ gradeLevel: "CLASS_1", readAloud: false }),
+      });
+
+      expect(readAloudSwitch()).not.toBeChecked();
+      fireEvent.click(screen.getByRole("radio", { name: "Class 2" }));
+      expect(readAloudSwitch()).not.toBeChecked();
+    });
+
+    it("tells the parent the speaker still works when it is off", async () => {
+      await renderForm();
+
+      expect(readAloudSwitch()).toHaveAccessibleDescription(
+        "Your child can still tap the speaker on any text.",
+      );
+    });
   });
 
   it("offers only the three MVP classes — Class 4–5 are out of scope", async () => {

@@ -278,8 +278,8 @@ export function draftFromActivity(
   const base: ActivityDraft = {
     ...emptyActivityDraft(definition.type),
     instructionAudio: {
-      en: definition.instructionAudio.en.url,
-      bn: definition.instructionAudio.bn.url,
+      en: definition.instructionAudio?.en.url ?? "",
+      bn: definition.instructionAudio?.bn.url ?? "",
     },
   };
 

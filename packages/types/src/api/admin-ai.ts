@@ -64,10 +64,23 @@ export const GenerateStorySchema = z
 
 export type GenerateStoryBody = z.infer<typeof GenerateStorySchema>;
 
+/** A lesson quiz asks 5–8 questions (FR-LSN-04); one constant for the generator, the MCP tools and the admin button. */
+export const QUIZ_LENGTH_BOUNDS = { min: 5, max: 8 } as const;
+/** What a generated lesson or a "Generate quiz" click asks for when no count is given. */
+export const DEFAULT_QUIZ_LENGTH = 6;
+
 export const GenerateQuizSchema = z
   .object({
     lessonId: z.string().uuid(),
-    count: z.number().int().min(3).max(5).optional(),
+    count: z
+      .number()
+      .int()
+      .min(QUIZ_LENGTH_BOUNDS.min)
+      .max(QUIZ_LENGTH_BOUNDS.max)
+      .optional()
+      .describe(
+        `How many questions to write, ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max}; ${DEFAULT_QUIZ_LENGTH} when omitted.`,
+      ),
     languages: GenerationLanguagesSchema,
   })
   .strict();

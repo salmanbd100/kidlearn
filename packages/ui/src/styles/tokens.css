@@ -15,10 +15,10 @@
   --color-cream: #fffdf7;
   /* @end:brand */
 
-  /* Type scale (design.md §3.2). Tailwind's `text-lg` is 1.125rem; kid surfaces may never go below 20px. */
+  /* Type scale (design.md §3.2). `text-lg` is the 18px kid floor. */
   /* @generated:type */
-  --text-lg: 1.25rem;
-  --text-lg--line-height: 1.4;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
   /* @end:type */
 
   /* Radius scale (design.md §4.2) */

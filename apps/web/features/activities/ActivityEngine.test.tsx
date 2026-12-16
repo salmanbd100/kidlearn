@@ -28,6 +28,14 @@ vi.mock("@/shared/components/AudioProvider", async () => {
 });
 
 // jsdom has no canvas 2d context, so the real library throws on first burst.
+const readAloud = vi.hoisted(() => ({ isOn: true }));
+vi.mock("@/features/children/active-child", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/features/children/active-child")
+  >("@/features/children/active-child");
+  return { ...actual, useReadAloud: () => readAloud.isOn };
+});
+
 vi.mock("canvas-confetti", () => ({
   default: Object.assign(vi.fn(), { create: () => vi.fn() }),
 }));
@@ -48,6 +56,7 @@ function renderEngine(definition: unknown, locale: "en" | "bn" = "en") {
 
 describe("ActivityEngine", () => {
   beforeEach(() => {
+    readAloud.isOn = true;
     resetI18nForTests();
     audio.play.mockClear();
   });
@@ -132,11 +141,31 @@ describe("ActivityEngine", () => {
   });
 
   describe("instruction audio (NFR-A11Y-01)", () => {
+    it("stays quiet on mount with read-aloud off", () => {
+      readAloud.isOn = false;
+      renderEngine(validDragDrop);
+
+      expect(audio.play).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("button", { name: "Read it to me" }),
+      ).toBeInTheDocument();
+    });
+
+    it("hides the speaker for an activity with no instruction audio", () => {
+      const { instructionAudio: _omitted, ...silent } = validDragDrop;
+      renderEngine(silent);
+
+      expect(
+        screen.queryByRole("button", { name: "Read it to me" }),
+      ).toBeNull();
+      expect(audio.play).not.toHaveBeenCalled();
+    });
+
     it("plays the instruction on mount without waiting for a tap", () => {
       renderEngine(validDragDrop);
 
       expect(audio.play).toHaveBeenCalledWith(
-        validDragDrop.instructionAudio.en.url,
+        validDragDrop.instructionAudio?.en.url,
         expect.objectContaining({ interrupt: true }),
       );
     });
@@ -145,7 +174,7 @@ describe("ActivityEngine", () => {
       renderEngine(validDragDrop, "bn");
 
       expect(audio.play).toHaveBeenCalledWith(
-        validDragDrop.instructionAudio.bn.url,
+        validDragDrop.instructionAudio?.bn.url,
         expect.objectContaining({ interrupt: true }),
       );
     });
@@ -154,10 +183,10 @@ describe("ActivityEngine", () => {
       renderEngine(validDragDrop);
       audio.play.mockClear();
 
-      fireEvent.click(screen.getByRole("button", { name: "Say it again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Read it to me" }));
 
       expect(audio.play).toHaveBeenCalledWith(
-        validDragDrop.instructionAudio.en.url,
+        validDragDrop.instructionAudio?.en.url,
         expect.objectContaining({ interrupt: true }),
       );
     });

@@ -1,5 +1,6 @@
 import type { GradeLevel, Prisma } from "@kidlearn/db";
 import {
+  DEFAULT_QUIZ_LENGTH,
   type Locale,
   type QuizQuestionType,
   safeParseQuizQuestion,
@@ -20,7 +21,7 @@ import {
 } from "../schemas/quiz.js";
 import type { GenerationContext } from "../types.js";
 
-export const DEFAULT_QUESTION_COUNT = 4;
+export const DEFAULT_QUESTION_COUNT = DEFAULT_QUIZ_LENGTH;
 
 const PUBLISHED_QUIZ_MESSAGE =
   "Unpublish the lesson's quiz before generating questions — a quiz question has no status of its own, so a new one would be live immediately";

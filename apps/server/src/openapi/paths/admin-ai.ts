@@ -175,7 +175,7 @@ const GENERATE_STORY_DESCRIPTION = [
 ].join("\n");
 
 const GENERATE_QUIZ_DESCRIPTION = [
-  "Writes 3–5 draft quiz questions for an existing lesson, spread across at least three of the four formats and validated against the shared `QuizQuestion` payload contract (FR-AI-03).",
+  "Writes 5–8 draft quiz questions (6 when `count` is omitted) for an existing lesson, spread across at least three of the four formats and validated against the shared `QuizQuestion` payload contract (FR-AI-03).",
   "",
   "**The prompt is grounded in what the lesson taught, not in its title.** Where the lesson itself came from a generation, its learning objectives and narration script are read back out of that job's audit record — the actual teaching text. Otherwise the lesson's intro scripts are the only record of its content the schema holds, and the prompt says so, so the model does not invent material a child was never shown.",
   "",
@@ -185,7 +185,7 @@ const GENERATE_QUIZ_DESCRIPTION = [
   "",
   "**A lesson with no quiz gets one**, created as a draft in the same transaction and wired to the lesson. Questions are appended after the current maximum `sortOrder` rather than numbered from one, so hand-written questions keep their place and `@@unique([quizId, sortOrder])` cannot collide.",
   "",
-  "**Both locales, always.** Unlike the lesson and story generators, `languages` does not narrow the stored content: the payload contract requires `prompt` and `promptAudio` in both locales on every question, because a question is content and that contract predates this endpoint (FR-I18N-01). What `languages` steers is the prompt's emphasis. Duplicates are a `400`.",
+  "**Both locales, always.** Unlike the lesson and story generators, `languages` does not narrow the stored content: the payload contract requires `prompt` in both locales on every question (and `promptAudio`, when present), because a question is content and that contract predates this endpoint (FR-I18N-01). What `languages` steers is the prompt's emphasis. Duplicates are a `400`.",
   "",
   "**Every image and audio URL is a placeholder** on the reserved `https://placeholder.kidlearn.invalid` host — a text model can neither draw nor record, and the server rewrites whatever it produced onto that host before storing it, so a plausible-looking CDN address cannot reach a row. File 36 replaces them, and file 37 refuses to approve a question that still holds one.",
   "",

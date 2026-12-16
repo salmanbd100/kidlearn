@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useReadAloud } from "@/features/children/active-child";
 import { listStories } from "@/features/content/content-api";
 import { StoryGrid } from "@/features/stories/StoryGrid";
 import { BigButton } from "@/shared/components/kid/BigButton";
@@ -26,7 +27,7 @@ function StoriesContent({ onRetry }: { onRetry: () => void }) {
   );
   const [isWakingUp, setIsWakingUp] = useState(false);
 
-  useScreenNarration("stories");
+  useScreenNarration("stories", useReadAloud());
 
   useEffect(() => {
     let isCurrent = true;

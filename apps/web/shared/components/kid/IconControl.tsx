@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
 
 const iconControlVariants = cva(
-  "inline-flex size-16 shrink-0 items-center justify-center rounded-pill transition-colors touch-manipulation focus-ring",
+  "inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-pill transition-colors touch-manipulation focus-ring",
   {
     variants: {
       tone: {

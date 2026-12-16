@@ -29,6 +29,14 @@ vi.mock("@/shared/components/AudioProvider", async () => {
   return { ...actual, useAudio: () => audio };
 });
 
+const readAloud = vi.hoisted(() => ({ isOn: true }));
+vi.mock("@/features/children/active-child", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/features/children/active-child")
+  >("@/features/children/active-child");
+  return { ...actual, useReadAloud: () => readAloud.isOn };
+});
+
 function renderEngine(
   questions: readonly { id: string; definition: unknown }[],
   locale: "en" | "bn" = "en",
@@ -66,6 +74,7 @@ describe("QuizEngine", () => {
   beforeEach(() => {
     resetI18nForTests();
     audio.play.mockClear();
+    readAloud.isOn = true;
   });
 
   afterEach(() => {
@@ -157,11 +166,34 @@ describe("QuizEngine", () => {
   });
 
   describe("question audio (FR-QUIZ-05)", () => {
+    it("stays quiet on arrival with read-aloud off, until the speaker is tapped", () => {
+      readAloud.isOn = false;
+      renderEngine(twoQuestions);
+
+      expect(audio.play).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Read it to me" }));
+      expect(audio.play).toHaveBeenCalledWith(
+        validMcq.promptAudio?.en.url,
+        expect.objectContaining({ interrupt: true }),
+      );
+    });
+
+    it("renders a question with no audio, with the speaker hidden", () => {
+      const { promptAudio: _omitted, ...silentMcq } = validMcq;
+      renderEngine([{ id: "q1", definition: silentMcq }]);
+
+      expect(screen.getByText(validMcq.prompt.en)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Read it to me" }),
+      ).toBeNull();
+      expect(audio.play).not.toHaveBeenCalled();
+    });
+
     it("speaks the question on arrival without waiting for a tap", () => {
       renderEngine(twoQuestions);
 
       expect(audio.play).toHaveBeenCalledWith(
-        validMcq.promptAudio.en.url,
+        validMcq.promptAudio?.en.url,
         expect.objectContaining({ interrupt: true }),
       );
     });
@@ -170,7 +202,7 @@ describe("QuizEngine", () => {
       renderEngine(twoQuestions, "bn");
 
       expect(audio.play).toHaveBeenCalledWith(
-        validMcq.promptAudio.bn.url,
+        validMcq.promptAudio?.bn.url,
         expect.objectContaining({ interrupt: true }),
       );
     });
@@ -183,7 +215,7 @@ describe("QuizEngine", () => {
       settle();
 
       expect(audio.play).toHaveBeenCalledWith(
-        validPictureSelect.promptAudio.en.url,
+        validPictureSelect.promptAudio?.en.url,
         expect.objectContaining({ interrupt: true }),
       );
     });
@@ -192,10 +224,10 @@ describe("QuizEngine", () => {
       renderEngine(twoQuestions);
       audio.play.mockClear();
 
-      fireEvent.click(screen.getByRole("button", { name: "Say it again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Read it to me" }));
 
       expect(audio.play).toHaveBeenCalledWith(
-        validMcq.promptAudio.en.url,
+        validMcq.promptAudio?.en.url,
         expect.objectContaining({ interrupt: true }),
       );
     });

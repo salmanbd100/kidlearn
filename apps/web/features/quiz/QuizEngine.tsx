@@ -2,11 +2,10 @@
 
 import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import { readQuizQuestion } from "@kidlearn/types";
-import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useAudio } from "@/shared/components/AudioProvider";
-import { IconControl } from "@/shared/components/kid/IconControl";
+import { useReadAloud } from "@/features/children/active-child";
+import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { ProgressFruit } from "./ProgressFruit";
 import { isPlayableQuestion, renderQuestion } from "./registry";
@@ -61,7 +60,7 @@ function prepareQuestions(questions: QuizEngineProps["questions"]): {
 
 export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
   const { t } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
+  const isReadAloud = useReadAloud();
 
   const { playable, skipped } = useMemo(
     () => prepareQuestions(questions),
@@ -89,15 +88,6 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
     () => playable.map((question) => question.id),
     [playable],
   );
-
-  // Keyed on the question object, not its audio URL: two questions may share a clip and must each
-  // speak on arrival (FR-QUIZ-05).
-  const speakPrompt = useCallback(() => {
-    if (current === undefined) return;
-    void play(current.definition.promptAudio[locale].url, { interrupt: true });
-  }, [play, current, locale]);
-
-  useEffect(speakPrompt, [speakPrompt]);
 
   const handleAttempt = useCallback(
     (_answer: QuizAnswerValue, isCorrect: boolean) =>
@@ -138,8 +128,8 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
       />
 
       {/*
-        Question and replay side by side: a sideways phone has ~240px and a stacked 64px control
-        costs a quarter of it (design.md §6). Audio is how the child reads (FR-QUIZ-05).
+        Question and speaker side by side: a sideways phone has ~240px and a stacked control costs a
+        fifth of it (design.md §6). A question with no clip for this locale shows no speaker (FR-QUIZ-05).
       */}
       <div className="flex w-full max-w-2xl shrink-0 items-center justify-center gap-4">
         <p
@@ -150,9 +140,13 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         >
           {current.definition.prompt[locale]}
         </p>
-        <IconControl label={t("quiz.replay")} onPress={speakPrompt}>
-          <Volume2 aria-hidden="true" className="size-8" />
-        </IconControl>
+        <ReadAloudButton
+          // Keyed on the question, not its clip: two questions may share one and must each speak on arrival.
+          key={current.id}
+          url={current.definition.promptAudio?.[locale].url ?? null}
+          label={t("readAloud.play")}
+          autoPlay={isReadAloud}
+        />
       </div>
 
       {/*

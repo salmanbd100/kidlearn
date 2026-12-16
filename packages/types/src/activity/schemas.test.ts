@@ -16,6 +16,7 @@ import {
   invalidTraceTooFewGuideDots,
   validDragDrop,
   validDragDropManyToOne,
+  validDragDropTextOnly,
   validMatch,
   validPuzzle,
   validPuzzlePrePlaced,
@@ -127,6 +128,17 @@ describe("DragDropActivitySchema", () => {
 
   // The mirror of "rejects an item mapped to two targets" below: the constraint
   // runs one way only, and a renderer may not assume the other.
+  it("parses a payload with no instruction audio and text-only targets (spec 43)", () => {
+    expect(DragDropActivitySchema.parse(validDragDropTextOnly)).toEqual(
+      validDragDropTextOnly,
+    );
+  });
+
+  it("still parses an existing payload that carries audio and target images", () => {
+    expect(validDragDrop.instructionAudio).toBeDefined();
+    expect(DragDropActivitySchema.safeParse(validDragDrop).success).toBe(true);
+  });
+
   it("accepts two items mapped to the same target", () => {
     expect(DragDropActivitySchema.parse(validDragDropManyToOne)).toEqual(
       validDragDropManyToOne,
@@ -199,13 +211,10 @@ describe("DragDropActivitySchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects a drop target without an image", () => {
+  it("rejects a drop target without a label, which is what a text-only target rests on", () => {
     const result = DragDropActivitySchema.safeParse({
       ...validDragDrop,
-      targets: [
-        { id: "farm", label: { en: "Farm", bn: "খামার" } },
-        validDragDrop.targets[1],
-      ],
+      targets: [{ id: "farm" }, validDragDrop.targets[1]],
     });
     expect(result.success).toBe(false);
   });
