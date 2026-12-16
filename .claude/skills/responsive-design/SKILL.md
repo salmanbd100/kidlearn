@@ -5,7 +5,7 @@ description: Use when building or reviewing ANY layout, page, screen, or compone
 
 # Responsive Design for kidlearn
 
-kidlearn is used **mostly on phones and tablets by children aged 3–5**. Small screens and
+kidlearn is used **mostly on phones and tablets by children aged 6–10 (Class 1–5)**. Small screens and
 small hands are the *default* case, not an edge case. A layout that only looks right on a
 laptop is broken. Build **mobile-first**, scale up.
 
@@ -45,8 +45,9 @@ Create a TodoWrite item per step.
 2. **Layout primitives, not fixed sizes.** Use flex/grid with `gap-*`, `min-w-0`, `flex-wrap`,
    `grid-cols-1 md:grid-cols-2`. Avoid fixed `px` widths/heights on containers. Let content reflow.
 3. **Fluid type & spacing.** Prefer `clamp()` for hero/display sizes so text scales smoothly
-   between phone and tablet instead of jumping at breakpoints. Keep kid text **≥ 20px at every
-   width** (design.md §3.2). Tap targets **≥ 64px (kid) / 44px (parent)** even on the smallest screen.
+   between phone and tablet instead of jumping at breakpoints. Keep kid text at or above the
+   kid floor **at every width** (design.md §3.2 — 20px today, 18px body after spec 43). Tap targets at or above the kid minimum
+   (design.md §7 — 64px today, 48px after spec 43) and **≥ 44px (parent)** even on the smallest screen.
 4. **Handle orientation.** Test portrait AND landscape. For kid game screens, prefer layouts
    that adapt (stack in portrait, side-by-side in landscape) rather than locking orientation.
    If a game truly needs landscape, show a friendly animated "rotate your device" prompt — never
@@ -59,7 +60,7 @@ Create a TodoWrite item per step.
    thing. No `:hover`-only reveals; provide tap equivalents. Disable accidental double-tap zoom
    on controls (`touch-action: manipulation`).
 7. **Responsive media.** Serve sized images via Cloudinary (`w_auto`, `dpr_auto`, WebP/AVIF);
-   use `<Image>` with `sizes`. Cap art so it never forces horizontal scroll. Audio/video controls
+   use `<Image>` with `sizes`. Cap art so it never forces horizontal scroll. Audio controls
    stay finger-sized.
 8. **No horizontal scroll, ever** (except intentional carousels). Watch for fixed widths, long
    unbreakable strings, and overflowing flex children (`min-w-0` fixes most).
@@ -92,7 +93,7 @@ Create a TodoWrite item per step.
 **Adapts to orientation without locking:**
 ```tsx
 {/* stacked on phones/portrait, side-by-side from tablet/landscape */}
-<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{/* video / quiz */}</div>
+<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{/* explainer cards / quiz */}</div>
 ```
 
 **Kid-sized, mis-tap-safe button:**
@@ -108,7 +109,7 @@ Create a TodoWrite item per step.
 | "I'll use `h-screen` / `100vh`." | Mobile browser chrome breaks it. Use `dvh` + safe-area insets. |
 | "It reveals on hover." | Kids on touch have no hover. Provide a tap path. |
 | "Fixed width 1024 looks cleanest." | Causes horizontal scroll on phones. Use fluid grid/flex. |
-| "14px is fine on mobile." | Kid text is ≥20px and targets ≥64px at *every* width. |
+| "14px is fine on mobile." | Kid text and targets stay at the `design.md` floor at *every* width. |
 | "I'll lock it to landscape." | Phones are portrait. Adapt, or show a friendly rotate prompt — never a dead end. |
 | "I'll test desktop only." | Verify 320–1280 in both orientations before claiming done. |
 

@@ -16,18 +16,18 @@ Build the generic, JSON-driven activity engine — the piece that makes new acti
   - **The concerns that belong to every activity live in the engine, not the renderers:** speaking the instruction on arrival, offering it again, the feedback channel (`use-activity-feedback.ts`: a random cheer plus a burst on `success`, a random per-locale encouragement on `retry`), and the celebration between "finished" and the step's `onComplete`. A renderer implements one game and nothing else.
   - `CELEBRATION_MS = 1500`, tappable-through.
   - `apps/web/features/lesson/steps/ActivityStep.tsx` renders `ActivityUnavailable` (`activity.empty`) with a skip when `lesson.activity` is `null` — a normal authoring state.
-- `packages/types/src/activity/schemas.ts` owns the contract. `ActivityDefinitionSchema` is a plain `z.union` (not `z.discriminatedUnion`) over `drag_drop | trace | match | puzzle`, all `schemaVersion: 1`, all carrying `instructionAudio: LocalizedAudioSchema`. `DragDropActivitySchema` specifically: `items` (2–6), `targets` (2–6), `correctMappings` (`{ itemId, targetId }`), with `superRefine` guaranteeing no duplicate ids, no unknown ids, no item mapped twice, and **every item has exactly one correct target**, because "every draggable must have somewhere correct to go, or the child can never finish". Because every member requires its own `type` literal, an unknown `type` fails the parse — there is no "unknown type" branch after it.
+- `packages/types/src/activity/schemas.ts` owns the contract. `ActivityDefinitionSchema` is a plain `z.union` (not `z.discriminatedUnion`) over `drag_drop | trace | match | puzzle`, all `schemaVersion: 1`, all carrying `instructionAudio: LocalizedAudioSchema` — required today, **optional** after spec 43 (2026-12-16: Class 3–5 content may ship text-only instructions), with the pre-reader refinements relaxed to "text or image"; existing payloads stay valid. `DragDropActivitySchema` specifically: `items` (2–6), `targets` (2–6), `correctMappings` (`{ itemId, targetId }`), with `superRefine` guaranteeing no duplicate ids, no unknown ids, no item mapped twice, and **every item has exactly one correct target**, because "every draggable must have somewhere correct to go, or the child can never finish". Because every member requires its own `type` literal, an unknown `type` fails the parse — there is no "unknown type" branch after it.
 - `apps/web/features/activities/` also has `registry.tsx` (`renderActivity`, a `switch` on `definition.type`), `evaluate.ts` (grading, pure), `FeedbackLayer.tsx`, `use-activity-feedback.ts`, `use-placement-state.ts`, `ActivityUnavailable.tsx`. The cross-feature interaction hooks moved to **`apps/web/shared/hooks/`**: `use-activity-sensors.ts` (dnd-kit mouse + touch sensors only), `use-tap-to-place.ts` (tap an item, tap a target — also the keyboard and VoiceOver path; dnd-kit's `KeyboardSensor` is deliberately not mounted), `use-wiggle.ts` (`WIGGLE_MS = 400`, `NOT_QUITE_MS = 1200`), `use-pairing.ts`, `use-focus-when-dropped.ts`; `pair-colours.ts` and `StatusMark.tsx` live in `apps/web/shared/components/kid/`. The quiz's `DragAnswerQuestion` reuses the same sensors and tap-to-place.
 - **`evaluate.ts` is platform-free** (`evaluateDrop`, `isActivityComplete`, `groupItemsByTarget`, `evaluatePair`, the puzzle id helpers, `evaluatePiecePlacement`, `isPuzzleComplete`) — **lift it, do not port it** (D6): `packages/types/src/activity/evaluate.ts`, beside the quiz's `evaluateAnswer`.
 - Activities post nothing to the server. The activity step's report and `step_complete` event are the shell's (M13); any milestone posted to `/api/events/activity` counts against the per-child `CLIENT_EVENTS_PER_MINUTE = 30`, so never post per drop.
 - M13 gives the step contract; the activity step is one of its five. M14 gives narration and feedback sounds. M05 gives reduced motion and touch-target constants.
-- design.md §7: ≥64px targets — a draggable item and a drop target must both clear that comfortably, so plan for ~96px on a 360px-wide phone with 2–3 targets per row.
+- design.md §7 (spec 43): ≥48px targets — a draggable item and a drop target must both clear that comfortably, so plan for ~96px on a 360px-wide phone with 2–3 targets per row.
 
 ## Detailed Requirements
 
 1. **`components/activities/ActivityEngine.tsx`** — same responsibilities as the web engine, same prop shape (`{ definition: unknown; locale: Locale; onComplete: () => void }`):
    - parse with `readActivityDefinition`; on failure log it, render `ActivityUnavailable` (with the `oops` clip) and give the child a way to move on (the step must not be a dead end);
-   - speak `instructionAudio` (resolved with M14's `resolveNarration`) on mount, with a ≥64px replay speaker;
+   - show the instruction as text and speak `instructionAudio` (resolved with M14's `resolveNarration`) on mount **only when the child's read-aloud is on** (`useReadAloud()`), with a ≥48px read-aloud button that is hidden when there is no clip;
    - own the feedback channel (`success` / `retry` sounds and the visual layer);
    - hold the celebration for `CELEBRATION_MS`, tappable-through, then call `onComplete()`.
    `ActivityStep` renders `ActivityUnavailable` with a skip when `lesson.activity` is `null`.
@@ -43,7 +43,7 @@ Build the generic, JSON-driven activity engine — the piece that makes new acti
 6. **Gesture correctness on the UI thread.** Position updates run in the worklet; only the *decision* (which target was hit, was it correct) crosses to JS via `scheduleOnRN` (from `react-native-worklets`; Reanimated 4 deprecates its re-exported `runOnJS`). Reading React state inside a worklet is the classic Reanimated mistake and produces stale hit-testing.
 7. **Layout measurement.** Target positions come from `onLayout` (or Reanimated's `measure`) stored in a shared value, re-measured on orientation change. Do not compute drop zones from assumed pixel positions — they differ on every device.
 8. **Reduced motion.** Springs become instant transitions; the lift effect becomes an opacity change. The game remains fully playable — reduced motion must never remove the feedback that tells a child what happened.
-9. **Both orientations, small screens.** 2–6 items and 2–6 targets must fit a 360px-wide phone with ≥64px targets: wrap into rows, shrink spacing before size, and switch to a side-by-side items/targets layout in landscape. Never a horizontal scroll inside a drag surface — dragging and scrolling compete for the same gesture.
+9. **Both orientations, small screens.** 2–6 items and 2–6 targets must fit a 360px-wide phone with ≥48px targets: wrap into rows, shrink spacing before size, and switch to a side-by-side items/targets layout in landscape. Never a horizontal scroll inside a drag surface — dragging and scrolling compete for the same gesture.
 10. **Accessibility — tap-to-place for everyone.** Port web's `use-tap-to-place.ts`: tap an item to select it, tap a target to place it. On web this is always on and is also the keyboard/VoiceOver path; do the same natively — always available alongside the drag, and the only path a screen-reader user needs (items and targets are buttons with labels and selected/placed state). Same grader, same feedback, no gesture required.
 11. **Tests** (`components/activities/ActivityEngine.test.tsx`, `DragDropActivity.test.tsx`; the lifted grader keeps its tests in `packages/types`): a malformed definition and an unknown `type` both render `ActivityUnavailable` and can still be exited; a `null` activity renders the empty state with a skip; the instruction plays once on mount and again on the speaker; `onComplete` fires after the celebration and can be tapped through; a correct placement locks and calls `success`, a wrong one returns the item and calls `retry`; completing all items calls `onActivityComplete`; a tap-tap sequence grades identically to a drag.
 
@@ -120,7 +120,7 @@ That is Gesture Handler 2's builder API. Gesture Handler 3 replaces `Gesture.Pan
 
 `resolveDrop` calls the lifted `evaluateDrop` from `@kidlearn/types`, then either locks the item (correct) or springs `tx`/`ty` back to zero (incorrect). Keeping the grader pure is what lets tap-to-place reuse it with no gesture at all.
 
-Wrap the drag surface in `GestureHandlerRootView` (already at the app root from M05) and avoid nesting the drag area inside a vertical `ScrollView` — if the content genuinely does not fit, reduce spacing and item size to the 64px floor rather than introducing a scroll that steals the pan.
+Wrap the drag surface in `GestureHandlerRootView` (already at the app root from M05) and avoid nesting the drag area inside a vertical `ScrollView` — if the content genuinely does not fit, reduce spacing and item size to the 48px floor rather than introducing a scroll that steals the pan.
 
 ## Step-by-Step Plan
 
@@ -131,7 +131,7 @@ Wrap the drag surface in `GestureHandlerRootView` (already at the app root from 
 5. Build `DragDropActivity`: draggable items, lift, highlight, snap-lock on correct, spring-back and wiggle on wrong, `onActivityComplete` when complete. Test each branch with fireEvent-driven gestures. (~60 min)
 6. Port `use-tap-to-place` and `use-wiggle`, add the reduced-motion branch; test that tap-tap grades identically. (~35 min)
 7. Replace M13's activity placeholder with `ActivityStep` wiring the engine into the step contract. (~15 min)
-8. Device pass: a **physical low-end Android phone** is the real test here — drag six items, check for dropped frames, check hit-testing after rotating the device, and check the whole activity fits at 360px with ≥64px targets. (~40 min)
+8. Device pass: a **physical low-end Android phone** is the real test here — drag six items, check for dropped frames, check hit-testing after rotating the device, and check the whole activity fits at 360px with ≥48px targets. (~40 min)
 9. `pnpm lint && pnpm typecheck && pnpm --filter mobile test`; commit; update the tracker. (~15 min)
 
 ## Acceptance Criteria
@@ -139,14 +139,14 @@ Wrap the drag surface in `GestureHandlerRootView` (already at the app root from 
 - [ ] The engine parses `definition` with `readActivityDefinition` and renders `ActivityUnavailable` (with a way forward) for malformed payloads, unknown types and a `null` activity — no crash, no dead end.
 - [ ] Adding an activity type requires one new file plus one registry `case`, with no change to `ActivityEngine`.
 - [ ] `evaluate.ts` lives in `packages/types` and both clients import it; the web suite still passes.
-- [ ] The instruction is spoken once on arrival and replayable from a ≥64px speaker.
+- [ ] The instruction is shown as text, spoken once on arrival only with read-aloud on, and playable from a ≥48px read-aloud button whenever a clip exists.
 - [ ] Correct drops snap and lock; wrong drops spring back with a try-again sound and no scolding; completing all items advances after the tappable-through celebration.
 - [ ] Dragging is smooth on a physical low-end Android device with six items — position updates stay on the UI thread.
 - [ ] Hit-testing is correct after a device rotation (targets are re-measured, not assumed).
 - [ ] Tapping an item then a target places it, with identical grading and feedback, and is the complete path with a screen reader active.
 - [ ] No activity posts to the server; recording is the shell's.
 - [ ] Reduced motion removes the springs but keeps every piece of feedback intact.
-- [ ] Six items and six targets fit a 360px-wide screen with all targets ≥64px, in both orientations, with no horizontal scroll inside the drag surface.
+- [ ] Six items and six targets fit a 360px-wide screen with all targets ≥48px, in both orientations, with no horizontal scroll inside the drag surface.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm --filter mobile test` pass.
 
 ## Out of Scope

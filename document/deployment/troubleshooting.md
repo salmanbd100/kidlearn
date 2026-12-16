@@ -19,7 +19,7 @@ Most likely first.
 | Session Manager will not connect | Server still starting (wait), or role `kidlearn-instance` not attached. **Never** open port 22 |
 | `deploy.sh`: "no parameters found" | Parameter name typo, wrong region, or wrong account number in the role JSON |
 | An `aws` command without `--region` finds nothing, but with `--region ap-south-1` it works | The CLI's default region is wrong: `aws configure get region` must print `ap-south-1`. Fix with `aws configure set region ap-south-1` ([Step 3](02-accounts.md)) |
-| [Step 13](05-aws-storage-secrets-images.md) check prints nothing or fewer names than it expects (16, or 15 without Gemini) | Parameters were created in another region. Copy them to Mumbai with the commands under [Step 13](05-aws-storage-secrets-images.md)'s check |
+| [Step 13](05-aws-storage-secrets-images.md) check prints nothing or fewer names than it expects (16, or 15 without Gemini; plus one per optional AI or MCP parameter) | Parameters were created in another region. Copy them to Mumbai with the commands under [Step 13](05-aws-storage-secrets-images.md)'s check |
 | [Step 14](05-aws-storage-secrets-images.md): the Terminal window closes by itself | An `exit` ran in zsh, not in a sub-shell — usually an older copy of the block that pasted `bash` and `exit` as separate lines. Use the current heredoc block, which needs no `exit` |
 | [Step 14](05-aws-storage-secrets-images.md): "…has a credential account that does not hold the new password, so sign-in would fail" | The account has a stale duplicate `credential` row, left by a seed from before the fix. Follow [`admin-account-guide.md §5`](../admin-account-guide.md#5-troubleshooting) to delete it, then run the block again |
 | Admin sign-in: "Those details did not match an administrator account" | The dialog shows that line for **every** failure. Find the real one: run the `curl` under [Step 14](05-aws-storage-secrets-images.md)'s check, then on the server `sudo docker logs --since 15m prod-api 2>&1 \| grep -i "better auth"` — `Invalid password`, `User not found` and `Credential account not found` each have a row in [`admin-account-guide.md §5`](../admin-account-guide.md#5-troubleshooting) |
@@ -96,6 +96,8 @@ free -m && df -h /                                      # memory and disk
 - A dev container filling the shared disk — it takes production down too.
 - An AWS access key stored as a GitHub secret. [Part 12](12-automatic-deploys.md) exists so there is none.
 - Adding `ssm:StartSession` or `ssm:GetParameter*` to a deploy role ([Step 38](12-automatic-deploys.md)).
+- An Anthropic or OpenAI key with no spend limit set in that provider's console
+  ([Step 10b](04-database-and-services.md)), or a production AI key reused in dev.
 
 ---
 

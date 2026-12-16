@@ -1,7 +1,7 @@
 # M02 — Tokens Package, Theming & Fonts
 
 > **Estimated effort:** 3–4 hours
-> **Depends on:** M01
+> **Depends on:** M01, web 43 (kid UI for ages 6–10 — the 18px floor and target sizes land in `@kidlearn/tokens` there)
 > **Requirement IDs:** design.md §2–§4, NFR-A11Y-02, NFR-SCALE-03
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
@@ -19,6 +19,7 @@ Give `apps/mobile` the design system: consume the existing `@kidlearn/tokens` pa
 - React Native has no CSS cascade and no `data-theme` attribute, so the web's theming mechanism cannot be reused. Only the *values* travel.
 - `apps/web` uses Tailwind v4. `apps/mobile` will use Tailwind 3.4 through NativeWind v4. Two majors coexist without conflict because they are separate apps with separate configs — do not attempt to unify them.
 - No dark mode ships on either theme (design.md §2.3): there is no dark token block, and a parent dark theme would be a new block in `@kidlearn/tokens`.
+- **Kid sizes changed on 2026-12-16** with the retarget to Class 1–5 (ages 6–10): the kid body text floor drops from 20px to **18px** and kid touch targets from 64px to **48px** minimum (primary actions may stay larger). Web spec 43 changes `packages/tokens` and design.md's tables together; this file reads the values from the package after 43 merges and never hard-codes either number. If 43 has not merged, wait — do not build against the old 20px floor.
 - Fredoka, Nunito and Inter have no Bengali glyphs. The web loads Noto Sans Bengali through `next/font` (`apps/web/app/layout.tsx`) and prefixes every family with it under `lang="bn"` (design.md §3.1).
 
 ## Detailed Requirements
@@ -27,10 +28,10 @@ Give `apps/mobile` the design system: consume the existing `@kidlearn/tokens` pa
 2. **Add the native-only scales to `packages/tokens/src/index.ts`:** `spacing` (the nine §4.1 steps), `elevation` (one object per `shadow` level — `sm`, `md`, `lg`, `pop` — with iOS shadow props and an Android `elevation` number; `shadow` is CSS strings and unusable in React Native) and `fontSize` (the §3.2 table — `display`, `h1`, `h2`, `h3`, `lg`, `base`, `sm`, `xs` — each with `lineHeight` and `weight`, plus phone and tablet sizes for `display`/`h1`/`h2` since `clamp()` has no native equivalent). Leave `typeScale` as it is: `tokens.css` generation reads it. Extend `design.test.ts`: §3.2 rows against `fontSize`, the §4.1 step list against `spacing`, and each `elevation` level's offset/radius/opacity against the matching `shadow` string.
 3. **Colour keys.** `themes.kid` and `themes.parent` already carry one key per §2.2 row (including `popover*`, `*Foreground`, `success`/`warning`/`destructive` foregrounds and `shine`). A missing key is already a type error; no new parity test is needed here.
 4. **NativeWind v4 setup.** `nativewind` pinned to `^4`, `tailwindcss` pinned to `^3.4`, `apps/mobile/tailwind.config.js` generating its `colors` map from `@kidlearn/tokens`, `global.css` with the Tailwind directives, `babel.config.js` with the NativeWind preset, and `metro.config.js` wrapped in `withNativeWind`. `nativewind-env.d.ts` added so `className` typechecks on RN components.
-5. **ThemeProvider.** `lib/theme.tsx` exporting `ThemeProvider` and `useTheme(): { name: ThemeName; tokens: ThemeTokens }`. It sets the CSS-variable values NativeWind reads (via `vars()`) on a wrapper `View` so class names resolve to the active theme, **and** exposes the raw tokens for the cases class names cannot cover (Reanimated interpolations, SVG `stroke`, `expo-video` background). Components must prefer class names; the raw tokens are the escape hatch, not the default.
+5. **ThemeProvider.** `lib/theme.tsx` exporting `ThemeProvider` and `useTheme(): { name: ThemeName; tokens: ThemeTokens }`. It sets the CSS-variable values NativeWind reads (via `vars()`) on a wrapper `View` so class names resolve to the active theme, **and** exposes the raw tokens for the cases class names cannot cover (Reanimated interpolations, SVG `stroke` and `fill` for tracing and explainer diagrams). Components must prefer class names; the raw tokens are the escape hatch, not the default.
 6. **Route-group theming.** `app/(student)/_layout.tsx` wraps in `<ThemeProvider name="kid">`; `app/(parent)/_layout.tsx` in `<ThemeProvider name="parent">`. No component anywhere branches on theme in JS (design.md §8).
 7. **Fonts.** `expo-font` loads Fredoka (`--font-display`, kid headings), Nunito (`--font-body`), Inter (`--font-ui`, parent surfaces) from `@expo-google-fonts/*`. `app/_layout.tsx` holds `expo-splash-screen` until fonts resolve, then hides it — no flash of system font, no layout shift.
-8. **Type scale components.** `components/ui/Text.tsx` exporting a `Text` with semantic `variant` props (`display`, `title`, `heading`, `body`, `caption`, `label`) that resolve to design.md §3.2 steps from `fontSize` per theme: `display` → `display`; `title` → `h1`; `heading` → `h3`; `body` → `lg` (kid) / `base` (parent); `label` → `lg` (kid) / `xs` (parent); `caption` → `sm`, parent-only. Each picks font family (Fredoka headings on kid, Inter on parent, Nunito body), size, line height and weight. Kid variants never resolve below **20px** (`text-lg`). Display sizes interpolate between the phone and tablet value using `useWindowDimensions()`.
+8. **Type scale components.** `components/ui/Text.tsx` exporting a `Text` with semantic `variant` props (`display`, `title`, `heading`, `body`, `caption`, `label`) that resolve to design.md §3.2 steps from `fontSize` per theme: `display` → `display`; `title` → `h1`; `heading` → `h3`; `body` → `lg` (kid) / `base` (parent); `label` → `lg` (kid) / `xs` (parent); `caption` → `sm`, parent-only. Each picks font family (Fredoka headings on kid, Inter on parent, Nunito body), size, line height and weight. Kid variants never resolve below the kid body floor — **18px** after spec 43 — read from the package, not written as a literal. Display sizes interpolate between the phone and tablet value using `useWindowDimensions()`.
 9. **Elevation helper.** `lib/elevation.ts` turning an elevation token into the right platform props (`shadowColor`/`shadowOffset`/`shadowOpacity`/`shadowRadius` on iOS, `elevation` on Android) so no component writes a platform branch inline.
 10. **Tests.** `packages/tokens` tests for the new scales (above). Component test in `apps/mobile` asserting a `<Text variant="body">` inside a `kid` provider resolves the kid `foreground` colour and inside a `parent` provider resolves the parent one.
 
@@ -145,7 +146,7 @@ export default function RootLayout() {
 
 `tailwind.config.js` is CommonJS and `@kidlearn/tokens` is raw ESM TypeScript; Tailwind 3.4 loads its config through `jiti`, which should transpile the import — confirm on first run, and fall back to a `tailwind.config.ts` if it does not.
 
-Keep the `Text` variant map data-driven (a record from variant → style) rather than a switch, so the a11y rule "kid text never below 20px" can be asserted in one test that walks every kid variant.
+Keep the `Text` variant map data-driven (a record from variant → style) rather than a switch, so the a11y rule "kid text never below the 18px floor" can be asserted in one test that walks every kid variant.
 
 ## Step-by-Step Plan
 
@@ -154,7 +155,7 @@ Keep the `Text` variant map data-driven (a record from variant → style) rather
 3. Write `lib/theme.tsx` and the failing component test (`kid` vs `parent` foreground). Implement until green. (~35 min)
 4. Add `app/(student)/_layout.tsx` and `app/(parent)/_layout.tsx` with the two providers, plus a throwaway screen in each group to eyeball both palettes side by side on device. (~20 min)
 5. Install the three font packages, wire `useFonts` + splash in `app/_layout.tsx`, and confirm on device that no system-font flash occurs. (~25 min)
-6. Build `components/ui/Text.tsx` with the §3.2 variant map and `lib/elevation.ts`; add the test asserting every kid variant is ≥20px. (~35 min)
+6. Build `components/ui/Text.tsx` with the §3.2 variant map and `lib/elevation.ts`; add the test asserting every kid variant is ≥ the kid floor (18px). (~35 min)
 7. `pnpm lint && pnpm typecheck && pnpm --filter mobile test`; screenshot both themes on a phone; commit; update the tracker. (~20 min)
 
 ## Acceptance Criteria
@@ -163,7 +164,7 @@ Keep the `Text` variant map data-driven (a record from variant → style) rather
 - [ ] `apps/mobile` reads every colour from `@kidlearn/tokens`; no hex value appears in `apps/mobile`.
 - [ ] `className="bg-primary text-primary-foreground"` renders the kid palette inside `(student)` and the parent palette inside `(parent)`, with no JS theme branching in any component.
 - [ ] Fredoka, Nunito and Inter all render on a physical device, with the splash screen held until they load — no system-font flash.
-- [ ] `<Text variant="…">` covers the design.md §3.2 scale, and a test proves no kid variant resolves below 20px (NFR-A11Y).
+- [ ] `<Text variant="…">` covers the design.md §3.2 scale, and a test proves no kid variant resolves below the 18px kid floor from spec 43 (NFR-A11Y-02).
 - [ ] `lib/elevation.ts` is the only place with a platform branch for shadows.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm --filter mobile test` all pass.
 

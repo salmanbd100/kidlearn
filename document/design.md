@@ -26,7 +26,7 @@ These are settled. Revisit only with a deliberate ADR-style note appended to thi
 | **Animation** | **Motion** (`motion`, formerly Framer Motion) | Declarative, spring-based, accessible (respects reduced-motion). Drives all micro-interactions and kid game feedback. |
 | **Kid game widgets** | **Custom**, built on Tailwind + Motion | No library ships balloon-pop / tracing / drag-drop matching. Built in-house on the shared token contract. |
 | **Theming model** | **One token contract, two themes** (`kid`, `parent`) | Shared primitives + components; only token *values* swap. Max consistency and reuse across the dual-portal product. |
-| **Kid aesthetic** | **Bright & playful, rounded** | High engagement for ages 3–5; chunky tactile targets, bouncy motion, rounded display type. |
+| **Kid aesthetic** | **Bright & playful, rounded — pitched at ages 6–10** | High engagement for Class 1–5 readers (ages 6–10); clear tactile targets, lively but calmer motion than a toddler app, rounded display type. Revised 2026-12-16 from "ages 3–5" (requirements §12 resolution 9); the size re-tune is spec 43. |
 | **Layout target** | **Mobile-first** — phones & tablets are primary, scaling up to desktop | Children use kidlearn mostly on small touch devices; desktop is the enhancement, not the baseline. See §6 + the `responsive-design` skill. |
 | **Styling** | Tailwind CSS v4 (`@theme`, CSS variables) — no `tailwind.config` | Matches existing `apps/web` setup. Tokens live in CSS variables so themes swap at runtime. |
 
@@ -34,13 +34,17 @@ These are settled. Revisit only with a deliberate ADR-style note appended to thi
 
 ## 1. Design principles
 
-1. **Visual-first, text-last.** For the Student Portal, never rely on text a 3–5
-   year-old can't read. Every action has an icon, illustration, color, and (where it
-   matters) a voice cue. Text is reinforcement, not the interface.
+1. **Read first, hear on demand.** The Student Portal is for Class 1–5 readers (ages 6–10).
+   Short, plain text is the primary interface — written so a Class 1 reader can follow it —
+   always paired with an icon or picture, and any text a child reads can be played aloud from a
+   speaker control. Read-aloud is a per-child setting, on by default for Class 1–2 and off for
+   Class 3–5 (FR-PROF-08, NFR-A11Y-01). *Revised 2026-12-16 — was "Visual-first, text-last" for
+   pre-readers aged 3–5.*
 2. **Big, forgiving, tactile.** Large hit areas, generous spacing, obvious affordances.
    A child mis-taps constantly — nothing destructive should be one easy tap away.
 3. **One thing at a time.** Each kid screen has a single primary action. The
-   chunked-learning flow (5-min video → 10-min puzzle → reward) means no dense menus.
+   chunked-learning flow (a few explainer cards → activity → quiz → reward) means no dense
+   menus. There is no video in the flow (requirements §12 resolution 10).
 4. **Motion is feedback, not decoration.** Every animation answers "what just happened?"
    or "what do I do next?". It celebrates, guides, or confirms — never just moves.
 5. **Two voices, one system.** The kid surface is loud, round, and playful; the parent
@@ -177,10 +181,16 @@ utilities that exist — write them with Tailwind's scale or `clamp()` (§6), an
 
 > **Kid surfaces never go below `text-lg` (20px) for any text a child reads.** `text-sm`
 > / `text-xs` are parent/admin only.
+>
+> **Target (spec 43):** with the audience now ages 6–10, the kid body floor drops to **18px**,
+> with a readable line length (§3.3) taking over from sheer size. Until spec 43 lands, the 20px
+> floor above is what the code and its tests enforce — `packages/tokens/src/index.ts`,
+> `tokens.test.ts` and the kid-size tests change together with this table, not before it.
 
 ### 3.3 Typography rules
 
-- Max line length **~66 characters** for paragraphs.
+- Max line length **~66 characters** for paragraphs; on kid surfaces aim shorter (~45–60) — an
+  explainer card body is ≤60 words.
 - Headings use `--font-display` on kid surfaces, `--font-ui` (Inter) on parent surfaces.
 - Letter-spacing: slightly tight on display (`-0.01em`), default on body.
 - Never justify; left-align (or start-align for RTL locales).
@@ -274,6 +284,8 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   height. `app/(student)/viewport-chrome.test.ts` enforces this for the Student Portal.
 - **Fluid sizing.** Prefer `clamp()` for display type and large spacing so they scale smoothly
   across phone→tablet. Kid text stays **≥20px** and touch targets **≥64px** at every width.
+  *Target (spec 43): ≥18px text and ≥48px touch targets, with a child's primary actions free to
+  stay larger.*
   **Engineering-guide diagram exception (2026-10-07):** labels inside the three SVG diagrams on
   `/guide/engineering` scale with the figure and fall to about 11–13px on a phone. The page is for an
   adult reader; each diagram has a 20px caption and an accessible name and sits in a section whose
@@ -306,6 +318,12 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
 ## 7. Accessibility (non-negotiable)
 
 - **Touch targets:** kid ≥ **64×64px**; parent ≥ **44×44px** (WCAG 2.5.5).
+  *Target (spec 43): kid ≥ **48×48px** minimum for ages 6–10 — a primary action (next, answer
+  option, read-aloud) may stay larger. Until spec 43, `size="kid"` (h-16) and its tests hold 64px.*
+- **Read-aloud control.** Every block of text a child reads — an explainer card, a quiz
+  question, a story page, an instruction — has a speaker button that plays its narration on demand
+  (FR-PROF-08, FR-QUIZ-05). When the content has no audio, the control is hidden rather than
+  disabled. With the child's read-aloud setting on, narration starts automatically.
 - Visible focus ring (`--ring`, 2px offset) on every interactive element. Never remove outlines.
   The exception is a non-interactive `tabIndex={-1}` landing spot (a quiz prompt, a story
   page) — it is where focus goes, not something to press.
@@ -321,6 +339,10 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
 - Respect `prefers-reduced-motion`. The in-app accessibility settings — high contrast, dyslexia
   font, reduced motion — are classes on `<html>` written by `@kidlearn/ui`'s `a11y-prefs` store.
 
+> **Closed 2026-12-16 — lesson video is removed** (requirements §12 resolution 10, spec 44), so
+> the exception below lapses when `VideoStep` is deleted. Explainer cards carry their words as
+> text, which is the caption. Kept for history.
+>
 > **Recorded exception — lesson videos have no captions.** *Recorded 2026-10-05.* WCAG 1.2.2 (Captions, prerecorded) is Level A, so the AA target in §1 requires
 > them, and `VideoStep` ships none — file 17 put captions out of scope and the master spec does
 > not ask for them. The decision is to defer, not to drop: the audience is three to five and
@@ -369,6 +391,67 @@ apps/web/
 - A component's public API is **props**, not class overrides. Expose `variant`/`size`/`tone`;
   don't make callers pass long `className` strings to restyle.
 
+### Explainer card (spec 44)
+
+Lesson step 2, **Explain**, is 3–6 explainer cards (FR-LSN-02) — the replacement for the lesson
+video. The cards are a versioned JSON payload validated by a shared Zod schema in
+`packages/types/src/lesson/`, rendered by a generic engine the same way activities and quizzes are.
+Not built yet; this is the spec the engine is built to.
+
+- **Anatomy:** an optional `keyTerm` chip, a `title` (`--font-display`, `text-h3` target), a
+  `body` of ≤60 words (`--font-body`, kid body size), and one visual — an `image` (a `MediaAsset`
+  ref, served from Cloudinary) or a `diagram` (below). Kid card surface: `bg-card`,
+  `--radius-lg`, `--shadow-sm`.
+- **Layouts:** `image-left`, `image-top`, `diagram` and `example`. Mobile-first: every layout
+  stacks visual-over-text in portrait below `md`; `image-left` sits side-by-side from `md` or in
+  landscape. Text never overlaps the image, and the layout reserves height for +40% text (§1, principle 7).
+- **Narration:** optional per locale, with word timings, so the card reuses the story reader's
+  pattern — `StoryPageView` + `NarratedText` word highlighting. The read-aloud control (§7) sits
+  in the card's thumb zone; the highlight is a background tint, not motion, so it survives
+  reduced motion unchanged.
+- **Navigation:** one card at a time with a single primary "next" action (principle 3) and a
+  quieter "back"; progress dots follow §2.3's ringed-dot rule. The step completes when the child
+  reaches the last card — there is nothing to fail.
+- **Motion:** card-to-card is a short slide-and-fade (`--dur-base`, transform/opacity); under
+  reduced motion it is a cross-fade. Nothing on a card loops.
+- **Focus:** a new card moves focus to its title (`useFocusWhenDropped`, §7).
+
+### Diagrams (spec 44)
+
+A `DiagramSpec` is a small declarative description of a teaching graphic that the engine draws as
+inline SVG. It gives lessons real graphics without hand-drawn assets, and it is safe for an AI
+author to emit because it is data checked against a schema, never markup. The family is closed —
+a new kind is a schema and renderer change, not content:
+
+| Kind | Draws | Typical use |
+| --- | --- | --- |
+| `number-line` | A line with ticks, a range, labelled points and optional hop arrows | Counting on, addition/subtraction, ordering |
+| `ten-frame` | One or two 2×5 frames with filled and empty counters | Number bonds to 10, place value (Class 1–2) |
+| `fraction-bar` | A bar split into equal parts with some shaded | Halves, quarters, comparing fractions |
+| `labelled-image` | A `MediaAsset` image with numbered callouts and a label list | Parts of a plant, the body, a map |
+| `bar-chart` | Up to ~6 bars with category labels and a value axis | Reading data, tallies (Class 3–5) |
+
+Rules every diagram renderer follows:
+
+- **SVG from JSON only.** The payload carries numbers, labels and asset refs; it never carries
+  SVG, paths or styles. The renderer owns all geometry.
+- **Token colours only.** Strokes, fills and text read semantic tokens via `currentColor` and
+  CSS variables (`--foreground`, `--primary`, `--accent`, `--muted`, …). A diagram works in the
+  kid theme and under high contrast without changes. Shading always pairs with a pattern, count
+  or label, so meaning is never colour-only (§2.3).
+- **Reduced-motion aware.** A diagram may animate once on entry (a hop along the number line, a
+  counter dropping into a frame) with transform/opacity or a small `pathLength`; under
+  `useIsMotionReduced()` it renders in its final state.
+- **i18n-safe labels.** Every label in the payload is `Localised` and is rendered as SVG
+  `<text>`, never baked into an image. Numerals follow the locale (Bangla digits under `bn`).
+  Label boxes absorb +40% length and wrap rather than truncate; the kid text floor applies to
+  labels (unlike the engineering-guide exception in §6).
+- **Accessible.** The `<svg>` has `role="img"` and a localised accessible name generated from the
+  spec (for example "Number line from 0 to 10, a hop from 3 to 7"); the card body explains what
+  the diagram shows.
+- **Scales with its box.** `viewBox` + `preserveAspectRatio`; no fixed pixel sizes, no horizontal
+  scroll at 360px.
+
 ---
 
 ## 9. Iconography & illustration
@@ -378,6 +461,13 @@ apps/web/
 - **Kid illustrations & mascot:** AI-generated by the content pipeline (FR-AI-05) and kept
   consistent by `CharacterSheet` rows (FR-AI-09, [`database-design.md §6`](./database-design.md#6-domain-b--curriculum--worlds));
   served optimised from Cloudinary.
+- **Illustration style for ages 6–10:** bright, flat cartoon with clean outlines — friendly, not
+  babyish. Characters read as school-age children and familiar Bangladeshi settings (classroom,
+  home, market, river, field). Explainer-card illustrations are *instructional*: one clear subject,
+  uncluttered background, the thing being taught large and unambiguous. No text, numerals or
+  letters inside an image — labels belong in a `labelled-image` diagram so they can be translated
+  (§1, principle 7). Where a precise picture matters (a count, a fraction, a chart), use a diagram, not an
+  illustration. *Revised 2026-12-16 — was pitched at ages 3–5.*
 - Never mix icon families on one surface.
 
 ### 9.1 Brand logo
@@ -406,8 +496,13 @@ they are never translated.
 
 ## 10. Content & voice
 
-- **Kid copy:** 1–4 words, present tense, encouraging ("Let's go!", "You did it!"). Always
-  pairs with voice-over (text-to-speech narration) and an icon.
+- **Kid copy:** short, plain and encouraging, written for a Class 1 reader — interface labels
+  1–4 words ("Let's go!", "You did it!"), instructions one short sentence. Always pairs with an
+  icon, and can be read aloud on demand (§7). Teaching text (explainer cards, questions, hints)
+  follows the class: Class 1–2 short sentences and common words, Class 3–5 fuller sentences and
+  the NCTB textbook's own terms. Praise effort, not speed; a hint says what to look at, never
+  gives the answer away. *Revised 2026-12-16 — kid copy previously assumed a non-reader and
+  always paired with voice-over.*
 - **Parent copy:** clear, calm, professional. No jargon, no dark patterns around the child's data.
 - All user-facing strings flow through i18next — **no hard-coded text in components.**
 
@@ -417,8 +512,10 @@ they are never translated.
 
 - [ ] Uses semantic tokens, no raw hex / brand hues in component code
 - [ ] Works in both `kid` and `parent` themes (or is correctly scoped to one)
-- [ ] Type sizes legal for surface (kid ≥ 20px)
-- [ ] Touch targets met (kid 64px / parent 44px)
+- [ ] Type sizes legal for surface (kid ≥ 20px; 18px once spec 43 lands)
+- [ ] Touch targets met (kid 64px / parent 44px; kid 48px minimum once spec 43 lands)
+- [ ] Every text a child reads has a read-aloud control (hidden when there is no audio)
+- [ ] Diagrams: SVG from JSON, token colours, localised labels and accessible name, settles under reduced motion
 - [ ] Visible focus ring; keyboard operable (parent)
 - [ ] Contrast ≥ AA; meaning not color-only
 - [ ] Motion respects `prefers-reduced-motion`; transforms/opacity only

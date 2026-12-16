@@ -6,12 +6,18 @@
 > claim we can make.
 > Source of truth for the product is `document/project-requirement-details.md`; update
 > this brief when that changes.
+>
+> **Retargeted 2026-12-16** from ages 3–6 (Nursery / KG) to Class 1–5 (ages 6–10) on the
+> Bangladesh NCTB curriculum, with lesson video replaced by illustrated explainer cards.
+> The product is being rebuilt to match (specs 42–49): until it ships, describe the new
+> audience and features as what KidLearn is *being built for*, never as live.
 
 ## In one line
 
-**KidLearn is a free, open-source learning app for children aged 3–6, in English and
-Bangla — short, playful lessons a child can use without reading, and a dashboard that
-shows parents exactly what their child learned.**
+**KidLearn is a free, open-source learning app for primary-school children in Class 1–5
+(ages 6–10), following Bangladesh's NCTB curriculum in English and Bangla — short,
+playful lessons a child can do on their own, and a dashboard that shows parents exactly
+what their child learned.**
 
 Homepage tagline: **"Learn, play and grow."**
 Website: **kidlearn.net**
@@ -20,29 +26,35 @@ Website: **kidlearn.net**
 
 | Audience | What they care about | What we lead with |
 | --- | --- | --- |
-| **Parents** of 3–6 year olds (the decision-makers) | Safe screen time, real learning, knowing what their child did, mother tongue | No ads, no chat, no external links; weekly progress reports; English *and* Bangla |
-| **Children** (the users) | Fun, characters, rewards, being able to do it alone | Animal characters, stars and badges, everything spoken aloud |
-| **Bangladeshi and Bangla-speaking diaspora families** | Children learning in Bangla as well as English | Every lesson, story and quiz is fully narrated in both languages |
+| **Parents** of Class 1–5 children, ages 6–10 (the decision-makers) | Safe screen time, practice that matches what school teaches, knowing what their child did, mother tongue | Follows the NCTB textbooks; no ads, no chat, no external links; weekly progress reports; English *and* Bangla |
+| **Children** (the users) | Fun, characters, rewards, being able to do it alone | Animal characters, stars and badges, short text they can read with a "read it to me" button |
+| **Bangladeshi and Bangla-speaking diaspora families** | Children keeping up with Bangladeshi school subjects, in Bangla as well as English | Bangla, English, Maths, Science and Bangladesh & Global Studies, every lesson in both languages with read-aloud |
 | **Developers and recruiters** (secondary) | How it is built | Open source on GitHub, public engineering guide |
 
 ## What a child gets
 
-- **Three themed worlds.** Jungle World (animals, letters, colours) and Ocean World
-  (numbers, counting, shapes) at launch; Space World (science) later.
+- **School subjects, in three themed worlds.** Jungle World (Bangla, English, and
+  Bangladesh & Global Studies), Ocean World (Mathematics) and Space World (Primary
+  Science), with topics taken from the NCTB textbook chapters.
 - **Every lesson has the same five steps**, so a child always knows what comes next:
   1. a friendly character says hello and explains what they will learn
-  2. a 1–3 minute narrated animated video
+  2. 3–6 illustrated explainer cards — short text with a picture or a diagram (number
+     line, ten-frame, fraction bar, labelled picture, bar chart)
   3. one hands-on activity — drag and drop, trace letters and numbers, match objects, or a puzzle
-  4. a 3–5 question picture quiz, read aloud
+  4. a 5–8 question quiz, with a hint after a wrong try
   5. a reward celebration
+- **Quizzes that adjust** — questions are easier or harder depending on how the child
+  has been doing, by simple fixed rules.
 - **No fail state.** A wrong answer gets a gentle prompt and another try.
-- **Story library** — 20 short illustrated, narrated stories at launch, each with a simple
-  theme (sharing, kindness, curiosity). Replayable as often as they like.
-- **Rewards** — stars, coins, badges (Alphabet Hero, Math Champion, Reading Star, Animal
-  Expert, Streak Starter, Week Warrior), daily streaks, and new animal characters to
-  unlock. Rewards can never be bought.
-- **Built for small hands and non-readers** — big touch targets, voice for every
-  instruction, phone and tablet first.
+- **Story library** — 20 short illustrated stories at launch, written for each class,
+  with narration on demand and a simple theme (sharing, kindness, curiosity). Replayable
+  as often as they like.
+- **Rewards** — stars, coins, badges (Bangla Reader, English Explorer, Math Champion,
+  Science Star, Reading Star, Streak Starter, Week Warrior), daily streaks, and new
+  animal characters to unlock. Rewards can never be bought.
+- **Built for young readers** — short, plain text, and a speaker button that reads any of
+  it aloud (on by default for Class 1–2); touch targets sized for children; phone and
+  tablet first.
 - **Accessibility** — high-contrast mode, dyslexia-friendly font, reduced motion,
   keyboard navigation.
 
@@ -51,22 +63,25 @@ Website: **kidlearn.net**
 - Sign in with Google; up to 5 child profiles per account.
 - **Dashboard per child:** learning time today / this week / this month, progress per
   subject (strong and weak areas), recent activity.
-- **Weekly report per child:** active days, total learning time, new letters, words and
-  numbers met, lessons and stories completed, quiz accuracy, badges, and an
-  encouraging note.
+- **Weekly report per child:** active days, total learning time, key terms met, lessons
+  and stories completed, quiz accuracy per subject, badges, and an encouraging note
+  (written by AI from the week's numbers only — no names or personal details go to the AI).
 - Switch the child's language at any time.
 - Delete a child's data, or the whole account, whenever they choose.
 
 ## Launch content
 
-- Grades: **Nursery (3–4)** and **KG-1 (4–5)**
-- Alphabet A–Z · numbers 1–20 · shapes (circle, square, triangle, rectangle, star) ·
-  colours (red, blue, green, yellow, orange, purple) · 20 stories
+- Classes: **Class 1–3** (ages 6–8)
+- Bangla (*Amar Bangla Boi*) · English (*English for Today*) · Mathematics (*Prathomik
+  Gonit*) — a selection of chapters per book; Primary Science and Bangladesh & Global
+  Studies for Class 3 · 20 stories across Class 1–3
 - Languages: English and Bangla
 
-**Coming later — say "coming soon", never "available":** KG-2 (ages 5–6), Space World
-and science, Arabic (next), then Hindi and Spanish, teacher classrooms, printable
-worksheets, offline downloads.
+Say "follows the NCTB curriculum" or "based on NCTB textbooks", not "NCTB approved" or
+"official" — there is no endorsement. Say "a selection of chapters", not "the full syllabus".
+
+**Coming later — say "coming soon", never "available":** Class 4–5, Arabic (next), then
+Hindi and Spanish, teacher classrooms, printable worksheets, offline downloads.
 
 ## Safety and privacy — our strongest message
 
@@ -76,18 +91,21 @@ worksheets, offline downloads.
 - A child's data is visible only to their own parent.
 - Designed for COPPA and GDPR: parental consent first, data minimised, full deletion on
   request.
-- Every piece of AI-generated content is reviewed and approved by a person before any
-  child sees it. Nothing is published automatically.
+- Every piece of AI-generated content is checked by a second AI and then reviewed and
+  approved by a person before any child sees it. Nothing is published automatically.
+- Children never talk to an AI. Nothing a child sees is generated while they use the app,
+  and no child's personal details are ever sent to an AI service.
 
 Say "designed for COPPA and GDPR", not "COPPA certified" — there is no certification.
 
 ## Differentiators
 
 1. **Truly bilingual** — Bangla is a first-class language, not a subtitle track.
-2. **Usable before reading** — voice-guided end to end.
-3. **Parents see the learning**, not just the screen time.
-4. **Calm by design** — no ads, no endless feed, short lessons with a clear end.
-5. **Open source** — anyone can see how it works.
+2. **Follows what school teaches** — NCTB Class 1–5 subjects, chapter by chapter.
+3. **Read it, or hear it** — every text can be read aloud, so a new reader is never stuck.
+4. **Parents see the learning**, not just the screen time.
+5. **Calm by design** — no ads, no endless feed, short lessons with a clear end.
+6. **Open source** — anyone can see how it works.
 
 ## Claims we must not make
 
@@ -112,15 +130,17 @@ Say "designed for COPPA and GDPR", not "COPPA certified" — there is no certifi
 - Fonts: **Fredoka** for playful headings, **Nunito** for body text.
 - Logo: a "K" on a cream disc over sky blue. Wordmark in Ink on light backgrounds,
   Cream on dark. Logo files are in project knowledge.
-- Style: rounded, soft, bright but not neon; friendly cartoon animals; plenty of space.
+- Style: rounded, soft, bright but not neon; friendly cartoon animals and school-age
+  children in familiar Bangladeshi settings — friendly, not babyish; plenty of space.
 - Never encode meaning in colour alone (right/wrong also gets an icon or shape).
 
 ## Voice
 
 - **To parents:** warm, plain, honest. Short sentences. Reassure; never guilt-trip
   ("Is your child falling behind?" — no).
-- **To children:** tiny words, lots of praise, repetition, questions they can answer out
-  loud. Never ask a child to click, subscribe, buy or comment.
+- **To children:** short, plain words a Class 1 reader can manage, lots of praise for
+  effort, questions they can answer out loud. Never ask a child to click, subscribe, buy
+  or comment.
 - British English spelling (colour, organise). Bangla copy is written natively, not
   translated word for word.
 

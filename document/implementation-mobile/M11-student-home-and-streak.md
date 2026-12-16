@@ -1,21 +1,22 @@
 # M11 — Student Home & Streak
 
 > **Estimated effort:** 3–4 hours
-> **Depends on:** M10
-> **Requirement IDs:** FR-WORLD-01, FR-WORLD-02, FR-WORLD-03, FR-GAM-06 (display), NFR-A11Y-02
+> **Depends on:** M10, web 42 (NCTB subjects, worlds remapped, Space World in MVP)
+> **Requirement IDs:** FR-WORLD-01, FR-WORLD-02, FR-WORLD-03, FR-WORLD-04, FR-GAM-06 (display), NFR-A11Y-02
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
 ## Goal
 
-Build the child's home screen: a full-bleed, world-themed launchpad with large illustrated waypoints in the thumb zone, the child's stars/coins and current streak on display, and a route into each learning world. No nav bar, no text a pre-reader must read to get anywhere.
+Build the child's home screen: a full-bleed, world-themed launchpad with large illustrated waypoints in the thumb zone, the child's stars/coins and current streak on display, and a route into each learning world. No nav bar, and every waypoint recognisable by its picture before its name.
 
 ## Context & Current State
 
 - `GET /api/content/worlds` (behind `requireParent` + `requireActiveChild`) returns `{ worlds: WorldSummaryResponse[] }` (`WorldListResponseSchema`): `id`, `slug`, `name`, `palette` (a flat `Record<string, string>` of token → CSS colour) and `mascot` (`{ id, url, kind } | null`). `name` is **already localised** by the server to the active child's `preferredLanguage`; there is no cover image, ordering field or grade/lock flag on a world ("Worlds carry no grade tagging of their own" — `content.service.ts`). Worlds are **data** — the web app's `apps/web/features/content/worlds.ts` deliberately reads the accent from `palette` rather than keying a `jungle | ocean | space` map, precisely so adding a world is a database row and not a code change. Mobile must keep that property.
+- **Worlds after the retarget (2026-12-16, spec 42):** three in MVP — **Jungle World** (Bangla, English, Bangladesh & Global Studies), **Ocean World** (Mathematics) and **Space World** (Primary Science), the last promoted to MVP with Science (FR-WORLD-02..04). Which subjects a world hosts is content data on the server; the home screen renders whatever `GET /api/content/worlds` returns and keys nothing on the three slugs.
 - `GET /api/me/rewards/summary` (`requireParent → requireActiveChild`, not consent-gated) returns `RewardSummaryResponse` — a flat `{ stars, coins, badgeCount, currentStreak }` (`RewardSummarySchema` in `packages/types/src/api/rewards.ts`, served from `apps/server/src/modules/me/me.routes.ts`; there is no separate rewards router). This is the display source for FR-GAM-06; the client computes nothing. Web calls it `getRewardsSummary` in `apps/web/shared/api/progress-api.ts`, and a failed summary read never fails the screen — web's `HomeScreen` shows the profile's `child.stats` snapshot until the summary lands and keeps it if the read fails. The richer `CompletionStreakSchema` (`{ current, milestone: 3 | 7 | null }`) arrives on lesson/story completion responses — that is M21.
 - M10 gives `useActiveChild()` and the `StudentGuard`, so this screen only mounts with a real active `child`, and the `ParentCorner` (an anonymous lock here). M05 gives `Screen`, `IconTile`, `Spinner`, `EmptyState`, `KidRetry`. M04 gives `useApi`, `ColdStartNotice`, `OfflineNotice`.
 - design.md §6: mobile-first, full-bleed and immersive, waypoints in the thumb zone (lower/centre) rather than top corners, both orientations supported — stack in portrait, side-by-side in landscape — `min-h-dvh` equivalent via safe areas, no horizontal scroll except intentional carousels.
-- design.md §7 and §10: ≥64px targets, ≥20px text, meaning never carried by colour alone, kid copy 1–4 words paired with an icon.
+- design.md §7 (spec 43) and §10: ≥48px targets, ≥18px text, meaning never carried by colour alone, kid copy 1–4 words paired with an icon.
 - `apps/web/app/(student)/home/HomeScreen.tsx`, `apps/web/features/content/WorldCard.tsx`, `apps/web/features/student/RewardStrip.tsx` and `apps/web/features/stories/StoryTimeCard.tsx` are the web counterparts; read them for the data flow and the world-card composition before writing the native version.
 
 ## Detailed Requirements
@@ -23,14 +24,14 @@ Build the child's home screen: a full-bleed, world-themed launchpad with large i
 1. **`lib/content-api.ts`** — start the module that M12, M13, M22 all extend: `listWorlds()`, plus `getRewardSummary()` (`GET /api/me/rewards/summary`) in `lib/rewards-api.ts`. Types from `packages/types` (`WorldSummaryResponse`, `RewardSummaryResponse`); both responses are enveloped (`{ data: { worlds } }`, `{ data: { stars, coins, badgeCount, currentStreak } }`).
 2. **Home screen** (`app/(student)/home.tsx`) — one `useApi` call per resource (worlds, reward summary), rendered as: a greeting band with the child's avatar and first name plus the streak and star/coin counters; a set of world waypoints filling the lower two-thirds; and the small top-corner parent door — M10's `ParentCorner` in its anonymous-lock form (the named chip is the picker only; `user-journey-manual.md §4.2`). No PIN behind it.
 3. **World theming from data — split, then lift (D6).** `apps/web/features/content/worlds.ts` returns a `CSSProperties`, so it cannot be shared as is. Split it: a pure `worldGradientColours(palette): [string, string] | undefined` in `packages/types/src/domain/` (no React, no CSS), which web's `worldGradientStyle` wraps into its `linear-gradient` and mobile's `lib/world-theme.ts` feeds to `expo-linear-gradient`. Rules, unchanged from web: read `palette.primary` and `palette.secondary` defensively (a world saved with only `primary` must still render; an unusable palette falls back to the theme's own card surface, never a broken gradient). Gradients need `expo-linear-gradient`; an unusable palette renders the card surface, never a guessed colour.
-4. **Waypoint tiles.** Each world is a large tile (≥120px, image-led, name at ≥20px) with its world colour and the `mascot` image via `expo-image` (no mascot → colour and name only). All published worlds are enterable; the API has no locked state, so none is invented. Name sits on its own plate, as on web — palette is content data and cannot be trusted to contrast with text over it. Tapping a world routes to `/(student)/world/[worldId]` (M12).
+4. **Waypoint tiles.** Each world is a large tile (≥120px, image-led, name at ≥18px) with its world colour and the `mascot` image via `expo-image` (no mascot → colour and name only). All published worlds are enterable; the API has no locked state, so none is invented. Name sits on its own plate, as on web — palette is content data and cannot be trusted to contrast with text over it. Tapping a world routes to `/(student)/world/[worldId]` (M12).
 5. **Layout in both orientations.** Portrait: a two-column grid of waypoints, greeting band above. Landscape: greeting band left, waypoints right in a horizontal row. Implement with `useWindowDimensions()` and a single `isLandscape` branch in the screen, not per-component media queries.
-6. **Streak display (FR-GAM-06).** Current streak as a number plus an icon plus a localised label — three encodings, so it reads for a pre-reader and for a screen reader. Zero streak is a warm invitation ("Start today!"), never a scolding or an empty space. All values come from `RewardSummaryResponse`; nothing is derived on the client.
+6. **Streak display (FR-GAM-06).** Current streak as a number plus an icon plus a localised label — three encodings, so it reads at a glance, as words and for a screen reader. Zero streak is a warm invitation ("Start today!"), never a scolding or an empty space. All values come from `RewardSummaryResponse`; nothing is derived on the client.
 7. **Loading, cold start, offline, empty.** Loading is a kid-friendly skeleton or mascot, not a spinner alone (web's `StudentStatus tone="loading"`: the owl, a `Spinner` and the narrated line). Cold start uses M04's `ColdStartNotice`. Offline uses `OfflineNotice`. No worlds published yet → a warm `EmptyState` (a fresh database has none until an admin publishes content).
-8. **Switch learner.** A small affordance returning to `/(student)/select-profile`, sized ≥64px and placed away from the primary waypoints so it is not tapped by accident mid-play.
-9. **Narration keys.** The greeting and each waypoint label get translation keys ready for M14's voice-over. No audio calls in this file.
+8. **Switch learner.** A small affordance returning to `/(student)/select-profile`, sized ≥48px and placed away from the primary waypoints so it is not tapped by accident mid-play.
+9. **Narration keys.** The greeting and each waypoint label get translation keys ready for M14's read-aloud. No audio calls in this file.
 10. **Preload the next screen's data politely.** Prefetch world mascot images with `expo-image`'s prefetch on mount; do **not** prefetch lesson content (it is fetched when the child taps a lesson, M12).
-11. **Tests** (`app/(student)/home.test.tsx`, `lib/world-theme.test.ts`): the screen renders one waypoint per world with a ≥64px target; a world with an empty palette renders the fallback surface rather than a broken gradient; the streak renders number + icon + label and shows the zero-state invitation at 0; a failed worlds call renders `KidRetry` and retries on tap; the cold-start notice appears when `useApi` reports it.
+11. **Tests** (`app/(student)/home.test.tsx`, `lib/world-theme.test.ts`): the screen renders one waypoint per world with a ≥48px target; a world with an empty palette renders the fallback surface rather than a broken gradient; the streak renders number + icon + label and shows the zero-state invitation at 0; a failed worlds call renders `KidRetry` and retries on tap; the cold-start notice appears when `useApi` reports it.
 
 ## Technical Approach & Suggestions
 
@@ -119,7 +120,7 @@ Keep the greeting band's data (`avatar`, `firstName`) from `useActiveChild()` an
 6. Add the landscape branch and check both orientations on a real phone and a tablet. (~25 min)
 7. Add the switch-learner and anonymous parent-lock affordances with correct sizing and placement. (~15 min)
 8. Add mascot-image prefetch on mount. (~10 min)
-9. Device pass: TalkBack reads the greeting, counters, streak and every waypoint; no text below 20px; no target below 64px. (~25 min)
+9. Device pass: TalkBack reads the greeting, counters, streak and every waypoint; no text below 18px; no target below 48px. (~25 min)
 10. `pnpm lint && pnpm build && pnpm typecheck && pnpm test`; open the PR and confirm `gates` with `gh pr checks`; update the tracker. (~15 min)
 
 ## Acceptance Criteria
@@ -129,7 +130,7 @@ Keep the greeting band's data (`avatar`, `firstName`) from `useActiveChild()` an
 - [ ] Stars, coins and streak come from `GET /api/me/rewards/summary`; nothing is computed on the client, and a zero streak reads as an invitation.
 - [ ] Portrait and landscape both work on a phone and a tablet, with no horizontal scroll except a deliberate waypoint carousel.
 - [ ] Waypoints sit in the lower two-thirds of the screen; the parent lock is the only top-corner control.
-- [ ] All kid text is ≥20px and every target ≥64px, verified on a 360px-wide device.
+- [ ] All kid text is ≥18px and every target ≥48px, verified on a 360px-wide device.
 - [ ] Cold-start, offline, error-retry and no-content states all render kid-appropriately in EN and BN.
 - [ ] TalkBack announces the greeting, both counters, the streak and every waypoint.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and `gates` is green.

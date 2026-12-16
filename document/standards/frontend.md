@@ -258,7 +258,7 @@ path is not covered by it, whichever directory the component lives in.
 |---|---|---|
 | `packages/ui` — primitives & components | Variant logic, `cn()` output, prop contracts, keyboard interaction | Vitest unit + React Testing Library |
 | React components in `apps/web` | Interactive behaviour: click, keyboard, state change, conditional rendering | React Testing Library |
-| Activity/quiz JSON engine (renderer side) | Every activity type, every quiz format, malformed and edge-case payloads | Vitest unit — content-safety critical |
+| Activity/quiz/explainer JSON engine (renderer side) | Every activity type, every quiz format, every explainer-card layout and diagram kind (spec 44), malformed and edge-case payloads | Vitest unit — content-safety critical |
 
 Test rendered, observable output — not internal state or markup structure.
 
@@ -275,7 +275,8 @@ Before considering frontend work complete:
 - [ ] `'use client'` placed as low in the tree as possible; no data fetching in Client Components (except where the session cookie forces it — see §3)
 - [ ] All user-facing strings via `i18next` (except the `(admin)` CMS — see §4)
 - [ ] Images via `next/image`, fonts via `next/font`
-- [ ] Touch targets: ≥64px on kid surfaces, ≥44px on parent surfaces ([`design.md §7`](../design.md#7-accessibility-non-negotiable))
+- [ ] Touch targets: ≥64px on kid surfaces (≥48px minimum for ages 6–10 once spec 43 lands), ≥44px on parent surfaces ([`design.md §7`](../design.md#7-accessibility-non-negotiable))
+- [ ] Kid text a child reads has a read-aloud control, hidden when the content has no audio ([`design.md §7`](../design.md#7-accessibility-non-negotiable))
 - [ ] Motion respects `prefers-reduced-motion`; animates only `transform` and `opacity` ([`design.md §5`](../design.md#5-motion))
 - [ ] New public `packages/ui` components exported from `src/index.ts` (the `exports` map's wildcards cover deep imports)
 - [ ] `pnpm typecheck` and `pnpm lint` pass

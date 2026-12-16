@@ -1,13 +1,13 @@
 # M09 — Child Profile Management
 
 > **Estimated effort:** 3–4 hours
-> **Depends on:** M08
-> **Requirement IDs:** FR-PROF-01..07, NFR-SAFE-02
+> **Depends on:** M08, web 42 (Class 1–5 grade model, age 6–10), web 43 (read-aloud setting)
+> **Requirement IDs:** FR-PROF-01..08, NFR-SAFE-02
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
 ## Goal
 
-Give the parent the screens to manage learners: list their children, add one (up to five), edit name / age / grade / preferred language / avatar, delete one behind an explicit confirmation, and activate a profile for the session. This is also the last onboarding step — a parent with consent but no children lands here, and cannot reach the student portal until one exists.
+Give the parent the screens to manage learners: list their children, add one (up to five), edit name / age (6–10) / class (Class 1–5) / preferred language / read-aloud / avatar, delete one behind an explicit confirmation, and activate a profile for the session. This is also the last onboarding step — a parent with consent but no children lands here, and cannot reach the student portal until one exists.
 
 ## Context & Current State
 
@@ -22,6 +22,7 @@ The API is complete (`apps/server/src/modules/children/children.routes.ts`; brow
 - `DELETE /api/children/:id` — returns `{ deleted: true }`.
 - `POST /api/children/:id/activate` — sets `activeChildProfileId` on the **session**. It is the only writer of that field (`input: false` in `apps/server/src/config/auth.ts`); it returns `{ activeChildProfileId }`, so a client cannot fake an active child.
 - `packages/types` provides `ChildProfileSchema`, `ChildProfileCreateSchema`, `ChildProfileUpdateSchema`, `ChildProfileListResponseSchema`, `ChildStatsSchema`, `ActiveChildSchema`, `GRADE_LEVELS` / `GradeLevelSchema`, `MIN_CHILD_AGE`, `MAX_CHILD_AGE`, `MAX_CHILD_FIRST_NAME_LENGTH`, `MAX_CHILDREN_PER_PARENT`, `AvatarCharacterSchema`, `CharacterUnlockSchema` and `LocaleSchema`. Every bound and every enum used by this screen already exists — do not retype them.
+- **Retarget, 2026-12-16 — build against specs 42 and 43, not today's code.** Today `GRADE_LEVELS` is `NURSERY | KG1 | KG2` and `MIN_CHILD_AGE`/`MAX_CHILD_AGE` describe ages 3–6. Spec 42 replaces the enum with `CLASS_1 … CLASS_5` and the bounds with **6 / 10** (FR-PROF-02, FR-CURR-02); spec 43 adds a per-child **read-aloud** preference, defaulting to on for Class 1–2 and off for Class 3–5 (FR-PROF-08). This file reads every one of those from `packages/types` after the specs merge, so nothing below changes shape — only the values. MVP content covers Class 1–3; the picker still offers all five classes, because the grade model is not the content plan (FR-CURR-03).
 - `ChildProfileSchema` deliberately omits `parentId` (NFR-SAFE-02). `ChildStatsSchema` (`stars`, `coins`, `badges`, `currentStreak`) is summed from the reward ledger, the same rules as `GET /api/me/rewards/summary`.
 - Avatar sources, both `requireParent`: `GET /api/characters` (the starter avatars, `AvatarCharacterSchema[]` = `{ id, slug, name, imageUrl | null }` — use on **create**) and `GET /api/children/:id/characters` (`{ characters: CharacterUnlockSchema[] }`, adding `isDefault` / `isUnlocked`, FR-GAM-05 — use on **edit** so locked ones render as locked and cannot be chosen). The list is content, not a hardcoded asset list.
 - `imageUrl` is nullable and the seeded starters have none, so web draws placeholder art from `apps/web/features/children/profile/avatars.ts`: a slug → `{ glyph, tileClassName }` table with a fallback. The glyph is data; `tileClassName` is Tailwind and web-only (D6).
@@ -35,9 +36,10 @@ The API is complete (`apps/server/src/modules/children/children.routes.ts`; brow
 3. **Add / edit form** (`app/(parent)/children/new.tsx`, `app/(parent)/children/[id]/edit.tsx`) — one shared form component, differing only in initial values and which endpoint it submits to. Fields:
    - **First name** — `TextInput`, `maxLength` from `MAX_CHILD_FIRST_NAME_LENGTH`, trimmed before submit, required.
    - **Age** — a stepper or segmented control bounded by `MIN_CHILD_AGE`/`MAX_CHILD_AGE`. Not a free text field: a native numeric keyboard invites nonsense and the range is tiny.
-   - **Grade** — segmented control over `GRADE_LEVELS` with localised labels (never the raw enum on screen).
+   - **Class** — a picker over `GRADE_LEVELS` (Class 1 to Class 5 after spec 42) with localised labels (never the raw enum on screen). Five options do not fit a phone-width segmented control at a readable size: use a two-row chip group or a wheel, decided on the device.
+   - **Read aloud** — a switch for the child's read-aloud preference (field name per spec 43). On create it follows the chosen class's default (on for Class 1–2, off for Class 3–5) until the parent touches it, then it keeps the parent's choice even if the class changes. Its caption says what it does — "Read lessons and stories out loud automatically" — and that the child can still tap the speaker on any text.
    - **Preferred language** (`preferredLanguage`) — segmented control over `LOCALES`.
-   - **Avatar** — a grid of characters (`GET /api/characters` on create, `GET /api/children/:id/characters` on edit, locked ones shown locked), minimum 64px targets, current selection marked by **shape and a check icon, not colour alone**. `imageUrl` when present; otherwise the placeholder glyph (requirement 4a). Keep the list's load state apart from its contents, as web's `ChildProfileForm` does: loading shows a `Spinner` with `form.avatarLoading`, a failed load shows the mapped error with an `errors.retry` button, and only a successful empty list says no avatars are available — a failure must never read as "none exist".
+   - **Avatar** — a grid of characters (`GET /api/characters` on create, `GET /api/children/:id/characters` on edit, locked ones shown locked), minimum 48px targets, current selection marked by **shape and a check icon, not colour alone**. `imageUrl` when present; otherwise the placeholder glyph (requirement 4a). Keep the list's load state apart from its contents, as web's `ChildProfileForm` does: loading shows a `Spinner` with `form.avatarLoading`, a failed load shows the mapped error with an `errors.retry` button, and only a successful empty list says no avatars are available — a failure must never read as "none exist".
    - **Submit** — busy (`accessibilityState={{ busy: true }}`, label `form.saving`) from tap until the screen navigates away on success, not just until the response arrives; back to idle only on failure, so the parent can resubmit.
 4. **Client-side validation mirrors the schema, it does not invent rules.** Validate with `ChildProfileCreateSchema` / `ChildProfileUpdateSchema` via `safeParse` and map issues to the same `form.errors.*` keys web's `toFieldErrors` uses. Any rule not in the schema is not a rule.
 4a. **Avatar placeholder art — split, then lift (D6).** Move the slug → glyph table (and the fallback glyph) from `apps/web/features/children/profile/avatars.ts` into `packages/types/src/domain/avatars.ts`, with a brand-hue key (`keyof typeof brand` as a string union, no tokens import) in place of `tileClassName`. Web derives its class from the hue; mobile derives a background from `@kidlearn/tokens`' `brand`. Web's `AvatarPicker` tests stay green.
@@ -47,7 +49,7 @@ The API is complete (`apps/server/src/modules/children/children.routes.ts`; brow
 8. **Language side-effect.** Editing a child's `preferredLanguage` changes what that child's session will render (FR-I18N-03). The parent surface itself stays in the parent's chosen language — do not call `setLocale()` from this screen. M10 applies the child's language when a profile is activated.
 9. **Limit and consent error handling.** When the server rejects a sixth child (`409 CONFLICT`), show `errors.childLimit` next to the disabled button rather than a generic failure — the client's own disabled state should normally prevent reaching this, and hitting it means the list was stale, so refresh it. A `403 CONSENT_REQUIRED` on create is handled globally (M04 → consent screen); the form keeps its values so the parent can resubmit after consenting.
 10. **No PII beyond what the screen needs.** A child's first name is personal data (it drives the Play Data Safety declaration in M30). Never log it, never write it to AsyncStorage, never include it in an error report (M29 must scrub it too).
-11. **Tests** (`components/parent/ChildForm.test.tsx`, `lib/children-api.test.ts`, `app/(parent)/children/index.test.tsx`): the form rejects an empty name, an out-of-range age and an unlisted grade before submitting; a successful create calls the endpoint with the trimmed, schema-valid body; a failed avatar load shows an error and retries rather than "no avatars"; the list disables "Add" at five children; the delete sheet requires confirmation and only removes on success; a 409 shows the limit message and refetches the list; a 404 from an edit route renders "not found" rather than a crash; `activate` posts to the right path and returns `activeChildProfileId`.
+11. **Tests** (`components/parent/ChildForm.test.tsx`, `lib/children-api.test.ts`, `app/(parent)/children/index.test.tsx`): the form rejects an empty name, an out-of-range age (outside 6–10) and an unlisted class before submitting; read-aloud defaults on for Class 1–2 and off for Class 3–5 until the parent changes it, then stays as set; a successful create calls the endpoint with the trimmed, schema-valid body; a failed avatar load shows an error and retries rather than "no avatars"; the list disables "Add" at five children; the delete sheet requires confirmation and only removes on success; a 409 shows the limit message and refetches the list; a 404 from an edit route renders "not found" rather than a crash; `activate` posts to the right path and returns `activeChildProfileId`.
 
 ## Technical Approach & Suggestions
 
@@ -73,6 +75,7 @@ const parsed = ChildProfileCreateSchema.safeParse({
   age,
   gradeLevel,
   preferredLanguage,
+  readAloud,            // spec 43's field name
   avatarCharacterId,
 });
 
@@ -101,12 +104,15 @@ import { MAX_CHILD_AGE, MAX_CHILD_FIRST_NAME_LENGTH, MIN_CHILD_AGE } from "@kidl
 Grade labels are localised, never the enum:
 
 ```tsx
-// The keys already exist in the shared `parent` namespace: form.gradeNursery / form.gradeKg1 / form.gradeKg2
-// (web: GRADE_LABEL_KEYS in features/children/profile/ChildCard.tsx). A Record keyed by the enum makes a new grade a type error.
+// Spec 42 replaces the Nursery/KG keys with one per class in the shared `parent` namespace
+// (web: GRADE_LABEL_KEYS in features/children/profile/ChildCard.tsx) — use whatever names it ships.
+// A Record keyed by the enum makes a new grade a type error.
 const GRADE_LABEL_KEYS: Record<GradeLevelValue, string> = {
-  NURSERY: "form.gradeNursery",
-  KG1: "form.gradeKg1",
-  KG2: "form.gradeKg2",
+  CLASS_1: "form.gradeClass1",
+  CLASS_2: "form.gradeClass2",
+  CLASS_3: "form.gradeClass3",
+  CLASS_4: "form.gradeClass4",
+  CLASS_5: "form.gradeClass5",
 };
 
 {GRADE_LEVELS.map((grade) => (
@@ -122,7 +128,7 @@ Keep `ChildForm` presentational: it takes `initialValues`, `onSubmit(values)` an
 
 1. Write `lib/children-api.ts` (six endpoints + characters) with types from `packages/types`; smoke-test each against the dev server. Lift the avatar glyph table (4a) and re-point web. (~45 min)
 2. Write the failing `ChildForm` tests (empty name, age bounds, grade enum, trimmed submit), then build `ChildForm` with the schema-driven validation. (~45 min)
-3. Build `AvatarPicker` from `GET /api/characters` with ≥64px targets and a non-colour selected indicator. (~25 min)
+3. Build `AvatarPicker` from `GET /api/characters` with ≥48px targets and a non-colour selected indicator. (~25 min)
 4. Build `ChildCard` and the children list screen, including the five-child disabled state and the empty state. Test both. (~35 min)
 5. Wire `new.tsx` and `[id]/edit.tsx` to the shared form; handle the 404 case on edit. (~25 min)
 6. Add the delete `Sheet` with its confirmation and only-on-success removal; test it. (~25 min)
@@ -135,10 +141,11 @@ Keep `ChildForm` presentational: it takes `initialValues`, `onSubmit(values)` an
 - [ ] A parent can create, edit and delete a child profile on a physical device.
 - [ ] "Add a child" is disabled with an explanation at `MAX_CHILDREN_PER_PARENT` children, and a server-side rejection of a sixth is shown as a mapped message with the list refreshed.
 - [ ] Validation comes from `ChildProfileCreateSchema` / `ChildProfileUpdateSchema` — no parallel rules, no locally declared bounds, no retyped grade enum.
-- [ ] Grades, languages and ages render as localised labels in EN and BN; the raw enum never appears on screen.
+- [ ] Classes (Class 1–5), languages and ages (6–10) render as localised labels in EN and BN; the raw enum never appears on screen.
+- [ ] The read-aloud switch follows the class default on create, keeps a parent's explicit choice, and saves with the profile.
 - [ ] Deleting requires an explicit confirmation naming the child, and the card disappears only after the server confirms.
 - [ ] A 404 on an edit route renders a "not found" state; the client never distinguishes "not yours" from "does not exist".
-- [ ] Avatar options come from `GET /api/characters` (create) and `GET /api/children/:id/characters` (edit, locked ones unselectable), are ≥64px, and the selected one is marked by shape plus icon, not colour alone. The placeholder glyph table lives in `packages/types`, used by both apps.
+- [ ] Avatar options come from `GET /api/characters` (create) and `GET /api/children/:id/characters` (edit, locked ones unselectable), are ≥48px, and the selected one is marked by shape plus icon, not colour alone. The placeholder glyph table lives in `packages/types`, used by both apps.
 - [ ] A create refused with `403 CONSENT_REQUIRED` lands on the consent screen without losing the form.
 - [ ] A parent with consent and no children is routed here, and cannot enter the student portal until one exists.
 - [ ] No child's first name appears in any log, storage entry or error payload.

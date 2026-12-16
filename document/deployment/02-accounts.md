@@ -161,7 +161,8 @@ email, click the link in it.
 ## Step 5 · 🌐 Other free accounts
 
 **Cost:** $0. Every account below is on a free plan; table [0.12](00-understand.md) says what would
-move each one onto a paid plan.
+move each one onto a paid plan. The two AI accounts are optional, and you set a
+spend limit on each before making a key ([Step 10b](04-database-and-services.md)).
 
 Make these now (sign in with Google or GitHub where offered — fewer passwords):
 
@@ -172,6 +173,8 @@ Make these now (sign in with Google or GitHub where offered — fewer passwords)
 | Supabase | <https://supabase.com/dashboard> → sign in with GitHub | The database |
 | Cloudinary | <https://cloudinary.com/users/register_free> | Stores images and audio |
 | healthchecks.io | <https://healthchecks.io> | Emails you if the nightly backup stops working |
+| Anthropic Console *(optional)* | <https://console.anthropic.com> | Claude writes lessons, explainer cards and stories — [Step 10b](04-database-and-services.md), once spec 45 ships |
+| OpenAI Platform *(optional)* | <https://platform.openai.com> | AI fallback and the moderation check — [Step 10b](04-database-and-services.md), once spec 45 ships |
 
 You already have **Google Cloud** from local development (sign-in with Google).
 

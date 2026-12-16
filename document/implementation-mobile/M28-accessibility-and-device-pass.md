@@ -1,8 +1,8 @@
 # M28 — Accessibility & Device Pass
 
 > **Estimated effort:** 3–4 hours
-> **Depends on:** M21, M26
-> **Requirement IDs:** NFR-A11Y-01..06, NFR-PERF-01, NFR-PERF-02, NFR-PERF-03, design.md §6, §7
+> **Depends on:** M21, M26, web 43 (kid sizes and read-aloud for ages 6–10)
+> **Requirement IDs:** NFR-A11Y-01..06, FR-PROF-08, NFR-PERF-01, NFR-PERF-02, NFR-PERF-03, design.md §6, §7
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
 ## Goal
@@ -12,8 +12,9 @@ Verify the finished app against the accessibility and device rules the whole pla
 ## Context & Current State
 
 - Every previous file carried its own a11y acceptance criteria; none of them saw the whole app. Problems that only appear across screens — inconsistent labels, focus order between a modal and its parent, a font scale that breaks one layout, a contrast pair that only occurs on one composed screen — surface here.
-- The non-negotiables (design.md §7): kid touch targets ≥**64×64**, parent ≥**44×44**; visible pressed/focus state on every interactive element; decorative images with no label and meaningful images with real localised labels; the Apple Kids parental gate (M30), once it ships, genuinely hard for a pre-reader; `prefers-reduced-motion` respected.
-- Kid text is never below **20px** (design.md §3.3 / §6). Body text contrast ≥**4.5:1**, large text ≥**3:1** (§2.3). Meaning is never colour-alone.
+- The non-negotiables (design.md §7, as revised by spec 43 on 2026-12-16 for ages 6–10 — previously ≥64×64 and ≥20px): kid touch targets ≥**48×48** (primary actions may be larger), parent ≥**44×44**; visible pressed/focus state on every interactive element; decorative images with no label and meaningful images with real localised labels; the Apple Kids parental gate (M30), once it ships, genuinely hard for a child of 6–10 (design it against the oldest child, who can read and do sums); `prefers-reduced-motion` respected.
+- Kid body text is never below **18px** (design.md §3.3 / §6, spec 43).
+- **Read first, hear on demand** (NFR-A11Y-01, FR-PROF-08): every instruction, card, question, hint and story page is readable text, and any one with a clip can be read aloud from a speaker; narration starts on its own only for a child with read-aloud on. Body text contrast ≥**4.5:1**, large text ≥**3:1** (§2.3). Meaning is never colour-alone.
 - design.md §6: mobile-first; phones and tablets are the **primary** devices; both orientations on every kid screen; the parent dashboard fully manageable on a phone; no horizontal scroll except intentional carousels.
 - NFR-PERF-01..03 target real devices, and the plan names a **low-end Android phone** as the realistic target — the highest-risk surfaces are M16–M18 (gestures), M21 (celebration) and M22 (long lists).
 - **In-app accessibility preferences are web-only at MVP.** Web's high-contrast, dyslexia-font and reduced-motion toggles (NFR-A11Y-03..05) live in `packages/ui/src/lib/a11y-prefs.ts`, stored in the browser's `localStorage` (`kidlearn_a11y`) — per device, never synced through the API, and `@kidlearn/ui` is web-only. Mobile relies on **OS settings** (M05 reads `AccessibilityInfo` for reduced motion), which leaves `document/mobile-app-plan.md` §17 open question 2 as it stands. This pass checks the OS equivalents and records the gaps; it does not build toggles.
@@ -26,16 +27,18 @@ Verify the finished app against the accessibility and device rules the whole pla
    - every interactive element announces a role, a meaningful label and its state;
    - card-shaped rows (child cards, story covers, activity timeline rows) are grouped with `accessible` so they read as one item;
    - sheets and modals set `accessibilityViewIsModal` and cannot be swiped behind;
-   - no element announces a raw key, a slug, an enum value (`KG1`, `STORY_NOT_STARTED`) or an untranslated string;
+   - no element announces a raw key, a slug, an enum value (`CLASS_1`, `STORY_NOT_STARTED`) or an untranslated string;
    - the drag-drop and puzzle tap fallbacks (M16/M18) are reachable and complete a lesson end to end;
-   - tracing (M17) announces its skip.
+   - tracing (M17) announces its skip;
+   - explainer diagrams (M15) announce their spec-derived label, and key terms are announced as such.
    Fix every failure; where a screen genuinely cannot be made screen-reader-operable, provide a way past it and record why.
-3. **Touch-target audit.** Measure, do not eyeball: add a temporary dev overlay (or use the OS layout-bounds tool on Android) that outlines every pressable and flags any under the threshold. Kid surfaces ≥64px, parent ≥44px, including the `ParentCorner` lock counterpart (the student→parent door; no PIN, D10), speaker buttons, page-turn controls, quiz options and every icon-only control.
-4. **Font scaling.** Set the OS text size to its largest supported value and walk the app. Kid screens must not clip or truncate their ≤4-word copy; parent screens may wrap but must not lose controls off-screen. Decide per component whether to allow scaling or cap it with `maxFontSizeMultiplier` — **cap rather than clip**, and never disable scaling outright on the parent surface, where an older reader may need it most.
+3. **Touch-target audit.** Measure, do not eyeball: add a temporary dev overlay (or use the OS layout-bounds tool on Android) that outlines every pressable and flags any under the threshold. Kid surfaces ≥48px, parent ≥44px, including the `ParentCorner` lock counterpart (the student→parent door; no PIN, D10), speaker buttons, page-turn controls, quiz options and every icon-only control.
+4. **Font scaling.** Set the OS text size to its largest supported value and walk the app. Kid screens must not clip or truncate their copy — short labels, and now explainer cards (≤60 words) and story pages, which scroll inside the card rather than clip; parent screens may wrap but must not lose controls off-screen. Decide per component whether to allow scaling or cap it with `maxFontSizeMultiplier` — **cap rather than clip**, and never disable scaling outright on the parent surface, where an older reader may need it most.
 5. **Contrast audit.** Check every real composed pairing (not just the token table) against §2.3 with a contrast tool, including: kid text on world gradients, disabled states, chips on cards, and both themes. Fix by changing the composition, never by adding an off-token colour.
 6. **Colour-independence audit.** Screenshot every state-carrying screen in greyscale and confirm meaning survives: quiz correct/incorrect, matched pairs, locked worlds, read stories, progress states, dashboard chips.
 7. **Orientation and layout audit.** Every kid screen works in both orientations; no horizontal page scroll anywhere; safe areas clear notches and home indicators in both orientations; the keyboard does not cover the field being typed into on the child-name and sign-in screens; a 360px-wide phone shows the maximum-size activity, quiz and match layouts with targets intact.
 8. **Reduced motion audit.** Turn the OS setting on and walk every animated surface: activity feedback, quiz feedback, the reward celebration (M21's static summary), the world map auto-scroll, sheets, page turns. Every one must still convey what happened.
+8b. **Read-aloud coverage (NFR-A11Y-01, FR-PROF-08).** With one Class 1 profile (read-aloud on) and one Class 4 profile (off), walk a full lesson and a story: with it on, every screen and step with a clip speaks on arrival; with it off, nothing speaks until the speaker is tapped, and the story never auto-turns a page; in both, every clip is reachable from a ≥48px read-aloud button and a text without a clip hides the button rather than showing a dead one.
 8a. **NFR-A11Y-03..06 against OS settings.** With iOS *Increase Contrast* / Android *High contrast text* on, kid and parent screens stay legible (the app does not have to restyle, but nothing may become unreadable). Record NFR-A11Y-04 (dyslexia font) as an **accepted MVP gap** — no OS setting supplies it — and NFR-A11Y-06 (keyboard-only) as checked with a hardware keyboard on the tablet and iOS Full Keyboard Access / Android Switch Access on one parent flow. If the gaps are not acceptable for launch, that is the trigger to answer plan §17 question 2, not a fix inside this file.
 9. **Performance pass on the low-end Android device.** Measure rather than judge: run the profiler on the drag-drop activity, the tracing stroke, the reward celebration and a 60-story library scroll. Record frame drops and fix the worst offender in each. Note the numbers in the notes file so M29 has a baseline.
 10. **Cross-checks against the web app.** Spot-check that the two clients agree where they must: minute formatting, quiz retry limits, reward amounts for the same lesson, and grading of the same activity fixture. A divergence found here is a bug in one of the clients, and it is cheaper to find now than in a store review.
@@ -67,7 +70,8 @@ A single font-scale policy beats per-component guesses:
 ```ts
 // apps/mobile/lib/font-scale.ts
 /**
- * Kid copy is 1–4 words in a fixed-size layout, so it caps; parent copy wraps
+ * Kid labels are short and sit in fixed-size layouts, so they cap (card and
+ * story bodies scroll instead); parent copy wraps
  * and must keep scaling, because an older reader needs it more than the layout
  * needs to be tidy.
  */
@@ -104,13 +108,14 @@ Use React Native's own performance monitor plus the profiler in Expo's dev tools
 
 - [ ] Every screen has been walked with TalkBack **and** VoiceOver, and every interactive element announces role, meaningful label and state.
 - [ ] No element announces a slug, enum, raw translation key or untranslated string.
-- [ ] Every pressable measures ≥64px on kid surfaces and ≥44px on parent surfaces, verified by measurement rather than inspection.
+- [ ] Every pressable measures ≥48px on kid surfaces and ≥44px on parent surfaces, verified by measurement rather than inspection.
 - [ ] The drag-drop and puzzle tap fallbacks complete a lesson end to end with a screen reader active; tracing offers its skip.
 - [ ] At the largest OS font setting, no kid screen clips its copy and no parent control is pushed off-screen; the cap policy lives in one module.
 - [ ] Every real composed text/background pairing meets §2.3 contrast in both themes; no off-token colour was introduced to achieve it.
 - [ ] In greyscale, every state-carrying screen remains unambiguous.
 - [ ] Every kid screen works in both orientations with safe areas clear; no horizontal page scroll exists anywhere; the keyboard never covers an active field.
 - [ ] With reduced motion on, every animated surface still communicates what happened.
+- [ ] Read-aloud behaves per the child's preference across a full lesson and a story, and every clip is reachable from a ≥48px read-aloud button.
 - [ ] The notes file records how each of NFR-A11Y-03..06 is met on mobile through OS settings, and names the dyslexia-font gap as an accepted MVP exception (no in-app toggles; web's `a11y-prefs.ts` is `localStorage` and web-only).
 - [ ] Frame-drop measurements exist for drag-drop, tracing, the reward celebration and a 60-item list on a **low-end Android device**, with the worst offender in each fixed and the numbers recorded.
 - [ ] Minute formatting, quiz retry limits, reward amounts and activity grading agree between the mobile and web clients.

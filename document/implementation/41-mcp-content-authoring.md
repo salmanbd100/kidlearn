@@ -15,6 +15,12 @@
 > is the newer word. For how the built system works, read
 > [`ai-integration-guide.md`](../ai-integration-guide.md); for the admin's workflow,
 > [`content-authoring-playbook.md`](../content-authoring-playbook.md).
+> **Retarget note (2026-12-16):** the audience moved from Nursery–KG-2 to Class 1–5 on the NCTB
+> curriculum, and lesson video was replaced by explainer cards (requirements §12, resolutions 9–11).
+> This file's prompts, `get_authoring_guide` text and tool shapes still describe the old audience
+> and the narration script. Spec 46 moves them to Class 1–5 and explainer cards (with quiz hints
+> and difficulty tags), and spec 47 adds the AI review report to MCP drafts. This file is not
+> rewritten; read it as the record of how the MCP door was built.
 
 ## Goal
 

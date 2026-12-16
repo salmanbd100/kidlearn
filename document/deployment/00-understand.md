@@ -40,6 +40,10 @@ KidLearn has two halves, and they live in two different places:
 - **Supabase** holds the database. Free plan.
 - **Cloudflare** answers the question "where is `api.kidlearn.net`?" (DNS).
   Free plan.
+- **AI providers** draft content for admins to review — Google Gemini today;
+  Anthropic and OpenAI join as optional extras once spec 45 ships. Each runs on
+  free or minimum credit under a spend limit, and the API works with any one of
+  them, or none.
 
 **One important fact about the website:** `apps/web` never talks to the API from
 Vercel's side. Every API call is made **by the parent's browser**, straight to
@@ -309,6 +313,8 @@ BETTER_AUTH_SECRET:      ____________
 CRON_SECRET:             ____________
 GEMINI_API_KEY:          ____________
 GOOGLE_TTS_API_KEY:      ____________
+ANTHROPIC_API_KEY:       ____________  (optional, Step 10b)
+OPENAI_API_KEY:          ____________  (optional, Step 10b)
 Google OAuth ID/secret:  ____________
 S3 bucket name:          ____________
 Healthcheck URLs (2):    ____________
@@ -340,6 +346,7 @@ AWS changes prices, so check them in the
 | Supabase (Free plan) | 8 | 0.00 | Outgrowing the free limits; Pro is $25/month |
 | Cloudinary (Free plan) | 9 | 0.00 | Using up the monthly credit allowance |
 | Gemini API (free tier) | 10 | 0.00 | Rate limits only; a paid tier is opt-in |
+| Anthropic and OpenAI APIs (optional, spec 45) | 10b | 0.00 | Only free or minimum prepaid credit, under a console spend limit at its lowest and the server's per-provider daily caps |
 | Google Text-to-Speech | 10 | ~0.00 | Going past Google's free monthly character quota; billed per character after that |
 | healthchecks.io (free plan) | 11 | 0.00 | — |
 | Google sign-in (OAuth) | 22 | 0.00 | — |
@@ -392,7 +399,7 @@ but slow.**
 | **Used** | **~1.1 GiB of 2 GiB** |
 
 Memory, not CPU, is the limit: there is room for about one more small Node.js
-service, and CPU-heavy work (image or video processing) does not belong on this
+service, and CPU-heavy work (image or audio processing) does not belong on this
 box at all.
 
 **What will probably limit you first** — not the EC2 server. Only API calls

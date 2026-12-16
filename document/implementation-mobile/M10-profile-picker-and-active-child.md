@@ -1,13 +1,13 @@
 # M10 — Profile Picker & Active Child
 
 > **Estimated effort:** 3–4 hours
-> **Depends on:** M09
-> **Requirement IDs:** FR-AUTH-06, FR-PROF-03, FR-PROF-04, FR-I18N-03
+> **Depends on:** M09, web 42 (Class 1–5 grade model)
+> **Requirement IDs:** FR-AUTH-06, FR-PROF-03, FR-PROF-04, FR-PROF-08, FR-I18N-03
 > **Status tracking:** update `M00-progress-tracker.md` when starting/finishing
 
 ## Goal
 
-Cross from the parent side into the child side: a big, wordless-enough profile picker a 3-year-old can use, an `ActiveChildProvider` and a `StudentGuard` that every student screen sits behind, activation through the server so the session — not the client — decides who is learning, the child's own `preferredLanguage` applied to the UI on activation, and the `ParentCorner` door back to the parent area. This is the first kid-theme screen in the app.
+Cross from the parent side into the child side: a big, picture-led profile picker a Class 1 child (age 6) can use, an `ActiveChildProvider` and a `StudentGuard` that every student screen sits behind, activation through the server so the session — not the client — decides who is learning, the child's own `preferredLanguage` applied to the UI on activation, the child's class and read-aloud preference carried for every student screen, and the `ParentCorner` door back to the parent area. This is the first kid-theme screen in the app.
 
 ## Context & Current State
 
@@ -21,16 +21,17 @@ Cross from the parent side into the child side: a big, wordless-enough profile p
 - `packages/types` gives `ChildProfileSchema` (avatar, first name, `preferredLanguage`, `gradeLevel`, `ChildStatsSchema` counters), `ActiveChildSchema` / `ActiveChildResponseSchema` and `ParentSummarySchema`.
 - M03's `setLocale()` changes the app language and persists it. FR-I18N-03: once a child profile is active, that child's `preferredLanguage` column wins over the device default.
 - M05 gives `IconTile` (≥96px), `Screen`, `Spinner`, `EmptyState`. M02 gives the kid theme at the `(student)` group boundary.
-- design.md §6: kid screens are full-bleed and immersive — no nav chrome, waypoints in the thumb zone (lower/centre), not top corners. §7: ≥64px targets, text ≥20px. §10: kid copy is 1–4 words and always pairs with an icon and a voice-over.
+- design.md §6: kid screens are full-bleed and immersive — no nav chrome, waypoints in the thumb zone (lower/centre), not top corners. §7 (spec 43): ≥48px targets, text ≥18px. §10: kid copy is 1–4 words and always pairs with an icon and a voice-over.
 
 ## Detailed Requirements
 
 1. **`lib/active-child.tsx`** — `ActiveChildProvider` + `useActiveChild(): { status, parent, profiles, avatars, child, isWakingUp, activate(id), refresh }`, names and statuses matching the web app's. On mount: read the child list, and cross-reference `useAuth().activeChildProfileId` to resolve `child` without a round-trip. `status: "ready"` means loaded; `child` set means there is a real active child present in the list.
-1a. **`StudentGuard`** (`app/(student)/_layout.tsx`) — the web guard's order exactly: signed out → the login screen (M07; there is no homepage to fall back to); `!parent.hasCurrentConsent` → the consent screen (M08); no `child` → the picker. Use `hasCurrentConsent`, never `consentGivenAt !== null`. `error` → `KidRetry`; `loading` → a `Spinner` with a status line that says "waking up" once `isWakingUp` (the line stays — a bare spinner means nothing to a child who cannot read). The picker route itself is exempt from the third rule.
+1a. **`StudentGuard`** (`app/(student)/_layout.tsx`) — the web guard's order exactly: signed out → the login screen (M07; there is no homepage to fall back to); `!parent.hasCurrentConsent` → the consent screen (M08); no `child` → the picker. Use `hasCurrentConsent`, never `consentGivenAt !== null`. `error` → `KidRetry`; `loading` → a `Spinner` with a status line that says "waking up" once `isWakingUp` (the line stays — a bare spinner tells a young child nothing). The picker route itself is exempt from the third rule.
 2. **Profile picker** (`app/(student)/select-profile.tsx`) — a grid of large avatar tiles (avatar image, first name, star count from `ChildStatsSchema`), full-bleed kid background, no back chrome to the parent area other than the `ParentCorner` in its named form. Top corner is out of the thumb zone on purpose.
 2a. **`components/student/ParentCorner.tsx`** — mounted once in the `(student)` layout. Named chip on the picker: a native `ParentAvatar` (`parent.avatarUrl` via `expo-image`, else initials — port `parentInitials` from `apps/web/shared/components/ParentAvatar.tsx`, it is pure) and `parent.name ?? t("student:parentCorner.chipFallback")`, one line, truncated. Anonymous lock icon on every other student screen. **Hidden on the lesson player and story reader routes.** 44×44 minimum (a parent control, design.md §7), `accessibilityLabel={t("student:parentCorner.label")}`. No PIN, no hold-to-open, no second gate.
 3. **Activation flow.** Tapping a tile: optimistic visual selection → `POST /api/children/:id/activate` → on success set the active child, apply the child's language, navigate to `/(student)/home`; on failure, revert the selection and show a kid-friendly retry (icon + 2 words) rather than an error string. A 401 sends the parent to login; a 404 refreshes the list (the profile was deleted on another device).
 4. **Language on activation (FR-I18N-03).** After a successful activation, call `setLocale(child.preferredLanguage)`. Leaving the parent area must **not** revert it — the device language follows whoever is using the device, and the parent's own preference is restored when they sign the child out of the session (requirement 6).
+4a. **Class and read-aloud in context.** `child` exposes `gradeLevel` (Class 1–5 after spec 42) and the read-aloud preference (spec 43, FR-PROF-08) as they come from the server. Every kid screen that decides whether to auto-play narration (M14, M15, M19, M23) reads it from here — never from a second store — so a parent's change applies at the next activation or `refresh()`.
 5. **Switching children.** A "switch learner" affordance reachable from the student home (M11) returns here. Re-activating is the same call — never mutate the active child locally.
 6. **Leaving the kid side.** `ParentCorner` routes to the parent children list (web: `/parent/children`), inside the signed-in parent area behind M08's redirect guard; there is no second gate, so the lock's dullness on every other student screen is what discourages a child's tap. Restore the parent's stored locale on entering the parent group so a Bengali child's session does not leave an English-speaking parent's dashboard in Bengali (read the persisted preference from M03, do not guess — web does the same with its locale cookie). There is no student-side sign-out; signing out lives in the parent area (M07/M08).
 7. **One child shortcut.** If the parent has exactly one child, the app still shows the picker on first run (a child must learn where their face is), but on subsequent launches with a live `activeChildProfileId` it goes straight to the home screen. No child should have to pick themselves twice a day.
@@ -88,7 +89,7 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
 
 Deriving `child` from *both* pieces is what makes student screens safe: never render a content screen on `activeId` alone, because a deleted child leaves a stale id on the session and every content call would 403.
 
-The tile — big, image-led, and legible to a pre-reader:
+The tile — big, image-led, and recognisable before it is read:
 
 ```tsx
 <Pressable
@@ -128,7 +129,7 @@ Place the grid in the lower two-thirds of the screen (design.md §6, thumb zone)
 - [ ] Activating a child whose `preferredLanguage` is `bn` switches the app to Bengali; entering the parent area restores the parent's own language.
 - [ ] On a second launch with a live active child, the app opens the home screen without asking the child to pick again.
 - [ ] The only route from the kid side to the parent side is `ParentCorner`: the named chip (parent's `name` and `avatarUrl` from `/api/auth/me`) on the picker, the anonymous lock elsewhere, hidden on the lesson player and story reader; it lands in the signed-in parent area with no PIN.
-- [ ] No parent-surface chrome, text below 20px, or touch target under 64px appears on the picker.
+- [ ] No parent-surface chrome, text below 18px, or touch target under 48px appears on the picker.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm --filter mobile test` pass.
 
 ## Out of Scope

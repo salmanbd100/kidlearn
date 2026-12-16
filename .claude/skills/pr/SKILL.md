@@ -161,7 +161,7 @@ Body — fill every section, no placeholders left behind:
 - Strings through i18next (en **and** bn) — ✅ / ❌
 - `status: "published"` filter on student-facing reads — ✅ / ❌
 - Zod validation + OpenAPI registration on new routes — ✅ / ❌
-- Kid surface: ≥64px targets, no text below 20px — ✅ / ❌
+- Kid surface: targets and text at the `design.md` §3.2/§7 floor — ✅ / ❌
 
 ## Notes for reviewer
 

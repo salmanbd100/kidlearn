@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`kidlearn` is a **pnpm + Turborepo monorepo** — an educational platform for early learners (ages 3–6) with a dual-portal architecture: a gamified Student Portal and a Parent Dashboard. The master requirements are in `document/project-requirement-details.md`; the design system is in `document/design.md`.
+`kidlearn` is a **pnpm + Turborepo monorepo** — an educational platform for primary-school children (Class 1–5, ages 6–10, Bangladesh NCTB curriculum) with a dual-portal architecture: a gamified Student Portal and a Parent Dashboard. The master requirements are in `document/project-requirement-details.md`; the design system is in `document/design.md`.
 
 ## Commands
 
@@ -129,7 +129,7 @@ document/     requirements, design, standards, implementation specs, deploy guid
 
 The app has three product surfaces and one public site, sharing one component library:
 - **Public site** `(site)` — the homepage at `/` and the parent, admin and engineering guides at `/guide/*` (FR-SITE-01..03). Unauthenticated, `<ThemeScope theme="kid">`, every string in the `site` i18n namespace. It is **not** part of the Student Portal: it links out to GitHub, which NFR-SAFE-07 forbids on the child's surface, so no `(student)` screen may link to a `(site)` route — `app/(student)/no-external-links.test.tsx` fails if one does.
-- **Student Portal** `(student)` — ages 3–5, visual-first, large touch targets (≥64px), no text below 20px, gamified. Wrap the layout boundary in `<ThemeScope theme="kid">` from `@kidlearn/ui`.
+- **Student Portal** `(student)` — Class 1–5, "read first, hear on demand": short illustrated text, any text read aloud on request, gamified. Until spec 43 ships the code still enforces the old kid sizes (≥64px targets, ≥20px text); after it, `design.md` holds the new floor — follow whichever the tokens currently say. Wrap the layout boundary in `<ThemeScope theme="kid">` from `@kidlearn/ui`.
 - **Parent Dashboard** `(parent)` — dense, professional, reached from the signed-in Google session. `<ThemeScope theme="parent">`. A bare `data-theme` div is not enough: Radix dialogs and menus portal into `<body>`, outside it, and only `ThemeScope` carries the theme to them.
 - **Admin CMS** `(admin)` — curriculum, media, stories, badges, the AI review queue and analytics, behind a grouped sidebar. Shared CMS pieces (`AdminPageHeader`, `AdminEmptyState`, `AdminFilterChip`, `StatusChip`, …) live in `features/admin/ui/`.
 
@@ -139,7 +139,7 @@ Token values swap at runtime via CSS variables (`--primary`, `--background`, etc
 
 ### Content-as-data
 
-Activities (drag-drop, trace, match, puzzle) and quizzes are stored as versioned `JSONB` payloads in Postgres. The frontend ships generic engines that render whatever the JSON describes. New content is data, not code. Shared schemas live in `packages/types` — `src/activity/` and `src/quiz/` for the payloads, `src/api/` for the HTTP contracts, `src/domain/` for the vocabulary both sides share.
+Activities (drag-drop, trace, match, puzzle), quizzes and — from spec 44 — lesson explainer cards are stored as versioned `JSONB` payloads in Postgres. Lessons have no video (`project-requirement-details.md` §12 resolution 10). The frontend ships generic engines that render whatever the JSON describes. New content is data, not code. Shared schemas live in `packages/types` — `src/activity/` and `src/quiz/` for the payloads, `src/api/` for the HTTP contracts, `src/domain/` for the vocabulary both sides share.
 
 ### Progress is server-authoritative
 
@@ -158,6 +158,10 @@ Nothing in the document is hand-written twice: request schemas are the Zod objec
 ### Publishing workflow
 
 All content has a `status` field (`draft → in_review → approved/rejected → published`). Student-facing queries filter to `published` only. AI-generated content must pass human admin review before publication — never auto-publish.
+
+### AI pipeline
+
+`apps/server/src/modules/admin/ai/` generates drafts; `document/ai-integration-guide.md` is the reference. Today it calls Gemini and Google Cloud TTS directly; specs 45–49 put Claude, Gemini and OpenAI behind one provider layer, routed per task with fallback. Once that lands, call a model only through the provider layer, so every call is routed, capped and recorded. No child or parent personal data goes into a prompt, nothing a child sees is generated live (FR-AI-16), and a prompt change is measured with the eval set (`pnpm --filter server ai:eval`, spec 47) before it merges. All provider keys are optional: the pipeline must keep working on any single one.
 
 ## Code style
 

@@ -95,7 +95,7 @@ Both flags are set once, in `packages/config/tsconfig/base.json`, which every wo
 ### Cross-package types
 
 - Prisma model types (`Parent`, `Child`, Prisma namespace) are imported from `@kidlearn/db`. Never redeclare Prisma types in application code. **[REVIEW]**
-- Activity and quiz JSON payload types live in `packages/types` (`src/activity/`, `src/quiz/`; HTTP contracts in `src/api/`, shared vocabulary in `src/domain/`). One definition is consumed by the frontend renderer, the backend validator, and the AI generation prompts. **[REVIEW]**
+- Activity, quiz and explainer-card JSON payload types live in `packages/types` (`src/activity/`, `src/quiz/`, and `src/lesson/` from spec 44; HTTP contracts in `src/api/`, shared vocabulary in `src/domain/`). One definition is consumed by the frontend renderer, the backend validator, and the AI generation prompts. **[REVIEW]**
 - Prefer `undefined` over `null` in application code. Use `null` only where a database column or external API mandates it. **[REVIEW]**
 
 ---
@@ -266,6 +266,14 @@ A stubbed suite is bounded by four rules:
 **What this exception costs, so the cost is on the record:** two defects shipped through it in files 10–12 — a content-safety leak through `include`d relations, invisible to `where`-clause assertions, and a lost-update on the PIN counter that a fixed-row stub could not express. Rules 1, 3 and 4 above are the direct response. Rule 2 is not a substitute for the real thing; it is what is possible in the meantime.
 
 **Exit condition:** the last stubbed suite is ported or deleted. No new stubbed suite is written in the meantime.
+
+### AI evaluations (specs 45, 47)
+
+Model output cannot be unit-tested into correctness, so AI generation has a second kind of test beside Vitest: an **eval harness** (FR-AI-13), run with `pnpm --filter server ai:eval`, that sends a versioned golden set of briefs per class and subject through each configured provider and prompt version and scores schema-pass rate, AI review-report scores, cost and latency. Not built yet — spec 47 delivers it.
+
+- **It is split by determinism.** The parts that need live keys run on demand and are never in CI (CI holds no secrets). The deterministic parts — schema adaptation per provider, report scoring and the markdown writer, run against recorded provider responses as fixtures — are ordinary Vitest suites inside `pnpm test`. **[CI]** for the fixtures, **[REVIEW]** for the live run.
+- **A change to a prompt, the routing table or a provider adapter ships with a fresh eval run** and its markdown report committed in the same pull request, so a reviewer sees the scores move (`backend.md §4`). **[REVIEW]**
+- **Provider SDKs are an external network boundary**, so the "no mocking" rule above does not stop a suite stubbing them — a fixture is a recorded real response, not an invented one. **[REVIEW]**
 
 ### No snapshot tests
 
