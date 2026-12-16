@@ -95,8 +95,8 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
   return {
     id: CHILD_ID,
     firstName: "Ava",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: null,
     parentId: PARENT.id,
@@ -497,14 +497,14 @@ describe("POST /api/events/activity", () => {
   });
 
   it("filters both lookups to published content tagged for this child's grade", async () => {
-    signInAs(childProfile({ gradeLevel: "KG1" }));
+    signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await postActivity({ type: "lesson_start", refId: LESSON_ID });
     await postActivity({ type: "story_start", refId: STORY_ID });
 
     const expected = {
       status: "published",
-      gradeLevels: { has: "KG1" },
+      gradeLevels: { has: "CLASS_1" },
       world: { is: { status: "published" } },
     };
     // A lesson has two more gates than a story: its topic and subject each carry their own status and grade tags.
@@ -515,9 +515,9 @@ describe("POST /api/events/activity", () => {
         topic: {
           is: {
             status: "published",
-            gradeLevels: { has: "KG1" },
+            gradeLevels: { has: "CLASS_1" },
             subject: {
-              is: { status: "published", gradeLevels: { has: "KG1" } },
+              is: { status: "published", gradeLevels: { has: "CLASS_1" } },
             },
           },
         },

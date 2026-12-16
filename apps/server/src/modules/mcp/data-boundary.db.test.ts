@@ -171,7 +171,7 @@ describe("the MCP tools' data boundary", () => {
       name: "write_lesson",
       arguments: {
         topicId: curriculum.topic.id,
-        gradeLevel: "KG1",
+        gradeLevel: "CLASS_1",
         lessonFocus: "Counting",
         languages: "en,bn",
       },
@@ -180,7 +180,7 @@ describe("the MCP tools' data boundary", () => {
       name: "write_story",
       arguments: {
         worldId: curriculum.world.id,
-        gradeLevels: "KG1",
+        gradeLevels: "CLASS_1",
         theme: "Sharing",
         languages: "en",
       },

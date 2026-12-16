@@ -21,7 +21,7 @@ let child: ChildProfile;
 
 beforeEach(async () => {
   const parent = await createParent();
-  child = await createChild(parent.id, { gradeLevel: "KG1" });
+  child = await createChild(parent.id, { gradeLevel: "CLASS_1" });
 });
 
 async function reach({ world, topic, lesson }: Curriculum) {
@@ -82,7 +82,7 @@ describe("the student visibility gate against Postgres", () => {
     "hides the lesson when its %s is tagged for another grade",
     async (level) => {
       const curriculum = await createCurriculum("published", {
-        [level]: { gradeLevels: ["NURSERY"] },
+        [level]: { gradeLevels: ["CLASS_2"] },
       });
 
       expect((await reach(curriculum)).detail).toBe(false);

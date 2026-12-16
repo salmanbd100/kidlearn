@@ -11,7 +11,7 @@ describe("the authoring guide", () => {
   const guide = buildAuthoringGuide();
 
   it("carries the Gemini prompt's hard rules", () => {
-    expect(guide).toContain("Culturally neutral");
+    expect(guide).toContain("Culturally grounded in Bangladesh");
     expect(guide).toContain("absolutely no violence");
   });
 

@@ -43,7 +43,7 @@ describe("ContentForm", () => {
     fill("Slug", "letters");
     fill("Internal name", "Letters");
     fill("Name a child sees (English)", "Letters");
-    fireEvent.click(screen.getByRole("button", { name: "Nursery" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
 
     submit();
 
@@ -59,7 +59,7 @@ describe("ContentForm", () => {
     fill("Slug", "letters");
     fill("Internal name", "Letters");
     fill("Name a child sees (English)", "Letters");
-    fireEvent.click(screen.getByRole("button", { name: "Nursery" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
     submit();
 
     expect(screen.getByRole("button", { name: "Bangla" })).toHaveAttribute(
@@ -76,7 +76,7 @@ describe("ContentForm", () => {
     fill("Internal name", "Letters");
     fill("Name a child sees (English)", "Letters");
     fill("Name a child sees (Bangla)", "অক্ষর");
-    fireEvent.click(screen.getByRole("button", { name: "Nursery" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
     submit();
 
     expect(onSubmit).toHaveBeenCalledWith(
@@ -84,7 +84,7 @@ describe("ContentForm", () => {
         slug: "letters",
         name: "Letters",
         translations: { en: "Letters", bn: "অক্ষর" },
-        gradeLevels: ["NURSERY"],
+        gradeLevels: ["CLASS_2"],
       }),
     );
   });
@@ -96,7 +96,7 @@ describe("ContentForm", () => {
     fill("Internal name", "Letters");
     fill("Name a child sees (English)", "Letters");
     fill("Name a child sees (Bangla)", "অক্ষর");
-    fireEvent.click(screen.getByRole("button", { name: "Nursery" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
     submit();
 
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("status");
@@ -109,7 +109,7 @@ describe("ContentForm", () => {
         slug: "letters",
         name: "Letters",
         status: "published",
-        gradeLevels: ["NURSERY"],
+        gradeLevels: ["CLASS_2"],
         translations: { en: "Letters", bn: "অক্ষর" },
         sortOrder: 0,
         updatedBy: null,

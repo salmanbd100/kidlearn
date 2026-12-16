@@ -111,7 +111,7 @@ function mockSession(userId: string) {
 
 function body(overrides: Record<string, unknown> = {}) {
   return {
-    gradeLevel: "KG1",
+    gradeLevel: "CLASS_1",
     subjectId: SUBJECT_ID,
     topicId: TOPIC_ID,
     lessonFocus: "The letter A",
@@ -122,7 +122,7 @@ function body(overrides: Record<string, unknown> = {}) {
 
 function storyBody(overrides: Record<string, unknown> = {}) {
   return {
-    gradeLevels: ["NURSERY", "KG1"],
+    gradeLevels: ["CLASS_2", "CLASS_1"],
     theme: "Sharing with friends",
     worldId: WORLD_ID,
     languages: ["en", "bn"],
@@ -280,7 +280,7 @@ describe("POST /api/admin/ai/generate/lesson", () => {
 
     expect(service.generateLesson).toHaveBeenCalledWith(
       {
-        gradeLevel: "KG1",
+        gradeLevel: "CLASS_1",
         subjectId: SUBJECT_ID,
         topicId: TOPIC_ID,
         worldId: WORLD_ID,
@@ -396,7 +396,7 @@ describe("POST /api/admin/ai/generate/story", () => {
 
     expect(service.generateStory).toHaveBeenCalledWith(
       {
-        gradeLevels: ["NURSERY", "KG1"],
+        gradeLevels: ["CLASS_2", "CLASS_1"],
         theme: "Sharing with friends",
         worldId: WORLD_ID,
         languages: ["en", "bn"],
@@ -428,7 +428,7 @@ describe("POST /api/admin/ai/generate/story", () => {
   it("400s on a repeated grade level", async () => {
     const res = await request(app)
       .post(STORY_PATH)
-      .send(storyBody({ gradeLevels: ["KG1", "KG1"] }));
+      .send(storyBody({ gradeLevels: ["CLASS_1", "CLASS_1"] }));
 
     expect(res.status).toBe(400);
     expect(service.generateStory).not.toHaveBeenCalled();
@@ -508,7 +508,7 @@ describe("POST /api/admin/ai/generate/quiz", () => {
     // A body naming a grade could ask for questions pitched at an age the lesson was not written for.
     const res = await request(app)
       .post(QUIZ_PATH)
-      .send({ ...quizBody(), gradeLevel: "NURSERY" });
+      .send({ ...quizBody(), gradeLevel: "CLASS_2" });
 
     expect(res.status).toBe(400);
     expect(service.generateQuiz).not.toHaveBeenCalled();

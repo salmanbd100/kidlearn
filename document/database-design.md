@@ -113,7 +113,7 @@ flowchart TB
 
 | Enum | Values | Introduced | Used by |
 |---|---|---|---|
-| `GradeLevel` | `CLASS_1`, `CLASS_2`, `CLASS_3`, `CLASS_4`, `CLASS_5` (spec 42) — today `NURSERY`, `KG1`, `KG2` | 03, 42 | ChildProfile, Subject, Topic, Lesson, Story |
+| `GradeLevel` | `CLASS_1`, `CLASS_2`, `CLASS_3`, `CLASS_4`, `CLASS_5` (spec 42; `NURSERY`, `KG1`, `KG2` before it) | 03, 42 | ChildProfile, Subject, Topic, Lesson, Story |
 | `Language` | `en`, `bn` | 03 | ChildProfile, all `*Translation`, MediaAsset |
 | `ContentStatus` | `draft`, `in_review`, `approved`, `rejected`, `published`, `archived` | 04 | World, Subject, Topic, Lesson, Activity, Quiz, Story, Badge, Character |
 | `MediaKind` | `audio`, `image` — `video` dropped (spec 44) | 04, 44 | MediaAsset |
@@ -131,7 +131,7 @@ flowchart TB
 
 > Adding a grade (Class 6+) or language (Arabic/Hindi/Spanish) is a **one-line additive enum migration** + data — no code changes (FR-CURR-03, FR-I18N-04, NFR-SCALE-01).
 >
-> **Replacing** grades is not additive. Spec 42 creates the new `GradeLevel` type, maps every existing `NURSERY`/`KG1`/`KG2` value — on `ChildProfile.gradeLevel` and inside the `gradeLevels[]` arrays — to `CLASS_1`, then drops the old type (requirements §12 resolution 9; no production child data existed). Spec 44 renames `LessonStep.video` with `ALTER TYPE … RENAME VALUE`, so stored progress rows keep their position and the step count stays five; dropping `MediaKind.video` means recreating that type, after any `video` assets are deleted or reassigned.
+> **Replacing** grades is not additive. Spec 42 created the new `GradeLevel` type (`20261216000000_grade_level_class_1_5`), mapped every existing `NURSERY`/`KG1`/`KG2` value — on `ChildProfile.gradeLevel` and inside the `gradeLevels[]` arrays — to `CLASS_1`, then dropped the old type (requirements §12 resolution 9; no production child data existed). Spec 44 renames `LessonStep.video` with `ALTER TYPE … RENAME VALUE`, so stored progress rows keep their position and the step count stays five; dropping `MediaKind.video` means recreating that type, after any `video` assets are deleted or reassigned.
 
 ---
 
@@ -181,7 +181,7 @@ erDiagram
         string id PK
         string parentId FK
         string firstName
-        int age "6-10 (spec 42)"
+        int age "6-10"
         GradeLevel gradeLevel
         Language preferredLanguage "default en"
         boolean readAloud "spec 43 · FR-PROF-08"
@@ -218,7 +218,7 @@ erDiagram
 | **ChildProfile** | id | String | PK uuid | 03 | |
 | | parentId | String | FK → Parent (cascade) | 03 | |
 | | firstName | String | | 03 | |
-| | age | Int | | 03, 42 | 6–10, validated at API (`MIN_CHILD_AGE`/`MAX_CHILD_AGE`; 3–6 until spec 42) |
+| | age | Int | | 03, 42 | 6–10, validated at API (`MIN_CHILD_AGE`/`MAX_CHILD_AGE`; 3–6 before spec 42) |
 | | gradeLevel | GradeLevel | | 03, 42 | content filter (FR-PROF-03); Class 1–5 (FR-PROF-02) |
 | | preferredLanguage | Language | @default(en) | 03 | |
 | | readAloud | Boolean | set at creation from the class — `true` for Class 1–2, `false` for Class 3–5 | 43 | **(spec 43)** read-aloud preference (FR-PROF-08); parent-editable. Off still lets the child play any single text on demand |

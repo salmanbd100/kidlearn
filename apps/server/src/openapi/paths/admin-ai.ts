@@ -62,7 +62,7 @@ const QUEUE_LIST_DESCRIPTION = [
   "",
   "**`gradeLevel` and `language` filter against the job's `input` JSON, not against columns.** That is where each generator recorded what it was asked for, and copying it into columns would be a second source of truth about a request that has already happened. `gradeLevel` matches either a lesson job's scalar `gradeLevel` or a story job's `gradeLevels` array; `language` matches a text job's `languages` array or a narration job's single `locale`.",
   "",
-  'A consequence worth stating: **filtering by grade narrows to the text jobs**, because a narration clip has no reading age and an illustration job has no language. That is the useful behaviour — "KG1 lessons awaiting review" is the question being asked — but it is not an empty result meaning "nothing to review".',
+  'A consequence worth stating: **filtering by grade narrows to the text jobs**, because a narration clip has no reading age and an illustration job has no language. That is the useful behaviour — "Class 1 lessons awaiting review" is the question being asked — but it is not an empty result meaning "nothing to review".',
   "",
   "`gradeLevels` and `languages` on each row are lifted out of the same `input` so the table has columns to render without every client parsing a free-form JSONB blob. Either may be empty. `entityLabel` is the name of what the job produced — a lesson title, a story title, the words a clip reads — or `null` for a job that produced nothing.",
 ].join("\n");
@@ -149,7 +149,7 @@ const GENERATE_LESSON_DESCRIPTION = [
   "",
   "**The lesson has two titles.** `Lesson.title` and the slug come from the focus line — the name this CMS lists. `LessonTranslation.title` is what a child reads on a lesson card and is generated per requested locale, because an English focus line copied into the Bangla row is untranslated child-facing text that looks filled in (FR-I18N-01).",
   "",
-  "**One grade, not a set.** The prompt writes for a reading age, so asking for Nursery and KG-2 at once is a request for two lessons. The created row still carries a `gradeLevels` array holding exactly the one grade asked for.",
+  "**One grade, not a set.** The prompt writes for a reading age, so asking for Class 1 and Class 3 at once is a request for two lessons. The created row still carries a `gradeLevels` array holding exactly the one grade asked for.",
   "",
   "**`languages` decides the contract the model is held to.** The requested locales become required keys on `title`, `introScript` and `narrationScript`, and a response missing one is rejected and retried once with the validation errors fed back. Quiz questions are the exception: the stored payload schema requires *both* locales on every question regardless, because a question is content and that contract predates this endpoint (FR-I18N-01). Duplicates are a `400`; the rule is a Zod refinement and therefore invisible in the schema below.",
   "",

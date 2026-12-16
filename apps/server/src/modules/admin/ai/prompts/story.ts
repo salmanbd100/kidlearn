@@ -21,7 +21,7 @@ export function buildStoryUserPrompt(input: StoryPromptInput): string {
 
   return `Write an illustrated children's story.
 
-Grade levels: ${gradeLevels}
+Classes: ${gradeLevels}
 Theme / moral to teach: ${input.theme}
 World: ${input.worldName} (${input.worldSlug}) — the setting, characters, and atmosphere must belong
 to this world (e.g. jungle animals for jungle, sea creatures for ocean).
@@ -37,7 +37,7 @@ Produce:
    character draws it the same way every time (colours, size, clothing/accessories,
    distinctive features). These descriptions will be reused across many illustrations.
 4. pages — for each page: pageNumber (1-based, sequential, no gaps or repeats), text per
-   language (1–3 short sentences a 3–6 year old follows when read aloud), and
+   language (1–3 short sentences a child of the given class reads comfortably), and
    illustrationPrompt (English, cartoon style, describing the scene and naming which
    characters appear — by the names given above, so their visualDescription can be applied).
 

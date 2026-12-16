@@ -2,8 +2,17 @@ import { z } from "zod";
 import { LocaleSchema } from "../primitives.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
 
-/** `/api/children` — the parent's learner profiles (FR-PROF-01..07). */
-export const GRADE_LEVELS = ["NURSERY", "KG1", "KG2"] as const;
+/**
+ * `/api/children` — the parent's learner profiles (FR-PROF-01..07). Grades are the NCTB primary
+ * classes (FR-PROF-02, requirements §12 resolution 9); the parent form offers Class 1–3 at MVP.
+ */
+export const GRADE_LEVELS = [
+  "CLASS_1",
+  "CLASS_2",
+  "CLASS_3",
+  "CLASS_4",
+  "CLASS_5",
+] as const;
 export const GradeLevelSchema = z.enum(GRADE_LEVELS);
 export type GradeLevelValue = z.infer<typeof GradeLevelSchema>;
 
@@ -63,9 +72,12 @@ export const CharacterUnlockSchema = AvatarCharacterSchema.extend({
 
 export type CharacterUnlockResponse = z.infer<typeof CharacterUnlockSchema>;
 
-/** Youngest and oldest learner the platform is designed for (spec §2). */
-export const MIN_CHILD_AGE = 3;
-export const MAX_CHILD_AGE = 6;
+/**
+ * Youngest and oldest learner the platform is designed for (FR-PROF-02). Not cross-checked
+ * against the class: NCTB children repeat and skip classes.
+ */
+export const MIN_CHILD_AGE = 6;
+export const MAX_CHILD_AGE = 10;
 export const MAX_CHILD_FIRST_NAME_LENGTH = 50;
 
 export const ChildProfileCreateSchema = z

@@ -25,7 +25,7 @@ const HARD_RULES = KIDLEARN_SYSTEM_PROMPT.replace(
   "Submit content ONLY through the submit_* tools, as JSON conforming exactly to their schemas.",
 );
 
-export const MCP_SERVER_INSTRUCTIONS = `KidLearn is an educational platform for children aged 3 to 6. These tools let you write draft lessons, stories and quiz questions for it. Call get_authoring_guide before writing anything. ${REVIEW_NOTE}`;
+export const MCP_SERVER_INSTRUCTIONS = `KidLearn is an educational platform for children in Class 1 to Class 5 (ages 6 to 10) in Bangladesh. These tools let you write draft lessons, stories and quiz questions for it. Call get_authoring_guide before writing anything. ${REVIEW_NOTE}`;
 
 export function buildAuthoringGuide(): string {
   const grades = GRADE_LEVELS.map(
@@ -43,7 +43,7 @@ ${REVIEW_NOTE}
 
 ${HARD_RULES}
 
-## Grade levels
+## Classes
 ${grades}
 
 ## Languages

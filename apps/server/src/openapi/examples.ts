@@ -9,8 +9,8 @@ export const CHILD_PROFILE_LIST_EXAMPLE = {
     {
       id: CHILD_ID,
       firstName: "Ayaan",
-      age: 5,
-      gradeLevel: "KG1",
+      age: 7,
+      gradeLevel: "CLASS_1",
       preferredLanguage: "en",
       avatarCharacterId: "clx8k2p9a0002qz7f4n5b6c7d",
       createdAt: "2026-02-11T09:14:22.301Z",
@@ -19,8 +19,8 @@ export const CHILD_PROFILE_LIST_EXAMPLE = {
     {
       id: "clx8k2p9a0003qz7f5b6c7d8e",
       firstName: "Nusrat",
-      age: 4,
-      gradeLevel: "NURSERY",
+      age: 8,
+      gradeLevel: "CLASS_2",
       preferredLanguage: "bn",
       // Nullable is the common case: created before the avatar picker, or skipped at onboarding.
       avatarCharacterId: null,
@@ -275,7 +275,7 @@ export const AI_JOB_LIST_EXAMPLE = {
         requestedBy: "Ayesha Rahman",
         // Self-reported by the MCP client: a label for the reviewer, not an identity.
         client: { name: "claude-code", version: "2.1.0" },
-        gradeLevels: ["KG1"],
+        gradeLevels: ["CLASS_1"],
         languages: ["en", "bn"],
         entityLabel: "Count to Ten",
         createdAt: "2026-09-05T11:03:17.442Z",
@@ -289,7 +289,7 @@ export const AI_JOB_LIST_EXAMPLE = {
         source: "gemini",
         requestedBy: null,
         client: null,
-        gradeLevels: ["NURSERY", "KG1"],
+        gradeLevels: ["CLASS_1", "CLASS_2"],
         languages: ["en"],
         // Null where the generated row was deleted, or for a batch naming no single entity.
         entityLabel: null,

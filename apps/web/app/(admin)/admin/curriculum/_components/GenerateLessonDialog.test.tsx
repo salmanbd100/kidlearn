@@ -22,7 +22,7 @@ const SUBJECTS: AdminSubject[] = [
     slug: "english",
     name: "English",
     sortOrder: 1,
-    gradeLevels: ["KG1"],
+    gradeLevels: ["CLASS_1"],
     status: "published",
     translations: { en: "English", bn: "ইংরেজি" },
     updatedBy: null,
@@ -37,7 +37,7 @@ const TOPICS: AdminTopic[] = [
     slug: "letters",
     name: "Letters",
     sortOrder: 1,
-    gradeLevels: ["KG1"],
+    gradeLevels: ["CLASS_1"],
     status: "published",
     translations: { en: "Letters", bn: "অক্ষর" },
     updatedBy: null,
@@ -102,7 +102,7 @@ describe("what the dialog sends", () => {
 
     await waitFor(() => expect(generateLesson).toHaveBeenCalledTimes(1));
     expect(generateLesson).toHaveBeenCalledWith({
-      gradeLevel: "KG1",
+      gradeLevel: "CLASS_1",
       subjectId: SUBJECT_ID,
       topicId: TOPIC_ID,
       lessonFocus: "The letter A",

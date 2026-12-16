@@ -24,8 +24,8 @@ function child(
   return {
     id: "child_1",
     firstName: "Ayaan",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: "char_lion",
     createdAt: "2026-07-01T00:00:00.000Z",
@@ -55,19 +55,19 @@ describe("ChildCard", () => {
   });
 
   it.each<[GradeLevelValue, string]>([
-    ["NURSERY", "Nursery"],
-    ["KG1", "KG-1"],
-    ["KG2", "KG-2"],
+    ["CLASS_2", "Class 2"],
+    ["CLASS_1", "Class 1"],
+    ["CLASS_3", "Class 3"],
   ])("names the %s grade as %s", (gradeLevel, label) => {
     renderCard(child({ gradeLevel }));
 
-    expect(screen.getByText(`Age 4 · ${label} · English`)).toBeInTheDocument();
+    expect(screen.getByText(`Age 7 · ${label} · English`)).toBeInTheDocument();
   });
 
   it("names the grade in Bangla too", () => {
-    renderCard(child({ gradeLevel: "KG2", preferredLanguage: "bn" }), "bn");
+    renderCard(child({ gradeLevel: "CLASS_3", preferredLanguage: "bn" }), "bn");
 
-    expect(screen.getByText("বয়স 4 · কেজি-২ · বাংলা")).toBeInTheDocument();
+    expect(screen.getByText("বয়স 7 · তৃতীয় শ্রেণি · বাংলা")).toBeInTheDocument();
   });
 
   it("labels its actions with the child's name, so two cards are distinguishable", () => {

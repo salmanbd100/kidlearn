@@ -6,7 +6,7 @@ import { geminiNotConfigured } from "./require-gemini.middleware.js";
 // gives up and the admin retries into a second job.
 export const PROVIDER_TIMEOUT_MS = 90_000;
 
-// Strictest threshold on every harm category: the audience is 3-6 and human review is a second line, not the first.
+// Strictest threshold on every harm category: the audience is 6-10 and human review is a second line, not the first.
 // Plain strings, not the SDK enums, which would force a static import of a package loaded lazily.
 export const CHILD_SAFETY_SETTINGS = [
   "HARM_CATEGORY_HARASSMENT",

@@ -52,8 +52,8 @@ const { WorldScreen } = await import("./world/[worldId]/WorldScreen");
 const CHILD: ChildProfileResponse = {
   id: "child_1",
   firstName: "Ayaan",
-  age: 4,
-  gradeLevel: "NURSERY",
+  age: 7,
+  gradeLevel: "CLASS_2",
   preferredLanguage: "en",
   avatarCharacterId: "char_lion",
   createdAt: "2026-07-01T00:00:00.000Z",

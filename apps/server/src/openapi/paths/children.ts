@@ -71,7 +71,7 @@ export const CHILDREN_ROUTES: RouteDoc[] = [
           "ChildProfileResponse",
         ),
         "400": errorResponse(
-          "Zod rejected the body (`age` outside 3–6, unknown key — the schema is strict), or `avatarCharacterId` names no known character, in which case `error.details.field` is `avatarCharacterId`.",
+          "Zod rejected the body (`age` outside 6–10, unknown key — the schema is strict), or `avatarCharacterId` names no known character, in which case `error.details.field` is `avatarCharacterId`.",
           ["VALIDATION_FAILED"],
         ),
         "401": UNAUTHORIZED_RESPONSE,

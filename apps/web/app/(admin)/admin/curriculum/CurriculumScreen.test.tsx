@@ -28,7 +28,7 @@ const SUBJECT = {
   slug: "letters",
   name: "Letters",
   status: "draft" as const,
-  gradeLevels: ["NURSERY" as const],
+  gradeLevels: ["CLASS_2" as const],
   translations: { en: "Letters", bn: "অক্ষর" },
   sortOrder: 0,
   updatedBy: null,
@@ -81,7 +81,7 @@ function fillSubjectForm() {
   fireEvent.change(screen.getByLabelText("Name a child sees (Bangla)"), {
     target: { value: "সংখ্যা" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Nursery" }));
+  fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
   fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
 }
 

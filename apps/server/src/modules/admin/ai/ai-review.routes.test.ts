@@ -232,7 +232,7 @@ function seedLessonJob(overrides: Record<string, unknown> = {}): void {
     status: "awaiting_review",
     decision: null,
     input: {
-      gradeLevel: "KG1",
+      gradeLevel: "CLASS_1",
       languages: ["en", "bn"],
       lessonFocus: "The letter A",
     },
@@ -433,7 +433,7 @@ describe("GET /api/admin/ai/jobs", () => {
       type: "story",
       status: "awaiting_review",
       decision: null,
-      input: { gradeLevels: ["NURSERY"], languages: ["en"] },
+      input: { gradeLevels: ["CLASS_2"], languages: ["en"] },
       rawOutput: {},
       reviewerId: null,
       reviewNote: null,
@@ -458,7 +458,7 @@ describe("GET /api/admin/ai/jobs", () => {
       type: "story",
       status: "awaiting_review",
       decision: null,
-      input: { gradeLevels: ["KG1", "KG2"], languages: ["en"] },
+      input: { gradeLevels: ["CLASS_1", "CLASS_3"], languages: ["en"] },
       rawOutput: {},
       reviewerId: null,
       reviewNote: null,
@@ -467,7 +467,7 @@ describe("GET /api/admin/ai/jobs", () => {
       reviewedAt: null,
     });
 
-    const res = await request(app).get(`${BASE}?gradeLevel=KG1`);
+    const res = await request(app).get(`${BASE}?gradeLevel=CLASS_1`);
 
     expect(res.status).toBe(200);
     expect(res.body.data.jobs).toHaveLength(2);

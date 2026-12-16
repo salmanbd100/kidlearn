@@ -214,7 +214,7 @@ function mockGeneration(
 
 function request(overrides: Record<string, unknown> = {}) {
   return {
-    gradeLevel: "KG1" as const,
+    gradeLevel: "CLASS_1" as const,
     subjectId: SUBJECT_ID,
     topicId: TOPIC_ID,
     lessonFocus: "The letter A",
@@ -356,7 +356,7 @@ describe("what a successful generation writes", () => {
     expect(input.userPrompt).toContain("The letter A");
     expect(input.userPrompt).toContain("Letters");
     expect(input.userPrompt).toContain("English");
-    expect(input.systemPrompt).toContain("aged 3 to 6");
+    expect(input.systemPrompt).toContain("Class 1 to Class 5 (ages 6 to 10)");
 
     // Questions are asked for one at a time, so question three's prompt is not the lesson prompt (FR-AI-08).
     const questionPrompts = (store.jobs[0].input as Record<string, string[]>)

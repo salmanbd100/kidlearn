@@ -188,7 +188,7 @@ beforeEach(() => {
     {
       id: LESSON_ID,
       title: "The letter A",
-      gradeLevels: ["KG1"],
+      gradeLevels: ["CLASS_1"],
       aiJobId: null,
       quizId: null,
       translations: [
@@ -428,8 +428,8 @@ describe("what the prompt is grounded in", () => {
     await generateQuiz(request());
 
     const input = store.jobs[0].input as Record<string, string>;
-    expect(prompts(store.jobs[0])).toContain("KG-1 (ages 4–5)");
-    expect(input.systemPrompt).toContain("aged 3 to 6");
+    expect(prompts(store.jobs[0])).toContain("Class 1 (age 6)");
+    expect(input.systemPrompt).toContain("Class 1 to Class 5 (ages 6 to 10)");
   });
 
   it("quotes one format per prompt, because a question is asked for one at a time", async () => {

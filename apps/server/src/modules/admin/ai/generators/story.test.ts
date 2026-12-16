@@ -11,6 +11,7 @@
  * The Gemini client is mocked (external boundary).
  */
 
+import type { GradeLevelValue } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, unknown> & { id: string };
@@ -169,7 +170,7 @@ function validOutput({
 
 function request(overrides: Record<string, unknown> = {}) {
   return {
-    gradeLevels: ["KG1"] as Array<"NURSERY" | "KG1" | "KG2">,
+    gradeLevels: ["CLASS_1"] as GradeLevelValue[],
     theme: "Sharing with friends",
     worldId: WORLD_ID,
     languages: ["en", "bn"] as Array<"en" | "bn">,
@@ -283,7 +284,7 @@ describe("what a successful generation writes", () => {
     expect(story.theme).toBe("Sharing with friends");
     expect(story.title).toBe("Bina Shares (en)");
     expect(story.slug).toBe("bina-shares-en");
-    expect(story.gradeLevels).toEqual(["KG1"]);
+    expect(story.gradeLevels).toEqual(["CLASS_1"]);
   });
 
   it("keeps the character descriptions in the job rather than in rows", async () => {
@@ -303,7 +304,7 @@ describe("what a successful generation writes", () => {
     expect(input.userPrompt).toContain("Jungle (jungle)");
     expect(input.userPrompt).toContain("Sharing with friends");
     expect(input.userPrompt).toContain("exactly 7 pages");
-    expect(input.systemPrompt).toContain("aged 3 to 6");
+    expect(input.systemPrompt).toContain("Class 1 to Class 5 (ages 6 to 10)");
   });
 });
 

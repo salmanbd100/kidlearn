@@ -25,10 +25,14 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { SegmentedField } from "@/shared/components/SegmentedField";
 import { AvatarPicker, type AvatarPickerOption } from "./AvatarPicker";
 
-/** KG-2 is omitted at MVP, so the control offers two grades. */
+/**
+ * Class 1–3 at MVP (FR-CURR-02). The API accepts Class 4–5 too — they are data-only until Phase 2,
+ * so a profile created another way still renders on its card.
+ */
 const GRADE_OPTIONS = [
-  { value: "NURSERY", labelKey: "form.gradeNursery" },
-  { value: "KG1", labelKey: "form.gradeKg1" },
+  { value: "CLASS_1", labelKey: "form.gradeClass1" },
+  { value: "CLASS_2", labelKey: "form.gradeClass2" },
+  { value: "CLASS_3", labelKey: "form.gradeClass3" },
 ] as const;
 
 const LANGUAGE_OPTIONS = [
@@ -47,7 +51,7 @@ type FormValues = {
 const EMPTY_VALUES: FormValues = {
   firstName: "",
   age: MIN_CHILD_AGE,
-  gradeLevel: "NURSERY",
+  gradeLevel: "CLASS_1",
   preferredLanguage: "en",
   avatarCharacterId: "",
 };

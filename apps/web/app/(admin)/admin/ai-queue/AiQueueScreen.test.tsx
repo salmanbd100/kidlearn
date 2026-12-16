@@ -15,7 +15,7 @@ const JOB: AiJobSummary = {
   source: "mcp",
   requestedBy: "Ayesha",
   client: { name: "claude-code", version: "2.1.0" },
-  gradeLevels: ["KG1"],
+  gradeLevels: ["CLASS_1"],
   languages: ["en", "bn"],
   entityLabel: "The letter A",
   createdAt: "2026-09-01T09:00:00.000Z",
@@ -77,11 +77,11 @@ describe("AiQueueScreen", () => {
   });
 
   it("renders a job with its label, grade and languages", async () => {
-    // Scoped to the row: "KG-1" is also a filter chip.
+    // Scoped to the row: "Class 1" is also a filter chip.
     render(<AiQueueScreen />);
     const row = await screen.findByRole("link", { name: /The letter A/ });
 
-    expect(row).toHaveTextContent("KG-1");
+    expect(row).toHaveTextContent("Class 1");
     expect(row).toHaveTextContent("English, Bangla");
     expect(row).toHaveTextContent("Lesson");
     // Req. 7: the list, not only the detail page, names the requester and marks the client name as the client's own claim.
@@ -144,9 +144,9 @@ describe("AiQueueScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bangla" }));
     await waitFor(() => expect(lastQuery()).toMatchObject({ language: "bn" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "KG-2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 3" }));
     await waitFor(() =>
-      expect(lastQuery()).toMatchObject({ gradeLevel: "KG2" }),
+      expect(lastQuery()).toMatchObject({ gradeLevel: "CLASS_3" }),
     );
   });
 
@@ -192,7 +192,7 @@ describe("AiQueueScreen", () => {
     await screen.findByText("The letter A");
 
     fetchAiJobs.mockResolvedValue({ ok: true, data: { jobs: [], total: 0 } });
-    fireEvent.click(screen.getByRole("button", { name: "KG-2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Class 3" }));
 
     expect(
       await screen.findByText(/audio and illustration jobs carry neither/),

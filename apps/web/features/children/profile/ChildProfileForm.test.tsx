@@ -42,8 +42,8 @@ function child(
   return {
     id: "child_1",
     firstName: "Ayaan",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: "char_lion",
     createdAt: "2026-07-01T00:00:00.000Z",
@@ -170,20 +170,18 @@ describe("ChildProfileForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("keeps age inside the 3–6 range the schema allows", async () => {
+  it("keeps age inside the 6–10 range the schema allows", async () => {
     await renderForm();
 
     const younger = screen.getByRole("button", { name: "Younger" });
     const older = screen.getByRole("button", { name: "Older" });
 
     // Starts at the floor, so there is nowhere down to go.
-    expect(screen.getByText("3 years old")).toBeInTheDocument();
+    expect(screen.getByText("6 years old")).toBeInTheDocument();
     expect(younger).toBeDisabled();
 
-    fireEvent.click(older);
-    fireEvent.click(older);
-    fireEvent.click(older);
-    expect(screen.getByText("6 years old")).toBeInTheDocument();
+    for (let step = 0; step < 4; step++) fireEvent.click(older);
+    expect(screen.getByText("10 years old")).toBeInTheDocument();
     // And nowhere up: a control that cannot express an illegal value beats validating afterwards.
     expect(older).toBeDisabled();
   });
@@ -193,7 +191,7 @@ describe("ChildProfileForm", () => {
 
     typeName("  Ayaan  ");
     fireEvent.click(screen.getByRole("button", { name: "Older" }));
-    fireEvent.click(screen.getByRole("radio", { name: "KG-1" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Class 1" }));
     fireEvent.click(screen.getByRole("radio", { name: "বাংলা" }));
     chooseAvatar("Ollie the Owl");
     submit();
@@ -204,8 +202,8 @@ describe("ChildProfileForm", () => {
     expect(payload).toEqual({
       // Trimmed by the schema, not by the form.
       firstName: "Ayaan",
-      age: 4,
-      gradeLevel: "KG1",
+      age: 7,
+      gradeLevel: "CLASS_1",
       preferredLanguage: "bn",
       avatarCharacterId: "char_owl",
     });
@@ -213,28 +211,29 @@ describe("ChildProfileForm", () => {
     expect(ChildProfileCreateSchema.safeParse(payload).success).toBe(true);
   });
 
-  it("offers only the two MVP grades — KG-2 is out of scope", async () => {
+  it("offers only the three MVP classes — Class 4–5 are out of scope", async () => {
     await renderForm();
 
-    expect(screen.getByRole("radio", { name: "Nursery" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "KG-1" })).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: /KG-2/ })).toBeNull();
+    for (const name of ["Class 1", "Class 2", "Class 3"]) {
+      expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("radio", { name: /Class [45]/ })).toBeNull();
   });
 
   it("pre-fills every field from an existing profile", async () => {
     await renderForm({
       initial: child({
         firstName: "Nadia",
-        age: 5,
-        gradeLevel: "KG1",
+        age: 8,
+        gradeLevel: "CLASS_1",
         preferredLanguage: "bn",
         avatarCharacterId: "char_owl",
       }),
     });
 
     expect(screen.getByLabelText("First name")).toHaveValue("Nadia");
-    expect(screen.getByText("5 years old")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "KG-1" })).toBeChecked();
+    expect(screen.getByText("8 years old")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Class 1" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "বাংলা" })).toBeChecked();
     expect(
       screen.getByRole("radio", { name: "Choose Ollie the Owl" }),

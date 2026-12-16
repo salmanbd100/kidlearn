@@ -125,8 +125,8 @@ function childProfile(overrides: Partial<ChildProfile> = {}): ChildProfile {
   return {
     id: CHILD_ID,
     firstName: "Ava",
-    age: 4,
-    gradeLevel: "NURSERY",
+    age: 7,
+    gradeLevel: "CLASS_2",
     preferredLanguage: "en",
     avatarCharacterId: null,
     parentId: PARENT.id,
@@ -155,9 +155,9 @@ function signInAs({ child = childProfile() }: SignInOptions = {}) {
   db.childFindFirst.mockResolvedValue(child);
 }
 
-const PUBLISHED_NURSERY: StatusRow = {
+const PUBLISHED_FOR_CHILD: StatusRow = {
   status: "published",
-  gradeLevels: ["NURSERY", "KG1"],
+  gradeLevels: ["CLASS_2", "CLASS_1"],
 };
 
 // `World` carries its own `status`: fixtures need a reviewed world and one pulled back for revision.
@@ -180,7 +180,7 @@ function seedCurriculum() {
         { language: "en", name: "Language" },
         { language: "bn", name: "ভাষা" },
       ],
-      ...PUBLISHED_NURSERY,
+      ...PUBLISHED_FOR_CHILD,
     },
     {
       id: "subject_maths",
@@ -188,7 +188,7 @@ function seedCurriculum() {
       name: "Maths",
       sortOrder: 1,
       translations: [{ language: "en", name: "Maths" }],
-      ...PUBLISHED_NURSERY,
+      ...PUBLISHED_FOR_CHILD,
     },
   ] satisfies SubjectRow[];
 
@@ -196,9 +196,13 @@ function seedCurriculum() {
     {
       id: "topic_alphabet",
       subjectId: "subject_language",
-      ...PUBLISHED_NURSERY,
+      ...PUBLISHED_FOR_CHILD,
     },
-    { id: "topic_counting", subjectId: "subject_maths", ...PUBLISHED_NURSERY },
+    {
+      id: "topic_counting",
+      subjectId: "subject_maths",
+      ...PUBLISHED_FOR_CHILD,
+    },
   ] satisfies TopicRow[];
 
   store.lessons = [
@@ -227,7 +231,7 @@ function lessonRow(
       { language: "en", title },
       { language: "bn", title: bnTitle },
     ],
-    ...PUBLISHED_NURSERY,
+    ...PUBLISHED_FOR_CHILD,
     ...overrides,
   };
 }
@@ -692,14 +696,14 @@ describe("GET /api/children/:id/dashboard — subject progress", () => {
     // Rule 2: assert the clause that keeps the draft row out of the count.
     expect(db.lessonGroupBy.mock.calls[0][0].where).toMatchObject({
       status: "published",
-      gradeLevels: { has: "NURSERY" },
+      gradeLevels: { has: "CLASS_2" },
       world: { is: { status: "published" } },
       topic: {
         is: {
           status: "published",
-          gradeLevels: { has: "NURSERY" },
+          gradeLevels: { has: "CLASS_2" },
           subject: {
-            is: { status: "published", gradeLevels: { has: "NURSERY" } },
+            is: { status: "published", gradeLevels: { has: "CLASS_2" } },
           },
         },
       },
@@ -718,7 +722,7 @@ describe("GET /api/children/:id/dashboard — subject progress", () => {
         sortOrder: 2,
         translations: [],
         status: "published",
-        gradeLevels: ["KG2"],
+        gradeLevels: ["CLASS_3"],
       },
     ] satisfies SubjectRow[];
     store.topics = [
@@ -727,13 +731,13 @@ describe("GET /api/children/:id/dashboard — subject progress", () => {
         id: "topic_plants",
         subjectId: "subject_science",
         status: "published",
-        gradeLevels: ["KG2"],
+        gradeLevels: ["CLASS_3"],
       },
     ] satisfies TopicRow[];
     store.lessons = [
       ...(store.lessons as LessonRow[]),
       lessonRow("lesson_leaf", "topic_plants", "Leaves", "পাতা", {
-        gradeLevels: ["KG2"],
+        gradeLevels: ["CLASS_3"],
       }),
     ];
 
@@ -753,7 +757,7 @@ describe("GET /api/children/:id/dashboard — subject progress", () => {
         id: "topic_unreviewed",
         subjectId: "subject_language",
         status: "draft",
-        gradeLevels: ["NURSERY"],
+        gradeLevels: ["CLASS_2"],
       },
     ] satisfies TopicRow[];
     store.lessons = [
@@ -1038,7 +1042,7 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
   });
 
   it("keeps a completed lesson in the feed after the child changes grade", async () => {
-    signInAs({ child: childProfile({ gradeLevel: "KG2" }) });
+    signInAs({ child: childProfile({ gradeLevel: "CLASS_3" }) });
     seedCurriculum();
     store.progress = [
       completed("lesson_a", "2026-08-18T10:00:00.000Z"),

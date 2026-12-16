@@ -66,7 +66,7 @@ const PARENT = {
 const CHILD = {
   id: "child_1",
   firstName: "Ava",
-  gradeLevel: "NURSERY",
+  gradeLevel: "CLASS_2",
   preferredLanguage: "en",
   parentId: PARENT.id,
 } as unknown as ChildProfile;
@@ -78,7 +78,7 @@ const DRAFT_LESSON = {
   slug: "letter-a-sounds",
   title: "The Letter A",
   sortOrder: 1,
-  gradeLevels: ["KG2"],
+  gradeLevels: ["CLASS_3"],
   status: "draft",
   activityId: "activity_1",
   quizId: "quiz_1",

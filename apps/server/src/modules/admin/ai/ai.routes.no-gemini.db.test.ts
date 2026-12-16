@@ -87,7 +87,7 @@ describe("without a Gemini key", () => {
     [
       "lesson",
       () => ({
-        gradeLevel: "KG1",
+        gradeLevel: "CLASS_1",
         subjectId: curriculum.subject.id,
         topicId: curriculum.topic.id,
         lessonFocus: "The letter A",
@@ -98,7 +98,7 @@ describe("without a Gemini key", () => {
     [
       "story",
       () => ({
-        gradeLevels: ["KG1"],
+        gradeLevels: ["CLASS_1"],
         theme: "Sharing",
         worldId: curriculum.world.id,
         languages: ["en"],

@@ -11,7 +11,7 @@ function child(gradeLevel: ChildProfile["gradeLevel"]): ChildProfile {
   return {
     id: "child_1",
     firstName: "Ava",
-    age: 4,
+    age: 7,
     gradeLevel,
     preferredLanguage: "en",
     avatarCharacterId: null,
@@ -23,18 +23,18 @@ function child(gradeLevel: ChildProfile["gradeLevel"]): ChildProfile {
 
 describe("publishedForChild", () => {
   it("restricts to published content tagged for the child's own grade", () => {
-    expect(publishedForChild(child("NURSERY"))).toEqual({
+    expect(publishedForChild(child("CLASS_2"))).toEqual({
       status: "published",
-      gradeLevels: { has: "NURSERY" },
+      gradeLevels: { has: "CLASS_2" },
     });
   });
 
   it("tracks the grade of whichever child is asking", () => {
-    expect(publishedForChild(child("KG2")).gradeLevels.has).toBe("KG2");
+    expect(publishedForChild(child("CLASS_3")).gradeLevels.has).toBe("CLASS_3");
   });
 
   it("never widens beyond published, whatever the grade", () => {
-    for (const grade of ["NURSERY", "KG1", "KG2"] as const) {
+    for (const grade of ["CLASS_2", "CLASS_1", "CLASS_3"] as const) {
       expect(publishedForChild(child(grade)).status).toBe("published");
     }
   });

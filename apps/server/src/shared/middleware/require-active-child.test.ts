@@ -53,8 +53,8 @@ const PARENT: Parent = {
 const CHILD: ChildProfile = {
   id: "child_1",
   firstName: "Ava",
-  age: 4,
-  gradeLevel: "NURSERY",
+  age: 7,
+  gradeLevel: "CLASS_2",
   preferredLanguage: "bn",
   avatarCharacterId: null,
   parentId: PARENT.id,
@@ -138,7 +138,7 @@ describe("requireActiveChild", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       childId: "child_1",
-      gradeLevel: "NURSERY",
+      gradeLevel: "CLASS_2",
       preferredLanguage: "bn",
     });
   });

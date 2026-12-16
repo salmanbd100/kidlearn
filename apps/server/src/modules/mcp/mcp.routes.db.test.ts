@@ -671,7 +671,7 @@ describe("media requested over MCP", () => {
         slug: "hand-written",
         title: "Hand-written",
         theme: "Sharing",
-        gradeLevels: ["KG1"],
+        gradeLevels: ["CLASS_1"],
         pages: {
           create: [{ sortOrder: 1, illustrationPrompt: "A rabbit." }],
         },

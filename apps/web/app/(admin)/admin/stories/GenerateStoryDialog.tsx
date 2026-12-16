@@ -43,7 +43,9 @@ export function GenerateStoryDialog({
 }: GenerateStoryDialogProps) {
   const [theme, setTheme] = useState("");
   const [worldId, setWorldId] = useState("");
-  const [gradeLevels, setGradeLevels] = useState<GradeLevelValue[]>(["KG1"]);
+  const [gradeLevels, setGradeLevels] = useState<GradeLevelValue[]>([
+    "CLASS_1",
+  ]);
   const [languages, setLanguages] = useState<Locale[]>([...LOCALES]);
   const [pageCount, setPageCount] = useState<number>(DEFAULT_PAGE_COUNT);
   const [isBusy, setIsBusy] = useState(false);

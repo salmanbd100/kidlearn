@@ -22,7 +22,7 @@ export type OpenApiDocument = {
 };
 
 const DESCRIPTION = [
-  "The kidlearn REST API — a dual-portal learning platform for children aged 3–6.",
+  "The kidlearn REST API — a dual-portal learning platform for children in Class 1–5 (ages 6–10).",
   "",
   "### Response envelope",
   "",
