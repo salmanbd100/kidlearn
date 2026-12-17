@@ -1,6 +1,6 @@
 import type { GoogleGenAI, SafetySetting } from "@google/genai";
-import { env } from "../../../config/env.js";
-import { geminiNotConfigured } from "./require-gemini.middleware.js";
+import { env } from "../../../../config/env.js";
+import { ProviderError } from "./types.js";
 
 // Bound a provider call: a hung connection holds the admin's request and job row open until the proxy
 // gives up and the admin retries into a second job.
@@ -23,7 +23,11 @@ let clientPromise: Promise<GoogleGenAI> | undefined;
 export function getClient(): Promise<GoogleGenAI> {
   const apiKey = env.GEMINI_API_KEY;
   // The routes refuse first; this catches a caller that reaches the provider some other way.
-  if (apiKey === undefined) return Promise.reject(geminiNotConfigured());
+  if (apiKey === undefined) {
+    return Promise.reject(
+      new ProviderError("not_configured", "GEMINI_API_KEY is not set"),
+    );
+  }
 
   clientPromise ??= import("@google/genai")
     .then(

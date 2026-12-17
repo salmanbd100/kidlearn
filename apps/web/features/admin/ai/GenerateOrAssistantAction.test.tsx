@@ -2,16 +2,17 @@ import type { AiCapabilities } from "@kidlearn/types";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
-import { GeminiOrAssistantAction } from "./GeminiOrAssistantAction";
+import { GenerateOrAssistantAction } from "./GenerateOrAssistantAction";
 
 const capabilities: { value: AiCapabilities | undefined } = {
   value: undefined,
 };
 
 const BASE: AiCapabilities = {
-  geminiText: true,
-  geminiImage: true,
+  text: { lesson: true, story: true, quiz: true },
+  image: true,
   narration: true,
+  providers: [{ id: "gemini", configured: true }],
   mcp: {
     enabled: true,
     oauth: false,
@@ -22,9 +23,9 @@ const BASE: AiCapabilities = {
 
 function renderAction() {
   render(
-    <GeminiOrAssistantAction capabilities={capabilities.value}>
+    <GenerateOrAssistantAction capabilities={capabilities.value} task="lesson">
       <button type="button">Generate lesson</button>
-    </GeminiOrAssistantAction>,
+    </GenerateOrAssistantAction>,
   );
 }
 
@@ -32,7 +33,7 @@ beforeEach(() => {
   capabilities.value = undefined;
 });
 
-describe("GeminiOrAssistantAction", () => {
+describe("GenerateOrAssistantAction", () => {
   it("keeps the Generate button while capabilities are still loading", () => {
     renderAction();
     expect(
@@ -40,7 +41,7 @@ describe("GeminiOrAssistantAction", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the Generate button when Gemini is configured", () => {
+  it("keeps the Generate button when a provider can write lessons", () => {
     capabilities.value = BASE;
     renderAction();
     expect(
@@ -48,8 +49,8 @@ describe("GeminiOrAssistantAction", () => {
     ).toBeInTheDocument();
   });
 
-  it("swaps it for the AI assistants page when Gemini is off and MCP is on", () => {
-    capabilities.value = { ...BASE, geminiText: false };
+  it("swaps it for the AI assistants page when no provider can and MCP is on", () => {
+    capabilities.value = { ...BASE, text: { ...BASE.text, lesson: false } };
     renderAction();
 
     expect(
@@ -60,10 +61,19 @@ describe("GeminiOrAssistantAction", () => {
     ).toHaveAttribute("href", ADMIN_ROUTES.aiAssistants);
   });
 
+  it("reads the capability of its own task", () => {
+    capabilities.value = { ...BASE, text: { ...BASE.text, story: false } };
+    renderAction();
+
+    expect(
+      screen.getByRole("button", { name: "Generate lesson" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows nothing when neither is available, rather than a button that only 503s", () => {
     capabilities.value = {
       ...BASE,
-      geminiText: false,
+      text: { ...BASE.text, lesson: false },
       mcp: { ...BASE.mcp, enabled: false, url: null },
     };
     renderAction();

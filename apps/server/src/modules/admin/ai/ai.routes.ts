@@ -29,8 +29,9 @@ import { generateLesson } from "./generators/lesson.js";
 import { generateNarrationBatch } from "./generators/narration.js";
 import { generateQuiz } from "./generators/quiz.js";
 import { generateStory } from "./generators/story.js";
-import { requireGemini } from "./require-gemini.middleware.js";
+import { router } from "./providers/router.js";
 import { requireGenerationBudget } from "./require-generation-budget.middleware.js";
+import { requireProvider } from "./require-provider.middleware.js";
 import { approveJob, rejectJob } from "./review/decide.js";
 import type {
   AiJobDetailDto,
@@ -43,14 +44,14 @@ export const adminAiRouter = Router();
 
 adminAiRouter.get("/capabilities", (_req, res) => {
   const payload: SuccessEnvelope<AiCapabilities> = {
-    data: readCapabilities(env),
+    data: readCapabilities(env, router),
   };
   res.json(payload);
 });
 
 adminAiRouter.post(
   "/generate/lesson",
-  requireGemini,
+  requireProvider("lesson"),
   requireGenerationBudget("lesson"),
   validate({ body: GenerateLessonSchema }),
   async (req, res, next) => {
@@ -69,7 +70,7 @@ adminAiRouter.post(
 
 adminAiRouter.post(
   "/generate/story",
-  requireGemini,
+  requireProvider("story"),
   requireGenerationBudget("story"),
   validate({ body: GenerateStorySchema }),
   async (req, res, next) => {
@@ -88,7 +89,7 @@ adminAiRouter.post(
 
 adminAiRouter.post(
   "/generate/quiz",
-  requireGemini,
+  requireProvider("quiz"),
   requireGenerationBudget("quiz"),
   validate({ body: GenerateQuizSchema }),
   async (req, res, next) => {
@@ -125,7 +126,7 @@ adminAiRouter.post(
 
 adminAiRouter.post(
   "/generate/illustrations",
-  requireGemini,
+  requireProvider("image"),
   requireGenerationBudget("image"),
   validate({ body: GenerateIllustrationsSchema }),
   async (req, res, next) => {

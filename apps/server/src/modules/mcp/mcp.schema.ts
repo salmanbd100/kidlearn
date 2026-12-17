@@ -9,7 +9,7 @@ import { z } from "zod";
 
 /**
  * Tool arguments, validated by the handler with Zod 3. Content (`lesson`, `story`, `questions`) is `unknown` here
- * and parsed by the same per-request schema the Gemini path uses; `*_HINT` below is only what `tools/list`
+ * and parsed by the same per-request schema in-app generation uses; `*_HINT` below is only what `tools/list`
  * advertises about its shape (D6: no client is asked to accept the full quiz union).
  */
 

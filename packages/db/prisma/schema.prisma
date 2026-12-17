@@ -464,8 +464,27 @@ enum AIJobType {
 }
 
 enum AIJobSource {
-  gemini
+  in_app
   mcp
+}
+
+/// Google Cloud TTS is its own value: its quota and price are separate from Gemini's (spec 45 D2).
+enum AIProvider {
+  anthropic
+  gemini
+  google_tts
+  openai
+}
+
+enum AIProviderCallOutcome {
+  ok
+  schema_invalid
+  refusal
+  max_tokens
+  rate_limited
+  server_error
+  timeout
+  client_error
 }
 
 enum AIJobStatus {
@@ -611,7 +630,10 @@ model AIGenerationJob {
   reviewerId      String?
   reviewer        AdminUser?        @relation("AIJobReviewer", fields: [reviewerId], references: [id])
   decision        AIReviewDecision?
-  source          AIJobSource       @default(gemini)
+  source          AIJobSource       @default(in_app)
+  /// The provider and model that wrote the accepted output, after any fallback; NULL for MCP jobs.
+  provider        AIProvider?
+  model           String?
   requestedById   String?
   requestedBy     AdminUser?        @relation("AIJobRequester", fields: [requestedById], references: [id])
   /// MCP `initialize` clientInfo — self-reported by the client, shown to reviewers, never trusted.
@@ -629,10 +651,36 @@ model AIGenerationJob {
   stories       Story[]
   activities    Activity[]
   mediaAssets   MediaAsset[]
+  calls         AIProviderCall[]
 
   @@unique([requestedById, clientRequestId])
   @@index([status, createdAt])
   @@index([source, requestedById, createdAt])
+}
+
+/// One row per provider request, success or failure (FR-AI-14). Written outside the job's persist
+/// transaction so a failed job's billed calls survive. No prompt or output text (NFR-SAFE-08).
+model AIProviderCall {
+  id               String                @id @default(uuid())
+  jobId            String?
+  job              AIGenerationJob?      @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  task             String
+  provider         AIProvider
+  model            String
+  promptVersion    String?
+  attempt          Int                   @default(1)
+  fallbackFrom     AIProvider?
+  /// Characters for TTS, images for image calls.
+  inputTokens      Int?
+  outputTokens     Int?
+  estimatedCostUsd Decimal?              @db.Decimal(10, 6)
+  latencyMs        Int
+  outcome          AIProviderCallOutcome
+  createdAt        DateTime              @default(now())
+
+  @@index([jobId])
+  @@index([provider, createdAt])
+  @@index([task, createdAt])
 }
 
 model CharacterSheet {

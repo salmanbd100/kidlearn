@@ -789,7 +789,7 @@ describe("the daily generation caps", () => {
 });
 
 describe("GET /api/admin/ai/capabilities", () => {
-  it("reports Gemini and narration as configured when their keys are set", async () => {
+  it("reports every task Gemini serves as configured when only its key is set", async () => {
     const res = await request(app).get(`${BASE}/capabilities`);
 
     expect(res.status).toBe(200);
@@ -799,9 +799,16 @@ describe("GET /api/admin/ai/capabilities", () => {
       "GET /api/admin/ai/capabilities",
     );
     expect(res.body.data).toMatchObject({
-      geminiText: true,
-      geminiImage: true,
+      // vitest.setup.ts sets no Anthropic or OpenAI key, so every route falls through to Gemini.
+      text: { lesson: true, story: true, quiz: true },
+      image: true,
       narration: true,
+      providers: [
+        { id: "anthropic", configured: false },
+        { id: "gemini", configured: true },
+        { id: "google_tts", configured: true },
+        { id: "openai", configured: false },
+      ],
       // `vitest.setup.ts` turns MCP on; the URL defaults from BETTER_AUTH_URL.
       mcp: { enabled: true, oauth: false, url: "http://localhost:4000/mcp" },
     });

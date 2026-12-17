@@ -315,6 +315,9 @@ export const AI_JOB_LIST_EXAMPLE = {
         status: "awaiting_review",
         decision: null,
         source: "mcp",
+        // Null for MCP: the assistant's model is self-reported in `client`, never trusted as provenance.
+        provider: null,
+        model: null,
         requestedBy: "Ayesha Rahman",
         // Self-reported by the MCP client: a label for the reviewer, not an identity.
         client: { name: "claude-code", version: "2.1.0" },
@@ -329,7 +332,9 @@ export const AI_JOB_LIST_EXAMPLE = {
         type: "image",
         status: "approved",
         decision: "edit_then_approve",
-        source: "gemini",
+        source: "in_app",
+        provider: "gemini",
+        model: "gemini-2.5-flash-image",
         requestedBy: null,
         client: null,
         gradeLevels: ["CLASS_1", "CLASS_2"],

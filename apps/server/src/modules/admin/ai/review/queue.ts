@@ -31,6 +31,8 @@ function toSummary(row: JobRow, entityLabel: string | null): AiJobSummaryDto {
     status: row.status,
     decision: row.decision,
     source: row.source,
+    provider: row.provider,
+    model: row.model,
     requestedBy: row.requestedBy?.name ?? null,
     client: readClient(row.client),
     gradeLevels: readGradeLevels(input),

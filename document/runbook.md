@@ -593,10 +593,11 @@ missing or malformed variable, naming the field. This table is the inventory.
 | `GOOGLE_TTS_API_KEY` | SSM | Cloud TTS key, restricted to that API | **same key, shared** |
 | `GOOGLE_TTS_VOICE_EN` / `_BN` | compose | `en-US-Standard-C` / `bn-IN-Standard-A` | same |
 | `AI_TEXT_JOBS_PER_DAY` / `_AUDIO_` / `_IMAGE_` | compose | 8 / 100 / 15 | 4 / 20 / 5 |
-| `ANTHROPIC_API_KEY` | SSM, **optional** (spec 45) | production Anthropic key on the free tier, spending limit at its lowest — omit it and Claude's tasks fall back down the routing table ([§12](#ai-providers-spec-45)) | **a separate key** |
-| `OPENAI_API_KEY` | SSM, **optional** (spec 45) | production OpenAI key, free credit only, spending limit at its lowest — fallback text, images and English narration, plus the moderation pre-check | **a separate key** |
-| `AI_ROUTE_<TASK>` | SSM, optional (spec 45) | unset = the routing table in code (FR-AI-11); e.g. `AI_ROUTE_QUIZ=openai,gemini` reorders one task's providers. Exact names in spec 45 | same |
-| `AI_<KIND>_JOBS_PER_DAY_<PROVIDER>` | compose (spec 45) | per-provider daily caps, e.g. `AI_TEXT_JOBS_PER_DAY_ANTHROPIC`, each sized below that provider's free quota; they split the single caps above | smaller, as above |
+| `ANTHROPIC_API_KEY` | SSM, **optional** (spec 45) | production Anthropic key — **set a monthly spend limit in the Anthropic Console before storing it**; omit it and Claude's tasks fall back down the routing table ([§12](#ai-providers-spec-45)) | **a separate key**, its own spend limit |
+| `OPENAI_API_KEY` | SSM, **optional** (spec 45) | production OpenAI key — **set a monthly spend limit in the OpenAI dashboard before storing it**; fallback text, images and English narration, plus the moderation pre-check | **a separate key**, its own spend limit |
+| `ANTHROPIC_TEXT_MODEL`, `OPENAI_TEXT_MODEL` / `_IMAGE_MODEL` / `_TTS_MODEL` / `_TTS_VOICE_EN` / `_MODERATION_MODEL` | unset — code defaults | `claude-sonnet-5-5`; `gpt-5.4-mini` / `gpt-image-2.5-sunburst` / `gpt-4o-mini-tts` / `coral` / `omni-moderation-latest`. `gpt-4o-mini-tts` is deprecated by OpenAI, shutdown 2027-01-06 | same |
+| `AI_ROUTE_<TASK>` | SSM, optional (spec 45) | unset = the routing table in code (FR-AI-11); e.g. `AI_ROUTE_QUIZ=openai,gemini` reorders one task's providers. Tasks: `LESSON`, `EXPLAINER`, `STORY`, `QUIZ`, `HINTS`, `IMAGE`, `TTS`, `REVIEW`, `MODERATION`, `PARENT_NOTE`. A provider that cannot do the task stops the boot | same |
+| `AI_<KIND>_JOBS_PER_DAY_<PROVIDER>` | unset — code defaults (spec 45); SSM to override | per-provider daily caps on **requests**: text Anthropic 40 / Gemini 200 / OpenAI 100, image Gemini 15 / OpenAI 10, audio Google TTS 100 / OpenAI 50. **Provisional** until each free tier is recorded (spec 45 Requirement 0). A spent provider is skipped, not refused | same — not in compose, so dev gets the code defaults too |
 | `API_RATE_LIMIT_PER_MINUTE` | SSM, optional | unset = 300 per client IP on `/api/*` ([§12](#12-ceilings-and-limits-worth-knowing-before-they-bite)) | same |
 | `MCP_ENABLED` | SSM, optional | unset (= `false`) until turned on — mounts `/mcp` and the token endpoints | `true` to try it first |
 | `MCP_RESOURCE_URL` | unset | defaults to `${BETTER_AUTH_URL}/mcp`; must be `https` | same |
@@ -1004,7 +1005,7 @@ routine work; about thirty minutes. CI keeps `apps/web/Dockerfile` buildable
 | API flood guard | **300 requests/min per client IP** on `/api/*` — a `429 RATE_LIMITED`. Raise `API_RATE_LIMIT_PER_MINUTE` if a school or shared network trips it | 2026-10-05 |
 | API JSON body | **100 KB** — a `413` | 2026-10-05 |
 | MCP drafts | **30 per admin per day** (`MCP_DRAFTS_PER_DAY`), separate from the Gemini caps | 2026-10-22 |
-| AI provider caps (spec 45) | Per provider per day (`AI_<KIND>_JOBS_PER_DAY_<PROVIDER>`), below each free tier; Anthropic and OpenAI keys carry a spending limit at their lowest setting | — not yet live |
+| AI provider caps (spec 45) | Per provider per day (`AI_<KIND>_JOBS_PER_DAY_<PROVIDER>`), counting requests on `AIProviderCall`; defaults provisional. Anthropic and OpenAI keys carry a provider-side monthly spend limit — record each limit here once set | pending spec 45 Requirement 0 |
 
 Cost and sizing are file 38's "Costs, at steady state".
 
@@ -1034,13 +1035,11 @@ drafts. Caddy already proxies the whole API host, so nothing at the edge changes
   work again if it is turned back on — which is why revoking comes first.
 - **Who wrote a draft:** `AIGenerationJob.source = 'mcp'`, `requestedById` and
   the self-reported `client`; the AI Queue shows the same.
-- **Gemini off:** omit `GEMINI_API_KEY`. The Gemini routes answer `503
+- **No text or image provider:** omit `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`
+  and `OPENAI_API_KEY`. The generate routes answer `503
   AI_PROVIDER_NOT_CONFIGURED` and the CMS hides them; narration still works.
 
 ### AI providers (spec 45)
-
-> **Planned, not live.** Until spec 45 ships, Gemini is the only server-side
-> provider and the bullet above is the whole story.
 
 Every AI task routes to a primary provider with a fallback — Anthropic Claude,
 Google Gemini or OpenAI (FR-AI-11; the table is in
@@ -1051,16 +1050,27 @@ generate buttons go and MCP still works.
 - **Turn one on or off:** create or delete `/kidlearn/<env>/ANTHROPIC_API_KEY`
   or `OPENAI_API_KEY` (the `put-parameter` command in
   [§4](#4-where-every-value-lives)) and 🖥️ redeploy the running image.
+  **Before** a key goes into SSM, set a monthly spend limit in that
+  provider's console and record it in
+  [§12](#12-ceilings-and-limits-worth-knowing-before-they-bite). Our
+  per-provider caps stop a runaway loop; only the provider's limit stops a
+  bill from a leaked key.
 - **A key has leaked:** revoke it in that provider's console first (Anthropic
   Console → API keys; OpenAI → API keys), then put the replacement in SSM and
   redeploy. A spending limit at its lowest bounds the damage meanwhile.
 - **One provider is failing or out of quota:** nothing to do — a `429`, `5xx`
   or timeout falls back to the next provider. A **safety refusal never falls
-  back**; the job fails and the reviewer sees why. To steer a task away for
-  longer, set its `AI_ROUTE_<TASK>` override and redeploy.
+  back**; the job fails and the reviewer sees why. When every configured
+  provider fails, the job fails with `AI_PROVIDER_UNAVAILABLE` naming each
+  one's reason. To steer a task away for longer, set its
+  `AI_ROUTE_<TASK>` override and redeploy.
 - **Where the calls went:** one `AIProviderCall` row per request — provider,
-  model, prompt version, tokens, estimated cost, latency, outcome (FR-AI-14);
-  the admin analytics page sums it per provider and task (spec 49).
+  model, prompt version, tokens, estimated cost, latency, outcome (FR-AI-14) —
+  and the same fields as an `ai provider call` log line. Until spec 49's
+  analytics card, query it: 🌐 Supabase → SQL Editor,
+  `select provider, task, outcome, count(*) from "AIProviderCall" where "createdAt" > now() - interval '1 day' group by 1, 2, 3;`.
+  Estimated cost is `NULL` for Gemini, Cloud TTS and OpenAI until their prices
+  are added to `providers/pricing.ts`.
 
 ---
 

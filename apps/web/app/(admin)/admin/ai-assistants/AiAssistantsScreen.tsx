@@ -136,7 +136,7 @@ export function AiAssistantsScreen() {
           <Link className="underline" href={ADMIN_ROUTES.aiQueue}>
             AI Queue
           </Link>
-          , exactly as you would a Gemini draft.
+          , exactly as you would a draft generated in KidLearn.
         </p>
         <p className="text-muted-foreground text-sm">
           ChatGPT and claude.ai need a different sign-in that is not available

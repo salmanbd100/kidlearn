@@ -137,10 +137,20 @@ export const AI_REVIEW_DECISIONS = [
 export const AiReviewDecisionSchema = z.enum(AI_REVIEW_DECISIONS);
 export type AiReviewDecision = z.infer<typeof AiReviewDecisionSchema>;
 
-/** Who wrote a job's content: our Gemini call, or an admin's own assistant over MCP (FR-AI-10). */
-export const AI_JOB_SOURCES = ["gemini", "mcp"] as const;
+/** Which door a job came through: our server calling a provider, or an admin's own assistant over MCP (FR-AI-10). */
+export const AI_JOB_SOURCES = ["in_app", "mcp"] as const;
 export const AiJobSourceSchema = z.enum(AI_JOB_SOURCES);
 export type AiJobSource = z.infer<typeof AiJobSourceSchema>;
+
+/** Which model vendor answered a call (spec 45); Cloud TTS is separate from Gemini because its quota and price are. */
+export const AI_PROVIDERS = [
+  "anthropic",
+  "gemini",
+  "google_tts",
+  "openai",
+] as const;
+export const AiProviderSchema = z.enum(AI_PROVIDERS);
+export type AiProvider = z.infer<typeof AiProviderSchema>;
 
 /** The MCP client's `initialize` clientInfo. Self-reported: a label for reviewers, never an identity. */
 export const AiJobClientSchema = z
@@ -156,6 +166,10 @@ export const AiJobSummarySchema = z
     status: AiJobStatusSchema,
     decision: AiReviewDecisionSchema.nullable(),
     source: AiJobSourceSchema,
+    /** The provider that wrote the accepted output, after any fallback; null for MCP jobs and jobs before spec 45. */
+    provider: AiProviderSchema.nullable(),
+    /** The model id the provider was asked for; null where `provider` is. */
+    model: z.string().nullable(),
     /** The requesting admin's name; null for jobs written before it was recorded, or whose admin was removed. */
     requestedBy: z.string().nullable(),
     client: AiJobClientSchema.nullable(),
@@ -262,9 +276,16 @@ export const AiReviewResultResponseSchema = ok(AiReviewResultSchema);
 /** What this deployment can generate, so the CMS can hide what would only answer 503 (FR-AI-10). */
 export const AiCapabilitiesSchema = z
   .object({
-    geminiText: z.boolean(),
-    geminiImage: z.boolean(),
+    /** True when at least one provider in that task's route has a key. */
+    text: z
+      .object({ lesson: z.boolean(), story: z.boolean(), quiz: z.boolean() })
+      .strict(),
+    image: z.boolean(),
     narration: z.boolean(),
+    /** Which providers have a key — names only, never any part of a key. */
+    providers: z.array(
+      z.object({ id: AiProviderSchema, configured: z.boolean() }).strict(),
+    ),
     mcp: z
       .object({
         enabled: z.boolean(),

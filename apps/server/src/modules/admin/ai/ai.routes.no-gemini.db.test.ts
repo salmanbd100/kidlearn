@@ -21,11 +21,13 @@ import {
 import request from "../../../shared/testing/request.js";
 import { createAccessToken } from "../access-tokens/access-tokens.service.js";
 
-/** `/api/admin/ai` and `/mcp` with `GEMINI_API_KEY` unset (FR-AI-10). Its own file because `env` is read once at import. */
+/** `/api/admin/ai` and `/mcp` with no text or image provider key set (FR-AI-10). Its own file because `env` is read once at import. */
 
 // Empty rather than deleted: dotenv would refill a deleted key from a developer's local env file, and never overwrites a set one.
 vi.hoisted(() => {
   process.env.GEMINI_API_KEY = "";
+  process.env.ANTHROPIC_API_KEY = "";
+  process.env.OPENAI_API_KEY = "";
 });
 
 // The Gemini generators are replaced only to prove a refused request never reaches them.
@@ -53,7 +55,7 @@ vi.mock("./generators/illustration.js", async (importOriginal) => ({
   generateIllustrationBatch: generators.generateIllustrationBatch,
 }));
 // Narration runs for real against the database; only the provider call and the upload are replaced.
-vi.mock("./google-tts.js", () => ({
+vi.mock("./providers/google-tts.js", () => ({
   generateNarration: async () => Buffer.from("audio"),
 }));
 vi.mock("../media/media.service.js", async (importOriginal) => ({
@@ -82,7 +84,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("without a Gemini key", () => {
+describe("without a text or image provider key", () => {
   it.each([
     [
       "lesson",
@@ -142,7 +144,7 @@ describe("without a Gemini key", () => {
     expect(res.body.data.jobIds.length).toBeGreaterThan(0);
   });
 
-  it("reports Gemini as unavailable so the CMS can hide its Generate dialogs", async () => {
+  it("reports text and images as unavailable so the CMS can hide its Generate dialogs", async () => {
     const res = await request(app).get("/api/admin/ai/capabilities");
 
     assertContract(
@@ -150,10 +152,15 @@ describe("without a Gemini key", () => {
       res.body,
       "GET /api/admin/ai/capabilities",
     );
+    // No other key is set here, so the default routes have nobody left for text or images.
     expect(res.body.data).toMatchObject({
-      geminiText: false,
-      geminiImage: false,
+      text: { lesson: false, story: false, quiz: false },
+      image: false,
       narration: true,
+    });
+    expect(res.body.data.providers).toContainEqual({
+      id: "gemini",
+      configured: false,
     });
   });
 

@@ -7,7 +7,6 @@ import {
 import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { slugify } from "../../../../shared/utils/slug.js";
-import { generateStructured } from "../gemini-text.js";
 import {
   generateQuestions,
   planQuestionFormats,
@@ -18,6 +17,7 @@ import {
   buildLessonUserPrompt,
   KIDLEARN_SYSTEM_PROMPT,
 } from "../prompts/lesson.js";
+import { router } from "../providers/router.js";
 import { runGenerationJob } from "../run-generation-job.js";
 import {
   buildLessonBodyOutputSchema,
@@ -49,7 +49,7 @@ export interface PreparedLesson {
   jobInput: Prisma.JsonObject;
 }
 
-/** Lookups and conflicts shared by the Gemini and MCP paths; nothing here calls a model. */
+/** Lookups and conflicts shared by the in-app and MCP paths; nothing here calls a model. */
 export async function prepareLesson(
   input: GenerateLessonInput,
 ): Promise<PreparedLesson> {
@@ -125,19 +125,17 @@ export async function generateLesson(
       ),
     },
     schema,
-    generate: async (retryFeedback) => {
-      const body = await generateStructured({
-        system: KIDLEARN_SYSTEM_PROMPT,
-        // Retry feedback is a second user message, not a replayed model turn: replaying the rejected answer doubles the retry's tokens.
-        messages:
-          retryFeedback === undefined
-            ? [{ role: "user", content: userPrompt }]
-            : [
-                { role: "user", content: userPrompt },
-                { role: "user", content: retryFeedback },
-              ],
-        outputSchema: bodySchema,
-      });
+    generate: async (retryFeedback, scope) => {
+      const body = await router.text(
+        "lesson",
+        {
+          system: KIDLEARN_SYSTEM_PROMPT,
+          user: userPrompt,
+          schema: bodySchema,
+          ...(retryFeedback === undefined ? {} : { feedback: retryFeedback }),
+        },
+        { scope },
+      );
 
       // A short body means the questions would be written for narration that does not exist.
       if (body.stopReason === "refusal" || body.stopReason === "max_tokens") {
@@ -155,6 +153,7 @@ export async function generateLesson(
             total: formats.length,
           }),
         ...(retryFeedback === undefined ? {} : { retryFeedback }),
+        scope,
       });
 
       return {

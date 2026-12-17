@@ -331,6 +331,8 @@ export const JOB_SELECT = {
   updatedAt: true,
   reviewedAt: true,
   source: true,
+  provider: true,
+  model: true,
   client: true,
   requestedBy: { select: { name: true } },
 } satisfies Prisma.AIGenerationJobSelect;

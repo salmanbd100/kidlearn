@@ -29,7 +29,7 @@ const AiCapabilitiesContext =
   createContext<AiCapabilitiesValue>(OUTSIDE_PROVIDER);
 
 /**
- * `undefined` until known, if the read failed, and outside the provider. Callers hide a Gemini button only on
+ * `undefined` until known, if the read failed, and outside the provider. Callers hide a Generate button only on
  * an explicit `false`: while loading, or if the read fails, the button stays and the route's own 503 explains itself.
  */
 export function useAiCapabilities(): AiCapabilities | undefined {

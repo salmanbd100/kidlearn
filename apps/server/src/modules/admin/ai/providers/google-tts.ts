@@ -1,5 +1,5 @@
 import type { Locale } from "@kidlearn/types";
-import { env } from "../../../config/env.js";
+import { env } from "../../../../config/env.js";
 import { PROVIDER_TIMEOUT_MS } from "./google-genai-client.js";
 
 // The voice name carries its language, so languageCode is derived from it, not configured.
@@ -41,8 +41,12 @@ export async function generateNarration(
 
   if (!response.ok) {
     // The provider's body verbatim: it names the actual fault, and the job record keeps whatever is thrown here.
-    throw new Error(
-      `Google TTS ${response.status}: ${await response.text()}`.trim(),
+    // `status` on the error is what the router's fallback rules read (provider-errors.ts).
+    throw Object.assign(
+      new Error(
+        `Google TTS ${response.status}: ${await response.text()}`.trim(),
+      ),
+      { status: response.status },
     );
   }
 

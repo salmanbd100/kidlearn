@@ -1,6 +1,6 @@
 import { QUIZ_LENGTH_BOUNDS } from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
-import { PROVIDER_TIMEOUT_MS } from "./google-genai-client.js";
+import { PROVIDER_TIMEOUT_MS } from "./providers/google-genai-client.js";
 
 /** Attempts `runGenerationJob` makes at one job. Declared here, not there: it imports this module. */
 export const GENERATION_MAX_ATTEMPTS = 2;

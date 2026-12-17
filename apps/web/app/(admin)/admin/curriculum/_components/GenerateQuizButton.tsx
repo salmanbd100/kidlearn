@@ -25,7 +25,7 @@ export function GenerateQuizButton({
 }: GenerateQuizButtonProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   // An assistant writes quiz questions with submit_quiz_questions; the page header links there.
-  const isGeminiOff = useAiCapabilities()?.geminiText === false;
+  const isUnavailable = useAiCapabilities()?.text.quiz === false;
 
   async function handleClick() {
     setIsGenerating(true);
@@ -56,7 +56,7 @@ export function GenerateQuizButton({
     );
   }
 
-  if (isGeminiOff) return null;
+  if (isUnavailable) return null;
 
   return (
     <Button

@@ -67,7 +67,7 @@ export async function recordSubmittedDraft<TParsed>(
           await tx.aIGenerationJob.update({
             where: { id: job.id },
             data: {
-              // `parsed` beside `submitted`: readers shared with the Gemini path (`readParsedLesson`,
+              // `parsed` beside `submitted`: readers shared with the in-app path (`readParsedLesson`,
               // `readCharacterDescriptions`) read the validated content from there.
               rawOutput: {
                 submitted: toJson(options.submitted),

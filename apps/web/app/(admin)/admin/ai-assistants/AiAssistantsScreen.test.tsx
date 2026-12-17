@@ -24,9 +24,10 @@ vi.mock("@/app/(admin)/context/ai-capabilities", () => ({
 }));
 
 const ENABLED: AiCapabilities = {
-  geminiText: false,
-  geminiImage: false,
+  text: { lesson: false, story: false, quiz: false },
+  image: false,
   narration: true,
+  providers: [],
   mcp: {
     enabled: true,
     oauth: false,

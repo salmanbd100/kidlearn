@@ -8,21 +8,21 @@ import type { ReactNode } from "react";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 
 /**
- * A Gemini Generate button, or — once the server says Gemini is off — a link to the AI assistants page
+ * A Generate button, or — once the server says no provider can write this — a link to the AI assistants page
  * when MCP is on, and nothing when it is not. Shown as-is while capabilities are still loading (`undefined`).
  * Takes the capabilities rather than reading them: the context lives in the `(admin)` route group, and a feature does
  * not import from `app/`.
  */
-export function GeminiOrAssistantAction({
+export function GenerateOrAssistantAction({
   capabilities,
-  capability = "geminiText",
+  task,
   children,
 }: {
   capabilities: AiCapabilities | undefined;
-  capability?: "geminiText" | "geminiImage";
+  task: keyof AiCapabilities["text"];
   children: ReactNode;
 }) {
-  if (capabilities?.[capability] !== false) return <>{children}</>;
+  if (capabilities?.text[task] !== false) return <>{children}</>;
   if (!capabilities.mcp.enabled) return null;
 
   return (
