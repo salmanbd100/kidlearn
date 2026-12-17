@@ -37,6 +37,15 @@ describe("toProviderError", () => {
     ).toMatchObject({ kind: "timeout" });
   });
 
+  it.each(["TimeoutError", "AbortError"])(
+    "reads an aborted fetch (DOMException %s) as a timeout",
+    (name) => {
+      expect(
+        toProviderError("google_tts", new DOMException("aborted", name)),
+      ).toMatchObject({ kind: "timeout" });
+    },
+  );
+
   it("treats a dropped connection as a server error the router can fall back on", () => {
     expect(
       toProviderError("anthropic", new APIConnectionError("reset")),

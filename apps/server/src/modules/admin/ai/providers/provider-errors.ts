@@ -17,12 +17,11 @@ function statusOf(error: unknown): number | undefined {
   return typeof status === "number" ? status : undefined;
 }
 
-function nameOf(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
-  // Prefer the class name: some SDKs leave `name` as the base "Error".
-  return error.constructor.name !== "Error"
-    ? error.constructor.name
-    : error.name;
+function namesOf(error: unknown): string[] {
+  if (!(error instanceof Error)) return [];
+  // Both: some SDKs leave `name` as the base "Error", while an aborted `fetch` is a DOMException whose class name says
+  // nothing and whose `name` is "TimeoutError" or "AbortError".
+  return [error.constructor.name, error.name];
 }
 
 /** Maps anything an SDK or `fetch` threw to the router's vocabulary; a `ProviderError` or refusal passes through. */
@@ -50,13 +49,13 @@ export function toProviderError(
     return new ProviderError("client_error", message, { cause: error });
   }
 
-  const name = nameOf(error);
-  if (name !== undefined && TIMEOUT_NAMES.has(name)) {
+  const names = namesOf(error);
+  if (names.some((name) => TIMEOUT_NAMES.has(name))) {
     return new ProviderError("timeout", message, { cause: error });
   }
   // `fetch` rejects with a bare TypeError when the connection fails: a network error, which the router falls back on.
   if (
-    (name !== undefined && CONNECTION_NAMES.has(name)) ||
+    names.some((name) => CONNECTION_NAMES.has(name)) ||
     (error instanceof TypeError && /fetch failed/i.test(error.message))
   ) {
     return new ProviderError("server_error", message, { cause: error });
