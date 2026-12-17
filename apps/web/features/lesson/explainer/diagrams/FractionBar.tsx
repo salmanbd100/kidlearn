@@ -3,10 +3,16 @@
 import type { FractionBarSpec } from "@kidlearn/types";
 import { useId } from "react";
 import { formatDiagramNumber } from "../describe-diagram";
-import type { DiagramProps } from "./diagram-props";
+import {
+  DIAGRAM_FONT,
+  DIAGRAM_SVG_CLASS,
+  DIAGRAM_WIDTH,
+  type DiagramProps,
+} from "./diagram-props";
 
-const WIDTH = 320;
-const BAR_WIDTH = 250;
+const WIDTH = DIAGRAM_WIDTH;
+// Leaves room on the right for "12/12" at the label size.
+const BAR_WIDTH = 236;
 const BAR_HEIGHT = 44;
 const ROW = 64;
 
@@ -28,7 +34,7 @@ export function FractionBar({
       aria-label={label}
       viewBox={`0 0 ${WIDTH} ${bars.length * ROW}`}
       preserveAspectRatio="xMidYMid meet"
-      className="h-auto w-full"
+      className={DIAGRAM_SVG_CLASS}
     >
       <defs>
         {/* Shading carries a hatch as well as a colour (design.md §2.3). */}
@@ -91,7 +97,7 @@ export function FractionBar({
             <text
               x={BAR_WIDTH + 12}
               y={y + BAR_HEIGHT / 2 + 7}
-              fontSize={20}
+              fontSize={DIAGRAM_FONT}
               className="fill-foreground font-body font-bold"
             >
               {`${formatDiagramNumber(bar.shaded, locale)}/${formatDiagramNumber(bar.parts, locale)}`}

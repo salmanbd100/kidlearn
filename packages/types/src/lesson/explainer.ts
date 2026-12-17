@@ -73,7 +73,12 @@ function addCardIssues(card: ExplainerCardShape, ctx: z.RefinementCtx): void {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
 
   for (const locale of LOCALES) {
+    // `LocalizedText` only refuses "", so a body or title of spaces would otherwise publish blank.
+    if (card.title[locale].trim() === "") {
+      issue(["title", locale], "title is blank");
+    }
     const words = countWords(card.body[locale]);
+    if (words === 0) issue(["body", locale], "body is blank");
     if (words > EXPLAINER_BODY_MAX_WORDS) {
       issue(
         ["body", locale],

@@ -5,14 +5,46 @@ import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { motion } from "motion/react";
 import { useId } from "react";
 import { formatDiagramNumber } from "../describe-diagram";
-import type { DiagramProps } from "./diagram-props";
+import {
+  DIAGRAM_FONT,
+  DIAGRAM_SVG_CLASS,
+  DIAGRAM_WIDTH,
+  type DiagramProps,
+  labelWidth,
+} from "./diagram-props";
 
-// One viewBox unit is one CSS pixel at 320px wide, so 18-unit labels keep the kid text floor on a
-// phone and grow with the box from there.
-const WIDTH = 320;
-const PAD = 18;
+const WIDTH = DIAGRAM_WIDTH;
+const PAD = 22;
 const LINE_Y = 84;
-const LABEL_EVERY_TICK_UP_TO = 11;
+
+/**
+ * Which ticks carry a number. The ends and the marked values always do; the rest are added left to right while they
+ * clear every label already placed, so a marked 13 between 12 and 14, or three-digit values, never overlap.
+ */
+export function labelledTicks(
+  ticks: number[],
+  marked: Set<number>,
+  x: (value: number) => number,
+  text: (value: number) => string,
+): Set<number> {
+  const placed: number[] = [];
+  const fits = (value: number) =>
+    placed.every(
+      (other) =>
+        Math.abs(x(value) - x(other)) >=
+        (labelWidth(text(value)) + labelWidth(text(other))) / 2,
+    );
+  const first = ticks[0];
+  const last = ticks[ticks.length - 1];
+  const required = ticks.filter(
+    (value) => value === first || value === last || marked.has(value),
+  );
+  for (const value of required) placed.push(value);
+  for (const value of ticks) {
+    if (!placed.includes(value) && fits(value)) placed.push(value);
+  }
+  return new Set(placed);
+}
 
 export function NumberLine({
   spec,
@@ -28,15 +60,10 @@ export function NumberLine({
   );
   const x = (value: number) =>
     PAD + ((value - spec.min) / (spec.max - spec.min)) * (WIDTH - 2 * PAD);
-  // Past 11 ticks a label on each would collide at 320px; the ends, the marked values and every
-  // other tick keep the line readable.
   const marked = new Set([...(spec.marks ?? []), ...(spec.highlight ?? [])]);
-  const isLabelled = (value: number, index: number) =>
-    ticks.length <= LABEL_EVERY_TICK_UP_TO ||
-    index === 0 ||
-    index === ticks.length - 1 ||
-    marked.has(value) ||
-    index % 2 === 0;
+  const labelled = labelledTicks(ticks, marked, x, (value) =>
+    formatDiagramNumber(value, locale),
+  );
   const highlight = new Set(spec.highlight ?? []);
 
   return (
@@ -45,7 +72,7 @@ export function NumberLine({
       aria-label={label}
       viewBox={`0 0 ${WIDTH} 120`}
       preserveAspectRatio="xMidYMid meet"
-      className="h-auto w-full text-foreground"
+      className={cn(DIAGRAM_SVG_CLASS, "text-foreground")}
     >
       <line
         x1={PAD}
@@ -56,7 +83,7 @@ export function NumberLine({
         strokeWidth={3}
         strokeLinecap="round"
       />
-      {ticks.map((value, index) => (
+      {ticks.map((value) => (
         <g key={value} data-tick={value}>
           <line
             x1={x(value)}
@@ -76,12 +103,12 @@ export function NumberLine({
               strokeWidth={2}
             />
           ) : null}
-          {isLabelled(value, index) ? (
+          {labelled.has(value) ? (
             <text
               x={x(value)}
-              y={LINE_Y + 30}
+              y={LINE_Y + 32}
               textAnchor="middle"
-              fontSize={18}
+              fontSize={DIAGRAM_FONT}
               className={cn(
                 "fill-foreground font-body",
                 marked.has(value) && "font-bold",

@@ -13,23 +13,28 @@ export function cloudinaryPublicId(url: string): string | null {
   return match?.[1] ?? null;
 }
 
-// The generated client no longer knows `video` (migration 2 dropped it from `MediaKind`), yet this runs
-// before that migration, against rows the client cannot name — so it reads and deletes by the enum's text.
-export async function findVideoAssets(): Promise<VideoAssetRow[]> {
-  return prisma.$queryRaw<VideoAssetRow[]>`
-    SELECT "id", "url" FROM "MediaAsset" WHERE "kind"::text = 'video' ORDER BY "createdAt"`;
+export interface VideoAssetStore {
+  find: () => Promise<VideoAssetRow[]>;
+  deleteAll: () => Promise<number>;
 }
 
-export async function deleteVideoAssets(): Promise<number> {
-  return prisma.$executeRaw`DELETE FROM "MediaAsset" WHERE "kind"::text = 'video'`;
-}
+// Raw SQL under backend.md §3's recorded exception for pre-migration scripts: the generated client no longer
+// knows `video` (migration 2 dropped it from `MediaKind`), yet this runs before that migration, against rows
+// the client cannot name — so it reads and deletes by the enum's text.
+const databaseStore: VideoAssetStore = {
+  find: () => prisma.$queryRaw<VideoAssetRow[]>`
+    SELECT "id", "url" FROM "MediaAsset" WHERE "kind"::text = 'video' ORDER BY "createdAt"`,
+  deleteAll: () =>
+    prisma.$executeRaw`DELETE FROM "MediaAsset" WHERE "kind"::text = 'video'`,
+};
 
 /** Spec 44 Requirement 7: dry run by default; `--apply` deletes the rows, never the Cloudinary files. */
 export async function purgeVideoAssets(
   isApplied: boolean,
   log: (line: string) => void = console.log,
+  store: VideoAssetStore = databaseStore,
 ): Promise<{ found: number; deleted: number }> {
-  const rows = await findVideoAssets();
+  const rows = await store.find();
   for (const row of rows) {
     log(
       `${row.id}\t${row.url}\t${cloudinaryPublicId(row.url) ?? "(not a Cloudinary URL)"}`,
@@ -43,7 +48,7 @@ export async function purgeVideoAssets(
     return { found: rows.length, deleted: 0 };
   }
 
-  const deleted = rows.length === 0 ? 0 : await deleteVideoAssets();
+  const deleted = rows.length === 0 ? 0 : await store.deleteAll();
   log(
     `Deleted ${deleted} row(s). Delete the listed files from Cloudinary by hand (resource type "video").`,
   );

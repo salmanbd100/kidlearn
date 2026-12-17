@@ -86,6 +86,7 @@ describe("ExplainStep", () => {
   beforeEach(() => {
     resetI18nForTests();
     audio.play.mockClear();
+    audio.stop.mockClear();
     audio.playingUrl = undefined;
     readAloud.isOn = true;
   });
@@ -174,6 +175,33 @@ describe("ExplainStep", () => {
         screen.queryByRole("button", { name: /পড়ে শোনাও|Read it to me/ }),
       ).toBeNull();
       expect(audio.play).not.toHaveBeenCalled();
+    });
+
+    it("stops a card's narration when the child moves to another card", () => {
+      renderStep();
+      expect(audio.stop).not.toHaveBeenCalled();
+
+      fireEvent.click(next());
+      expect(audio.stop).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(audio.stop).toHaveBeenCalledTimes(2);
+    });
+
+    it("stops the last card's narration when the step ends", () => {
+      const { unmount } = render(
+        <Providers locale="en">
+          <ExplainStep
+            lesson={lessonDetail()}
+            onComplete={vi.fn()}
+            locale="en"
+          />
+        </Providers>,
+      );
+
+      unmount();
+
+      expect(audio.stop).toHaveBeenCalledTimes(1);
     });
 
     it("lights the word being read while the card's clip plays", () => {

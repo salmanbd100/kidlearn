@@ -255,6 +255,8 @@ export const PROGRESS_ROUTES: RouteDoc[] = [
         "",
         "`step` belongs on `step_complete` and is absent on the two lesson-level events. It is stored inside the row's `payload` alongside `lessonId`, because `SessionEvent` is one log shared by heartbeats, lessons and stories — a lesson-step column would be null on most of its rows.",
         "",
+        '**Deprecated alias:** `step: "video"` is accepted and stored as `explain`, as on `POST /api/progress/lessons/{id}/step` — a bundle from before spec 44 reports the Explain step under its old name. It will be removed one release later.',
+        "",
         "`fallback` is optional and rides in `payload` the same way. It says the finished step played an English asset because the child's locale had none (`LessonDetail.assetFallbacks`, FR-I18N-01), and it is reported by the client rather than derived here because only the step knows which of the lesson's assets it actually used — the intro consumed the narration. It feeds a content-gap report and nothing a child sees, so a client that reports it wrongly skews a report and affects no limit.",
       ].join("\n"),
       requestBody: jsonRequestBody("SessionEventBody"),

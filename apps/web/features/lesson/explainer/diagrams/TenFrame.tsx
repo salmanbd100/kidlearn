@@ -22,7 +22,7 @@ export function TenFrame({ spec, label }: DiagramProps<TenFrameSpec>) {
       aria-label={label}
       viewBox={`-4 -4 ${width + 8} ${height + 8}`}
       preserveAspectRatio="xMidYMid meet"
-      className="mx-auto h-auto w-full max-w-sm"
+      className="mx-auto h-auto max-h-[55dvh] w-full max-w-sm"
     >
       {Array.from({ length: spec.frames * 10 }, (_, index) => {
         const frame = Math.floor(index / 10);

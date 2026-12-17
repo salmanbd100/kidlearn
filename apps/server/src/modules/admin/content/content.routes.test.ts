@@ -655,6 +655,76 @@ describe("PATCH cannot change status", () => {
   });
 });
 
+describe("PATCH /api/admin/content/lessons/:id with an explainer", () => {
+  const OPERATION = "PATCH /api/admin/content/lessons/{id}";
+
+  beforeEach(() => {
+    seed(store.lessons, {
+      id: LESSON_ID,
+      topicId: TOPIC_ID,
+      worldId: WORLD_ID,
+      slug: "letter-a",
+      title: "Letter A",
+      explainerSchemaVersion: 1,
+    });
+  });
+
+  it("stores the deck the edit sends and re-stamps updatedBy", async () => {
+    const res = await request(app)
+      .patch(`${BASE}/lessons/${LESSON_ID}`)
+      .send({ explainer: validExplainer });
+
+    expect(res.status).toBe(200);
+    assertContract(AdminLessonResponseSchema, res.body, OPERATION);
+    expect(res.body.data.explainer).toEqual(validExplainer);
+    expect(store.lessons[0]).toMatchObject({
+      explainer: validExplainer,
+      explainerSchemaVersion: 1,
+      updatedBy: ADMIN_ID,
+    });
+  });
+
+  it("clears the deck with DbNull when the edit sends null", async () => {
+    // The stub stores what the service hands Prisma; that DbNull lands as SQL NULL is proven in content.service.db.test.ts.
+    const res = await request(app)
+      .patch(`${BASE}/lessons/${LESSON_ID}`)
+      .send({ explainer: null });
+
+    expect(res.status).toBe(200);
+    assertContract(AdminLessonResponseSchema, res.body, OPERATION);
+    expect(res.body.data.explainer).toBeNull();
+    expect(store.lessons[0].explainer).toBe(Prisma.DbNull);
+  });
+
+  it("leaves the stored deck alone when the edit does not mention it", async () => {
+    const res = await request(app)
+      .patch(`${BASE}/lessons/${LESSON_ID}`)
+      .send({ title: "Letter A revised" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.explainer).toEqual(validExplainerWithoutMedia);
+    expect(store.lessons[0].explainer).toBe(validExplainerWithoutMedia);
+  });
+
+  it("400s a deck that breaks the card rules, and writes nothing", async () => {
+    const res = await request(app)
+      .patch(`${BASE}/lessons/${LESSON_ID}`)
+      .send({
+        explainer: {
+          ...validExplainer,
+          cards: validExplainer.cards.slice(0, 2),
+        },
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_FAILED");
+    expect(store.lessons[0]).toMatchObject({
+      explainer: validExplainerWithoutMedia,
+      updatedBy: null,
+    });
+  });
+});
+
 describe("a published row refuses an edit", () => {
   /** The transition matrix guards publishing but never sees a `PATCH` on a live row; without this guard unreviewed edits reach children. */
   beforeEach(() => {
@@ -1557,6 +1627,33 @@ describe("lists show every status, unlike the student API", () => {
     );
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].id).toBe(LESSON_ID);
+  });
+
+  it("lists lessons without their explainer, which the edit form reads by id", async () => {
+    seed(store.lessons, {
+      id: LESSON_ID,
+      topicId: TOPIC_ID,
+      worldId: WORLD_ID,
+      slug: "a",
+      title: "A",
+      explainer: validExplainer,
+    });
+
+    const list = await request(app).get(`${BASE}/lessons`);
+    const one = await request(app).get(`${BASE}/lessons/${LESSON_ID}`);
+
+    assertContract(
+      AdminLessonListResponseSchema,
+      list.body,
+      "GET /api/admin/content/lessons",
+    );
+    expect(list.body.data[0]).not.toHaveProperty("explainer");
+    assertContract(
+      AdminLessonResponseSchema,
+      one.body,
+      "GET /api/admin/content/lessons/{id}",
+    );
+    expect(one.body.data.explainer).toEqual(validExplainer);
   });
 });
 

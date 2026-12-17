@@ -75,3 +75,49 @@ export const validExplainerWithoutMedia: Explainer = {
   schemaVersion: 1,
   cards: [numberLineCard, exampleCard, fractionCard],
 };
+
+const partsOfPlantCard: ExplainerCard = {
+  id: "parts-of-a-plant",
+  layout: "diagram",
+  title: { en: "Parts of a plant", bn: "গাছের অংশ" },
+  body: { en: "Roots, stem and leaves.", bn: "মূল, কাণ্ড আর পাতা।" },
+  diagram: {
+    kind: "labelled-image",
+    image: {
+      kind: "image",
+      url: `${CDN}/images/plant-diagram.png`,
+      alt: { en: "A plant in a pot", bn: "টবে একটি গাছ" },
+    },
+    labels: [{ x: 0.5, y: 0.9, text: { en: "Roots", bn: "মূল" } }],
+  },
+};
+
+const sunlightCard: ExplainerCard = {
+  id: "sunlight",
+  layout: "image-left",
+  title: { en: "Plants need light", bn: "গাছের আলো লাগে" },
+  body: { en: "Leaves catch the sunlight.", bn: "পাতা রোদ ধরে।" },
+  image: {
+    kind: "image",
+    url: `${CDN}/images/sunny-leaf.png`,
+    alt: { en: "A leaf in the sun", bn: "রোদে একটি পাতা" },
+  },
+  narration: {
+    en: { audio: { kind: "audio", url: `${CDN}/audio/en/sunlight.mp3` } },
+    bn: { audio: { kind: "audio", url: `${CDN}/audio/bn/sunlight.mp3` } },
+  },
+};
+
+/** Media nested where a guard might miss it: a card image, a `labelled-image` diagram's image, narration in both locales. */
+export const explainerWithNestedMedia: Explainer = {
+  schemaVersion: 1,
+  cards: [sunlightCard, partsOfPlantCard, exampleCard],
+};
+
+/** Every URL in `explainerWithNestedMedia`, by where it sits in the deck. */
+export const explainerWithNestedMediaUrls = {
+  cardImage: `${CDN}/images/sunny-leaf.png`,
+  diagramImage: `${CDN}/images/plant-diagram.png`,
+  enNarration: `${CDN}/audio/en/sunlight.mp3`,
+  bnNarration: `${CDN}/audio/bn/sunlight.mp3`,
+} as const;

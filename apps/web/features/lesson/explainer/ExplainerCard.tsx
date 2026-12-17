@@ -15,7 +15,8 @@ import { Diagram } from "./diagrams/Diagram";
 
 const IMAGE_PX = 640;
 
-// Visual over text in portrait below `md`; `image-left` goes side by side from `md` or in landscape (design.md
+// Visual over text in portrait below `md`; `image-left` goes side by side from `md` or in landscape, and a diagram
+// goes side by side in landscape, where stacked it would push Next off a phone's short screen (design.md
 // "Explainer card"). The text column reserves room to grow, so a longer Bangla body never overlaps the picture.
 const cardVariants = cva(
   "flex w-full flex-col gap-4 rounded-lg bg-card p-4 text-left text-card-foreground shadow-sm sm:p-6",
@@ -25,7 +26,7 @@ const cardVariants = cva(
         "image-left":
           "md:flex-row md:items-center landscape:flex-row landscape:items-center",
         "image-top": "",
-        diagram: "",
+        diagram: "landscape:flex-row landscape:items-center",
         example: "",
       },
     },
@@ -37,7 +38,7 @@ const visualVariants = cva("flex w-full items-center justify-center", {
     layout: {
       "image-left": "md:w-1/2 landscape:w-1/2",
       "image-top": "",
-      diagram: "",
+      diagram: "landscape:w-1/2",
       example: "",
     },
   },

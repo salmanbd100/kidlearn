@@ -20,7 +20,7 @@ export function LabelledImage({
           width={IMAGE_PX}
           height={IMAGE_PX}
           sizes="(min-width: 768px) 50vw, 100vw"
-          className="h-auto w-full rounded-md object-contain"
+          className="h-auto max-h-[55dvh] w-full rounded-md object-contain"
         />
         {spec.labels.map((callout, index) => (
           <span

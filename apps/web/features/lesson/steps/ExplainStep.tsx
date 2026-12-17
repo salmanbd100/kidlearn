@@ -81,6 +81,14 @@ function CardPager({
   const titleRef = useFocusWhenDropped<HTMLHeadingElement>(card?.id);
   const swipeStart = useRef<number | undefined>(undefined);
 
+  // A card's voice ends with the card, as a story page's does: leaving it, or the step, stops the clip.
+  const { stop } = useAudio();
+  const cardId = card?.id;
+  useEffect(() => {
+    if (cardId === undefined) return;
+    return stop;
+  }, [cardId, stop]);
+
   const goTo = (next: number) => {
     if (next < 0 || next >= cards.length) return;
     setPosition({ index: next, direction: next > index ? 1 : -1 });

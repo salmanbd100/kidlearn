@@ -68,6 +68,17 @@ describe("ExplainerSchema", () => {
     );
   });
 
+  it("rejects a title or body that is only spaces", () => {
+    const card = {
+      ...exampleCard,
+      title: { ...exampleCard.title, en: "   " },
+      body: { ...exampleCard.body, bn: " \n " },
+    };
+    const found = issues(withCards(imageCard, diagramCard, card));
+    expect(found).toContain("cards.2.title.en");
+    expect(found).toContain("cards.2.body.bn");
+  });
+
   it("rejects a diagram layout without a diagram", () => {
     const { diagram: _, ...card } = diagramCard;
     expect(issues(withCards(imageCard, card, exampleCard))).toContain(

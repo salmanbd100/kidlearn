@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import { Diagram } from "./Diagram";
+import { DIAGRAM_FONT, labelWidth } from "./diagram-props";
 
 function renderDiagram(spec: DiagramSpec, locale: Locale = "en") {
   return render(
@@ -123,16 +124,126 @@ describe("Diagram", () => {
     expect(container.querySelector('[data-tick="5"]')).toHaveTextContent("৫");
   });
 
-  it("colours only through semantic token classes", () => {
-    const container = renderDiagram({
+  const EVERY_KIND: Record<DiagramSpec["kind"], DiagramSpec> = {
+    "number-line": { kind: "number-line", min: 0, max: 10, step: 1 },
+    "ten-frame": { kind: "ten-frame", frames: 2, filled: 13, colourSplit: 10 },
+    "fraction-bar": {
       kind: "fraction-bar",
       parts: 3,
       shaded: 2,
+      compareWith: { parts: 6, shaded: 4 },
+    },
+    "labelled-image": {
+      kind: "labelled-image",
+      image: { kind: "image", url: "https://cdn.kidlearn.test/plant.png" },
+      labels: [{ x: 0.5, y: 0.5, text: { en: "Leaf", bn: "পাতা" } }],
+    },
+    "bar-chart": {
+      kind: "bar-chart",
+      bars: [
+        { label: { en: "Cats", bn: "বিড়াল" }, value: 3 },
+        { label: { en: "Dogs", bn: "কুকুর" }, value: 5 },
+      ],
+    },
+  };
+
+  it.each(Object.values(EVERY_KIND))(
+    "gives a $kind an accessible name and colours it only through tokens",
+    (spec) => {
+      const container = renderDiagram(spec);
+
+      expect(screen.getByRole("img", { name: /\S/ })).toBeInTheDocument();
+      for (const element of container.querySelectorAll("*")) {
+        for (const attribute of ["fill", "stroke", "style", "class"]) {
+          expect(element.getAttribute(attribute) ?? "").not.toMatch(RAW_COLOUR);
+        }
+      }
+    },
+  );
+
+  it("never lets two number-line labels overlap, however the line is marked", () => {
+    const lines: DiagramSpec[] = [
+      { kind: "number-line", min: 0, max: 20, step: 1, highlight: [13] },
+      { kind: "number-line", min: 100, max: 120, step: 1, marks: [107, 108] },
+      { kind: "number-line", min: 0, max: 100, step: 5 },
+    ];
+    for (const spec of lines) {
+      const container = renderDiagram(spec);
+      const marked = new Set(
+        spec.kind === "number-line"
+          ? [...(spec.marks ?? []), ...(spec.highlight ?? [])]
+          : [],
+      );
+      const labels = [...container.querySelectorAll("[data-tick] text")].map(
+        (text) => ({
+          value: Number(text.parentElement?.getAttribute("data-tick")),
+          x: Number(text.getAttribute("x")),
+          width: labelWidth(text.textContent ?? ""),
+        }),
+      );
+      for (const [index, label] of labels.entries()) {
+        const next = labels[index + 1];
+        if (next === undefined) continue;
+        // Two marked neighbours are both the point of the line; only an unmarked label has to give way.
+        if (marked.has(label.value) && marked.has(next.value)) continue;
+        expect(next.x - label.x).toBeGreaterThanOrEqual(
+          (label.width + next.width) / 2,
+        );
+      }
+      container.remove();
+    }
+  });
+
+  it("keeps a marked value's number even where its neighbours give way", () => {
+    const container = renderDiagram({
+      kind: "number-line",
+      min: 0,
+      max: 20,
+      step: 1,
+      highlight: [13],
     });
 
-    for (const element of container.querySelectorAll("svg *")) {
-      expect(element.getAttribute("fill") ?? "").not.toMatch(RAW_COLOUR);
-      expect(element.getAttribute("stroke") ?? "").not.toMatch(RAW_COLOUR);
-    }
+    expect(container.querySelector('[data-tick="13"] text')).toHaveTextContent(
+      "13",
+    );
+    expect(container.querySelector('[data-tick="12"] text')).toBeNull();
+    expect(container.querySelector('[data-tick="14"] text')).toBeNull();
+  });
+
+  it("wraps a long bar label over lines instead of letting it spill", () => {
+    const container = renderDiagram({
+      kind: "bar-chart",
+      bars: Array.from({ length: 6 }, (_, index) => ({
+        label: { en: `Red apple ${index}`, bn: `লাল আপেল ${index}` },
+        value: index,
+      })),
+    });
+
+    const lines = container.querySelectorAll('[data-bar-label="0"] tspan');
+    expect(lines.length).toBeGreaterThan(1);
+    expect([...lines].map((line) => line.textContent).join(" ")).toBe(
+      "Red apple 0",
+    );
+  });
+
+  it("keeps a bar chart's unit clear of the tallest bar's value", () => {
+    const container = renderDiagram({
+      kind: "bar-chart",
+      unit: { en: "children", bn: "শিশু" },
+      bars: [
+        { label: { en: "Cats", bn: "বিড়াল" }, value: 5 },
+        { label: { en: "Dogs", bn: "কুকুর" }, value: 3 },
+      ],
+    });
+
+    const unitY = Number(
+      [...container.querySelectorAll("svg > text")]
+        .find((text) => text.textContent === "children")
+        ?.getAttribute("y"),
+    );
+    const tallestValueY = Number(
+      container.querySelector('[data-bar="0"] text')?.getAttribute("y"),
+    );
+    expect(tallestValueY - unitY).toBeGreaterThanOrEqual(DIAGRAM_FONT);
   });
 });

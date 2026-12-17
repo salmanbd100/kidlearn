@@ -1654,6 +1654,27 @@ describe("POST /api/progress/events", () => {
     });
   });
 
+  it('records a "video" step_complete from a bundle older than spec 44 as explain', async () => {
+    signInAs(childProfile());
+
+    const res = await postEvent({
+      type: "step_complete",
+      lessonId: LESSON_ID,
+      step: "video",
+      clientTs: CLIENT_TS,
+    });
+
+    expect(res.status).toBe(201);
+    assertContract(
+      SessionEventResponseSchema,
+      res.body,
+      "POST /api/progress/events",
+    );
+    expect(store.events[0]).toMatchObject({
+      payload: { lessonId: LESSON_ID, step: "explain" },
+    });
+  });
+
   it("records the locale-fallback flag the step reported (FR-I18N-01)", async () => {
     signInAs(childProfile({ preferredLanguage: "bn" }));
 

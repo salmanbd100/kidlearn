@@ -7,7 +7,11 @@
  *     as "job not decided", and Serializable isolation against the options passed to `$transaction`.
  */
 
-import { validExplainerWithoutMedia } from "@kidlearn/types";
+import {
+  explainerWithNestedMedia,
+  explainerWithNestedMediaUrls,
+  validExplainerWithoutMedia,
+} from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { PLACEHOLDER_ASSET_HOST } from "../placeholder-assets.js";
@@ -446,6 +450,67 @@ describe("approveJob", () => {
     expect(JSON.stringify(error.details)).toContain("no explainer cards");
     expect(store.lessons[0].status).toBe("draft");
     expect(store.quizzes[0].status).toBe("draft");
+  });
+
+  describe("the lesson's explainer media goes through the publish guard", () => {
+    const urls = Object.values(explainerWithNestedMediaUrls);
+
+    function registerAsset(url: string, aiJobId: string | null): void {
+      store.mediaAssets.push({
+        id: `asset-${store.mediaAssets.length + 1}`,
+        url,
+        kind: url.endsWith(".mp3") ? "audio" : "image",
+        aiJobId,
+        createdAt: new Date(),
+      });
+    }
+
+    it("refuses card media outside the library, naming every URL however deep it sits", async () => {
+      const jobId = seedLessonJob();
+      store.lessons[0].explainer = explainerWithNestedMedia;
+
+      const error = await expectRejection(approveJob(jobId, REVIEWER));
+
+      expect(error.statusCode).toBe(409);
+      expect(error.details).toMatchObject({
+        code: "UNREGISTERED_ASSET",
+        urls: expect.arrayContaining(urls),
+      });
+      expect(error.details).toHaveProperty("urls.length", urls.length);
+      // Refused on the publish hop after earlier hops ran; rollback is the transaction's job, which this stub
+      // does not model, so only "not published" is asserted.
+      expect(store.lessons[0].status).not.toBe("published");
+    });
+
+    it("refuses a card asset whose own AI job is still awaiting review", async () => {
+      const jobId = seedLessonJob();
+      store.lessons[0].explainer = explainerWithNestedMedia;
+      store.jobs.push({
+        id: "job-narration",
+        type: "audio",
+        status: "awaiting_review",
+        decision: null,
+        input: {},
+        createdAt: new Date(),
+      });
+      for (const url of urls) {
+        registerAsset(
+          url,
+          url === explainerWithNestedMediaUrls.bnNarration
+            ? "job-narration"
+            : null,
+        );
+      }
+
+      const error = await expectRejection(approveJob(jobId, REVIEWER));
+
+      expect(error.statusCode).toBe(409);
+      expect(error.details).toMatchObject({
+        code: "AI_REVIEW_REQUIRED",
+        jobId: "job-narration",
+      });
+      expect(store.lessons[0].status).not.toBe("published");
+    });
   });
 
   it("names the offending question in the refusal", async () => {

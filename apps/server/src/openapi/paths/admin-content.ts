@@ -199,11 +199,13 @@ const RESOURCES: ResourceDoc[] = [
     notes: [
       "The authored shape (FR-CMS-01): a title and intro script **in both locales**, a world, one or more grade levels, the explainer cards of its Explain step, and the ids of the activity and quiz that make up the rest of its steps.",
       "",
-      "`activityId`, `quizId` and `explainer` are all nullable, because a lesson has to be draftable before its parts exist. `explainer` is one language-neutral payload with both locales inside (spec 44) — see the `Explainer` schema; it is validated strictly on write (3–6 cards, ≤ 60 words of body per locale, an image or diagram per layout), and `null` clears it. Its card images and narration are library URLs, not `MediaAsset` ids, which is why publishing looks them up (below).",
+      "`activityId`, `quizId` and `explainer` are all nullable, because a lesson has to be draftable before its parts exist. `explainer` is one language-neutral payload with both locales inside (spec 44) — see the `Explainer` schema; it is validated strictly on write, and `null` clears it. Restated because Zod refinements are lost in JSON Schema conversion: 3–6 cards with **unique `id`s**; a title and body in both locales that are **not blank**, and ≤ 60 words of body per locale; an image or a diagram as the layout requires (`example` may have neither); a card image's `alt` in **both locales**; narration timing spans that lie **inside that locale's body**; and each diagram within its kind's bounds — a number line's `marks` and `highlight` sit **on a tick**. Its card images and narration are library URLs, not `MediaAsset` ids, which is why publishing looks them up (below).",
       "",
       "`conceptsIntroduced` are the prefixed tokens the weekly report unions across a week — `letter:A`, `word:apple`, `number:7` (file 30). The prefix is validated, because a typo produces a token no report will ever match and no error anyone will ever see.",
       "",
       "`topicId` is settable on create and absent from the edit body — see Topics.",
+      "",
+      "**The list leaves `explainer` out** (`AdminLessonSummary`): the CMS fetches every lesson at once to build its tree, and the decks would be most of that payload. `GET /lessons/{id}` returns the whole lesson.",
     ].join("\n"),
     listQueryParams: [
       INCLUDE_ARCHIVED_PARAM,

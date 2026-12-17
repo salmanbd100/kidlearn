@@ -133,9 +133,13 @@ function addNumberLineIssues(spec: NumberLineSpec, ctx: z.RefinementCtx) {
     );
   }
   const inRange = (value: number) => value >= spec.min && value <= spec.max;
+  // The renderer draws marks and highlights on ticks only, so one between ticks would vanish.
   for (const field of ["marks", "highlight"] as const) {
     spec[field]?.forEach((value, index) => {
       if (!inRange(value)) addIssue(ctx, [field, index], "outside the line");
+      else if ((value - spec.min) % spec.step !== 0) {
+        addIssue(ctx, [field, index], "not on a tick");
+      }
     });
   }
   spec.jumps?.forEach((jump, index) => {

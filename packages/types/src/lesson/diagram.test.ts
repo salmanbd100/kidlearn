@@ -97,6 +97,13 @@ describe("DiagramSpecSchema", () => {
       );
     });
 
+    it("rejects a mark or highlight that falls between ticks", () => {
+      const fives = { ...line, max: 10, step: 5, jumps: undefined };
+      expect(issues({ ...fives, highlight: [3] })).toContain("highlight.0");
+      expect(issues({ ...fives, marks: [7] })).toContain("marks.0");
+      expect(issues({ ...fives, highlight: [5], marks: [10] })).toEqual([]);
+    });
+
     it("rejects more than six jumps", () => {
       const jumps = Array.from({ length: 7 }, (_, index) => ({
         from: index,

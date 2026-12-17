@@ -490,15 +490,14 @@ and is a missing variable.
 
 ### 2026-12-17 — spec 44: explainer cards replace lesson video
 
-Two migrations, deployed in this order, on dev and then prod:
+Two migrations ship in the same release, and one `deploy.sh --migrate` applies
+both back to back — nothing can run between them. The second,
+`20261217010000_drop_media_kind_video`, raises
+`MediaAsset rows with kind=video remain` while any remain, after the first has
+already committed. So the purge runs **before** the deploy, and the whole entry
+is one maintenance window, on dev and then prod:
 
-1. **`20261217000000_explainer_cards` needs a maintenance window.** It renames
-   `LessonStep.video` and drops two `LessonTranslation` columns, so the previous
-   API cannot read lessons once it has run. Deploy with `--migrate` while the
-   site is quiet; there is no expand/contract form of the rename.
-2. **Purge video assets, then `20261217010000_drop_media_kind_video`.** That
-   migration raises `MediaAsset rows with kind=video remain` and changes nothing
-   while any remain. 💻 Mac, inside the repo, with the environment's SSM
+1. **Purge video assets.** 💻 Mac, inside the repo, with the environment's SSM
    parameters loaded exactly as `seed:admin` loads them
    ([`admin-account-guide.md` §3](admin-account-guide.md#3-kidlearnnet-and-devkidlearnnet)),
    swapping the last command for:
@@ -506,11 +505,58 @@ Two migrations, deployed in this order, on dev and then prod:
    ```bash
    pnpm --filter server purge:video-assets           # dry run: id, URL, Cloudinary public id
    pnpm --filter server purge:video-assets --apply   # deletes the rows, not the files
+   pnpm --filter server purge:video-assets           # must print "0 video asset(s)"
    ```
 
-   Then delete each listed file in the Cloudinary console (resource type
-   **video**) — the script never touches Cloudinary. Audio stays under that same
-   resource type, so delete by the listed public ids, not by type.
+   It reads and deletes by the enum's text, so it runs against the schema
+   before either migration. Every foreign key to `MediaAsset` is
+   `ON DELETE SET NULL`, so a lesson still pointing at a video loses the
+   reference and nothing else. Keep the dry-run output: delete each listed
+   file in the Cloudinary console (resource type **video**) — the script never
+   touches Cloudinary. Audio stays under that same resource type, so delete by
+   the listed public ids, not by type.
+2. **Deploy the API with `--migrate` straight after**, while the site is quiet.
+   `20261217000000_explainer_cards` renames `LessonStep.video` and drops two
+   `LessonTranslation` columns, so the previous API cannot read lessons once it
+   has run; there is no expand/contract form of the rename. An admin who uploads
+   a video between steps 1 and 2 brings back the failure below — the final dry
+   run in step 1 is the check.
+3. **The web goes live in the same window.** The new player reports
+   `step: "explain"`, which the previous API refuses with `400`; the new API
+   also accepts the old bundle's `"video"` (spec 44 D8). Promote the web
+   deployment only once step 2 is healthy.
+
+**If step 2 fails on `drop_media_kind_video`**, the first migration has
+committed and the previous release is serving against a schema it cannot read —
+lessons are down until this is finished, so do not wait for a new commit.
+Prisma has recorded the migration as failed, and every `migrate deploy` stops
+with `P3009` until it is marked rolled back. `deploy.sh` has already written the
+new tag to `compose.env`, so on the box (dev: the `--env-file`, `-p` and
+`-f compose.dev.yml` changes from
+[Migrations are a flag, deliberately](#migrations-are-a-flag-deliberately)):
+
+```bash
+cd /opt/kidlearn/deploy/app
+docker compose --env-file /opt/kidlearn/prod/compose.env -p kidlearn-prod -f compose.yml \
+  --profile migrate run --rm migrate \
+  /app/node_modules/.bin/prisma migrate resolve --rolled-back 20261217010000_drop_media_kind_video
+```
+
+Then run the purge (step 1) again, re-run the hand-run `migrate` above without
+the `prisma migrate resolve …` arguments, and re-run `deploy.sh <env> <sha>`
+without `--migrate` to start the new API.
+
+**No rollback past `explainer_cards`.** The `ROLL BACK WITH` line `deploy.sh`
+prints boots the previous API against the renamed enum and the dropped columns.
+Roll forward instead; a true rollback first needs
+`ALTER TYPE "LessonStep" RENAME VALUE 'explain' TO 'video'` and the two columns
+restored by hand.
+
+**Checked by hand, 2026-12-17 (PR #118)**, because the test database is
+migrated past `drop_media_kind_video` and can hold no video row: on a scratch
+database with a `video` row present, the migration raised
+`MediaAsset rows with kind=video remain`; after the row was deleted it applied,
+and `prisma migrate diff` against `schema.prisma` reported an empty migration.
 
 Lessons published before this keep playing with an empty Explain step until an
 admin adds 3–6 cards; a lesson cannot be published again without them

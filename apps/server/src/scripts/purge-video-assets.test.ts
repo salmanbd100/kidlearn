@@ -1,35 +1,31 @@
 /**
- * Stubs `config/prisma.js` under the recorded exception in `general.md §5`. Rule 1 (stub state, not answers): the raw
- * read returns the rows the stub holds and the raw delete removes them, so dry run and `--apply` are row counts.
- * Rule 4 — what neither can prove: the SQL itself. The test database is migrated past `drop_media_kind_video`, so it
- * cannot hold a video row; the guard and the purge were checked by hand against a scratch database (spec 44 Req. 7).
+ * No Prisma stub (`general.md §5`): the purge logic takes its store as an argument, and the test passes an
+ * in-memory one. The SQL itself cannot run here — the test database is migrated past `drop_media_kind_video`,
+ * so it holds no video row — and was checked by hand against a scratch database (runbook.md, spec 44 entry).
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  cloudinaryPublicId,
+  purgeVideoAssets,
+  type VideoAssetRow,
+  type VideoAssetStore,
+} from "./purge-video-assets.js";
 
-const store = vi.hoisted(() => ({
-  videos: [] as { id: string; url: string }[],
-}));
-
-vi.mock("../config/prisma.js", () => ({
-  prisma: {
-    $queryRaw: vi.fn(async () => [...store.videos]),
-    $executeRaw: vi.fn(async () => {
-      const count = store.videos.length;
-      store.videos = [];
-      return count;
-    }),
+let rows: VideoAssetRow[];
+const store: VideoAssetStore = {
+  find: async () => [...rows],
+  deleteAll: async () => {
+    const count = rows.length;
+    rows = [];
+    return count;
   },
-}));
-
-const { cloudinaryPublicId, purgeVideoAssets } = await import(
-  "./purge-video-assets.js"
-);
+};
 
 const URL =
   "https://res.cloudinary.com/kidlearn/video/upload/v1712/kidlearn/video/letter-a.mp4";
 
 beforeEach(() => {
-  store.videos = [{ id: "asset-1", url: URL }];
+  rows = [{ id: "asset-1", url: URL }];
 });
 
 describe("cloudinaryPublicId", () => {
@@ -46,17 +42,21 @@ describe("purgeVideoAssets", () => {
   it("lists and keeps every row on a dry run", async () => {
     const lines: string[] = [];
 
-    const result = await purgeVideoAssets(false, (line) => lines.push(line));
+    const result = await purgeVideoAssets(
+      false,
+      (line) => lines.push(line),
+      store,
+    );
 
     expect(result).toEqual({ found: 1, deleted: 0 });
-    expect(store.videos).toHaveLength(1);
+    expect(rows).toHaveLength(1);
     expect(lines[0]).toBe(`asset-1\t${URL}\tkidlearn/video/letter-a`);
   });
 
   it("deletes the rows with --apply", async () => {
-    const result = await purgeVideoAssets(true, () => {});
+    const result = await purgeVideoAssets(true, () => {}, store);
 
     expect(result).toEqual({ found: 1, deleted: 1 });
-    expect(store.videos).toEqual([]);
+    expect(rows).toEqual([]);
   });
 });

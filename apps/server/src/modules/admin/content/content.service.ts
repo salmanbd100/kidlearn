@@ -73,7 +73,7 @@ export type AdminLessonTranslationDto = {
   introScript: string;
 };
 
-export type AdminLessonDto = AuditFields & {
+export type AdminLessonSummaryDto = AuditFields & {
   id: string;
   topicId: string;
   worldId: string;
@@ -85,11 +85,14 @@ export type AdminLessonDto = AuditFields & {
   activityId: string | null;
   quizId: string | null;
   conceptsIntroduced: string[];
-  explainer: Explainer | null;
   translations: {
     en: AdminLessonTranslationDto;
     bn: AdminLessonTranslationDto;
   };
+};
+
+export type AdminLessonDto = AdminLessonSummaryDto & {
+  explainer: Explainer | null;
 };
 
 function toLocalizedName(rows: Array<{ language: Language; name: string }>) {
@@ -399,7 +402,7 @@ export async function updateTopic(
   return toAdminTopic(row);
 }
 
-const lessonSelect = {
+const lessonSummarySelect = {
   id: true,
   topicId: true,
   worldId: true,
@@ -411,7 +414,6 @@ const lessonSelect = {
   activityId: true,
   quizId: true,
   conceptsIntroduced: true,
-  explainer: true,
   updatedBy: true,
   createdAt: true,
   updatedAt: true,
@@ -424,6 +426,14 @@ const lessonSelect = {
   },
 } satisfies Prisma.LessonSelect;
 
+const lessonSelect = {
+  ...lessonSummarySelect,
+  explainer: true,
+} satisfies Prisma.LessonSelect;
+
+type LessonSummaryRow = Prisma.LessonGetPayload<{
+  select: typeof lessonSummarySelect;
+}>;
 type LessonRow = Prisma.LessonGetPayload<{ select: typeof lessonSelect }>;
 
 const EMPTY_LESSON_TRANSLATION: AdminLessonTranslationDto = {
@@ -447,7 +457,7 @@ function explainerWrite(explainer: Explainer | null | undefined) {
   return { explainer, explainerSchemaVersion: explainer.schemaVersion };
 }
 
-function toAdminLesson(row: LessonRow): AdminLessonDto {
+function toAdminLessonSummary(row: LessonSummaryRow): AdminLessonSummaryDto {
   const forLanguage = (language: Language): AdminLessonTranslationDto => {
     const found = row.translations.find((t) => t.language === language);
     if (!found) return EMPTY_LESSON_TRANSLATION;
@@ -469,7 +479,6 @@ function toAdminLesson(row: LessonRow): AdminLessonDto {
     activityId: row.activityId,
     quizId: row.quizId,
     conceptsIntroduced: row.conceptsIntroduced,
-    explainer: readAdminExplainer(row),
     updatedBy: row.updatedBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -477,11 +486,15 @@ function toAdminLesson(row: LessonRow): AdminLessonDto {
   };
 }
 
+function toAdminLesson(row: LessonRow): AdminLessonDto {
+  return { ...toAdminLessonSummary(row), explainer: readAdminExplainer(row) };
+}
+
 export function listLessons(options: {
   includeArchived: boolean;
   topicId?: string;
   worldId?: string;
-}): Promise<AdminLessonDto[]> {
+}): Promise<AdminLessonSummaryDto[]> {
   return prisma.lesson
     .findMany({
       where: {
@@ -490,9 +503,9 @@ export function listLessons(options: {
         ...(options.includeArchived ? {} : NOT_ARCHIVED),
       },
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
-      select: lessonSelect,
+      select: lessonSummarySelect,
     })
-    .then((rows) => rows.map(toAdminLesson));
+    .then((rows) => rows.map(toAdminLessonSummary));
 }
 
 export async function getLesson(id: string): Promise<AdminLessonDto> {
@@ -597,6 +610,7 @@ export type AdminContentDto =
   | AdminWorldDto
   | AdminSubjectDto
   | AdminTopicDto
+  | AdminLessonSummaryDto
   | AdminLessonDto;
 
 export const READ_BY_RESOURCE: Record<

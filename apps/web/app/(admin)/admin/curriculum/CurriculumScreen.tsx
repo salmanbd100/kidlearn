@@ -1,7 +1,7 @@
 "use client";
 
 import type {
-  AdminLesson,
+  AdminLessonSummary,
   AdminSubject,
   AdminTopic,
   AdminWorld,
@@ -46,6 +46,7 @@ import { type ColumnItem, ContentColumn } from "./_components/ContentColumn";
 import { ContentForm } from "./_components/ContentForm";
 import { GenerateLessonDialog } from "./_components/GenerateLessonDialog";
 import { GenerateQuizButton } from "./_components/GenerateQuizButton";
+import { LessonEditForm } from "./_components/LessonEditForm";
 import { LessonForm } from "./_components/LessonForm";
 
 type DialogState =
@@ -57,7 +58,7 @@ export function CurriculumScreen() {
   const [worlds, setWorlds] = useState<AdminWorld[]>([]);
   const [subjects, setSubjects] = useState<AdminSubject[]>([]);
   const [topics, setTopics] = useState<AdminTopic[]>([]);
-  const [lessons, setLessons] = useState<AdminLesson[]>([]);
+  const [lessons, setLessons] = useState<AdminLessonSummary[]>([]);
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>();
   const [selectedTopicId, setSelectedTopicId] = useState<string>();
@@ -454,13 +455,22 @@ export function CurriculumScreen() {
                 </DialogDescription>
               </DialogHeader>
 
-              {dialog.resource === "lessons" ? (
-                <LessonForm
-                  existing={
-                    dialog.kind === "edit"
-                      ? lessons.find((one) => one.id === selectedLessonId)
-                      : undefined
+              {dialog.resource === "lessons" &&
+              dialog.kind === "edit" &&
+              selectedLessonId !== undefined ? (
+                <LessonEditForm
+                  lessonId={selectedLessonId}
+                  topicId={selectedTopicId}
+                  worlds={worlds}
+                  isBusy={isBusy}
+                  error={error}
+                  onCancel={() => setDialog({ kind: "closed" })}
+                  onSubmit={(draft) =>
+                    void submit(dialog, draft, selectedLessonId)
                   }
+                />
+              ) : dialog.resource === "lessons" ? (
+                <LessonForm
                   topicId={selectedTopicId}
                   worlds={worlds}
                   isBusy={isBusy}
@@ -517,7 +527,7 @@ export function CurriculumScreen() {
     </div>
   );
 
-  async function createQuizFor(lesson: AdminLesson) {
+  async function createQuizFor(lesson: AdminLessonSummary) {
     setIsBusy(true);
     clearMessages();
 
@@ -581,7 +591,7 @@ function useSelection(input: {
   worlds: AdminWorld[];
   subjects: AdminSubject[];
   topics: AdminTopic[];
-  lessons: AdminLesson[];
+  lessons: AdminLessonSummary[];
   selectedWorldId?: string;
   selectedSubjectId?: string;
   selectedTopicId?: string;
@@ -617,7 +627,7 @@ function LessonPartLinks({
   onQuizGenerated,
   onQuizError,
 }: {
-  lesson: AdminLesson;
+  lesson: AdminLessonSummary;
   isBusy: boolean;
   onCreateQuiz: () => void;
   onQuizGenerated: (message: string) => void;
