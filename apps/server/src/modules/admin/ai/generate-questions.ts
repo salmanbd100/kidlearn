@@ -3,11 +3,12 @@ import {
   QUIZ_QUESTION_TYPES,
   type QuizQuestionType,
 } from "@kidlearn/types";
-import { generateStructured } from "./gemini-text.js";
+import { type CallScope, router } from "./providers/router.js";
 import type { GenerationStopReason, TokenUsage } from "./types.js";
 
 // The format is chosen here, not by the model: it is the call's response schema, and the four-format union
-// (12KB, 15 levels deep) is rejected by responseJsonSchema with a 400 INVALID_ARGUMENT.
+// (12KB, 15 levels deep) is rejected by Gemini's responseJsonSchema with a 400 INVALID_ARGUMENT. Every provider gets
+// one call per question for now; whether OpenAI takes a whole quiz in one call is file 46's, from eval numbers.
 export function planQuestionFormats(count: number): QuizQuestionType[] {
   return Array.from(
     { length: count },
@@ -21,6 +22,7 @@ export interface GenerateQuestionsOptions {
   /** `position` is 1-based: it is what the prompt calls the question. */
   buildPrompt: (format: QuizQuestionType, position: number) => string;
   retryFeedback?: string;
+  scope?: CallScope;
 }
 
 export interface GenerateQuestionsResult {
@@ -38,17 +40,18 @@ export async function generateQuestions(
 
   for (const [index, format] of options.formats.entries()) {
     const prompt = options.buildPrompt(format, index + 1);
-    const generated = await generateStructured({
-      system: options.system,
-      messages:
-        options.retryFeedback === undefined
-          ? [{ role: "user", content: prompt }]
-          : [
-              { role: "user", content: prompt },
-              { role: "user", content: options.retryFeedback },
-            ],
-      outputSchema: QUIZ_QUESTION_SCHEMAS[format],
-    });
+    const generated = await router.text(
+      "quiz",
+      {
+        system: options.system,
+        user: prompt,
+        schema: QUIZ_QUESTION_SCHEMAS[format],
+        ...(options.retryFeedback === undefined
+          ? {}
+          : { feedback: options.retryFeedback }),
+      },
+      options.scope === undefined ? {} : { scope: options.scope },
+    );
 
     usage.inputTokens += generated.usage.inputTokens;
     usage.outputTokens += generated.usage.outputTokens;

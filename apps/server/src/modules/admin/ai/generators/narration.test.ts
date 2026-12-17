@@ -30,7 +30,7 @@ const store = vi.hoisted(() => ({
 const voice = vi.hoisted(() => ({ generateNarration: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadBuffer: vi.fn() }));
 
-vi.mock("../google-tts.js", () => ({
+vi.mock("../providers/google-tts.js", () => ({
   generateNarration: voice.generateNarration,
 }));
 
@@ -40,7 +40,10 @@ vi.mock("../../media/media.service.js", async (importOriginal) => ({
   uploadBuffer: upload.uploadBuffer,
 }));
 
-vi.mock("../../../../config/prisma.js", () => {
+vi.mock("../../../../config/prisma.js", async () => {
+  const { providerCallLedgerStub } = await import(
+    "../../../../shared/testing/provider-call-stub.js"
+  );
   let counter = 0;
   const nextId = (prefix: string): string => {
     counter += 1;
@@ -53,6 +56,7 @@ vi.mock("../../../../config/prisma.js", () => {
   };
 
   const client = {
+    aIProviderCall: providerCallLedgerStub(),
     lesson: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         store.lessons.find((one) => one.id === where.id) ?? null,

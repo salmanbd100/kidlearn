@@ -60,9 +60,10 @@ beforeEach(() => {
   api.fetchAiCapabilities.mockResolvedValue({
     ok: true,
     data: {
-      geminiText: true,
-      geminiImage: true,
+      text: { lesson: true, story: true, quiz: true },
+      image: true,
       narration: true,
+      providers: [{ id: "gemini", configured: true }],
       mcp: { enabled: false, oauth: false, url: null, draftsPerDay: 30 },
     },
   });

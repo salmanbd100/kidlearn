@@ -68,4 +68,29 @@ describe("MCP configuration", () => {
       EnvSchema.parse({ ...BASE, GEMINI_API_KEY: "" }).GEMINI_API_KEY,
     ).toBeUndefined();
   });
+
+  it("reads AI_ROUTE_<TASK> as an ordered chain, and an empty one as no override", () => {
+    const parsed = EnvSchema.parse({
+      ...BASE,
+      AI_ROUTE_LESSON: " gemini , anthropic",
+      AI_ROUTE_QUIZ: "",
+    });
+    expect(parsed.AI_ROUTE_LESSON).toEqual(["gemini", "anthropic"]);
+    expect(parsed.AI_ROUTE_QUIZ).toBeUndefined();
+  });
+
+  it.each([
+    ["an unknown provider", "AI_ROUTE_LESSON", "anthropic,mistral"],
+    ["a TTS provider on a text task", "AI_ROUTE_STORY", "google_tts"],
+    ["a text-only provider on the image task", "AI_ROUTE_IMAGE", "anthropic"],
+    ["a provider with no moderation endpoint", "AI_ROUTE_MODERATION", "gemini"],
+  ])("refuses a route naming %s", (_case, key, value) => {
+    expect(EnvSchema.safeParse({ ...BASE, [key]: value }).success).toBe(false);
+  });
+
+  it("boots with only an Anthropic key among the text providers", () => {
+    const parsed = EnvSchema.parse({ ...BASE, ANTHROPIC_API_KEY: "a" });
+    expect(parsed.ANTHROPIC_API_KEY).toBe("a");
+    expect(parsed.OPENAI_API_KEY).toBeUndefined();
+  });
 });

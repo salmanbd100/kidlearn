@@ -5,9 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ai = vi.hoisted(() => ({ generateStructured: vi.fn() }));
 
-vi.mock("./gemini-text.js", () => ({
+vi.mock("./providers/gemini-text.js", () => ({
   generateStructured: ai.generateStructured,
 }));
+
+// The router records each call and reads today's count for the per-provider cap; the ledger stub holds those rows.
+vi.mock("../../../config/prisma.js", async () => {
+  const { providerCallLedgerStub } = await import(
+    "../../../shared/testing/provider-call-stub.js"
+  );
+  return { prisma: { aIProviderCall: providerCallLedgerStub() } };
+});
 
 const { generateQuestions, planQuestionFormats } = await import(
   "./generate-questions.js"

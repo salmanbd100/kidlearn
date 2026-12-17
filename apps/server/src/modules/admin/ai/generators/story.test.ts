@@ -28,11 +28,14 @@ const store = vi.hoisted(() => ({
 
 const ai = vi.hoisted(() => ({ generateStructured: vi.fn() }));
 
-vi.mock("../gemini-text.js", () => ({
+vi.mock("../providers/gemini-text.js", () => ({
   generateStructured: ai.generateStructured,
 }));
 
-vi.mock("../../../../config/prisma.js", () => {
+vi.mock("../../../../config/prisma.js", async () => {
+  const { providerCallLedgerStub } = await import(
+    "../../../../shared/testing/provider-call-stub.js"
+  );
   let counter = 0;
   function nextId(prefix: string): string {
     counter += 1;
@@ -69,6 +72,7 @@ vi.mock("../../../../config/prisma.js", () => {
   }
 
   const client = {
+    aIProviderCall: providerCallLedgerStub(),
     world: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         store.worlds.find((one) => one.id === where.id) ?? null,

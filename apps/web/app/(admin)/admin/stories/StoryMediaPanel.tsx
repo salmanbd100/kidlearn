@@ -104,7 +104,7 @@ export function StoryMediaPanel() {
           }}
         />
         {/* No assistant link here: an assistant cannot draw either, so pictures are uploaded by hand. */}
-        {capabilities?.geminiImage === false ? null : (
+        {capabilities?.image === false ? null : (
           <Button
             type="button"
             variant="outline"

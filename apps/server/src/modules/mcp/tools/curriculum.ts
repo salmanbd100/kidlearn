@@ -133,7 +133,7 @@ export function registerCurriculumTools(
 
       return toolResult({
         format,
-        // The same string the Gemini quiz prompt embeds, so the two paths are held to one shape.
+        // The same string the in-app quiz prompt embeds, so the two paths are held to one shape.
         schema: JSON.parse(QUIZ_QUESTION_JSON_SCHEMAS[format]),
         example: QUIZ_FORMAT_EXAMPLES[format],
       });

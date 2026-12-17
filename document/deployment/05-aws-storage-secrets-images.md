@@ -122,8 +122,8 @@ parameter**. For **each** row below:
 | `/kidlearn/prod/CLOUDINARY_API_SECRET` | from [Step 9](04-database-and-services.md) |
 | `/kidlearn/prod/GEMINI_API_KEY` | from [Step 10](04-database-and-services.md) — optional since file 41; see below |
 | `/kidlearn/prod/GOOGLE_TTS_API_KEY` | from [Step 10](04-database-and-services.md) |
-| `/kidlearn/prod/ANTHROPIC_API_KEY` | from [Step 10b](04-database-and-services.md) — **optional**, only once spec 45 ships; see below |
-| `/kidlearn/prod/OPENAI_API_KEY` | from [Step 10b](04-database-and-services.md) — **optional**, only once spec 45 ships; see below |
+| `/kidlearn/prod/ANTHROPIC_API_KEY` | from [Step 10b](04-database-and-services.md) — **optional**; set a monthly spend limit in the Anthropic Console first; see below |
+| `/kidlearn/prod/OPENAI_API_KEY` | from [Step 10b](04-database-and-services.md) — **optional**; set a monthly spend limit in the OpenAI dashboard first; see below |
 | `/kidlearn/prod/BACKUP_S3_BUCKET` | bucket name only, **no** `s3://`, e.g. `kidlearn-backups-salman-2026` |
 | `/kidlearn/prod/BACKUP_HEARTBEAT_URL` | backup ping URL from [Step 11](04-database-and-services.md) |
 | `/kidlearn/prod/WEEKLY_REPORTS_HEARTBEAT_URL` | weekly ping URL from [Step 11](04-database-and-services.md) |
@@ -138,7 +138,11 @@ below rather than 16. Turning MCP on is one more parameter,
 it adds one name to the check.
 
 *Anthropic and OpenAI?* Same rule as Gemini: leave a parameter out to skip
-that provider — the server routes around any missing key (FR-AI-11). The
+that provider — the server routes around any missing key (FR-AI-11). Before
+you store either key, set a **monthly spend limit** in that provider's console:
+the server's per-provider daily caps stop a runaway loop, but only the
+provider's own limit stops a bill if the key leaks. Note the limit in
+[runbook §12](../runbook.md#12-ceilings-and-limits-worth-knowing-before-they-bite). The
 count below **excludes** both; add one name for each you created. Optional
 routing overrides (`AI_ROUTE_<TASK>`) are SSM parameters too and add a name
 each — the list is in [runbook §4](../runbook.md#4-where-every-value-lives).

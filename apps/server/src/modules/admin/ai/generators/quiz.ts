@@ -97,7 +97,7 @@ export function quizPublishedConflict(
   });
 }
 
-/** Thrown inside the write transaction; each caller maps it, because a Gemini job has already been billed and an MCP one has not. */
+/** Thrown inside the write transaction; each caller maps it, because an in-app job has already been billed and an MCP one has not. */
 export class QuizPublishedDuringWriteError extends Error {
   constructor() {
     super(
@@ -143,12 +143,13 @@ export async function generateQuiz(
     },
     schema,
     // One call per question; retry feedback rides along as a second user turn (see generators/lesson.ts).
-    generate: async (retryFeedback) => {
+    generate: async (retryFeedback, scope) => {
       const quiz = await generateQuestions({
         system: KIDLEARN_SYSTEM_PROMPT,
         formats,
         buildPrompt,
         ...(retryFeedback === undefined ? {} : { retryFeedback }),
+        scope,
       });
       return {
         raw: { questions: quiz.questions },
@@ -187,7 +188,7 @@ export async function persistQuiz({
   jobId: string;
   tx: Prisma.TransactionClient;
 }): Promise<Prisma.JsonObject> {
-  // The lesson's quiz as of this transaction, not the pre-flight read: another writer (a Gemini job mid-generation,
+  // The lesson's quiz as of this transaction, not the pre-flight read: another writer (an in-app job mid-generation,
   // a second MCP submission) may have created or published it since, and a stale "no quiz" would orphan one.
   const lesson = await tx.lesson.findUnique({
     where: { id: prepared.lessonId },

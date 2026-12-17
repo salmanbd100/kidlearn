@@ -26,7 +26,7 @@ beforeEach(() => {
 
 describe("client construction", () => {
   it("builds the client once for a whole batch", async () => {
-    const { generateIllustration } = await import("./gemini.js");
+    const { generateIllustration } = await import("./gemini-image.js");
     sdk.generateContent.mockResolvedValue(imagePart);
 
     await generateIllustration("A rabbit in a meadow");
@@ -36,7 +36,7 @@ describe("client construction", () => {
   });
 
   it("bounds every provider call, so a hung connection cannot hold a job open", async () => {
-    const { generateIllustration } = await import("./gemini.js");
+    const { generateIllustration } = await import("./gemini-image.js");
     sdk.generateContent.mockResolvedValue(imagePart);
 
     await generateIllustration("A rabbit in a meadow");
@@ -47,7 +47,7 @@ describe("client construction", () => {
   });
 
   it("applies the child-safety thresholds to the illustration model too", async () => {
-    const { generateIllustration } = await import("./gemini.js");
+    const { generateIllustration } = await import("./gemini-image.js");
     sdk.generateContent.mockResolvedValue(imagePart);
 
     await generateIllustration("A rabbit in a meadow");
@@ -62,7 +62,7 @@ describe("client construction", () => {
     sdk.construct.mockImplementationOnce(() => {
       throw new Error("Cannot allocate memory");
     });
-    const { generateIllustration } = await import("./gemini.js");
+    const { generateIllustration } = await import("./gemini-image.js");
 
     await expect(generateIllustration("A rabbit")).rejects.toThrow(
       /Cannot allocate memory/,

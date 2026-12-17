@@ -29,9 +29,7 @@ const store = vi.hoisted(() => ({
 const image = vi.hoisted(() => ({ generateIllustration: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadBuffer: vi.fn() }));
 
-vi.mock("../gemini.js", async (importOriginal) => ({
-  // Stays real: it is the character-consistency mechanism, and this suite asserts its string.
-  ...(await importOriginal<typeof import("../gemini.js")>()),
+vi.mock("../providers/gemini-image.js", () => ({
   generateIllustration: image.generateIllustration,
 }));
 
@@ -40,7 +38,10 @@ vi.mock("../../media/media.service.js", async (importOriginal) => ({
   uploadBuffer: upload.uploadBuffer,
 }));
 
-vi.mock("../../../../config/prisma.js", () => {
+vi.mock("../../../../config/prisma.js", async () => {
+  const { providerCallLedgerStub } = await import(
+    "../../../../shared/testing/provider-call-stub.js"
+  );
   let counter = 0;
   const nextId = (prefix: string): string => {
     counter += 1;
@@ -53,6 +54,7 @@ vi.mock("../../../../config/prisma.js", () => {
   };
 
   const client = {
+    aIProviderCall: providerCallLedgerStub(),
     story: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         store.stories.find((one) => one.id === where.id) ?? null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIllustrationPrompt } from "./gemini.js";
+import { buildIllustrationPrompt } from "./illustration-prompt.js";
 
 const RABBIT = {
   name: "Nibbles",

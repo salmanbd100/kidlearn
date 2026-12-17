@@ -127,14 +127,16 @@ const RATE_LIMITED_RESPONSE = errorResponse(
     "",
     "**A batch is refused whole rather than started and truncated.** Sixteen clips with three left in the budget is not thirteen clips of progress; it is a story narrated on five pages and silent on three, which has already been paid for and still has to be finished tomorrow.",
     "",
-    "Counted deployment-wide, not per administrator: the free tier being protected is shared. Drafts an admin's own assistant submits over `POST /mcp` are not counted here — they spend no Gemini quota and have their own per-admin cap, `MCP_DRAFTS_PER_DAY`.",
+    "Counted deployment-wide, not per administrator: the free tier being protected is shared. Drafts an admin's own assistant submits over `POST /mcp` are not counted here — they spend no provider quota and have their own per-admin cap, `MCP_DRAFTS_PER_DAY`.",
+    "",
+    "**Per-provider caps never answer this `429`.** Each provider also has a daily cap on *calls* (`AI_<BUCKET>_JOBS_PER_DAY_<PROVIDER>`); a provider that has spent it is skipped and the next one in the task's route answers. If every configured provider is spent, the job is created and fails, naming each provider's reason in its `rawOutput`.",
   ].join("\n"),
   ["RATE_LIMITED"],
 );
 
-/** The `503` the four Gemini-backed operations share; narration runs on Cloud TTS and never answers it. */
+/** The `503` the four model-backed operations share; narration's Cloud TTS key is required at boot, so it never answers it. */
 const PROVIDER_NOT_CONFIGURED_RESPONSE = errorResponse(
-  "`GEMINI_API_KEY` is not set on this deployment, so there is no model to call (FR-AI-10). Checked before the daily cap, so it never spends one. Author the content with your own AI assistant over MCP instead — `GET /api/admin/ai/capabilities` says whether that is enabled.",
+  "No provider in this operation's route has a key on this deployment — lesson and story route to Anthropic then Gemini, quiz to Gemini, OpenAI then Anthropic, illustrations to Gemini then OpenAI, each overridable with `AI_ROUTE_<TASK>` (FR-AI-10, FR-AI-11). Checked before the daily cap, so it never spends one. A provider that has a key but has spent its own daily cap does not cause this; the router skips it. Author the content with your own AI assistant over MCP instead — `GET /api/admin/ai/capabilities` says whether that is enabled.",
   ["AI_PROVIDER_NOT_CONFIGURED"],
 );
 
@@ -243,7 +245,7 @@ export const ADMIN_AI_ROUTES: RouteDoc[] = [
       description: [
         "Which generation paths are configured, so the CMS hides a Generate button that would only answer `503` (FR-AI-10).",
         "",
-        "**`geminiText` and `geminiImage` both follow `GEMINI_API_KEY`**; they are separate fields because a deployment may one day keep the key for illustrations alone. **`narration` follows Cloud TTS's own key**, not Gemini's. **`mcp`** says whether `/mcp` is mounted, the URL to configure an assistant with, and the per-admin daily draft cap; `oauth` stays `false` until connector sign-in for ChatGPT and claude.ai ships.",
+        "**`text.lesson`, `text.story`, `text.quiz` and `image` are true when any provider in that task's route has a key** — the same test the generate operations answer `503` on. **`narration` is always true**: Cloud TTS's key is required at boot. **`providers`** lists each provider and whether it has a key — names only, never any part of a key. **`mcp`** says whether `/mcp` is mounted, the URL to configure an assistant with, and the per-admin daily draft cap; `oauth` stays `false` until connector sign-in for ChatGPT and claude.ai ships.",
         "",
         "Reads configuration only — no database, no provider call.",
       ].join("\n"),

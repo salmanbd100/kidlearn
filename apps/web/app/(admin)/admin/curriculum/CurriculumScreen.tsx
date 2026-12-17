@@ -22,7 +22,7 @@ import { Sparkles, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAiCapabilities } from "@/app/(admin)/context/ai-capabilities";
-import { GeminiOrAssistantAction } from "@/features/admin/ai/GeminiOrAssistantAction";
+import { GenerateOrAssistantAction } from "@/features/admin/ai/GenerateOrAssistantAction";
 import {
   type ContentDraft,
   createContent,
@@ -249,7 +249,10 @@ export function CurriculumScreen() {
             >
               Refresh
             </Button>
-            <GeminiOrAssistantAction capabilities={capabilities}>
+            <GenerateOrAssistantAction
+              capabilities={capabilities}
+              task="lesson"
+            >
               <Button
                 type="button"
                 disabled={isBusy}
@@ -261,7 +264,7 @@ export function CurriculumScreen() {
                 <Sparkles aria-hidden="true" className="size-4!" />
                 Generate lesson
               </Button>
-            </GeminiOrAssistantAction>
+            </GenerateOrAssistantAction>
           </>
         }
       />

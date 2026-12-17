@@ -6,7 +6,7 @@ import { Sparkles, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAiCapabilities } from "@/app/(admin)/context/ai-capabilities";
-import { GeminiOrAssistantAction } from "@/features/admin/ai/GeminiOrAssistantAction";
+import { GenerateOrAssistantAction } from "@/features/admin/ai/GenerateOrAssistantAction";
 import { fetchWorlds } from "@/features/admin/api/content-api";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
@@ -67,7 +67,7 @@ export function StoriesScreen() {
         title="Stories"
         description="Generated stories are drafts. They are read and published from the AI Queue."
         actions={
-          <GeminiOrAssistantAction capabilities={capabilities}>
+          <GenerateOrAssistantAction capabilities={capabilities} task="story">
             <Button
               type="button"
               disabled={status === "loading"}
@@ -79,7 +79,7 @@ export function StoriesScreen() {
               <Sparkles aria-hidden="true" className="size-4!" />
               Generate a story
             </Button>
-          </GeminiOrAssistantAction>
+          </GenerateOrAssistantAction>
         }
       />
 

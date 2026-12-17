@@ -1,7 +1,6 @@
 import type { AIJobType } from "@kidlearn/db";
 import type { BatchGenerationRef } from "@kidlearn/types";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { env, isGeminiConfigured } from "../../../config/env.js";
 import { asRecord, readString } from "../../../shared/utils/json-record.js";
 import { generateIllustrationBatch } from "../../admin/ai/generators/illustration.js";
 import {
@@ -10,6 +9,7 @@ import {
   planNarrationBatch,
   runNarrationPlan,
 } from "../../admin/ai/generators/narration.js";
+import { router } from "../../admin/ai/providers/router.js";
 import { assertWithinDailyCap } from "../../admin/ai/rate-guard.js";
 import { JobIdArgsSchema, StoryIdArgsSchema } from "../mcp.schema.js";
 import type { McpCaller } from "../mcp.server.js";
@@ -95,7 +95,7 @@ export function registerMediaTools(server: McpServer, caller: McpCaller): void {
         const parsed = parseArgs(StoryIdArgsSchema, args);
         if (!parsed.ok) return parsed.result;
 
-        if (!isGeminiConfigured(env)) {
+        if (!router.isTaskConfigured("image")) {
           return toolError(
             "No image model is configured on this KidLearn server, so pictures are uploaded by hand in the CMS media library.",
           );

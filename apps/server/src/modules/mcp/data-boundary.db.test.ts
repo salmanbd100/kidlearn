@@ -67,11 +67,10 @@ vi.mock("../../config/prisma.js", async (importOriginal) => {
 });
 
 // Providers only: the media tools must reach their database writes without a network call.
-vi.mock("../admin/ai/google-tts.js", () => ({
+vi.mock("../admin/ai/providers/google-tts.js", () => ({
   generateNarration: async () => Buffer.from("audio"),
 }));
-vi.mock("../admin/ai/gemini.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../admin/ai/gemini.js")>()),
+vi.mock("../admin/ai/providers/gemini-image.js", () => ({
   generateIllustration: async () => Buffer.from("image"),
 }));
 vi.mock("../admin/media/media.service.js", async (importOriginal) => ({

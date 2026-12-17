@@ -88,7 +88,7 @@ flowchart TB
     end
     subgraph E["E · AI pipeline & Media"]
         AIGenerationJob
-        AIProviderCall["AIProviderCall (spec 45)"]
+        AIProviderCall
         MediaAsset
     end
 
@@ -125,9 +125,9 @@ flowchart TB
 | `AIJobType` | `lesson`, `story`, `quiz`, `audio`, `image` | 06 | AIGenerationJob |
 | `AIJobStatus` | `pending`, `generating`, `awaiting_review`, `approved`, `rejected`, `failed` | 06 | AIGenerationJob |
 | `AIReviewDecision` | `approve`, `edit_then_approve`, `reject` | 06 | AIGenerationJob.decision |
-| `AIJobSource` | `in_app`, `mcp` — `gemini` renamed `in_app` by spec 45 (`ALTER TYPE … RENAME VALUE`); today still `gemini` | 41, 45 | AIGenerationJob.source |
-| `AIProvider` | `anthropic`, `gemini`, `google_tts`, `openai` (spec 45) — Cloud TTS is its own value so its quota and cost never count against Gemini text | 45 | AIGenerationJob.provider, AIProviderCall.provider / `fallbackFrom` |
-| `AIProviderCallOutcome` | `ok`, `schema_invalid`, `refusal`, `max_tokens`, `rate_limited`, `server_error`, `timeout`, `client_error` (spec 45) | 45 | AIProviderCall |
+| `AIJobSource` | `in_app`, `mcp` — `gemini` renamed `in_app` by spec 45 (`ALTER TYPE … RENAME VALUE`) | 41, 45 | AIGenerationJob.source |
+| `AIProvider` | `anthropic`, `gemini`, `google_tts`, `openai` — Cloud TTS is its own value so its quota and cost never count against Gemini text | 45 | AIGenerationJob.provider, AIProviderCall.provider / `fallbackFrom` |
+| `AIProviderCallOutcome` | `ok`, `schema_invalid`, `refusal`, `max_tokens`, `rate_limited`, `server_error`, `timeout`, `client_error` | 45 | AIProviderCall |
 
 > Adding a grade (Class 6+) or language (Arabic/Hindi/Spanish) is a **one-line additive enum migration** + data — no code changes (FR-CURR-03, FR-I18N-04, NFR-SCALE-01).
 >
@@ -641,7 +641,7 @@ erDiagram
     AIGenerationJob ||--o{ Story : "generated"
     AIGenerationJob ||--o{ Activity : "generated"
     AIGenerationJob ||--o{ MediaAsset : "generated audio/image"
-    AIGenerationJob ||--o{ AIProviderCall : "calls (spec 45)"
+    AIGenerationJob ||--o{ AIProviderCall : "calls"
 
     AIGenerationJob {
         string id PK
@@ -652,12 +652,12 @@ erDiagram
         string reviewerId FK "→ AdminUser"
         AIReviewDecision decision
         string reviewNote "file 37 · rejection reason"
-        AIJobSource source "file 41 · gemini | mcp; in_app | mcp from spec 45"
+        AIJobSource source "file 41 · in_app | mcp (gemini until spec 45)"
         string requestedById FK "file 41 · → AdminUser"
         json client "file 41 · self-reported MCP client"
         string clientRequestId "file 41 · idempotency key"
         AIProvider provider "spec 45 · wrote the accepted output"
-        string model "spec 45"
+        string model "spec 45 · nullable"
         string promptVersion "spec 46"
         json reviewReport "spec 47 · FR-AI-12"
         datetime createdAt
@@ -713,10 +713,10 @@ flowchart TD
 **Notes**
 - **`rawOutput Json` is an opaque audit payload:** `{ attempts: [...], usage: { inputTokens, outputTokens }, parsed: <validated output>, entities: <created-row ids> }`. For audio/image jobs it also records the FK name to set on approval (e.g. `introAudioAssetId`). Generation retries **once** on a schema-validation failure (both attempts retained) before marking `failed`.
 - **Generated `MediaAsset`s stay unattached** until approval — they exist in the library with `aiJobId` set but no content row points at them, so they are unreachable by any student query.
-- **Daily job caps** (text/audio/image) are enforced in code per `APP_TIMEZONE` day; no rate-limit table. They count `source = gemini` jobs only. Spec 45 keeps these bucket caps (jobs, all providers, `in_app` source) and adds per-provider caps that count **calls** to a provider that day on `AIProviderCall(provider, createdAt)` (FR-AI-14) — a quiz's 6–8 Gemini calls are what Google's quota sees. Parent-note calls (task `parentNote`) have their own cap, `AI_PARENT_NOTES_PER_DAY` (spec 49), and do not count against the text bucket.
-- **Multi-provider provenance (specs 45–47, FR-AI-11/12/14).** `source` answers "which door": spec 45 renames `gemini` to **`in_app`** (`ALTER TYPE … RENAME VALUE`, default `in_app`), because Claude or OpenAI may now write an in-app draft. `provider` and `model` answer "which model" — the provider of the **accepted** output, after any fallback — and `promptVersion` (spec 46) the template; MCP jobs leave all three `NULL` (the client's model is self-reported in `client`, never trusted). `reviewReport Json?` holds the structured AI review — class fit, NCTB alignment, factual accuracy, language naturalness, safety, plus the moderation pre-check — written by a provider other than the author's before the job reaches `awaiting_review`. It informs the reviewer and nothing reads it as a decision: the human-review invariant above is unchanged.
-- **`AIProviderCall` is the per-call ledger (spec 45, FR-AI-14).** One row per provider request, including each fallback attempt and the review judge, so a job with a 429 then a fallback has two rows (the second carries `fallbackFrom`). Rows are written **outside** the job's persist transaction, so a failed job's billed calls still appear; a Zod failure updates the attempt's own row to `schema_invalid` rather than adding one. Fallback happens only after `rate_limited`, `server_error` or `timeout` — never after `refusal` or `max_tokens` (FR-AI-11). `jobId` is nullable because the weekly parent note (spec 49) has no job; `ON DELETE SET NULL`. It stores **no prompt or output text** — those stay in the job's `input`/`rawOutput` — so no child or parent data can reach it. Indexed `(provider, createdAt)` for the per-provider daily caps and `(task, createdAt)` for the admin usage and cost card (spec 49). Append-only; no `updatedAt`. Like every table, it needs the `ENABLE ROW LEVEL SECURITY` line (migration row 34).
-- **Two sources write jobs (file 41, FR-AI-10).** `source = gemini` (`in_app` from spec 45) is our server calling a provider; `source = mcp` is an admin's own AI assistant submitting over `POST /mcp`. An MCP job is written in **one** transaction with its content rows, straight to `awaiting_review` — it never passes through `pending`/`generating`, and its `rawOutput` is `{ submitted, parsed, entities }` (the client's payload verbatim, the validated content that readers shared with the Gemini path read, then the rows written). MCP drafts have their own per-admin cap (`MCP_DRAFTS_PER_DAY`), counted on `(source, requestedById, createdAt)`.
+- **Daily job caps** (text/audio/image) are enforced in code per `APP_TIMEZONE` day; no rate-limit table. They count `source = in_app` jobs (all providers). Spec 45 added per-provider caps (`AI_<BUCKET>_JOBS_PER_DAY_<PROVIDER>`) that count **calls** to a provider that day, for the bucket's tasks, on `AIProviderCall(provider, createdAt)` (FR-AI-14, `rate-guard.ts` `readProviderBudget`); a spent provider is skipped by the router rather than refused — a quiz's 6–8 Gemini calls are what Google's quota sees. Parent-note calls (task `parentNote`) have their own cap, `AI_PARENT_NOTES_PER_DAY` (spec 49), and do not count against the text bucket.
+- **Multi-provider provenance (specs 45–47, FR-AI-11/12/14).** `source` answers "which door": spec 45 renamed `gemini` to **`in_app`** (`ALTER TYPE … RENAME VALUE`, default `in_app`), because Claude or OpenAI may now write an in-app draft. `provider` and `model` answer "which model" — the provider of the **accepted** output, after any fallback (the first call of the accepted attempt, so a quiz job names the provider of its first question) — and `promptVersion` (spec 46) the template; MCP jobs leave all three `NULL` (the client's model is self-reported in `client`, never trusted). `reviewReport Json?` holds the structured AI review — class fit, NCTB alignment, factual accuracy, language naturalness, safety, plus the moderation pre-check — written by a provider other than the author's before the job reaches `awaiting_review`. It informs the reviewer and nothing reads it as a decision: the human-review invariant above is unchanged.
+- **`AIProviderCall` is the per-call ledger (spec 45, FR-AI-14).** Written by `providers/record-call.ts` from the router. One row per provider request, including each fallback attempt and the review judge, so a job with a 429 then a fallback has two rows (the second carries `fallbackFrom`). Rows are written **outside** the job's persist transaction, so a failed job's billed calls still appear, and a failed ledger write is logged rather than thrown; a Zod failure updates the attempt's own row to `schema_invalid` rather than adding one. Fallback happens only after `rate_limited`, `server_error` or `timeout` — never after `refusal` or `max_tokens` (FR-AI-11), and a `client_error` is thrown, not fallen back from. `jobId` is nullable because the weekly parent note (spec 49) has no job; `ON DELETE SET NULL`. It stores **no prompt or output text** — those stay in the job's `input`/`rawOutput` — so no child or parent data can reach it. Indexed `(provider, createdAt)` for the per-provider daily caps and `(task, createdAt)` for the admin usage and cost card (spec 49). No `updatedAt`: the only update is that `ok` → `schema_invalid` flip. Like every table, it has the `ENABLE ROW LEVEL SECURITY` line (migration row 34).
+- **Two sources write jobs (file 41, FR-AI-10).** `source = in_app` (`gemini` before spec 45) is our server calling a provider; `source = mcp` is an admin's own AI assistant submitting over `POST /mcp`. An MCP job is written in **one** transaction with its content rows, straight to `awaiting_review` — it never passes through `pending`/`generating`, and its `rawOutput` is `{ submitted, parsed, entities }` (the client's payload verbatim, the validated content that readers shared with the in-app path read, then the rows written). MCP drafts have their own per-admin cap (`MCP_DRAFTS_PER_DAY`), counted on `(source, requestedById, createdAt)`.
 - **`requestedById` closes the FR-AI-08 gap for both sources:** Gemini routes fill it too. Rows written before file 41 hold `NULL` — who asked was never recorded. `ON DELETE SET NULL`, so removing an admin keeps their jobs' audit trail.
 - **`(requestedById, clientRequestId)` is unique.** A retried tool call carrying the same key returns the first job instead of creating a second; Postgres treats `NULL` as distinct, so Gemini jobs (no key) never collide.
 - **`client` is a label, never an identity.** It is what the MCP client said about itself, capped in length, shown to reviewers marked "self-reported".
@@ -729,17 +729,17 @@ flowchart TD
 | id | String | PK | 06 |
 | type | AIJobType | | 06 |
 | input | Json | admin params + prompt | 06 |
-| rawOutput | Json? | `{attempts, usage, parsed, entities}` | 06 |
+| rawOutput | Json? | `{attempts, usage, parsed, entities}`; from spec 45 each attempt lists its `calls` (task, provider, model, `fallbackFrom`) and a top-level `fallback` boolean says whether any call stood in for another | 06, 45 |
 | status | AIJobStatus | @default(pending), indexed `(status, createdAt)` | 06 |
 | reviewerId | String? | FK → AdminUser | 06 |
 | decision | AIReviewDecision? | | 06 |
 | reviewNote | String? | rejection reason | 37 |
-| source | AIJobSource | @default(gemini) — `@default(in_app)` from spec 45; index `(source, requestedById, createdAt)` | 41, 45 |
+| source | AIJobSource | @default(in_app) (`gemini` before spec 45); index `(source, requestedById, createdAt)` | 41, 45 |
 | requestedById | String? | FK → AdminUser, `ON DELETE SET NULL` | 41 |
 | client | Json? | self-reported MCP client `{ name, version }` | 41 |
 | clientRequestId | String? | UK `(requestedById, clientRequestId)` | 41 |
-| provider | AIProvider? | **(spec 45)** provider that wrote the accepted output; `NULL` for MCP jobs | 45 |
-| model | String? | **(spec 45)** model id as the provider reported it | 45 |
+| provider | AIProvider? | provider that wrote the accepted output, after any fallback; `NULL` for MCP jobs | 45 |
+| model | String? | model id the router requested from that provider (its configured model); `NULL` for MCP jobs | 45 |
 | promptVersion | String? | **(spec 46)** version id of the prompt template | 46 |
 | reviewReport | Json? | **(spec 47)** cross-provider review report (FR-AI-12), shown in the AI queue | 47 |
 | createdAt / updatedAt / reviewedAt | DateTime / DateTime? | | 06 |
@@ -753,13 +753,13 @@ flowchart TD
 | task | String | routing-table task key (`lesson`, `explainer`, `story`, `quiz`, `hints`, `image`, `tts`, `review`, `moderation`, `parentNote`) |
 | provider | AIProvider | indexed `(provider, createdAt)` |
 | model | String | |
-| promptVersion | String? | `NULL` for calls with no prompt template (TTS, moderation) |
+| promptVersion | String? | `unversioned` on every call until spec 46 versions the prompts |
 | attempt | Int | @default(1) |
-| fallbackFrom | AIProvider? | the provider this call fell back from |
+| fallbackFrom | AIProvider? | the provider this call stood in for, after it answered `rate_limited`, `server_error` or `timeout` |
 | inputTokens / outputTokens | Int? | as the provider reported them — characters for TTS, images for image calls; `NULL` where none |
-| estimatedCostUsd | Decimal(10, 6)? | from the dated price table in `pricing.ts` — an estimate, never a bill |
+| estimatedCostUsd | Decimal(10, 6)? | from the dated price table in `providers/pricing.ts` — an estimate, never a bill; `NULL` for a model with no price (today every Gemini, Cloud TTS and OpenAI model, pending spec 45 Requirement 0) |
 | latencyMs | Int | |
-| outcome | AIProviderCallOutcome | `refusal` and `max_tokens` are never retried on another provider (FR-AI-11) |
+| outcome | AIProviderCallOutcome | `refusal` and `max_tokens` are never retried on another provider (FR-AI-11); `schema_invalid` is set after the call, by `runGenerationJob` |
 | createdAt | DateTime | @default(now()); indexed `(task, createdAt)`; also indexed `(jobId)` |
 
 ### Entity reference — AdminAccessToken (file 41)
@@ -789,7 +789,7 @@ flowchart TD
 | **Delete `Quiz`** | `QuizQuestion` → `QuizQuestionTranslation`; `QuizServing` (spec 48) | **Restricted** per question while any `QuizResponse` references it (the editor answers `409 QUESTION_HAS_RESPONSES` first) |
 | **Delete `Story`** | `StoryPage` → `StoryPageTranslation` | — |
 | **Delete `World`** | — | **Restricted**: fails if any `Lesson`/`Story` references it → archive instead |
-| **Delete `AIGenerationJob`** (no route does; spec 45) | — | `AIProviderCall.jobId` is set to `NULL`; the cost ledger survives |
+| **Delete `AIGenerationJob`** (no route does) | — | `AIProviderCall.jobId` is set to `NULL`; the cost ledger survives |
 | **Delete `AdminUser`** (file 41) | `AdminAccessToken` — the admin's MCP tokens stop working with them | `AIGenerationJob.requestedById` and `reviewerId` are set to `NULL`; the jobs and every content row they created survive, as does the review history |
 
 > **GDPR / COPPA:** parent-account deletion is **synchronous and complete** (no soft-delete of child PII), satisfying NFR-SAFE-05/06 right-to-erasure. The compliance mapping is recorded in [`implementation/notes/compliance-consent-deletion.md`](./implementation/notes/compliance-consent-deletion.md).
@@ -844,7 +844,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 42 | `grade_level_class_1_5` | New `GradeLevel` (`CLASS_1`…`CLASS_5`); `NURSERY`/`KG1`/`KG2` mapped to `CLASS_1` on `ChildProfile.gradeLevel` and every `gradeLevels[]`; old type dropped. Age bounds 6–10 live in code. |
 | 43 | `child_profile_read_aloud` | `ChildProfile.readAloud Boolean`, backfilled from the class (FR-PROF-08). |
 | 44 | `explainer_cards`, `drop_media_kind_video` | **Shipped.** `LessonStep.video` renamed `explain`; `Lesson.explainer Json?` and `explainerSchemaVersion Int @default(1)` added; `LessonTranslation.videoAssetId` and `videoPosterAssetId` (row 21) dropped. The second migration recreates `MediaKind` without `video` and refuses to run while a `video` row remains (`purge:video-assets` first). Reverses row 21. |
-| 45 | `ai_provider_calls` | `AIJobSource.gemini` renamed `in_app`; `AIProvider`, `AIProviderCallOutcome`; `AIGenerationJob.provider`, `model`; the `AIProviderCall` table with its three indexes (each `CONCURRENTLY` alone) and RLS. |
+| 45 | `ai_provider_calls` | **Shipped** (`20261218000000_ai_provider_calls`, one migration). `AIJobSource.gemini` renamed `in_app` and the default changed; `AIProvider`, `AIProviderCallOutcome`; `AIGenerationJob.provider`, `model`; the `AIProviderCall` table with its FK (`ON DELETE SET NULL`), indexes `(jobId)`, `(provider, createdAt)`, `(task, createdAt)` — plain, since the table is new and empty — and RLS. |
 | 46–47 | `ai_job_prompt_version`, `ai_job_review_report` | `AIGenerationJob.promptVersion`, `reviewReport`. |
 | 48 | `quiz_serving`, `quiz_response_hints_used` | The `QuizServing` table with RLS; `QuizResponse.hintsUsed Int @default(0)`. `difficulty`/`hints` need no migration — optional fields within quiz `schemaVersion` 1. |
 | 49 | `weekly_report_ai_note` | `WeeklyReport.aiNote Json?`. `Lesson.conceptsIntroduced` is not dropped. |

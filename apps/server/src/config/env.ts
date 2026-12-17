@@ -22,6 +22,54 @@ function ttsVoice(language: Locale) {
     );
 }
 
+// Empty counts as unset: `.env.example` ships key lines blank, and a blank key must not reach a provider as a credential.
+function optionalKey() {
+  return z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(1).optional(),
+  );
+}
+
+/** Calls a day to one provider for one cost bucket (spec 45 D5); sized below that provider's free quota. */
+function providerCap(fallback: number) {
+  return z.coerce.number().int().nonnegative().default(fallback);
+}
+
+const ROUTE_PROVIDERS = [
+  "anthropic",
+  "gemini",
+  "google_tts",
+  "openai",
+] as const;
+
+/** `AI_ROUTE_<TASK>=anthropic,gemini`: an ordered chain replacing the default route (providers/router.ts). */
+const routeOverride = z.preprocess(
+  (value) =>
+    typeof value === "string" && value.trim() !== ""
+      ? value.split(",").map((one) => one.trim())
+      : undefined,
+  z.array(z.enum(ROUTE_PROVIDERS)).min(1).optional(),
+);
+
+const TEXT_PROVIDERS = ["anthropic", "gemini", "openai"] as const;
+
+/** Which providers can serve each route override; mirrors the adapters registered in providers/router.ts. */
+const ROUTE_CAPABLE: Record<
+  `AI_ROUTE_${string}`,
+  readonly (typeof ROUTE_PROVIDERS)[number][]
+> = {
+  AI_ROUTE_LESSON: TEXT_PROVIDERS,
+  AI_ROUTE_EXPLAINER: TEXT_PROVIDERS,
+  AI_ROUTE_STORY: TEXT_PROVIDERS,
+  AI_ROUTE_QUIZ: TEXT_PROVIDERS,
+  AI_ROUTE_HINTS: TEXT_PROVIDERS,
+  AI_ROUTE_REVIEW: TEXT_PROVIDERS,
+  AI_ROUTE_PARENT_NOTE: TEXT_PROVIDERS,
+  AI_ROUTE_IMAGE: ["gemini", "openai"],
+  AI_ROUTE_TTS: ["google_tts", "openai"],
+  AI_ROUTE_MODERATION: ["openai"],
+};
+
 /** Whether a URL points at the machine it is read on — a dev default, never a deploy target. */
 export function isLocalUrl(value: string): boolean {
   const { hostname } = new URL(value);
@@ -65,16 +113,46 @@ export const EnvSchema = z
     CLOUDINARY_API_SECRET: z.string().min(1),
     /** Optional since admins can author over MCP with their own assistant (FR-AI-10); without it `/generate/*` answers 503. */
     // Empty counts as unset: `.env.example` ships the line blank, and a blank key must not reach Google as a credential.
-    GEMINI_API_KEY: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.string().min(1).optional(),
-    ),
+    GEMINI_API_KEY: optionalKey(),
     GEMINI_TEXT_MODEL: z.string().min(1).default("gemini-3.6-flash"),
     GEMINI_IMAGE_MODEL: z.string().min(1).default("gemini-2.5-flash-image"),
     GOOGLE_TTS_API_KEY: z.string().min(1),
     GOOGLE_TTS_VOICE_EN: ttsVoice("en").default("en-US-Standard-C"),
     GOOGLE_TTS_VOICE_BN: ttsVoice("bn").default("bn-IN-Standard-A"),
-    /** Generation jobs per day per cost bucket; a text job is several requests, so this trips before Google's free-tier cap. */
+    /** Optional, like every text and image provider (FR-AI-11); routing skips a provider without a key. */
+    ANTHROPIC_API_KEY: optionalKey(),
+    /** Lesson, explainer, story and the review judge (spec 45 D9: a Sonnet-class model). */
+    ANTHROPIC_TEXT_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
+    OPENAI_API_KEY: optionalKey(),
+    OPENAI_TEXT_MODEL: z.string().min(1).default("gpt-5.4-mini"),
+    OPENAI_IMAGE_MODEL: z.string().min(1).default("gpt-image-2.5-sunburst"),
+    /** English only: OpenAI is the narration fallback for `en` clips, never `bn` (spec 45 D10). */
+    OPENAI_TTS_MODEL: z.string().min(1).default("gpt-4o-mini-tts"),
+    OPENAI_TTS_VOICE_EN: z.string().min(1).default("coral"),
+    OPENAI_MODERATION_MODEL: z
+      .string()
+      .min(1)
+      .default("omni-moderation-latest"),
+    AI_ROUTE_LESSON: routeOverride,
+    AI_ROUTE_EXPLAINER: routeOverride,
+    AI_ROUTE_STORY: routeOverride,
+    AI_ROUTE_QUIZ: routeOverride,
+    AI_ROUTE_HINTS: routeOverride,
+    AI_ROUTE_IMAGE: routeOverride,
+    AI_ROUTE_TTS: routeOverride,
+    AI_ROUTE_REVIEW: routeOverride,
+    AI_ROUTE_MODERATION: routeOverride,
+    AI_ROUTE_PARENT_NOTE: routeOverride,
+    // Per-provider caps count calls on AIProviderCall, not jobs: a quiz is 6-8 Gemini calls (spec 45 D5).
+    // Provisional until ai-integration-guide §16's free-tier table is filled in (spec 45 Requirement 0).
+    AI_TEXT_JOBS_PER_DAY_ANTHROPIC: providerCap(40),
+    AI_TEXT_JOBS_PER_DAY_GEMINI: providerCap(200),
+    AI_TEXT_JOBS_PER_DAY_OPENAI: providerCap(100),
+    AI_IMAGE_JOBS_PER_DAY_GEMINI: providerCap(15),
+    AI_IMAGE_JOBS_PER_DAY_OPENAI: providerCap(10),
+    AI_AUDIO_JOBS_PER_DAY_GOOGLE_TTS: providerCap(100),
+    AI_AUDIO_JOBS_PER_DAY_OPENAI: providerCap(50),
+    /** Generation jobs per day per cost bucket, all providers together; a text job is several requests. */
     AI_TEXT_JOBS_PER_DAY: z.coerce.number().int().positive().default(3),
     AI_AUDIO_JOBS_PER_DAY: z.coerce.number().int().positive().default(100),
     AI_IMAGE_JOBS_PER_DAY: z.coerce.number().int().positive().default(15),
@@ -94,6 +172,23 @@ export const EnvSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+  })
+  // A route naming a provider that cannot do the task would only fail at the first generation; refuse it at boot.
+  .superRefine((config, ctx) => {
+    for (const [key, capable] of Object.entries(ROUTE_CAPABLE)) {
+      // Object.entries widens the key to string; ROUTE_CAPABLE's keys are all AI_ROUTE_* fields of the schema.
+      const route = config[key as keyof typeof config];
+      if (!Array.isArray(route)) continue;
+      for (const provider of route) {
+        if (!capable.includes(provider)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${provider} cannot serve this task; use ${capable.join(", ")}`,
+          });
+        }
+      }
+    }
   })
   // Localhost defaults in production would boot cleanly then break sign-in, so fail at boot naming the variable.
   .superRefine((config, ctx) => {
@@ -166,6 +261,30 @@ export function isGeminiConfigured(
   config: Pick<Env, "GEMINI_API_KEY">,
 ): boolean {
   return config.GEMINI_API_KEY !== undefined;
+}
+
+export type ProviderKeyConfig = Pick<
+  Env,
+  | "ANTHROPIC_API_KEY"
+  | "GEMINI_API_KEY"
+  | "GOOGLE_TTS_API_KEY"
+  | "OPENAI_API_KEY"
+>;
+
+export function isProviderConfigured(
+  id: (typeof ROUTE_PROVIDERS)[number],
+  config: ProviderKeyConfig,
+): boolean {
+  switch (id) {
+    case "anthropic":
+      return config.ANTHROPIC_API_KEY !== undefined;
+    case "gemini":
+      return isGeminiConfigured(config);
+    case "google_tts":
+      return config.GOOGLE_TTS_API_KEY !== "";
+    case "openai":
+      return config.OPENAI_API_KEY !== undefined;
+  }
 }
 
 export function isDocsEnabled(

@@ -43,7 +43,7 @@ describe("job provenance in the review queue (FR-AI-08, FR-AI-10)", () => {
     const list = await listJobs(LIST);
 
     expect(list.jobs[0]).toMatchObject({
-      source: "gemini",
+      source: "in_app",
       requestedBy: null,
       client: null,
     });

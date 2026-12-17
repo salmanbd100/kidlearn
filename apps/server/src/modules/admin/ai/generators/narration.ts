@@ -14,7 +14,7 @@ import {
   uploadBuffer,
   uploadFolderFor,
 } from "../../media/media.service.js";
-import { generateNarration } from "../google-tts.js";
+import { router } from "../providers/router.js";
 import { assertWithinDailyCap } from "../rate-guard.js";
 import {
   type GenerationJobResult,
@@ -133,7 +133,7 @@ function runNarrationJob(
     ...(context.requestedById === undefined
       ? {}
       : { requestedById: context.requestedById }),
-    // The spoken text, not a reference: the source row may be edited later. charCount is what Google TTS bills.
+    // The spoken text, not a reference: the source row may be edited later. charCount is what TTS bills.
     input: {
       entity: input.entity,
       entityId: input.id,
@@ -144,9 +144,12 @@ function runNarrationJob(
       charCount: target.text.length,
     },
     schema: NarrationUploadSchema,
-    generate: async () => {
-      const audio = await generateNarration(target.text, target.locale);
-      const url = await uploadBuffer(audio, {
+    generate: async (_retryFeedback, scope) => {
+      const clip = await router.tts(
+        { text: target.text, locale: target.locale },
+        { scope },
+      );
+      const url = await uploadBuffer(clip.audio, {
         folder: uploadFolderFor("audio"),
         resourceType: resourceTypeFor("audio"),
       });

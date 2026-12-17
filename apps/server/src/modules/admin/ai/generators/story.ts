@@ -3,9 +3,9 @@ import type { Locale } from "@kidlearn/types";
 import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { slugify } from "../../../../shared/utils/slug.js";
-import { generateStructured } from "../gemini-text.js";
 import { KIDLEARN_SYSTEM_PROMPT } from "../prompts/lesson.js";
 import { buildStoryUserPrompt } from "../prompts/story.js";
+import { router } from "../providers/router.js";
 import { runGenerationJob } from "../run-generation-job.js";
 import {
   buildStoryGenerationOutputSchema,
@@ -94,19 +94,17 @@ export async function generateStory(
       userPrompt,
     },
     schema,
-    generate: (retryFeedback) =>
-      generateStructured({
-        system: KIDLEARN_SYSTEM_PROMPT,
-        // Second user turn, not a replayed assistant turn (see generators/lesson.ts).
-        messages:
-          retryFeedback === undefined
-            ? [{ role: "user", content: userPrompt }]
-            : [
-                { role: "user", content: userPrompt },
-                { role: "user", content: retryFeedback },
-              ],
-        outputSchema: schema,
-      }),
+    generate: (retryFeedback, scope) =>
+      router.text(
+        "story",
+        {
+          system: KIDLEARN_SYSTEM_PROMPT,
+          user: userPrompt,
+          schema,
+          ...(retryFeedback === undefined ? {} : { feedback: retryFeedback }),
+        },
+        { scope },
+      ),
     persist: (parsed, jobId, tx) =>
       persistStory({ input, parsed, jobId, tx, worldId: prepared.worldId }),
   });

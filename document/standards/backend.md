@@ -218,9 +218,9 @@ The generation pipeline routes each task to Anthropic Claude, Google Gemini or O
 | `404` | Resource not found |
 | `409` | Conflict (duplicate, state mismatch) |
 | `413` | Request body over the size limit (error handler) |
-| `429` | Rate limit or AI budget exhausted (`security.ts`, `rate-guard.ts`, the progress services) |
+| `429` | Rate limit or AI budget exhausted (`security.ts`, `rate-guard.ts`, the progress services); `RATE_LIMITED` from the AI router when every configured provider in a task's route has spent its daily cap |
 | `500` | Unhandled server error (caught by error handler) |
-| `503` | A configured dependency is absent — `/generate/*` without a Gemini key (`require-gemini.middleware.ts`; with spec 45, without any provider configured for the task) |
+| `503` | A dependency is absent or down — `AI_PROVIDER_NOT_CONFIGURED` when no provider in the task's route has a key (`requireProvider(task)`, `require-provider.middleware.ts`, and the router); `AI_PROVIDER_UNAVAILABLE` when every configured provider in the route failed (`providers/router.ts`). Inside a generation job either becomes the job's failure, not a response |
 
 ### Environment validation
 

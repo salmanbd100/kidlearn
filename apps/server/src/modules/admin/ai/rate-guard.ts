@@ -6,6 +6,7 @@ import {
   localDateIn,
   localDayStartUtc,
 } from "../../../shared/utils/local-date.js";
+import type { AiTask, ProviderId } from "./providers/types.js";
 
 export type CostBucket = "text" | "audio" | "image";
 
@@ -67,7 +68,7 @@ export async function readDailyBudget(
     where: {
       type: { in: TYPES_BY_BUCKET[bucket] },
       // MCP drafts are written on the admin's own subscription and have their own cap (`assertWithinMcpDraftCap`).
-      source: "gemini",
+      source: "in_app",
       createdAt: { gte: startOfTodayInAppTz(now) },
       // A job that failed before its first call spent nothing; counting it would let an outage
       // burn the day's budget and lock the admin out of retrying. Failures after a call were billed.
@@ -98,6 +99,87 @@ export async function assertWithinDailyCap(
   }
 }
 
+/** Which provider cap a task's calls count against; the judge and moderation spend their provider's text quota. */
+export const BUCKET_BY_TASK = {
+  lesson: "text",
+  explainer: "text",
+  story: "text",
+  quiz: "text",
+  hints: "text",
+  review: "text",
+  moderation: "text",
+  parentNote: "text",
+  image: "image",
+  tts: "audio",
+} as const satisfies Record<AiTask, CostBucket>;
+
+function tasksIn(bucket: CostBucket): AiTask[] {
+  return Object.entries(BUCKET_BY_TASK).flatMap(([task, taskBucket]) =>
+    // Object.entries widens the key to string; BUCKET_BY_TASK is exhaustive over AiTask via `satisfies`.
+    taskBucket === bucket ? [task as AiTask] : [],
+  );
+}
+
+/** `undefined` where the provider offers nothing in that bucket, so no cap applies. */
+function providerCapFor(
+  provider: ProviderId,
+  bucket: CostBucket,
+): number | undefined {
+  switch (bucket) {
+    case "text":
+      return provider === "anthropic"
+        ? env.AI_TEXT_JOBS_PER_DAY_ANTHROPIC
+        : provider === "gemini"
+          ? env.AI_TEXT_JOBS_PER_DAY_GEMINI
+          : provider === "openai"
+            ? env.AI_TEXT_JOBS_PER_DAY_OPENAI
+            : undefined;
+    case "image":
+      return provider === "gemini"
+        ? env.AI_IMAGE_JOBS_PER_DAY_GEMINI
+        : provider === "openai"
+          ? env.AI_IMAGE_JOBS_PER_DAY_OPENAI
+          : undefined;
+    case "audio":
+      return provider === "google_tts"
+        ? env.AI_AUDIO_JOBS_PER_DAY_GOOGLE_TTS
+        : provider === "openai"
+          ? env.AI_AUDIO_JOBS_PER_DAY_OPENAI
+          : undefined;
+  }
+}
+
+export interface ProviderBudget {
+  provider: ProviderId;
+  bucket: CostBucket;
+  cap: number;
+  used: number;
+  remaining: number;
+}
+
+type ProviderBudgetReader = Pick<typeof prisma, "aIProviderCall">;
+
+/**
+ * Calls, not jobs, to one provider today in one bucket (spec 45 D5): a provider's free quota is spent per request, and
+ * a quiz is several. Every outcome counts — a 429 or a refusal was still a request the provider metered.
+ */
+export async function readProviderBudget(
+  provider: ProviderId,
+  bucket: CostBucket,
+  now?: Date,
+  client: ProviderBudgetReader = prisma,
+): Promise<ProviderBudget> {
+  const cap = providerCapFor(provider, bucket) ?? 0;
+  const used = await client.aIProviderCall.count({
+    where: {
+      provider,
+      task: { in: tasksIn(bucket) },
+      createdAt: { gte: startOfTodayInAppTz(now) },
+    },
+  });
+  return { provider, bucket, cap, used, remaining: Math.max(cap - used, 0) };
+}
+
 type McpBudgetReader = Pick<typeof prisma, "aIGenerationJob">;
 
 export interface McpDraftBudget {
@@ -122,7 +204,7 @@ export async function readMcpDraftBudget(
   return { cap, used, remaining: Math.max(cap - used, 0) };
 }
 
-/** Per admin, unlike the Gemini buckets: what it protects is the reviewers' queue, and one admin's assistant can fill it. */
+/** Per admin, unlike the generation buckets: what it protects is the reviewers' queue, and one admin's assistant can fill it. */
 export async function assertWithinMcpDraftCap(
   adminId: string,
   client: McpBudgetReader = prisma,

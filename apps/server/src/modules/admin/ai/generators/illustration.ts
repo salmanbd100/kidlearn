@@ -11,8 +11,8 @@ import {
 import {
   buildIllustrationPrompt,
   type CharacterSheetRef,
-  generateIllustration,
-} from "../gemini.js";
+} from "../illustration-prompt.js";
+import { router } from "../providers/router.js";
 import { assertWithinDailyCap } from "../rate-guard.js";
 import {
   type GenerationJobResult,
@@ -131,14 +131,15 @@ function runIllustrationJob(args: {
       resolvedPrompt,
     },
     schema: IllustrationUploadSchema,
-    generate: async () => {
-      const image = await generateIllustration(args.prompt, args.sheets);
-      const url = await uploadBuffer(image, {
+    generate: async (_retryFeedback, scope) => {
+      // The resolved prompt, so a fallback provider draws from the identical words (ai-integration-guide §6).
+      const image = await router.image(resolvedPrompt, { scope });
+      const url = await uploadBuffer(image.bytes, {
         folder: uploadFolderFor("image"),
         resourceType: resourceTypeFor("image"),
       });
 
-      // Zeroed: this provider does not bill in tokens, and the audit trail sums this figure across attempts.
+      // Zeroed: images are not billed in tokens (the AIProviderCall row counts the image), and the audit trail sums this.
       return { raw: { url }, usage: { inputTokens: 0, outputTokens: 0 } };
     },
     persist: async (parsed, jobId, tx) => {

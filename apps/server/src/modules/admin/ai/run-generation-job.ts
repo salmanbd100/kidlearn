@@ -2,6 +2,12 @@ import { type AIJobType, Prisma } from "@kidlearn/db";
 import type { z } from "zod";
 import { prisma } from "../../../config/prisma.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
+import { markCallsSchemaInvalid } from "./providers/record-call.js";
+import {
+  type Answer,
+  type CallScope,
+  newCallScope,
+} from "./providers/router.js";
 import { assertWithinDailyCap } from "./rate-guard.js";
 import { failStaleJobs, GENERATION_MAX_ATTEMPTS } from "./stale-jobs.js";
 import type { GenerationStopReason, TokenUsage } from "./types.js";
@@ -23,7 +29,11 @@ export interface RunGenerationJobOptions<TParsed> {
   type: AIJobType;
   input: Prisma.JsonObject;
   requestedById?: string;
-  generate: (retryFeedback?: string) => Promise<{
+  /** Pass `scope` to every router call: it carries the job id, the attempt and the retry's provider pin. */
+  generate: (
+    retryFeedback: string | undefined,
+    scope: CallScope,
+  ) => Promise<{
     raw: unknown;
     usage: TokenUsage;
     stopReason?: GenerationStopReason | null;
@@ -44,6 +54,7 @@ type Attempt = {
   usage: TokenUsage;
   issues?: string;
   stopReason?: GenerationStopReason | null;
+  calls: Answer[];
 };
 
 const MAX_ATTEMPTS = GENERATION_MAX_ATTEMPTS;
@@ -81,6 +92,7 @@ export async function runGenerationJob<TParsed>(
   });
 
   const attempts: Attempt[] = [];
+  const scope = newCallScope(job.id);
 
   const fail = async (error: string): Promise<GenerationJobResult> => {
     await prisma.aIGenerationJob.update({
@@ -96,18 +108,30 @@ export async function runGenerationJob<TParsed>(
     const feedback =
       attempt === 1 ? undefined : buildRetryFeedback(attempts[0].issues ?? "");
 
+    scope.attempt = attempt;
+    if (attempt > 1) pinToPreviousAnswers(scope);
+    scope.answers = [];
+
     let generated: Awaited<ReturnType<typeof options.generate>>;
     try {
-      generated = await options.generate(feedback);
+      generated = await options.generate(feedback, scope);
     } catch (error) {
       return fail(describe(error));
     }
 
     const result = options.schema.safeParse(generated.raw);
+    if (!result.success) {
+      await markCallsSchemaInvalid(
+        scope.answers.flatMap((answer) =>
+          answer.callId === undefined ? [] : [answer.callId],
+        ),
+      );
+    }
     attempts.push({
       attempt,
       raw: toJson(generated.raw),
       usage: generated.usage,
+      calls: [...scope.answers],
       ...(generated.stopReason === undefined
         ? {}
         : { stopReason: generated.stopReason }),
@@ -131,6 +155,7 @@ export async function runGenerationJob<TParsed>(
 
   // A `const` so the narrowing survives into the closure below.
   const validated = parsed;
+  const author = acceptedAuthor(attempts);
 
   // `validated` is JSON by construction (JSON.parse then a Zod parse) but not `Prisma.InputJsonValue` to the compiler.
   const parsedJson = toJson(validated);
@@ -145,6 +170,7 @@ export async function runGenerationJob<TParsed>(
       where: { id: job.id },
       data: {
         status: "failed",
+        ...author,
         rawOutput: auditRecord(attempts, {
           parsed: parsedJson,
           error: describe(error),
@@ -158,11 +184,29 @@ export async function runGenerationJob<TParsed>(
     where: { id: job.id },
     data: {
       status: "awaiting_review",
+      ...author,
       rawOutput: auditRecord(attempts, { parsed: parsedJson, entities }),
     },
   });
 
   return { jobId: job.id, status: "awaiting_review" };
+}
+
+/** The retry's feedback is about one provider's answer, so each task goes back to whoever answered it (spec 45 D4). */
+function pinToPreviousAnswers(scope: CallScope): void {
+  for (const answer of scope.answers) {
+    scope.pins[answer.task] ??= answer.provider;
+  }
+}
+
+/** The job's `provider`/`model`: the first call of the accepted attempt — the lesson body ahead of its questions. */
+function acceptedAuthor(
+  attempts: Attempt[],
+): { provider: Answer["provider"]; model: string } | Record<string, never> {
+  const first = attempts[attempts.length - 1]?.calls[0];
+  return first === undefined
+    ? {}
+    : { provider: first.provider, model: first.model };
 }
 
 function describeUnretryableStop(generated: {
@@ -197,8 +241,20 @@ function auditRecord(
         ? {}
         : { stopReason: one.stopReason }),
       ...(one.issues === undefined ? {} : { issues: one.issues }),
+      // Which provider answered each call, and whether it stood in for one that failed (FR-AI-14).
+      calls: one.calls.map((call) => ({
+        task: call.task,
+        provider: call.provider,
+        model: call.model,
+        ...(call.fallbackFrom === undefined
+          ? {}
+          : { fallbackFrom: call.fallbackFrom }),
+      })),
     })),
     usage: totalUsage(attempts),
+    fallback: attempts.some((one) =>
+      one.calls.some((call) => call.fallbackFrom !== undefined),
+    ),
     ...outcome,
   };
 }

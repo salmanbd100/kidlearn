@@ -348,7 +348,7 @@ function validateContent<T>(
 
   return {
     ok: false,
-    // The same feedback the Gemini retry sends, so both paths teach a model the same way.
+    // The same feedback the in-app retry sends, so both paths teach a model the same way.
     result: rejected(
       caller,
       tool,
