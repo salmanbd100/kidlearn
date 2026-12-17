@@ -22,11 +22,11 @@ import { trackEvent, useHeartbeat } from "@/features/events/use-heartbeat";
 import { completeStory } from "@/shared/api/progress-api";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { IconControl } from "@/shared/components/kid/IconControl";
+import { activeSpanIndex } from "@/shared/components/kid/NarratedText";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { FinishScreen, type StoryFinishReward } from "./FinishScreen";
-import { activeSpanIndex } from "./NarratedText";
 import {
   initialReaderState,
   type ReaderEvent,

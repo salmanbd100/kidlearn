@@ -3,7 +3,8 @@ import {
   DEFAULT_QUIZ_LENGTH,
   QUIZ_LENGTH_BOUNDS,
 } from "../domain/quiz-length.js";
-import { LocaleSchema } from "../primitives.js";
+import { ExplainerSchema } from "../lesson/explainer.js";
+import { AssetKindSchema, LocaleSchema } from "../primitives.js";
 import { ContentStatusSchema } from "./admin-content.js";
 import { GradeLevelSchema } from "./children.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
@@ -183,6 +184,8 @@ export const AiJobEntitySchema = z
     id: z.string(),
     label: z.string(),
     status: ContentStatusSchema,
+    /** Lessons on the job detail only (spec 44): the cards to preview, `null` when it has none that would play. */
+    explainer: ExplainerSchema.nullable().optional(),
   })
   .strict();
 
@@ -193,7 +196,7 @@ export const AiJobAssetSchema = z
   .object({
     id: z.string(),
     url: z.string(),
-    kind: z.enum(["video", "audio", "image"]),
+    kind: AssetKindSchema,
     language: LocaleSchema.nullable(),
     targetTable: z.string().nullable(),
     targetId: z.string().nullable(),

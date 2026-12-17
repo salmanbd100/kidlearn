@@ -3,7 +3,7 @@
 import type { StoryPageResponse } from "@kidlearn/types";
 import { BookOpen } from "lucide-react";
 import Image from "next/image";
-import { NarratedText } from "./NarratedText";
+import { NarratedText } from "@/shared/components/kid/NarratedText";
 
 const ILLUSTRATION_PX = 720;
 

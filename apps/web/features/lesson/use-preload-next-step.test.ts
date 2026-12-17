@@ -1,4 +1,8 @@
-import { type LessonDetailResponse, validDragDrop } from "@kidlearn/types";
+import {
+  type LessonDetailResponse,
+  validDragDrop,
+  validExplainer,
+} from "@kidlearn/types";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { usePreloadNextStep } from "./use-preload-next-step";
@@ -27,13 +31,10 @@ function lessonDetail(
     locale: "en",
     introScript: "Hello!",
     introAudioUrl: null,
-    videoUrl: "https://cdn.kidlearn.test/video/en/letter-a.mp4",
-    videoPosterUrl: null,
     assetFallbacks: {
       introAudioUrl: false,
-      videoUrl: false,
-      videoPosterUrl: false,
     },
+    explainer: validExplainer,
     activity: {
       id: ACTIVITY_ID,
       type: "drag_drop",
@@ -70,29 +71,27 @@ describe("usePreloadNextStep", () => {
     globalThis.Image = RealImage;
   });
 
-  it("does nothing until the video is actually playing", () => {
-    renderHook(() => usePreloadNextStep(lessonDetail(), false));
+  it("does nothing until the step asks for it", () => {
+    renderHook(() => usePreloadNextStep(lessonDetail(), "activity", false));
 
-    // Preloading on mount would compete with the video's first frames; spend the idle middle of the
-    // film.
     expect(requestedUrls).toEqual([]);
   });
 
   it("warms every image the activity definition points at", () => {
-    renderHook(() => usePreloadNextStep(lessonDetail(), true));
+    renderHook(() => usePreloadNextStep(lessonDetail(), "activity", true));
 
     expect(requestedUrls).toContain(ITEM_IMAGE);
     expect(requestedUrls).toContain(TARGET_IMAGE);
   });
 
-  it("leaves narration and clips alone — an Image cannot use them", () => {
+  it("leaves narration alone — an Image cannot use it", () => {
     const lesson = lessonDetail();
-    renderHook(() => usePreloadNextStep(lesson, true));
+    renderHook(() => usePreloadNextStep(lesson, "activity", true));
 
-    const audioOrVideo = requestedUrls.filter((url) =>
-      /\.(mp3|wav|ogg|m4a|aac|mp4|webm)(\?|$)/i.test(url),
+    const audio = requestedUrls.filter((url) =>
+      /\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(url),
     );
-    expect(audioOrVideo).toEqual([]);
+    expect(audio).toEqual([]);
   });
 
   it("warms no more than a handful of images however large the activity", () => {
@@ -114,13 +113,13 @@ describe("usePreloadNextStep", () => {
       },
     });
 
-    renderHook(() => usePreloadNextStep(lesson, true));
+    renderHook(() => usePreloadNextStep(lesson, "activity", true));
 
     expect(requestedUrls).toHaveLength(8);
   });
 
   it("ignores strings that are not asset urls", () => {
-    renderHook(() => usePreloadNextStep(lessonDetail(), true));
+    renderHook(() => usePreloadNextStep(lessonDetail(), "activity", true));
 
     // The definition is full of ids and labels; warming those would fire a request per word of
     // copy.
@@ -129,14 +128,13 @@ describe("usePreloadNextStep", () => {
     expect(requestedUrls).not.toContain("cow");
   });
 
-  it("warms each url once however often the video re-enters playing", () => {
+  it("warms each url once however often the step toggles it", () => {
     const lesson = lessonDetail();
     const { rerender } = renderHook(
-      ({ isActive }) => usePreloadNextStep(lesson, isActive),
+      ({ isActive }) => usePreloadNextStep(lesson, "activity", isActive),
       { initialProps: { isActive: true } },
     );
 
-    // A stutter is `playing → waiting → playing`; re-warming each time would fight the film.
     rerender({ isActive: false });
     rerender({ isActive: true });
 
@@ -145,7 +143,23 @@ describe("usePreloadNextStep", () => {
 
   it("is a no-op for a lesson with no activity", () => {
     renderHook(() =>
-      usePreloadNextStep(lessonDetail({ activity: null }), true),
+      usePreloadNextStep(lessonDetail({ activity: null }), "activity", true),
+    );
+
+    expect(requestedUrls).toEqual([]);
+  });
+
+  it("warms the explainer's card pictures, not its narration, while the intro plays", () => {
+    renderHook(() => usePreloadNextStep(lessonDetail(), "explain", true));
+
+    expect(requestedUrls).toEqual([
+      "https://cdn.kidlearn.test/images/counting-fish.png",
+    ]);
+  });
+
+  it("is a no-op for a lesson with no explainer", () => {
+    renderHook(() =>
+      usePreloadNextStep(lessonDetail({ explainer: null }), "explain", true),
     );
 
     expect(requestedUrls).toEqual([]);

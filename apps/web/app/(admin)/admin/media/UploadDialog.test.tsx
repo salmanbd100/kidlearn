@@ -55,6 +55,18 @@ describe("UploadDialog", () => {
     });
   });
 
+  it("offers images and audio, and no video (spec 44)", () => {
+    render(<UploadDialog onUploaded={vi.fn()} />);
+
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Kind" }), {
+      key: "Enter",
+    });
+
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Image", "Audio"]);
+  });
+
   it("records no language when it is left not set", async () => {
     const onUploaded = vi.fn();
     render(<UploadDialog onUploaded={onUploaded} />);

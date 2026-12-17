@@ -97,22 +97,19 @@ const DRAFT_LESSON = {
     mascotAsset: null,
     status: "draft",
   },
+  explainer: null,
   translations: [
     {
       language: "en",
       title: "The Letter A",
       introScript: "Hello! Today we learn the letter A.",
       introAudioAsset: null,
-      videoAsset: null,
-      videoPosterAsset: null,
     },
     {
       language: "bn",
       title: "অক্ষর A",
       introScript: "হ্যালো! আজ আমরা A শিখব।",
       introAudioAsset: null,
-      videoAsset: null,
-      videoPosterAsset: null,
     },
   ],
   activity: {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NarrationTimingsSchema } from "../domain/narration.js";
 import { LocaleSchema } from "../primitives.js";
 import { WorldSummarySchema } from "./content.js";
 import { ok } from "./envelope.js";
@@ -28,29 +29,13 @@ export const StorySummarySchema = z
   })
   .strict();
 
-/** One highlightable run of `StoryPage.text`: character offsets plus when the narration reaches it. */
-export const NarrationSpanSchema = z
-  .object({
-    /** Inclusive character offset into the page's `text`. */
-    start: z.number().int().nonnegative(),
-    /** Exclusive character offset. */
-    end: z.number().int().nonnegative(),
-    /** Milliseconds from the start of the narration clip. */
-    tMs: z.number().int().nonnegative(),
-  })
-  .strict();
-
-/** Word- or sentence-level narration timing for the reader's follow-along highlight (FR-STORY-02). */
-export const NarrationTimingsSchema = z
-  .object({
-    unit: z.enum(["word", "sentence"]),
-    /** In playback order. An empty array is treated exactly as `null`. */
-    spans: z.array(NarrationSpanSchema),
-  })
-  .strict();
-
-export type NarrationSpan = z.infer<typeof NarrationSpanSchema>;
-export type NarrationTimings = z.infer<typeof NarrationTimingsSchema>;
+/** Moved to `domain/narration.ts` when explainer cards (spec 44) started sharing them; re-exported so callers keep their import. */
+export {
+  type NarrationSpan,
+  NarrationSpanSchema,
+  type NarrationTimings,
+  NarrationTimingsSchema,
+} from "../domain/narration.js";
 
 export const StoryPageSchema = z
   .object({

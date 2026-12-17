@@ -110,7 +110,6 @@ enum ContentStatus {
 }
 
 enum MediaKind {
-  video
   audio
   image
 }
@@ -125,8 +124,6 @@ model MediaAsset {
   createdAt              DateTime                  @default(now())
   worldMascots           World[]                   @relation("WorldMascot")
   lessonIntroAudios      LessonTranslation[]       @relation("LessonIntroAudio")
-  lessonVideos           LessonTranslation[]       @relation("LessonVideo")
-  lessonVideoPosters     LessonTranslation[]       @relation("LessonVideoPoster")
   activityPromptAudios   ActivityTranslation[]     @relation("ActivityPromptAudio")
   quizQuestionAudios     QuizQuestionTranslation[] @relation("QuizQuestionAudio")
   storyCovers            Story[]                   @relation("StoryCover")
@@ -250,9 +247,12 @@ model Lesson {
   quizId      String?       @unique
   quiz        Quiz?         @relation(fields: [quizId], references: [id])
 
-  conceptsIntroduced String[]            @default([])
-  translations       LessonTranslation[]
-  updatedBy          String?
+  conceptsIntroduced     String[]            @default([])
+  /// Spec 44: the Explain step's cards, validated by `ExplainerSchema` in `@kidlearn/types`.
+  explainer              Json?
+  explainerSchemaVersion Int                 @default(1)
+  translations           LessonTranslation[]
+  updatedBy              String?
 
   aiJobId   String?
   aiJob     AIGenerationJob? @relation(fields: [aiJobId], references: [id])
@@ -278,11 +278,6 @@ model LessonTranslation {
   introScript       String
   introAudioAssetId String?
   introAudioAsset   MediaAsset? @relation("LessonIntroAudio", fields: [introAudioAssetId], references: [id])
-  videoAssetId      String?
-  videoAsset        MediaAsset? @relation("LessonVideo", fields: [videoAssetId], references: [id])
-
-  videoPosterAssetId String?
-  videoPosterAsset   MediaAsset? @relation("LessonVideoPoster", fields: [videoPosterAssetId], references: [id])
 
   @@unique([lessonId, language])
 }
@@ -437,7 +432,7 @@ model StoryPageTranslation {
 
 enum LessonStep {
   intro
-  video
+  explain
   activity
   quiz
   reward

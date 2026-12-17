@@ -42,13 +42,13 @@ describe("STEP_COMPLETE", () => {
       state = lessonReducer(state, { type: "STEP_COMPLETE" });
     }
 
-    expect(steps).toEqual(["intro", "video", "activity", "quiz", "reward"]);
+    expect(steps).toEqual(["intro", "explain", "activity", "quiz", "reward"]);
     expect(state).toEqual({ status: "finished" });
   });
 
   it.each([
-    ["intro", "video"],
-    ["video", "activity"],
+    ["intro", "explain"],
+    ["explain", "activity"],
     ["activity", "quiz"],
     ["quiz", "reward"],
   ] as const)("advances %s to %s", (from, to) => {
@@ -67,7 +67,7 @@ describe("STEP_COMPLETE", () => {
 
   it("clears a pending exit confirm as it advances", () => {
     expect(
-      lessonReducer(playing("video", true), { type: "STEP_COMPLETE" }),
+      lessonReducer(playing("explain", true), { type: "STEP_COMPLETE" }),
     ).toEqual(playing("activity"));
   });
 
@@ -87,10 +87,10 @@ describe("RESUME", () => {
 
   it("is ignored once the child has moved past the intro", () => {
     // Progress loading late must not yank a child backwards out of their step.
-    const inVideo = playing("video");
+    const inExplain = playing("explain");
 
-    expect(lessonReducer(inVideo, { type: "RESUME", step: "quiz" })).toBe(
-      inVideo,
+    expect(lessonReducer(inExplain, { type: "RESUME", step: "quiz" })).toBe(
+      inExplain,
     );
   });
 
@@ -147,13 +147,13 @@ describe("exit confirm", () => {
   });
 
   it("EXIT is idempotent", () => {
-    const once = lessonReducer(playing("video"), { type: "EXIT" });
+    const once = lessonReducer(playing("explain"), { type: "EXIT" });
 
     expect(lessonReducer(once, { type: "EXIT" })).toEqual(once);
   });
 
   it("EXIT_CANCEL with nothing open changes nothing", () => {
-    const state = playing("video");
+    const state = playing("explain");
 
     expect(lessonReducer(state, { type: "EXIT_CANCEL" })).toBe(state);
   });
@@ -192,7 +192,7 @@ describe("immunity to mashed taps", () => {
 
   it("returns the same object identity when an event does not apply", () => {
     // Referential equality: `useReducer` skips the re-render, so a mashed tap costs nothing.
-    const state = playing("video");
+    const state = playing("explain");
 
     expect(lessonReducer(state, { type: "RESUME", step: "quiz" })).toBe(state);
   });

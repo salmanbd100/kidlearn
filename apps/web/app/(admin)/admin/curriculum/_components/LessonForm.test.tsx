@@ -1,6 +1,7 @@
-import type { AdminWorld } from "@kidlearn/types";
+import type { AdminLesson, AdminWorld } from "@kidlearn/types";
+import { validExplainerWithoutMedia } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LessonForm } from "./LessonForm";
 
 const WORLDS: AdminWorld[] = [
@@ -18,10 +19,45 @@ const WORLDS: AdminWorld[] = [
   },
 ];
 
-function renderForm(worlds = WORLDS) {
+beforeEach(() => {
+  // The explainer's media pickers list the library; an empty one is enough here.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ data: [] })),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const LESSON: AdminLesson = {
+  id: "dddddddd-0000-4000-8000-000000000001",
+  slug: "count-on",
+  title: "Counting on",
+  status: "draft",
+  topicId: "cccccccc-0000-4000-8000-000000000001",
+  worldId: WORLDS[0]?.id ?? "",
+  gradeLevels: ["CLASS_1"],
+  conceptsIntroduced: [],
+  activityId: null,
+  quizId: null,
+  sortOrder: 0,
+  explainer: validExplainerWithoutMedia,
+  translations: {
+    en: { title: "Counting on", introScript: "Let's count!" },
+    bn: { title: "গুনে এগোই", introScript: "চলো গুনি!" },
+  },
+  updatedBy: null,
+  createdAt: "2026-08-01T00:00:00.000Z",
+  updatedAt: "2026-08-01T00:00:00.000Z",
+};
+
+function renderForm(worlds = WORLDS, existing?: AdminLesson) {
   const onSubmit = vi.fn();
   render(
     <LessonForm
+      existing={existing}
       worlds={worlds}
       topicId="cccccccc-0000-4000-8000-000000000001"
       isBusy={false}
@@ -99,19 +135,39 @@ describe("LessonForm", () => {
         gradeLevels: ["CLASS_1"],
         activityId: null,
         quizId: null,
+        explainer: null,
         translations: {
-          en: {
-            title: "Letter A",
-            introScript: "Say A!",
-            videoAssetId: null,
-          },
-          bn: {
-            title: "অক্ষর অ",
-            introScript: "অ বলো!",
-            videoAssetId: null,
-          },
+          en: { title: "Letter A", introScript: "Say A!" },
+          bn: { title: "অক্ষর অ", introScript: "অ বলো!" },
         },
       }),
+    );
+  });
+
+  it("holds the save while a started explainer is incomplete", () => {
+    const onSubmit = renderForm();
+
+    fillEnglishOnly();
+    fill("Title a child sees (Bangla)", "অক্ষর অ");
+    fill("Intro script (Bangla)", "অ বলো!");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add explainer cards" }),
+    );
+    submit();
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Fix the explainer cards before saving."),
+    ).toBeInTheDocument();
+  });
+
+  it("sends an existing lesson's explainer back unchanged", () => {
+    const onSubmit = renderForm(WORLDS, LESSON);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ explainer: validExplainerWithoutMedia }),
     );
   });
 

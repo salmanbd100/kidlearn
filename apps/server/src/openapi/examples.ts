@@ -94,14 +94,54 @@ export const LESSON_DETAIL_EXAMPLE = {
       introScript: "Let's count the parrots together!",
       introAudioUrl:
         "https://res.cloudinary.com/kidlearn/video/upload/v1770000000/lessons/count-to-five-intro-en.mp3",
-      videoUrl:
-        "https://res.cloudinary.com/kidlearn/video/upload/v1770000000/lessons/count-to-five-en.mp4",
-      videoPosterUrl: null,
       // `true` means the URL fell back to English because the child's language has no asset yet.
       assetFallbacks: {
         introAudioUrl: false,
-        videoUrl: false,
-        videoPosterUrl: false,
+      },
+      explainer: {
+        schemaVersion: 1,
+        cards: [
+          {
+            id: "parrots",
+            layout: "image-top",
+            title: { en: "Counting parrots", bn: "টিয়া গুনি" },
+            body: {
+              en: "Point at each parrot and say one number.",
+              bn: "প্রতিটি টিয়ার দিকে আঙুল দিয়ে একটি করে সংখ্যা বলো।",
+            },
+            image: {
+              kind: "image",
+              url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/lessons/five-parrots.png",
+              alt: { en: "Five parrots on a branch", bn: "ডালে পাঁচটি টিয়া" },
+            },
+            narration: {
+              en: {
+                audio: {
+                  kind: "audio",
+                  // Cloudinary files audio under its `video` resource type.
+                  url: "https://res.cloudinary.com/kidlearn/video/upload/v1770000000/lessons/parrots-card-en.mp3",
+                },
+              },
+            },
+            keyTerm: { en: "count", bn: "গণনা" },
+          },
+          {
+            id: "ten-frame",
+            layout: "diagram",
+            title: { en: "Five in a frame", bn: "ঘরে পাঁচ" },
+            body: {
+              en: "Five counters fill one row of the frame.",
+              bn: "পাঁচটি গুটি ঘরের একটি সারি ভরে দেয়।",
+            },
+            diagram: { kind: "ten-frame", frames: 1, filled: 5 },
+          },
+          {
+            id: "try-it",
+            layout: "example",
+            title: { en: "Your turn", bn: "এবার তুমি" },
+            body: { en: "1, 2, 3, 4, 5!", bn: "১, ২, ৩, ৪, ৫!" },
+          },
+        ],
       },
       activity: {
         id: "clx8k2p9a0008qz7f1s3u5w9x",

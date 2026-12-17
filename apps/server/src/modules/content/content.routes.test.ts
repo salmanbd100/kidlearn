@@ -11,6 +11,7 @@ import {
   TopicListResponseSchema,
   validDragDrop,
   validDragDropTextOnly,
+  validExplainer,
   validMcq,
   validMcqWithoutAudio,
   validPictureSelect,
@@ -149,6 +150,8 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
     status: "published",
     activityId: "activity_1",
     quizId: "quiz_1",
+    explainer: validExplainer,
+    explainerSchemaVersion: 1,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     world: JUNGLE_WORLD,
@@ -159,19 +162,11 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
         language: "en",
         title: "The Letter A",
         introScript: "Hello! Today we learn the letter A.",
-        introAudioAssetId: null,
-        introAudioAsset: null,
-        videoAssetId: "asset_video_en",
-        videoAsset: {
-          id: "asset_video_en",
-          url: "https://cdn.kidlearn.test/video/en/letter-a.mp4",
-          kind: "video",
-        },
-        videoPosterAssetId: "asset_poster_en",
-        videoPosterAsset: {
-          id: "asset_poster_en",
-          url: "https://cdn.kidlearn.test/poster/en/letter-a.jpg",
-          kind: "image",
+        introAudioAssetId: "asset_intro_en",
+        introAudioAsset: {
+          id: "asset_intro_en",
+          url: "https://cdn.kidlearn.test/audio/en/letter-a-intro.mp3",
+          kind: "audio",
         },
       },
       {
@@ -180,19 +175,11 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
         language: "bn",
         title: "অক্ষর A",
         introScript: "হ্যালো! আজ আমরা A শিখব।",
-        introAudioAssetId: null,
-        introAudioAsset: null,
-        videoAssetId: "asset_video_bn",
-        videoAsset: {
-          id: "asset_video_bn",
-          url: "https://cdn.kidlearn.test/video/bn/letter-a.mp4",
-          kind: "video",
-        },
-        videoPosterAssetId: "asset_poster_bn",
-        videoPosterAsset: {
-          id: "asset_poster_bn",
-          url: "https://cdn.kidlearn.test/poster/bn/letter-a.jpg",
-          kind: "image",
+        introAudioAssetId: "asset_intro_bn",
+        introAudioAsset: {
+          id: "asset_intro_bn",
+          url: "https://cdn.kidlearn.test/audio/bn/letter-a-intro.mp3",
+          kind: "audio",
         },
       },
     ],
@@ -706,7 +693,7 @@ describe("GET /api/content/topics/:id/lessons", () => {
 });
 
 describe("GET /api/content/lessons/:id", () => {
-  it("returns intro script, video url, activity and all three quiz questions in one response", async () => {
+  it("returns intro script, explainer cards, activity and all three quiz questions in one response", async () => {
     signInAs(childProfile());
     db.lessonFindFirst.mockResolvedValue(lessonRow());
 
@@ -722,9 +709,8 @@ describe("GET /api/content/lessons/:id", () => {
     expect(lesson.title).toBe("The Letter A");
     expect(lesson.locale).toBe("en");
     expect(lesson.introScript).toBe("Hello! Today we learn the letter A.");
-    expect(lesson.videoUrl).toBe(
-      "https://cdn.kidlearn.test/video/en/letter-a.mp4",
-    );
+    expect(lesson.explainer).toEqual(validExplainer);
+    expect(lesson).not.toHaveProperty("videoUrl");
     expect(lesson.world).toEqual({
       id: "world_jungle",
       slug: "jungle",
@@ -803,6 +789,36 @@ describe("GET /api/content/lessons/:id", () => {
     expect(res.body.data.lesson.quiz).not.toBeNull();
     expect(res.text).not.toContain("correctMappings");
     expect(res.text).not.toContain("barn");
+  });
+
+  it("serves a null explainer for a lesson published before explainers existed", async () => {
+    signInAs(childProfile());
+    db.lessonFindFirst.mockResolvedValue(lessonRow({ explainer: null }));
+
+    const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
+
+    expect(res.status).toBe(200);
+    assertContract(
+      LessonDetailResponseSchema,
+      res.body,
+      "GET /api/content/lessons/{id}",
+    );
+    expect(res.body.data.lesson.explainer).toBeNull();
+  });
+
+  it("omits a corrupt explainer and still serves the rest of the lesson", async () => {
+    signInAs(childProfile());
+    db.lessonFindFirst.mockResolvedValue(
+      lessonRow({
+        explainer: { schemaVersion: 1, cards: [validExplainer.cards[0]] },
+      }),
+    );
+
+    const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.lesson.explainer).toBeNull();
+    expect(res.body.data.lesson.activity).not.toBeNull();
   });
 
   it("plays a payload carrying a field this deploy does not know, without the field", async () => {
@@ -1175,7 +1191,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
 });
 
 describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
-  it("serves Bangla text and video to a bn-preferring child", async () => {
+  it("serves Bangla text and intro audio to a bn-preferring child", async () => {
     signInAs(childProfile({ preferredLanguage: "bn" }));
     db.lessonFindFirst.mockResolvedValue(lessonRow());
 
@@ -1184,8 +1200,8 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
     const { lesson } = res.body.data;
     expect(lesson.locale).toBe("bn");
     expect(lesson.introScript).toBe("হ্যালো! আজ আমরা A শিখব।");
-    expect(lesson.videoUrl).toBe(
-      "https://cdn.kidlearn.test/video/bn/letter-a.mp4",
+    expect(lesson.introAudioUrl).toBe(
+      "https://cdn.kidlearn.test/audio/bn/letter-a-intro.mp3",
     );
     expect(res.text).not.toContain("Hello! Today we learn the letter A.");
   });
@@ -1203,19 +1219,19 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
     const { lesson } = res.body.data;
     expect(lesson.locale).toBe("en");
     expect(lesson.introScript).toBe("Hello! Today we learn the letter A.");
-    expect(lesson.videoUrl).toBe(
-      "https://cdn.kidlearn.test/video/en/letter-a.mp4",
+    expect(lesson.introAudioUrl).toBe(
+      "https://cdn.kidlearn.test/audio/en/letter-a-intro.mp3",
     );
   });
 
-  it("falls back to the English video when only the Bangla video asset is absent", async () => {
+  it("falls back to the English intro audio when only the Bangla clip is absent", async () => {
     signInAs(childProfile({ preferredLanguage: "bn" }));
     const row = lessonRow();
     db.lessonFindFirst.mockResolvedValue({
       ...row,
       translations: row.translations.map((t) =>
         t.language === "bn"
-          ? { ...t, videoAssetId: null, videoAsset: null }
+          ? { ...t, introAudioAssetId: null, introAudioAsset: null }
           : t,
       ),
     });
@@ -1225,8 +1241,8 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
     const { lesson } = res.body.data;
     expect(lesson.locale).toBe("bn");
     expect(lesson.introScript).toBe("হ্যালো! আজ আমরা A শিখব।");
-    expect(lesson.videoUrl).toBe(
-      "https://cdn.kidlearn.test/video/en/letter-a.mp4",
+    expect(lesson.introAudioUrl).toBe(
+      "https://cdn.kidlearn.test/audio/en/letter-a-intro.mp3",
     );
   });
 
@@ -1238,18 +1254,7 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.lesson.introScript).toBeNull();
-    expect(res.body.data.lesson.videoUrl).toBeNull();
-  });
-
-  it("serves the Bangla poster alongside the Bangla video", async () => {
-    signInAs(childProfile({ preferredLanguage: "bn" }));
-    db.lessonFindFirst.mockResolvedValue(lessonRow());
-
-    const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
-
-    expect(res.body.data.lesson.videoPosterUrl).toBe(
-      "https://cdn.kidlearn.test/poster/bn/letter-a.jpg",
-    );
+    expect(res.body.data.lesson.introAudioUrl).toBeNull();
   });
 
   it("reports no fallbacks when every asset exists in the child's own locale", async () => {
@@ -1260,8 +1265,6 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
 
     expect(res.body.data.lesson.assetFallbacks).toEqual({
       introAudioUrl: false,
-      videoUrl: false,
-      videoPosterUrl: false,
     });
   });
 
@@ -1272,18 +1275,17 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
       ...row,
       translations: row.translations.map((t) =>
         t.language === "bn"
-          ? { ...t, videoAssetId: null, videoAsset: null }
+          ? { ...t, introAudioAssetId: null, introAudioAsset: null }
           : t,
       ),
     });
 
     const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
 
-    // The poster is still Bangla's own; flagging the lesson wholesale would chase a translation that exists.
+    // The Bangla text is still Bangla's own; flagging the lesson wholesale would chase a translation that exists.
+    expect(res.body.data.lesson.locale).toBe("bn");
     expect(res.body.data.lesson.assetFallbacks).toEqual({
-      introAudioUrl: false,
-      videoUrl: true,
-      videoPosterUrl: false,
+      introAudioUrl: true,
     });
   });
 
@@ -1294,8 +1296,8 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
     const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
 
     // A recording nobody made is a content hole, not an untranslated asset; don't conflate "translate" with "make".
-    expect(res.body.data.lesson.videoUrl).toBeNull();
-    expect(res.body.data.lesson.assetFallbacks.videoUrl).toBe(false);
+    expect(res.body.data.lesson.introAudioUrl).toBeNull();
+    expect(res.body.data.lesson.assetFallbacks.introAudioUrl).toBe(false);
   });
 
   it("does not flag an English-preferring child as receiving a fallback", async () => {
@@ -1304,7 +1306,7 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
 
     const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
 
-    expect(res.body.data.lesson.assetFallbacks.videoUrl).toBe(false);
+    expect(res.body.data.lesson.assetFallbacks.introAudioUrl).toBe(false);
   });
 });
 

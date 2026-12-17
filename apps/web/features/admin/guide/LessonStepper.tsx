@@ -90,12 +90,12 @@ const STEPS: Step[] = [
       {
         name: "Intro script (EN / BN)",
         isRequired: true,
-        hint: "What the mascot says before the video — 2–4 short sentences",
+        hint: "What the mascot says before the explainer cards — 2–4 short sentences",
       },
       {
-        name: "Video asset id (EN / BN)",
-        isRequired: false,
-        hint: "Leave empty — attach the video from Media instead",
+        name: "Explainer cards",
+        isRequired: true,
+        hint: "3–6 cards, each a picture or diagram with at most 60 words per language — needed before publishing",
       },
       {
         name: "Activity id / Quiz id",
@@ -113,7 +113,7 @@ const STEPS: Step[] = [
     title: "Media",
     where: "Media → Upload, then Attach…",
     summary:
-      "Pictures, audio and video live in the media library. The server refuses to publish a link to anything outside it.",
+      "Pictures and audio live in the media library. The server refuses to publish a link to anything outside it.",
     fields: [
       {
         name: "Image",
@@ -125,13 +125,8 @@ const STEPS: Step[] = [
         isRequired: false,
         hint: "mp3, m4a, aac, wav, ogg — picked from inside the activity or quiz editor",
       },
-      {
-        name: "Video",
-        isRequired: false,
-        hint: "mp4, webm, mov — under a minute and silent; attach per language",
-      },
     ],
-    tip: "Files go straight from your browser to Cloudinary. The Media page explains the video workflow.",
+    tip: "Files go straight from your browser to Cloudinary. Card pictures are picked from inside the lesson's explainer editor.",
   },
   {
     title: "Activity and quiz",

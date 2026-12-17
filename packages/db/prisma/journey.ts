@@ -1,8 +1,9 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { explainerFor } from "./explainers.js";
 
 /**
  * Lessons that make the whole child journey walkable in development: one per activity type (`trace`, `match`, `puzzle`),
- * each with a quiz, narration, video and poster, plus the lessons Ocean World was published without.
+ * each with a quiz, narration and explainer cards (`explainers.ts`), plus the lessons Ocean World was published without.
  *
  * `MediaAsset.url` takes a relative `/dev/...` path served from `apps/web/public`; payload-embedded assets must parse as
  * `https://` (`ImageAssetRefSchema`), so images use `placehold.co` (list it in `MEDIA_ASSET_HOSTS`) and payload audio stays on
@@ -39,7 +40,7 @@ const id = (suffix: string): string => `00000000-0000-0000-0000-${suffix}`;
 interface MediaFixture {
   id: string;
   url: string;
-  kind: "image" | "audio" | "video";
+  kind: "image" | "audio";
   language?: "en" | "bn";
 }
 
@@ -48,12 +49,6 @@ const MEDIA = {
     id: id("000000000501"),
     url: "/dev/mascot-ocean-dolphin.png",
     kind: "image",
-  },
-  tracePoster: {
-    id: id("000000000510"),
-    url: "/dev/trace-letter-a.en.jpg",
-    kind: "image",
-    language: "en",
   },
   traceIntroEn: {
     id: id("000000000511"),
@@ -67,12 +62,6 @@ const MEDIA = {
     kind: "audio",
     language: "bn",
   },
-  dolphinPoster: {
-    id: id("000000000520"),
-    url: "/dev/meet-the-dolphin.en.jpg",
-    kind: "image",
-    language: "en",
-  },
   dolphinIntroEn: {
     id: id("000000000521"),
     url: "/dev/meet-the-dolphin-intro.en.mp3",
@@ -84,12 +73,6 @@ const MEDIA = {
     url: "/dev/meet-the-dolphin-intro.bn.mp3",
     kind: "audio",
     language: "bn",
-  },
-  fishPoster: {
-    id: id("000000000530"),
-    url: "/dev/count-the-fish.en.jpg",
-    kind: "image",
-    language: "en",
   },
   fishIntroEn: {
     id: id("000000000531"),
@@ -596,8 +579,6 @@ interface LessonFixture {
     definition: Prisma.InputJsonValue;
   };
   quiz: QuizFixture;
-  video: "en" | "both";
-  poster: MediaFixture;
   intro: {
     en: { script: string; audio: MediaFixture };
     bn: { title: string; script: string; audio: MediaFixture };
@@ -619,8 +600,6 @@ const LESSONS: LessonFixture[] = [
       definition: TRACE_LETTER_A,
     },
     quiz: TRACE_QUIZ,
-    video: "both",
-    poster: MEDIA.tracePoster,
     intro: {
       en: {
         script:
@@ -648,8 +627,6 @@ const LESSONS: LessonFixture[] = [
       definition: MATCH_COUNT_THE_FISH,
     },
     quiz: FISH_QUIZ,
-    video: "en",
-    poster: MEDIA.fishPoster,
     intro: {
       en: {
         script: "Let's count the fish in the reef. One, two, three!",
@@ -676,8 +653,6 @@ const LESSONS: LessonFixture[] = [
       definition: PUZZLE_DOLPHIN,
     },
     quiz: DOLPHIN_QUIZ,
-    video: "en",
-    poster: MEDIA.dolphinPoster,
     intro: {
       en: {
         script:
@@ -756,37 +731,31 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
   }
   topics.set("alphabet", alphabet.id);
 
-  // Reuses `seed.ts`'s films: one clip standing in for every lesson is the honest shape of a placeholder library.
-  const videoEn = id("000000000402");
-  const videoBn = id("000000000403");
-
   for (const lesson of LESSONS) {
     const topicId = topics.get(lesson.topicSlug);
     if (topicId === undefined) continue;
 
-    const [activityId, quizId, posterId, introEnId, introBnId] =
-      await Promise.all([
-        prisma.activity
-          .upsert({
-            where: { id: lesson.activity.id },
-            update: {
-              definition: lesson.activity.definition,
-              status: "published",
-            },
-            create: {
-              id: lesson.activity.id,
-              type: lesson.activity.type,
-              status: "published",
-              schemaVersion: 1,
-              definition: lesson.activity.definition,
-            },
-          })
-          .then((activity) => activity.id),
-        upsertQuiz(prisma, lesson.quiz),
-        upsertAsset(prisma, lesson.poster),
-        upsertAsset(prisma, lesson.intro.en.audio),
-        upsertAsset(prisma, lesson.intro.bn.audio),
-      ]);
+    const [activityId, quizId, introEnId, introBnId] = await Promise.all([
+      prisma.activity
+        .upsert({
+          where: { id: lesson.activity.id },
+          update: {
+            definition: lesson.activity.definition,
+            status: "published",
+          },
+          create: {
+            id: lesson.activity.id,
+            type: lesson.activity.type,
+            status: "published",
+            schemaVersion: 1,
+            definition: lesson.activity.definition,
+          },
+        })
+        .then((activity) => activity.id),
+      upsertQuiz(prisma, lesson.quiz),
+      upsertAsset(prisma, lesson.intro.en.audio),
+      upsertAsset(prisma, lesson.intro.bn.audio),
+    ]);
 
     const row = {
       title: lesson.title,
@@ -797,6 +766,7 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
       activityId,
       quizId,
       conceptsIntroduced: lesson.conceptsIntroduced,
+      explainer: explainerFor(lesson.slug),
     };
 
     const created = await prisma.lesson.upsert({
@@ -814,8 +784,6 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
       title: lesson.titleTranslations.en,
       introScript: lesson.intro.en.script,
       introAudioAssetId: introEnId,
-      videoAssetId: videoEn,
-      videoPosterAssetId: posterId,
     };
     await prisma.lessonTranslation.upsert({
       where: { lessonId_language: { lessonId: created.id, language: "en" } },
@@ -827,9 +795,6 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
       title: lesson.intro.bn.title,
       introScript: lesson.intro.bn.script,
       introAudioAssetId: introBnId,
-      videoAssetId: lesson.video === "both" ? videoBn : videoEn,
-      // No Bangla poster anywhere, so the English still keeps the `assetFallbacks` path exercised.
-      videoPosterAssetId: posterId,
     };
     await prisma.lessonTranslation.upsert({
       where: { lessonId_language: { lessonId: created.id, language: "bn" } },

@@ -96,6 +96,20 @@ function rebuild(schema: z.ZodTypeAny): z.ZodTypeAny {
       ),
     });
   }
+  if (schema instanceof z.ZodDiscriminatedUnion) {
+    const options = schema.options.map((option: z.ZodTypeAny) =>
+      lenient(option),
+    );
+    // `lenient` maps each object option to an object option with the same discriminator, which the
+    // tuple type of `create` cannot see through `.map`.
+    return z.ZodDiscriminatedUnion.create(
+      schema.discriminator,
+      options as [
+        z.ZodDiscriminatedUnionOption<string>,
+        ...z.ZodDiscriminatedUnionOption<string>[],
+      ],
+    );
+  }
   if (
     schema instanceof z.ZodString ||
     schema instanceof z.ZodNumber ||

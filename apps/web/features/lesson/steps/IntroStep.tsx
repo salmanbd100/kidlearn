@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
+import { usePreloadNextStep } from "@/features/lesson/use-preload-next-step";
 import { BigButton } from "@/shared/components/kid/BigButton";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import type { LessonStepProps } from "./lesson-step-props";
@@ -21,6 +22,8 @@ export function IntroStep({ lesson, onComplete }: LessonStepProps) {
   const [hasNarrationFinished, setHasNarrationFinished] = useState(
     introAudioUrl === null || !isReadAloud,
   );
+  // The cards' pictures load while the child listens to the greeting (NFR-PERF-02).
+  usePreloadNextStep(lesson, "explain", true);
   const handleNarrationFinished = useCallback(
     () => setHasNarrationFinished(true),
     [],

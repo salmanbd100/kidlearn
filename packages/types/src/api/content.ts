@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ActivityDefinitionSchema } from "../activity/schemas.js";
+import { ExplainerSchema } from "../lesson/explainer.js";
 import { AssetKindSchema, LocaleSchema } from "../primitives.js";
 import { QuizQuestionSchema } from "../quiz/schemas.js";
 import { ok } from "./envelope.js";
@@ -108,8 +109,6 @@ export const LessonQuizSchema = z
 export const LessonAssetFallbacksSchema = z
   .object({
     introAudioUrl: z.boolean(),
-    videoUrl: z.boolean(),
-    videoPosterUrl: z.boolean(),
   })
   .strict();
 
@@ -125,10 +124,13 @@ export const LessonDetailSchema = z
     locale: LocaleSchema,
     introScript: z.string().nullable(),
     introAudioUrl: z.string().nullable(),
-    videoUrl: z.string().nullable(),
-    /** The still frame painted while the video loads. */
-    videoPosterUrl: z.string().nullable(),
     assetFallbacks: LessonAssetFallbacksSchema,
+    /**
+     * The Explain step's cards (spec 44), in both locales — the player picks the child's. `null` for a
+     * lesson published before explainers existed, or one whose stored payload no longer parses
+     * (omitted and logged, like `activity`); the player then completes the step at once.
+     */
+    explainer: ExplainerSchema.nullable(),
     /**
      * `null` when the lesson has no activity or points at an unpublished one (a normal authoring
      * state), which is omitted and logged rather than failing the request.

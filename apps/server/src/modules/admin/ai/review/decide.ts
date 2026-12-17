@@ -6,6 +6,7 @@ import { withSerializationRetry } from "../../../../shared/utils/serializable-re
 import {
   assertAiPublishable,
   assertAssetsRegistered,
+  assertExplainerPresent,
   routeToStatus,
 } from "../../../content/content-status.service.js";
 import { attachAssets } from "./attach.js";
@@ -131,6 +132,9 @@ async function walkChain(
     let status = row.status;
     for (const to of routeToStatus(status, destination)) {
       if (to === "published") {
+        if (row.hasExplainer !== undefined) {
+          assertExplainerPresent(row.hasExplainer);
+        }
         assertAssetsRegistered(row.unregisteredUrls);
         await assertAiPublishable(row.aiJobIds, tx);
       }

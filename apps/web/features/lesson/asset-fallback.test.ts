@@ -2,53 +2,29 @@ import { LESSON_STEPS } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import { stepAssetFallback } from "./asset-fallback";
 
-const NONE = {
-  introAudioUrl: false,
-  videoUrl: false,
-  videoPosterUrl: false,
-};
+const NONE = { introAudioUrl: false };
 
 describe("stepAssetFallback", () => {
-  it("reports the intro's narration, not the lesson's other assets", () => {
-    expect(stepAssetFallback("intro", { ...NONE, introAudioUrl: true })).toBe(
-      true,
-    );
-    expect(stepAssetFallback("intro", { ...NONE, videoUrl: true })).toBe(false);
-  });
-
-  it("reports the video's film, not the lesson's other assets", () => {
-    expect(stepAssetFallback("video", { ...NONE, videoUrl: true })).toBe(true);
-    expect(stepAssetFallback("video", { ...NONE, introAudioUrl: true })).toBe(
-      false,
-    );
+  it("reports the intro's narration", () => {
+    expect(stepAssetFallback("intro", { introAudioUrl: true })).toBe(true);
+    expect(stepAssetFallback("intro", NONE)).toBe(false);
   });
 
   it("does not repeat one missing asset across all five steps", () => {
-    const fallbacks = { ...NONE, videoUrl: true };
-
     const flagged = LESSON_STEPS.filter(
-      (step) => stepAssetFallback(step, fallbacks) === true,
+      (step) => stepAssetFallback(step, { introAudioUrl: true }) === true,
     );
 
-    // One missing Bangla video is one gap; reporting it five times would blame four unaffected
-    // steps.
-    expect(flagged).toEqual(["video"]);
+    // One missing Bangla clip is one gap; reporting it five times would blame four unaffected steps.
+    expect(flagged).toEqual(["intro"]);
   });
 
-  it.each(["activity", "quiz", "reward"] as const)(
+  it.each(["explain", "activity", "quiz", "reward"] as const)(
     "says nothing at all for %s rather than saying 'no fallback'",
     (step) => {
       // Those steps carry their own localized payloads, so there is no server-resolved url to have
       // fallen back from.
-      expect(
-        stepAssetFallback(step, { ...NONE, videoUrl: true }),
-      ).toBeUndefined();
+      expect(stepAssetFallback(step, { introAudioUrl: true })).toBeUndefined();
     },
   );
-
-  it("covers every step in the flow", () => {
-    for (const step of LESSON_STEPS) {
-      expect(() => stepAssetFallback(step, NONE)).not.toThrow();
-    }
-  });
 });

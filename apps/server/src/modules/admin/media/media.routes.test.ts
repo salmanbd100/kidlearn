@@ -210,12 +210,19 @@ describe("POST /api/admin/media/sign", () => {
   });
 
   it("never returns the API secret", async () => {
-    const res = await request(app).post(`${BASE}/sign`).send({ kind: "video" });
+    const res = await request(app).post(`${BASE}/sign`).send({ kind: "audio" });
 
     expect(res.text).not.toContain(API_SECRET);
   });
 
-  it("rejects a kind that is not one of the three", async () => {
+  it("refuses to sign a video upload: lessons have no video (spec 44)", async () => {
+    const res = await request(app).post(`${BASE}/sign`).send({ kind: "video" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_FAILED");
+  });
+
+  it("rejects a kind that is not one of the two", async () => {
     const res = await request(app).post(`${BASE}/sign`).send({ kind: "pdf" });
 
     expect(res.status).toBe(400);
@@ -227,17 +234,18 @@ describe("POST /api/admin/media", () => {
   const OPERATION = "POST /api/admin/media";
 
   it("registers a delivery URL for this cloud", async () => {
+    // Audio is delivered under Cloudinary's `video` resource type, so the path says video.
     const res = await request(app)
       .post(BASE)
       .send({
-        url: `${DELIVERY_BASE}/video/upload/v1/kidlearn/video/letter-a.mp4`,
-        kind: "video",
+        url: `${DELIVERY_BASE}/video/upload/v1/kidlearn/audio/letter-a.mp3`,
+        kind: "audio",
         language: "en",
       });
 
     expect(res.status).toBe(201);
     assertContract(MediaAssetResponseSchema, res.body, OPERATION);
-    expect(res.body.data).toMatchObject({ kind: "video", language: "en" });
+    expect(res.body.data).toMatchObject({ kind: "audio", language: "en" });
     expect(store.assets).toHaveLength(1);
   });
 
@@ -256,8 +264,8 @@ describe("POST /api/admin/media", () => {
   it("rejects a URL on another host", async () => {
     // The upload never touched this server, so without this check the endpoint would store any URL a child's lesson later plays.
     const res = await request(app).post(BASE).send({
-      url: "https://evil.example.com/video/upload/v1/nasty.mp4",
-      kind: "video",
+      url: "https://evil.example.com/video/upload/v1/nasty.mp3",
+      kind: "audio",
     });
 
     expect(res.status).toBe(400);

@@ -335,8 +335,8 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
 - Respect `prefers-reduced-motion`. The in-app accessibility settings — high contrast, dyslexia
   font, reduced motion — are classes on `<html>` written by `@kidlearn/ui`'s `a11y-prefs` store.
 
-> **Closed 2026-12-16 — lesson video is removed** (requirements §12 resolution 10, spec 44), so
-> the exception below lapses when `VideoStep` is deleted. Explainer cards carry their words as
+> **Closed 2026-12-17 — lesson video is removed** (requirements §12 resolution 10, spec 44), and
+> the exception below lapsed when `VideoStep` was deleted. Explainer cards carry their words as
 > text, which is the caption. Kept for history.
 >
 > **Recorded exception — lesson videos have no captions.** *Recorded 2026-10-05.* WCAG 1.2.2 (Captions, prerecorded) is Level A, so the AA target in §1 requires
@@ -392,7 +392,9 @@ apps/web/
 Lesson step 2, **Explain**, is 3–6 explainer cards (FR-LSN-02) — the replacement for the lesson
 video. The cards are a versioned JSON payload validated by a shared Zod schema in
 `packages/types/src/lesson/`, rendered by a generic engine the same way activities and quizzes are.
-Not built yet; this is the spec the engine is built to.
+Built in spec 44: `features/lesson/steps/ExplainStep.tsx` pages the deck, `features/lesson/explainer/`
+holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews the same component in
+`features/admin/editors/ExplainerEditor.tsx`.
 
 - **Anatomy:** an optional `keyTerm` chip, a `title` (`--font-display`, `text-h3` target), a
   `body` of ≤60 words (`--font-body`, kid body size), and one visual — an `image` (a `MediaAsset`

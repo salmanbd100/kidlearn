@@ -6,12 +6,14 @@ import type {
 } from "@kidlearn/db";
 import {
   type ActivityDefinition,
+  type Explainer,
   type LessonAssetFallbacks,
   type Locale,
   type LocalePick,
   pickLocale,
   type QuizQuestionDefinition,
   readActivityDefinition,
+  readExplainer,
   readQuizQuestion,
   toLocaleMap,
 } from "@kidlearn/types";
@@ -88,9 +90,8 @@ export type LessonDetail = {
   locale: Locale;
   introScript: string | null;
   introAudioUrl: string | null;
-  videoUrl: string | null;
-  videoPosterUrl: string | null;
   assetFallbacks: LessonAssetFallbacks;
+  explainer: Explainer | null;
   activity: {
     id: string;
     type: string;
@@ -379,11 +380,7 @@ function findLessonRow(where: Prisma.LessonWhereInput) {
     include: {
       world: { include: { mascotAsset: true, translations: true } },
       translations: {
-        include: {
-          videoAsset: true,
-          videoPosterAsset: true,
-          introAudioAsset: true,
-        },
+        include: { introAudioAsset: true },
       },
       activity: true,
       quiz: { include: { questions: { orderBy: { sortOrder: "asc" } } } },
@@ -412,14 +409,6 @@ function toLessonDetail(
   );
   const introAudio = pickLocale(
     toLocaleMap(lesson.translations, (row) => row.introAudioAsset?.url),
-    language,
-  );
-  const video = pickLocale(
-    toLocaleMap(lesson.translations, (row) => row.videoAsset?.url),
-    language,
-  );
-  const videoPoster = pickLocale(
-    toLocaleMap(lesson.translations, (row) => row.videoPosterAsset?.url),
     language,
   );
 
@@ -464,6 +453,21 @@ function toLessonDetail(
         schemaVersion: parsed.data.schemaVersion,
         definition: parsed.data,
       };
+    }
+  }
+
+  // No explainer is a normal state for a lesson published before spec 44; the player completes an
+  // empty Explain step at once.
+  let explainer: Explainer | null = null;
+  if (lesson.explainer !== null) {
+    const parsed = readExplainer(lesson.explainer);
+    if (parsed.success) {
+      explainer = parsed.data;
+    } else {
+      log.error(
+        { lessonId: lesson.id, issues: parsed.error.issues },
+        "corrupt lesson explainer — omitting it",
+      );
     }
   }
 
@@ -512,13 +516,10 @@ function toLessonDetail(
     locale: intro.locale,
     introScript: intro.value,
     introAudioUrl: introAudio.value,
-    videoUrl: video.value,
-    videoPosterUrl: videoPoster.value,
     assetFallbacks: {
       introAudioUrl: isSubstituted(introAudio, language),
-      videoUrl: isSubstituted(video, language),
-      videoPosterUrl: isSubstituted(videoPoster, language),
     },
+    explainer,
     activity,
     quiz,
     progress: null,

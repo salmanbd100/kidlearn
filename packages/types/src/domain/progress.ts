@@ -3,7 +3,7 @@ import { z } from "zod";
 /** The lesson-flow vocabulary, shared by the player and the server (FR-LSN-01..07). */
 export const LESSON_STEPS = [
   "intro",
-  "video",
+  "explain",
   "activity",
   "quiz",
   "reward",

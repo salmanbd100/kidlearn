@@ -355,15 +355,15 @@ erDiagram
 | | aiJobId | String? | FK → AIGenerationJob | 34 |
 | | conceptsIntroduced | String[] | @default([]) — `letter:A`/`word:apple`/`number:7`; no longer read by the weekly report from spec 49 (see note) | 30 |
 | | updatedBy | String? | acting admin id | 32 |
-| | explainer | Json? | **(spec 44)** versioned explainer-card payload with `Localized` text (FR-LSN-02), validated by the shared Zod schema | 44 |
-| | explainerSchemaVersion | Int | **(spec 44)** @default(1); read-time upgrade as for `definition` | 44 |
+| | explainer | Json? | versioned explainer-card payload with `Localized` text (FR-LSN-02), validated by the shared Zod schema | 44 |
+| | explainerSchemaVersion | Int | @default(1); read-time upgrade as for `definition` | 44 |
 | **LessonTranslation** | id | String | PK | 04 |
 | | lessonId | String | FK → Lesson (cascade) | 04 |
 | | language | Language | UK `(lessonId, language)` | 04 |
 | | title | String | child-facing lesson title | 04 |
 | | introScript | String | step-1 spoken greeting (FR-LSN-01) | 04 |
 | | introAudioAssetId | String? | FK → MediaAsset | 04 |
-| | ~~videoAssetId~~ / ~~videoPosterAssetId~~ | String? | FK → MediaAsset — **dropped by spec 44**; still in the schema until it ships | 04 / 17 |
+| | ~~videoAssetId~~ / ~~videoPosterAssetId~~ | String? | FK → MediaAsset — **dropped by spec 44** (`20261217000000_explainer_cards`) | 04 / 17 |
 | **CharacterSheet** | id / slug / name | String | slug UK | 36 |
 | | worldId | String? | FK → World (`SET NULL`), indexed | 36 |
 | | description | String | stable visual description | 36 |
@@ -843,7 +843,7 @@ The schema is built additively. This table explains *why* each migration exists;
 |---|---|---|
 | 42 | `grade_level_class_1_5` | New `GradeLevel` (`CLASS_1`…`CLASS_5`); `NURSERY`/`KG1`/`KG2` mapped to `CLASS_1` on `ChildProfile.gradeLevel` and every `gradeLevels[]`; old type dropped. Age bounds 6–10 live in code. |
 | 43 | `child_profile_read_aloud` | `ChildProfile.readAloud Boolean`, backfilled from the class (FR-PROF-08). |
-| 44 | `lesson_explainer_cards` | `LessonStep.video` renamed `explain`; `Lesson.explainer Json?` and `explainerSchemaVersion Int @default(1)` added; `LessonTranslation.videoAssetId` and `videoPosterAssetId` (row 21) dropped; `MediaKind.video` dropped. Reverses row 21. |
+| 44 | `explainer_cards`, `drop_media_kind_video` | **Shipped.** `LessonStep.video` renamed `explain`; `Lesson.explainer Json?` and `explainerSchemaVersion Int @default(1)` added; `LessonTranslation.videoAssetId` and `videoPosterAssetId` (row 21) dropped. The second migration recreates `MediaKind` without `video` and refuses to run while a `video` row remains (`purge:video-assets` first). Reverses row 21. |
 | 45 | `ai_provider_calls` | `AIJobSource.gemini` renamed `in_app`; `AIProvider`, `AIProviderCallOutcome`; `AIGenerationJob.provider`, `model`; the `AIProviderCall` table with its three indexes (each `CONCURRENTLY` alone) and RLS. |
 | 46–47 | `ai_job_prompt_version`, `ai_job_review_report` | `AIGenerationJob.promptVersion`, `reviewReport`. |
 | 48 | `quiz_serving`, `quiz_response_hints_used` | The `QuizServing` table with RLS; `QuizResponse.hintsUsed Int @default(0)`. `difficulty`/`hints` need no migration — optional fields within quiz `schemaVersion` 1. |

@@ -18,8 +18,14 @@ import {
   SelectMenuTrigger,
   Textarea,
 } from "@kidlearn/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
+import { ExplainerEditor } from "@/features/admin/editors/ExplainerEditor";
+import {
+  type CardDraft,
+  draftFromExplainer,
+  parseExplainerDraft,
+} from "@/features/admin/editors/explainer-draft";
 import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
 import { GradeLevelPicker } from "./GradeLevelPicker";
 import { LocaleTabs } from "./LocaleTabs";
@@ -27,13 +33,11 @@ import { LocaleTabs } from "./LocaleTabs";
 type LocaleFields = {
   title: string;
   introScript: string;
-  videoAssetId: string;
 };
 
 const EMPTY_LOCALE: LocaleFields = {
   title: "",
   introScript: "",
-  videoAssetId: "",
 };
 
 const REQUIRED_LOCALE_FIELDS = [
@@ -81,6 +85,10 @@ export function LessonForm({
   });
   const [activeLocale, setActiveLocale] = useState<Locale>("en");
   const [fieldError, setFieldError] = useState<string>();
+  const [cards, setCards] = useState<CardDraft[]>(() =>
+    draftFromExplainer(existing?.explainer),
+  );
+  const parsedExplainer = useMemo(() => parseExplainerDraft(cards), [cards]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -91,6 +99,11 @@ export function LessonForm({
       setFieldError(
         `Add the ${LOCALE_LABELS[gap.locale]} ${gap.label} before saving.`,
       );
+      return;
+    }
+
+    if (parsedExplainer.explainer === undefined) {
+      setFieldError("Fix the explainer cards before saving.");
       return;
     }
 
@@ -108,6 +121,7 @@ export function LessonForm({
       // `null` clears the link on the server; `""` would be an invalid uuid.
       activityId: activityId.trim() === "" ? null : activityId.trim(),
       quizId: quizId.trim() === "" ? null : quizId.trim(),
+      explainer: parsedExplainer.explainer,
       translations: {
         en: toPayload(locales.en),
         bn: toPayload(locales.bn),
@@ -230,30 +244,24 @@ export function LessonForm({
                 id={`lesson-script-hint-${locale}`}
                 className="text-muted-foreground text-xs"
               >
-                What the mascot says before the video.
+                What the mascot says before the explainer cards.
               </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`lesson-video-${locale}`}>
-                Video asset id ({LOCALE_LABELS[locale]})
-              </Label>
-              <Input
-                size="sm"
-                id={`lesson-video-${locale}`}
-                value={locales[locale].videoAssetId}
-                disabled={isBusy}
-                placeholder="Leave empty until the media library lands"
-                onChange={(event) =>
-                  setLocales(
-                    setField(locale, "videoAssetId", event.target.value),
-                  )
-                }
-              />
             </div>
           </div>
         )}
       />
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="font-semibold text-foreground text-sm">
+          Explainer cards
+        </legend>
+        <ExplainerEditor
+          cards={cards}
+          parsed={parsedExplainer}
+          isBusy={isBusy}
+          onChange={setCards}
+        />
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
@@ -343,7 +351,6 @@ function toLocaleFields(
   return {
     title: translation.title,
     introScript: translation.introScript,
-    videoAssetId: translation.videoAssetId ?? "",
   };
 }
 
@@ -351,8 +358,6 @@ function toPayload(fields: LocaleFields) {
   return {
     title: fields.title,
     introScript: fields.introScript,
-    videoAssetId:
-      fields.videoAssetId.trim() === "" ? null : fields.videoAssetId.trim(),
   };
 }
 

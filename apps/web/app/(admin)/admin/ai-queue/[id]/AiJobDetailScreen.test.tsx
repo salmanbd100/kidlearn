@@ -1,4 +1,5 @@
 import type { AiJobDetail } from "@kidlearn/types";
+import { validExplainerWithoutMedia } from "@kidlearn/types";
 import {
   fireEvent,
   render,
@@ -7,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Providers } from "@/shared/components/Providers";
 import { AiJobDetailScreen } from "./AiJobDetailScreen";
 
 const api = vi.hoisted(() => ({
@@ -73,6 +75,40 @@ describe("AiJobDetailScreen", () => {
 
     expect(await screen.findByText("What it created")).toBeInTheDocument();
     expect(screen.getAllByText("Draft")).toHaveLength(2);
+  });
+
+  it("previews a lesson's explainer cards and switches their language", async () => {
+    const [lesson, quiz] = JOB.entities;
+    if (!lesson || !quiz) throw new Error("fixture entities missing");
+    api.fetchAiJob.mockResolvedValue({
+      ok: true,
+      data: withJob({
+        entities: [{ ...lesson, explainer: validExplainerWithoutMedia }, quiz],
+      }),
+    });
+    render(
+      <Providers locale="en">
+        <AiJobDetailScreen jobId={JOB_ID} />
+      </Providers>,
+    );
+
+    const preview = await screen.findByRole("region", {
+      name: "Explainer cards for The letter A",
+    });
+    expect(preview.querySelectorAll("article[data-card]")).toHaveLength(3);
+    expect(within(preview).getByText("Hop along the line")).toBeInTheDocument();
+
+    fireEvent.click(within(preview).getByRole("button", { name: "Bangla" }));
+    expect(within(preview).getByText("রেখা ধরে লাফ দাও")).toBeInTheDocument();
+  });
+
+  it("shows no explainer section for a lesson without cards", async () => {
+    render(<AiJobDetailScreen jobId={JOB_ID} />);
+
+    await screen.findByText("What it created");
+    expect(
+      screen.queryByRole("region", { name: /Explainer cards/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("says which assistant claims to have written it, and whose token sent it", async () => {

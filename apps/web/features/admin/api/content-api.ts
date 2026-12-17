@@ -1,5 +1,6 @@
 import type {
   AdminLesson,
+  AdminLessonSummary,
   AdminSubject,
   AdminTopic,
   AdminWorld,
@@ -41,10 +42,15 @@ export function fetchTopics(
 
 export function fetchLessons(
   options: ListOptions & { topicId?: string } = {},
-): Promise<ApiResult<AdminLesson[]>> {
-  return apiFetch<AdminLesson[]>(
+): Promise<ApiResult<AdminLessonSummary[]>> {
+  return apiFetch<AdminLessonSummary[]>(
     `${CONTENT_BASE}/lessons${listQuery(options)}`,
   );
+}
+
+/** The whole lesson, explainer included — the list leaves the deck out. */
+export function fetchLesson(id: string): Promise<ApiResult<AdminLesson>> {
+  return apiFetch<AdminLesson>(`${CONTENT_BASE}/lessons/${id}`);
 }
 
 export type ContentDraft = Record<string, unknown>;

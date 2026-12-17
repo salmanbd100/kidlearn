@@ -15,6 +15,9 @@ import {
   AiJobDetailResponseSchema,
   AiJobListResponseSchema,
   AiReviewResultResponseSchema,
+  explainerWithNestedMedia,
+  explainerWithNestedMediaUrls,
+  validExplainerWithoutMedia,
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../../openapi/assert-contract.js";
@@ -251,6 +254,7 @@ function seedLessonJob(overrides: Record<string, unknown> = {}): void {
     aiJobId: LESSON_JOB_ID,
     // Class 3: its questions may go without narration, so the FR-QUIZ-05 blocker stays out of these cases.
     gradeLevels: ["CLASS_3"],
+    explainer: validExplainerWithoutMedia,
     createdAt: new Date(),
   });
   store.quizzes.push({
@@ -518,6 +522,11 @@ describe("GET /api/admin/ai/jobs/:id", () => {
     expect(res.status).toBe(200);
     assertContract(AiJobDetailResponseSchema, res.body, OPERATION);
     expect(res.body.data.entities).toHaveLength(2);
+    expect(res.body.data.entities[0]).toMatchObject({
+      resource: "lessons",
+      explainer: validExplainerWithoutMedia,
+    });
+    expect(res.body.data.entities[1]).not.toHaveProperty("explainer");
     expect(res.body.data.rawOutput).toMatchObject({
       attempts: [{ attempt: 1 }],
     });
@@ -614,6 +623,57 @@ describe("POST /api/admin/ai/jobs/:id/approve", () => {
     });
     // Refused on the publish hop after earlier hops ran; rollback is the transaction's job, which this stub
     // does not model, so the quiz's status is not asserted.
+  });
+
+  it("409s publishing a lesson whose explainer links outside the media library", async () => {
+    seedLessonJob();
+    store.lessons[0].explainer = explainerWithNestedMedia;
+
+    const res = await request(app).post(`${BASE}/${LESSON_JOB_ID}/approve`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details.code).toBe("UNREGISTERED_ASSET");
+    expect([...res.body.error.details.urls].sort()).toEqual(
+      Object.values(explainerWithNestedMediaUrls).sort(),
+    );
+    expect(store.lessons[0].status).not.toBe("published");
+  });
+
+  it("409s publishing a lesson whose card narration comes from a job still awaiting review", async () => {
+    const NARRATION_JOB_ID = "aaaaaaaa-0000-4000-8000-000000000003";
+    seedLessonJob();
+    store.lessons[0].explainer = explainerWithNestedMedia;
+    store.jobs.push({
+      id: NARRATION_JOB_ID,
+      type: "audio",
+      status: "awaiting_review",
+      decision: null,
+      input: {},
+      createdAt: new Date(),
+    });
+    for (const [index, url] of Object.values(
+      explainerWithNestedMediaUrls,
+    ).entries()) {
+      store.mediaAssets.push({
+        id: `asset-card-${index}`,
+        url,
+        kind: url.endsWith(".mp3") ? "audio" : "image",
+        aiJobId:
+          url === explainerWithNestedMediaUrls.bnNarration
+            ? NARRATION_JOB_ID
+            : null,
+        createdAt: new Date(),
+      });
+    }
+
+    const res = await request(app).post(`${BASE}/${LESSON_JOB_ID}/approve`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toMatchObject({
+      code: "AI_REVIEW_REQUIRED",
+      jobId: NARRATION_JOB_ID,
+    });
+    expect(store.lessons[0].status).not.toBe("published");
   });
 
   it("409s a job that has already been decided", async () => {

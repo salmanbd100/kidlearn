@@ -18,7 +18,6 @@ import {
 } from "@kidlearn/ui";
 import { AudioLines, FolderOpen, TriangleAlert, Upload } from "lucide-react";
 import Image from "next/image";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { useMediaPages } from "@/features/admin/media/use-media-pages";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
@@ -32,7 +31,6 @@ import { UploadDialog } from "./UploadDialog";
 const KIND_LABELS: Record<AssetKind, string> = {
   image: "Images",
   audio: "Audio",
-  video: "Video",
 };
 
 const LANGUAGE_LABELS: Record<Locale, string> = {
@@ -47,7 +45,7 @@ type DialogState =
 
 type Tab = "library" | "characters";
 
-export function MediaScreen({ videoWorkflow }: { videoWorkflow?: ReactNode }) {
+export function MediaScreen() {
   const [tab, setTab] = useState<Tab>("library");
   const [kind, setKind] = useState<AssetKind>();
   const [language, setLanguage] = useState<Locale>();
@@ -284,8 +282,6 @@ export function MediaScreen({ videoWorkflow }: { videoWorkflow?: ReactNode }) {
         </Button>
       ) : null}
 
-      {videoWorkflow}
-
       <Dialog
         open={dialog.kind !== "closed"}
         onOpenChange={(open) => {
@@ -372,17 +368,6 @@ function AssetPreview({ asset }: { asset: MediaAsset }) {
         {/* biome-ignore lint/a11y/useMediaCaption: an admin preview of a narration clip has no caption track to offer — the clip is what is being checked. */}
         <audio className="h-9 w-full" controls preload="none" src={asset.url} />
       </div>
-    );
-  }
-  if (asset.kind === "video") {
-    return (
-      // biome-ignore lint/a11y/useMediaCaption: same — captions are authored content this preview exists to check, not something the preview can supply.
-      <video
-        className="aspect-video w-full rounded-(--radius) bg-muted"
-        controls
-        preload="none"
-        src={asset.url}
-      />
     );
   }
   return (

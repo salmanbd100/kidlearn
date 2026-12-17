@@ -4,6 +4,7 @@ import {
   CONTENT_STATUSES,
   isContentEditable,
   nextContentStatuses,
+  readExplainer,
 } from "@kidlearn/types";
 import { prisma } from "../../config/prisma.js";
 import { ApiError } from "../../shared/errors/errors.js";
@@ -171,6 +172,38 @@ export async function readActivityGuard(
     aiJobIds: distinctIds([activity.aiJobId, ...assets.aiJobIds]),
     unregisteredUrls: assets.unregisteredUrls,
   };
+}
+
+/** A lesson's own guard: its explainer's assets, plus whether it has an explainer that would play (spec 44). */
+export type LessonGuard = ContentsGuard & { hasExplainer: boolean };
+
+export async function readLessonGuard(
+  lessonId: string,
+  tx: Pick<typeof prisma, "lesson" | "mediaAsset"> = prisma,
+): Promise<LessonGuard> {
+  const lesson = await tx.lesson.findUnique({
+    where: { id: lessonId },
+    select: { explainer: true },
+  });
+  if (!lesson || lesson.explainer === null) {
+    return { aiJobIds: [], unregisteredUrls: [], hasExplainer: false };
+  }
+
+  const assets = await readPayloadAssets([lesson.explainer], tx);
+  return {
+    ...assets,
+    hasExplainer: readExplainer(lesson.explainer).success,
+  };
+}
+
+// Lessons published before spec 44 keep playing with an empty Explain step; from now on a publish needs cards.
+export function assertExplainerPresent(hasExplainer: boolean): void {
+  if (hasExplainer) return;
+
+  throw ApiError.conflict(
+    "A lesson needs 3–6 valid explainer cards before it can be published",
+    { code: "EXPLAINER_REQUIRED" },
+  );
 }
 
 function distinctIds(ids: readonly (string | null)[]): string[] {

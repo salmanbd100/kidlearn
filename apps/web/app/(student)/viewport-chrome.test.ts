@@ -15,6 +15,7 @@ const STUDENT_SURFACES = [
   "features/quiz",
   "features/stories",
   "features/student",
+  "shared/components/kid",
 ];
 
 function sourceFiles(dir: string): string[] {

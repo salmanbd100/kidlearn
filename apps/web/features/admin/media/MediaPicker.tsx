@@ -135,17 +135,6 @@ function AssetPreview({ asset }: { asset: MediaAsset }) {
     // biome-ignore lint/a11y/useMediaCaption: an admin preview of a narration clip has no caption track to offer — the clip *is* the caption of the text beside it.
     return <audio className="w-full" controls preload="none" src={asset.url} />;
   }
-  if (asset.kind === "video") {
-    return (
-      // biome-ignore lint/a11y/useMediaCaption: same — captions are authored content this preview exists to check, not something the preview can supply.
-      <video
-        className="max-h-40 w-full rounded-(--radius) bg-muted"
-        controls
-        preload="none"
-        src={asset.url}
-      />
-    );
-  }
   return (
     <Image
       // Decorative: the filename beside it names the asset.

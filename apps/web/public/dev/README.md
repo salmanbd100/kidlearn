@@ -18,7 +18,7 @@ student journey. It needs macOS (`say` for speech, `qlmanage` + `sips` for
 rasterising SVG) and `lame` to encode the narration as real `.mp3`.
 
 Without these files the players exercise their missing-asset paths — the
-friendly retry on the video step, the silent-but-walkable intro, a story page
+silent-but-walkable intro, a story page
 with no voice. Those are correct code paths, but they are not the ones you want
 to look at when checking whether the player works.
 
@@ -32,9 +32,6 @@ unconfigured host is a **thrown error**, not a broken image.
 |---|---|
 | `mascot-jungle-monkey.png` | Jungle world card (home screen) |
 | `mascot-ocean-dolphin.png` | Ocean world card |
-| `letter-a.{en,bn}.mp4` | every lesson's video step — one clip, reused |
-| `letter-a.en.jpg` | `letter-a-sounds` / `letter-a-practice` poster |
-| `{trace-letter-a,meet-the-dolphin,count-the-fish}.en.jpg` | the other posters |
 | `letter-a-intro.en.mp3` | `letter-a-sounds` intro narration |
 | `{trace-letter-a,meet-the-dolphin,count-the-fish}-intro.{en,bn}.mp3` | intro narration |
 | `story-sharing-monkey.png` | story cover in the library grid |
@@ -46,20 +43,19 @@ unconfigured host is a **thrown error**, not a broken image.
 | `story-dot-counts-the-fish.p{1..5}.png` | its five page illustrations |
 | `story-dot-counts-the-fish.{title,1,moral}.en.mp3` | English only — see below |
 
-The video is the one asset the script does not generate: `letter-a.en.mp4` and
-`letter-a.bn.mp4` are a hand-dropped clip (H.264/AAC, 960×540, ~5s) that every
-lesson reuses. To replace it, drop in any short public-domain clip — the Blender
-Foundation's open movies (<https://mango.blender.org>, <https://peach.blender.org>)
-work well. Trim to a minute or two: the point is to see the player's states, and
-a long file makes reaching `ended` tedious.
+Lessons have no video (spec 44). If an older checkout left `letter-a.{en,bn}.mp4`
+or the four `*.en.jpg` posters here, nothing references them any more — delete
+them.
 
 ## The gaps are deliberate
 
 Two fallbacks are worth keeping exercised, so the script does **not** fill them:
 
-- **No Bangla narration or poster on `letter-a-sounds`.** A `bn` child there gets
-  the English still and the English voice — the two `assetFallbacks` flags the
-  player reports (FR-I18N-01).
+- **No Bangla intro narration on `letter-a-sounds`.** A `bn` child there hears
+  the English voice — the `assetFallbacks` flag the player reports (FR-I18N-01).
+- **One explainer card narrated, in English only.** `letter-a-sounds` and
+  `letter-a-practice` open on a card whose English clip is on the silent
+  `cdn.kidlearn.test` (see below); in Bangla its speaker is hidden.
 - **`dot-counts-the-fish` has narration on page 1 only**, no Bangla title audio
   and no Bangla moral. A `bn` child reads Bangla text while hearing the English
   recording (FR-STORY-05), and pages 2–5 are silent — the state the reader has to
@@ -67,10 +63,10 @@ Two fallbacks are worth keeping exercised, so the script does **not** fill them:
 
 ## What the script cannot fix
 
-Activity and quiz images live *inside* the JSONB payload, where
+Activity, quiz and explainer-card images live *inside* the JSONB payload, where
 `ImageAssetRefSchema` requires an `https://` url — a relative `/dev/` path does
 not parse. Those point at `placehold.co`, allowed by default outside production
 in `apps/web/next.config.ts`. Payload **audio** (an activity's `instructionAudio`,
-a question's `promptAudio`) has the same constraint and no free public host, so
+a question's `promptAudio`, a card's narration) has the same constraint and no free public host, so
 it stays on the unresolvable `cdn.kidlearn.test` and is silent until a real CDN
 is configured. Every other voice in the journey is local and works.

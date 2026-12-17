@@ -18,6 +18,15 @@ export async function readBlockers(
     );
   }
 
+  // The lesson generator does not write cards yet (spec 46), so an admin adds them in the lesson editor before approving.
+  for (const one of linked) {
+    if (one.hasExplainer === false) {
+      blockers.push(
+        `${one.label} has no explainer cards — add 3–6 in the lesson editor before approving (spec 44).`,
+      );
+    }
+  }
+
   const questions = await tx.quizQuestion.findMany({
     where: { aiJobId: row.id },
     select: { id: true, quizId: true, sortOrder: true, definition: true },

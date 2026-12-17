@@ -127,6 +127,16 @@ Service functions are plain async functions and must not import or reference Exp
 - `packages/db` owns both `DATABASE_URL` (pooled, port 6543, runtime) and `DIRECT_URL` (direct, port 5432, migrations). Apps never hold database credentials themselves.
 - Activity, quiz and explainer-card JSON payloads are stored as versioned `JSONB` (explainer cards from spec 44). The schema for those payloads is defined once in `packages/types` and consumed by the frontend renderer, the backend validator, and the AI generation prompts. **[REVIEW]**
 
+#### Recorded exception — scripts that run before their migration
+
+**Status: active as of 2026-12-17 (file 44).** A one-off operator script that must run against
+rows the regenerated client can no longer name — an enum value the next migration drops — may
+use `$queryRaw`/`$executeRaw` tagged templates (never `$queryRawUnsafe`). Covers
+`apps/server/src/scripts/purge-video-assets.ts` and nothing else; a new script is added here by
+name. Its SQL is checked by hand against a scratch database and the check recorded in
+`runbook.md`, since the test database is already migrated past it. **Exit condition:** the
+script is deleted once every environment has applied the migration it prepares for.
+
 ### Row-level security on every table
 
 Supabase's Data API serves the `public` schema to anyone holding the project's anon key,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ExplainerSchema } from "../lesson/explainer.js";
 import { GradeLevelSchema } from "./children.js";
 import { PaletteSchema } from "./content.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
@@ -127,8 +128,6 @@ export const AdminLessonTranslationSchema = z
   .object({
     title: z.string(),
     introScript: z.string(),
-    /** `MediaAsset.id`, or `null` until the media library fills it in. */
-    videoAssetId: z.string().nullable(),
   })
   .strict();
 
@@ -146,6 +145,11 @@ export const AdminLessonSchema = AuditFieldsSchema.extend({
   quizId: z.string().nullable(),
   /** Prefixed tokens the weekly report unions across a week. */
   conceptsIntroduced: z.array(z.string()),
+  /**
+   * The Explain step's cards (spec 44), language-neutral with both locales inside. `null` on a draft
+   * that has none yet; publishing requires a valid one (409 `EXPLAINER_REQUIRED`).
+   */
+  explainer: ExplainerSchema.nullable(),
   translations: z
     .object({
       en: AdminLessonTranslationSchema,
@@ -156,6 +160,16 @@ export const AdminLessonSchema = AuditFieldsSchema.extend({
 
 export type AdminLesson = z.infer<typeof AdminLessonSchema>;
 
+/**
+ * A lesson as the curriculum tree lists it: everything but `explainer`. The CMS fetches the whole set at once, and
+ * every deck in it would be up to six cards of payload the tree never draws — the edit form reads one lesson instead.
+ */
+export const AdminLessonSummarySchema = AdminLessonSchema.omit({
+  explainer: true,
+});
+
+export type AdminLessonSummary = z.infer<typeof AdminLessonSummarySchema>;
+
 export const AdminWorldResponseSchema = ok(AdminWorldSchema);
 export const AdminWorldListResponseSchema = ok(z.array(AdminWorldSchema));
 export const AdminSubjectResponseSchema = ok(AdminSubjectSchema);
@@ -163,7 +177,9 @@ export const AdminSubjectListResponseSchema = ok(z.array(AdminSubjectSchema));
 export const AdminTopicResponseSchema = ok(AdminTopicSchema);
 export const AdminTopicListResponseSchema = ok(z.array(AdminTopicSchema));
 export const AdminLessonResponseSchema = ok(AdminLessonSchema);
-export const AdminLessonListResponseSchema = ok(z.array(AdminLessonSchema));
+export const AdminLessonListResponseSchema = ok(
+  z.array(AdminLessonSummarySchema),
+);
 
 export type AdminWorldResponse = z.infer<typeof AdminWorldResponseSchema>;
 export type AdminSubjectResponse = z.infer<typeof AdminSubjectResponseSchema>;

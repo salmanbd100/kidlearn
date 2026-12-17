@@ -66,7 +66,7 @@ describe("createPendingWrites", () => {
       return first.promise;
     });
     writes.add(async () => {
-      started.push("video");
+      started.push("explain");
     });
 
     await flush();
@@ -74,7 +74,7 @@ describe("createPendingWrites", () => {
 
     first.land();
     await writes.settled();
-    expect(started).toEqual(["intro", "video"]);
+    expect(started).toEqual(["intro", "explain"]);
   });
 
   it("runs the next write after a failed one, and settles, so the reward is never held hostage", async () => {

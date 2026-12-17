@@ -1,4 +1,4 @@
-import { Check, Image, Mic, Video } from "lucide-react";
+import { Check, Image, Mic } from "lucide-react";
 import { CopyBlock } from "./CopyBlock";
 import { GuideCallout } from "./GuideCallout";
 import { type GuideStep, GuideSteps } from "./GuideSteps";
@@ -61,18 +61,13 @@ Finally list the concepts introduced as letter:X, word:Y, number:Z.`;
 const MEDIA = [
   {
     icon: Image,
-    need: "Pictures for options, targets and puzzles",
+    need: "Pictures for explainer cards, options, targets and puzzles",
     how: "Draw, commission, or use a licence-cleared image. Media → Upload, kind image.",
   },
   {
     icon: Mic,
     need: "Prompt and instruction audio — required in both languages",
     how: "Record each prompt (a phone voice memo is fine, as m4a or mp3), upload it as audio, and pick it in the editor for the right language. Generate narration uses Google Text-to-Speech, not Gemini, but it only voices the lesson intro and its clip must be approved in the AI Queue before the lesson can publish.",
-  },
-  {
-    icon: Video,
-    need: "Lesson video",
-    how: "Already made outside the CMS — nothing changes.",
   },
 ];
 
