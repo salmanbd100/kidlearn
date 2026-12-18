@@ -17,6 +17,7 @@ import {
   visibleLessonWhere,
 } from "../../shared/utils/published-for-child.js";
 import { withSerializationRetry } from "../../shared/utils/serializable-retry.js";
+import { findQuizServing } from "../content/quiz-serving.service.js";
 import {
   type CompletionRewards,
   grantLessonCompletion,
@@ -266,6 +267,28 @@ export async function recordQuizResponses(
     );
   }
 
+  // Scored over what this child was served (spec 48 D3). No serving means a quiz opened before spec 48 shipped or
+  // by an old client: score over the whole quiz as before, and say so.
+  const serving = await findQuizServing(child.id, quizId);
+  if (serving === null) {
+    log.warn(
+      { childId: child.id, quizId },
+      "quiz submitted without a serving — scoring over the whole quiz",
+    );
+  } else {
+    const served = new Set(serving.questionIds);
+    const unserved = submit.responses.find(
+      (response) => !served.has(response.questionId),
+    );
+    if (unserved !== undefined) {
+      throw new ApiError(
+        400,
+        "VALIDATION_FAILED",
+        `questionId ${unserved.questionId} was not served in this quiz`,
+      );
+    }
+  }
+
   const graded = submit.responses.map((response) => ({
     ...response,
     // `questions.has` was just checked for every response; this is a lost narrowing, not an unchecked claim.
@@ -276,19 +299,20 @@ export async function recordQuizResponses(
     ),
   }));
 
-  const totalQuestions = lesson.quiz.questions.length;
+  const totalQuestions =
+    serving?.questionIds.length ?? lesson.quiz.questions.length;
   const correctCount = graded.filter((response) => response.isCorrect).length;
   const score = Math.round((100 * correctCount) / totalQuestions);
 
   await withSerializationRetry(() =>
-    recordQuizResponsesOnce(child.id, lesson.id, graded, score),
+    recordQuizResponsesOnce(child.id, lesson.id, quizId, graded, score),
   );
 
   return { lessonId: lesson.id, score, correctCount, totalQuestions };
 }
 
 /**
- * Responses one child may store per rolling minute. A quiz holds at most ten and takes a child well over a minute, so only a scripted
+ * Responses one child may store per rolling minute. A served quiz holds at most eight and takes a child well over a minute, so only a scripted
  * client reaches it. Soft, as `CLIENT_EVENTS_PER_MINUTE` is: the count is not taken under a lock.
  */
 export const QUIZ_RESPONSES_PER_MINUTE = 30;
@@ -314,6 +338,7 @@ async function assertWithinQuizResponseBudget(childId: string): Promise<void> {
 /** Structural subset of `pino`'s logger so the service stays callable without HTTP; mirrors `ContentLogger`. */
 export type QuizLogger = {
   error: (context: Record<string, unknown>, message: string) => void;
+  warn: (context: Record<string, unknown>, message: string) => void;
 };
 
 type GradedResponse = QuizResponsesSubmit["responses"][number] & {
@@ -347,11 +372,15 @@ function gradeResponse(
 function recordQuizResponsesOnce(
   childId: string,
   lessonId: string,
+  quizId: string,
   graded: readonly GradedResponse[],
   score: number,
 ): Promise<void> {
   return prisma.$transaction(
     async (tx) => {
+      // Consumed with the responses it scored, so a replay is served a fresh mix; `deleteMany` keeps a retry a no-op.
+      await tx.quizServing.deleteMany({ where: { childId, quizId } });
+
       await tx.quizResponse.createMany({
         data: graded.map((response) => ({
           childId,

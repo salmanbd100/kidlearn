@@ -16,15 +16,18 @@ import {
   validDragAnswer,
   validMatchPair,
   validMcq,
+  validMcqWithHints,
   validMcqWithoutAudio,
   validPictureSelect,
 } from "../__fixtures__/quiz.js";
+import { hintRevealsAnswer } from "../refinements.js";
 import { parseQuizQuestion, safeParseQuizQuestion } from "./parse.js";
 import {
   DragAnswerQuestionSchema,
   MatchPairQuestionSchema,
   McqQuestionSchema,
   PictureSelectQuestionSchema,
+  QUIZ_HINT_MAX_CHARS,
   QUIZ_QUESTION_TYPES,
 } from "./schemas.js";
 
@@ -346,5 +349,134 @@ describe("parseQuizQuestion", () => {
 
   it("succeeds when safe-parsing valid input", () => {
     expect(safeParseQuizQuestion(validMcq).success).toBe(true);
+  });
+});
+
+describe("difficulty and hints (spec 48)", () => {
+  it("parses every stored payload written without the fields", () => {
+    for (const [, fixture] of VALID_QUIZ_FIXTURES) {
+      expect(safeParseQuizQuestion(fixture).success).toBe(true);
+    }
+  });
+
+  it("parses a question with a difficulty and two hints", () => {
+    const parsed = McqQuestionSchema.parse(validMcqWithHints);
+    expect(parsed.difficulty).toBe("easy");
+    expect(parsed.hints).toHaveLength(2);
+  });
+
+  it("parses the fields on every format", () => {
+    const hints = [{ en: "Think about it.", bn: "একটু ভাবো।" }];
+    for (const [, fixture] of VALID_QUIZ_FIXTURES) {
+      expect(
+        safeParseQuizQuestion({ ...fixture, difficulty: "hard", hints })
+          .success,
+      ).toBe(true);
+    }
+  });
+
+  it("rejects a difficulty outside the enum", () => {
+    expect(
+      safeParseQuizQuestion({ ...validMcqWithHints, difficulty: "tricky" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("rejects three hints and an empty hint list", () => {
+    const hint = { en: "Look closely.", bn: "ভালো করে দেখো।" };
+    expect(
+      safeParseQuizQuestion({ ...validMcq, hints: [hint, hint, hint] }).success,
+    ).toBe(false);
+    expect(safeParseQuizQuestion({ ...validMcq, hints: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it("rejects a hint missing a locale or longer than the cap", () => {
+    expect(
+      safeParseQuizQuestion({ ...validMcq, hints: [{ en: "Look." }] }).success,
+    ).toBe(false);
+    expect(
+      safeParseQuizQuestion({
+        ...validMcq,
+        hints: [{ en: "x".repeat(QUIZ_HINT_MAX_CHARS + 1), bn: "দেখো।" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a hint containing the correct option's text in either locale", () => {
+    const english = safeParseQuizQuestion({
+      ...validMcq,
+      hints: [{ en: "It is an apple!", bn: "ভালো করে দেখো।" }],
+    });
+    expect(english.success).toBe(false);
+    if (english.success) throw new Error("expected the parse to fail");
+    expect(english.error.issues[0]?.path).toEqual(["hints", 0]);
+
+    expect(
+      safeParseQuizQuestion({
+        ...validMcq,
+        hints: [{ en: "Look closely.", bn: "এটা আপেল।" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("checks the answer on drag_answer and picture_select", () => {
+    expect(
+      safeParseQuizQuestion({
+        ...validDragAnswer,
+        hints: [{ en: "The sky is blue on a clear day.", bn: "দেখো।" }],
+      }).success,
+    ).toBe(false);
+    // Picture options may carry no text; give the correct one a label so there is something to leak.
+    const labelled = {
+      ...validPictureSelect,
+      options: validPictureSelect.options.map((option) =>
+        option.id === validPictureSelect.correctOptionId
+          ? { ...option, text: { en: "Mango", bn: "আম" } }
+          : option,
+      ),
+    };
+    expect(safeParseQuizQuestion(labelled).success).toBe(true);
+    expect(
+      safeParseQuizQuestion({
+        ...labelled,
+        hints: [{ en: "It is a yellow fruit.", bn: "এটা আম।" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuses a match_pair hint naming both sides of a pair, allows one side", () => {
+    expect(
+      safeParseQuizQuestion({
+        ...validMatchPair,
+        hints: [{ en: "A dog says woof.", bn: "দেখো।" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      safeParseQuizQuestion({
+        ...validMatchPair,
+        hints: [{ en: "What does a dog say?", bn: "কুকুর কী বলে?" }],
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe("hintRevealsAnswer", () => {
+  it.each([
+    [{ en: "Count to five." }, { en: "five" }, true],
+    [{ en: "Count to FIVE." }, { en: "five" }, true],
+    [{ en: "Think of the fiveteen pens." }, { en: "five" }, false],
+    [{ en: "It is 12." }, { en: "2" }, false],
+    [{ en: "It is 2." }, { en: "2" }, true],
+    [{ bn: "নীলাকাশ দেখো" }, { bn: "নীল" }, false],
+    [{ bn: "আকাশ নীল" }, { bn: "নীল" }, true],
+    [{ bn: "গুনে দেখো, ৫টি আম আছে" }, { bn: "৫" }, true],
+    [{ bn: "১৫টি আম" }, { bn: "৫" }, false],
+    [{ en: "There are 5 apples." }, { en: "5" }, true],
+    [{ en: "Look up (a+b)." }, { en: "(a+b)" }, true],
+    [{ en: "Anything" }, {}, false],
+  ])("hint %j with answer %j → %s", (hint, answer, expected) => {
+    expect(hintRevealsAnswer(hint, answer)).toBe(expected);
   });
 });

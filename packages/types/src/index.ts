@@ -41,4 +41,6 @@ export * from "./lesson/explainer.js";
 export * from "./primitives.js";
 export * from "./quiz/evaluate.js";
 export * from "./quiz/parse.js";
+export * from "./quiz/pool.js";
 export * from "./quiz/schemas.js";
+export { hintRevealsAnswer } from "./refinements.js";

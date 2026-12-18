@@ -92,10 +92,10 @@ describe("the bounds the spec fixes", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects nine quiz questions", () => {
+  it("rejects thirteen quiz questions, one past the pool bound", () => {
     const result = BOTH.safeParse({
       ...output(),
-      quizQuestions: Array.from({ length: 9 }, () => validMcq),
+      quizQuestions: Array.from({ length: 13 }, () => validMcq),
     });
 
     expect(result.success).toBe(false);

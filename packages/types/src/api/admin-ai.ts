@@ -1,10 +1,8 @@
 import { z } from "zod";
-import {
-  DEFAULT_QUIZ_LENGTH,
-  QUIZ_LENGTH_BOUNDS,
-} from "../domain/quiz-length.js";
+import { DEFAULT_QUIZ_LENGTH } from "../domain/quiz-length.js";
 import { ExplainerSchema } from "../lesson/explainer.js";
 import { AssetKindSchema, LocaleSchema } from "../primitives.js";
+import { QUIZ_POOL_BOUNDS } from "../quiz/pool.js";
 import { ContentStatusSchema } from "./admin-content.js";
 import { GradeLevelSchema } from "./children.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
@@ -75,11 +73,11 @@ export const GenerateQuizSchema = z
     count: z
       .number()
       .int()
-      .min(QUIZ_LENGTH_BOUNDS.min)
-      .max(QUIZ_LENGTH_BOUNDS.max)
+      .min(QUIZ_POOL_BOUNDS.min)
+      .max(QUIZ_POOL_BOUNDS.max)
       .optional()
       .describe(
-        `How many questions to write, ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max}; ${DEFAULT_QUIZ_LENGTH} when omitted.`,
+        `How many questions to write, ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max}; ${DEFAULT_QUIZ_LENGTH} when omitted.`,
       ),
     languages: GenerationLanguagesSchema,
   })

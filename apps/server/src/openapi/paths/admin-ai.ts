@@ -11,8 +11,10 @@ import {
   type AiJobStatus,
   type AiJobType,
   type AiReviewDecision,
+  DEFAULT_QUIZ_LENGTH,
   GRADE_LEVELS,
   LOCALES,
+  QUIZ_POOL_BOUNDS,
 } from "@kidlearn/types";
 import {
   errorResponse,
@@ -177,7 +179,7 @@ const GENERATE_STORY_DESCRIPTION = [
 ].join("\n");
 
 const GENERATE_QUIZ_DESCRIPTION = [
-  "Writes 5–8 draft quiz questions (6 when `count` is omitted) for an existing lesson, spread across at least three of the four formats and validated against the shared `QuizQuestion` payload contract (FR-AI-03).",
+  `Writes ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} draft quiz questions (${DEFAULT_QUIZ_LENGTH} when \`count\` is omitted) for an existing lesson, spread across at least three of the four formats and validated against the shared \`QuizQuestion\` payload contract (FR-AI-03).`,
   "",
   "**The prompt is grounded in what the lesson taught, not in its title.** Where the lesson itself came from a generation, its learning objectives and narration script are read back out of that job's audit record — the actual teaching text. Otherwise the lesson's intro scripts are the only record of its content the schema holds, and the prompt says so, so the model does not invent material a child was never shown.",
   "",

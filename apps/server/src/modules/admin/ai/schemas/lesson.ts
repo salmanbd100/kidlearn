@@ -1,6 +1,6 @@
 import {
   type Locale,
-  QUIZ_LENGTH_BOUNDS,
+  QUIZ_POOL_BOUNDS,
   QuizQuestionSchema,
 } from "@kidlearn/types";
 import { z } from "zod";
@@ -52,8 +52,8 @@ export function buildLessonGenerationOutputSchema(
       ...bodyShape(languages),
       quizQuestions: z
         .array(QuizQuestionSchema)
-        .min(QUIZ_LENGTH_BOUNDS.min)
-        .max(QUIZ_LENGTH_BOUNDS.max),
+        .min(QUIZ_POOL_BOUNDS.min)
+        .max(QUIZ_POOL_BOUNDS.max),
     })
     .strict();
 }
