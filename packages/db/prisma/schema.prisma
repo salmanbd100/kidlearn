@@ -94,6 +94,7 @@ model ChildProfile {
   streak            Streak?
   sessionEvents     SessionEvent[]
   weeklyReports     WeeklyReport[]
+  quizServings      QuizServing[]
   /// Sessions currently acting as this child (FR-AUTH-06).
   activeInSessions  Session[]        @relation("SessionActiveChild")
 
@@ -329,6 +330,7 @@ model Quiz {
   status    ContentStatus    @default(draft)
   questions QuizQuestion[]
   lesson    Lesson?
+  servings  QuizServing[]
   aiJobId   String?
   aiJob     AIGenerationJob? @relation(fields: [aiJobId], references: [id])
   createdAt DateTime         @default(now())
@@ -363,6 +365,23 @@ model QuizQuestionTranslation {
   audioAsset   MediaAsset?  @relation("QuizQuestionAudio", fields: [audioAssetId], references: [id])
 
   @@unique([questionId, language])
+}
+
+/// Spec 48: the questions one child is served from a quiz's pool, chosen when the lesson is opened, reused on
+/// reload and deleted when the quiz is submitted, so a submission is scored over what was served (FR-QUIZ-10).
+model QuizServing {
+  id          String       @id @default(uuid())
+  childId     String
+  child       ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  quizId      String
+  quiz        Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  questionIds String[]
+  /// "default" | "low" | "mid" | "high" (`MIX_BANDS`) — recorded for analysis, never shown.
+  band        String
+  createdAt   DateTime     @default(now())
+
+  @@unique([childId, quizId])
+  @@index([quizId])
 }
 
 model Story {

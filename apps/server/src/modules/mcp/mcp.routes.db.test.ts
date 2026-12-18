@@ -265,9 +265,9 @@ describe("clientRequestId", () => {
 describe("stories and quizzes", () => {
   it.each([
     ["four", 4],
-    ["nine", 9],
+    ["thirteen", 13],
   ])(
-    "refuses %s quiz questions, outside 5–8 (FR-LSN-04)",
+    "refuses %s quiz questions, outside the 5–12 a pool holds (spec 48)",
     async (_name, count) => {
       const client = await connect();
       const questions = Array.from(
@@ -281,7 +281,7 @@ describe("stories and quizzes", () => {
       });
 
       expect(errorText(result)).toContain(
-        `submit 5 to 8 questions; this has ${count}`,
+        `submit 5 to 12 questions; this has ${count}`,
       );
       expect(await prisma.aIGenerationJob.count()).toBe(0);
     },

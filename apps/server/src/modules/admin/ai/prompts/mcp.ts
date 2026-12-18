@@ -1,7 +1,7 @@
 import {
   GRADE_LEVELS,
   LOCALES,
-  QUIZ_LENGTH_BOUNDS,
+  QUIZ_POOL_BOUNDS,
   QUIZ_QUESTION_TYPES,
 } from "@kidlearn/types";
 import { PLACEHOLDER_ASSET_HOST } from "../placeholder-assets.js";
@@ -64,16 +64,16 @@ ${PLACEHOLDER_RULE}
 7. get_draft_status tells you where a draft is. A rejected draft carries the reviewer's reason — read it before writing the next attempt.
 
 ## Shapes
-- Lesson: title, learningObjectives (${LEARNING_OBJECTIVE_BOUNDS.min}–${LEARNING_OBJECTIVE_BOUNDS.max}, English, internal), introScript (2–3 spoken sentences), narrationScript (60–120 spoken words), quizQuestions (${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max}).
+- Lesson: title, learningObjectives (${LEARNING_OBJECTIVE_BOUNDS.min}–${LEARNING_OBJECTIVE_BOUNDS.max}, English, internal), introScript (2–3 spoken sentences), narrationScript (60–120 spoken words), quizQuestions (${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max}).
 - Story: title, moral, characterDescriptions (${CHARACTER_BOUNDS.min}–${CHARACTER_BOUNDS.max}), pages (${STORY_PAGE_BOUNDS.min}–${STORY_PAGE_BOUNDS.max}, numbered from 1). Every illustrationPrompt names at least one declared character.
-- Quiz: ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max} questions using at least three of the formats ${QUIZ_QUESTION_TYPES.join(", ")}.
+- Quiz: ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} questions using at least three of the formats ${QUIZ_QUESTION_TYPES.join(", ")}.
 - Each quiz question's exact JSON Schema, with a valid example, comes from get_quiz_format_schema. Fetch the ones you use.`;
 }
 
 const SUBMIT_FOOTER = `Call get_authoring_guide first. ${PLACEHOLDER_RULE} ${REVIEW_NOTE} If the answer is an error listing fields, correct those fields and submit again.`;
 
-export const SUBMIT_LESSON_DESCRIPTION = `Submit a complete lesson — its child-facing title, objectives, spoken intro and narration, and ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max} quiz questions — as a draft for human review. Every localised field needs every language in \`languages\`. ${SUBMIT_FOOTER}`;
+export const SUBMIT_LESSON_DESCRIPTION = `Submit a complete lesson — its child-facing title, objectives, spoken intro and narration, and ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} quiz questions — as a draft for human review. Every localised field needs every language in \`languages\`. ${SUBMIT_FOOTER}`;
 
 export const SUBMIT_STORY_DESCRIPTION = `Submit an illustrated story of ${STORY_PAGE_BOUNDS.min}–${STORY_PAGE_BOUNDS.max} pages set in one world, as a draft for human review. Pages are numbered 1..n with no gaps; each page's illustrationPrompt is English and names a declared character. ${SUBMIT_FOOTER}`;
 
-export const SUBMIT_QUIZ_DESCRIPTION = `Submit ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max} quiz questions for an existing lesson, as drafts for human review. Use at least three of the formats ${QUIZ_QUESTION_TYPES.join(", ")}; get_quiz_format_schema has each one's exact shape. Refused while the lesson's quiz is published. ${SUBMIT_FOOTER}`;
+export const SUBMIT_QUIZ_DESCRIPTION = `Submit ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} quiz questions for an existing lesson, as drafts for human review. Use at least three of the formats ${QUIZ_QUESTION_TYPES.join(", ")}; get_quiz_format_schema has each one's exact shape. Refused while the lesson's quiz is published. ${SUBMIT_FOOTER}`;

@@ -1,6 +1,6 @@
 "use client";
 
-import { QUIZ_LENGTH_BOUNDS } from "@kidlearn/types";
+import { QUIZ_POOL_BOUNDS } from "@kidlearn/types";
 import { Button, cn, useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
@@ -142,7 +142,7 @@ const STEPS: Step[] = [
       {
         name: "Quiz",
         isRequired: false,
-        hint: `Create quiz makes one and links it — then Add question, ${QUIZ_LENGTH_BOUNDS.min}–${QUIZ_LENGTH_BOUNDS.max} of them`,
+        hint: `Create quiz makes one and links it — then Add question, ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} of them`,
       },
       {
         name: "Instruction / prompt audio",

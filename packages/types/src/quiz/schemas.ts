@@ -9,9 +9,12 @@ import {
 import {
   addAnswerOptionIssues,
   addDuplicateIdIssues,
+  addHintRevealsAnswerIssues,
   addPairingIssues,
   addSingleBlankTokenIssues,
+  hintRevealsAnswer,
 } from "../refinements.js";
+import { QuizDifficultySchema } from "./pool.js";
 
 /** `satisfies` makes an entry no union member declares a compile error; the reverse is covered in `./schemas.test.ts`. */
 export const QUIZ_QUESTION_TYPES = [
@@ -40,6 +43,34 @@ const PictureQuizOptionSchema = QuizOptionSchema.extend({
 });
 export type PictureQuizOption = z.infer<typeof PictureQuizOptionSchema>;
 
+/** Hint text a Class 1 child can hear in one breath; both locales, like every child-facing string. */
+export const QUIZ_HINT_MAX_CHARS = 140;
+export const QUIZ_HINTS_MAX = 2;
+
+export const QuizHintSchema = z
+  .object({
+    en: z.string().min(1).max(QUIZ_HINT_MAX_CHARS),
+    bn: z.string().min(1).max(QUIZ_HINT_MAX_CHARS),
+  })
+  .strict();
+export type QuizHint = z.infer<typeof QuizHintSchema>;
+
+/**
+ * Spec 48: optional within `SCHEMA_VERSION` 1 — a missing `difficulty` reads as medium, missing `hints` as none.
+ * Shown only after a wrong attempt (FR-QUIZ-09).
+ */
+const questionTuningShape = {
+  difficulty: QuizDifficultySchema.optional(),
+  hints: z.array(QuizHintSchema).min(1).max(QUIZ_HINTS_MAX).optional(),
+};
+
+function correctOptionText(
+  options: readonly QuizOption[],
+  correctOptionId: string,
+): QuizOption["text"] {
+  return options.find((option) => option.id === correctOptionId)?.text;
+}
+
 export const McqQuestionSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
@@ -48,10 +79,14 @@ export const McqQuestionSchema = z
     promptAudio: LocalizedAudioSchema.optional(),
     options: z.array(QuizOptionSchema).min(3).max(4),
     correctOptionId: z.string().min(1),
+    ...questionTuningShape,
   })
   .strict()
   .superRefine((value, ctx) => {
     addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
+    addHintRevealsAnswerIssues(ctx, value.hints, [
+      correctOptionText(value.options, value.correctOptionId),
+    ]);
   });
 export type McqQuestion = z.infer<typeof McqQuestionSchema>;
 
@@ -70,6 +105,7 @@ export const MatchPairQuestionSchema = z
           .strict(),
       )
       .min(1),
+    ...questionTuningShape,
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -97,6 +133,27 @@ export const MatchPairQuestionSchema = z
         }
       });
     }
+
+    // One side alone is just a word from the screen; both sides of a correct pair is the answer.
+    value.hints?.forEach((hint, index) => {
+      const isLeaking = value.correctPairs.some((pair) => {
+        const left = correctOptionText(value.leftColumn, pair.leftId);
+        const right = correctOptionText(value.rightColumn, pair.rightId);
+        return (
+          left !== undefined &&
+          right !== undefined &&
+          hintRevealsAnswer(hint, left) &&
+          hintRevealsAnswer(hint, right)
+        );
+      });
+      if (isLeaking) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["hints", index],
+          message: "a hint must not contain the answer",
+        });
+      }
+    });
   });
 export type MatchPairQuestion = z.infer<typeof MatchPairQuestionSchema>;
 
@@ -110,11 +167,15 @@ export const DragAnswerQuestionSchema = z
     sentence: LocalizedTextSchema,
     options: z.array(QuizOptionSchema).min(2).max(4),
     correctOptionId: z.string().min(1),
+    ...questionTuningShape,
   })
   .strict()
   .superRefine((value, ctx) => {
     addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
     addSingleBlankTokenIssues(ctx, value.sentence, "sentence");
+    addHintRevealsAnswerIssues(ctx, value.hints, [
+      correctOptionText(value.options, value.correctOptionId),
+    ]);
   });
 export type DragAnswerQuestion = z.infer<typeof DragAnswerQuestionSchema>;
 
@@ -126,10 +187,14 @@ export const PictureSelectQuestionSchema = z
     promptAudio: LocalizedAudioSchema.optional(),
     options: z.array(PictureQuizOptionSchema).min(3).max(4),
     correctOptionId: z.string().min(1),
+    ...questionTuningShape,
   })
   .strict()
   .superRefine((value, ctx) => {
     addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
+    addHintRevealsAnswerIssues(ctx, value.hints, [
+      correctOptionText(value.options, value.correctOptionId),
+    ]);
   });
 export type PictureSelectQuestion = z.infer<typeof PictureSelectQuestionSchema>;
 

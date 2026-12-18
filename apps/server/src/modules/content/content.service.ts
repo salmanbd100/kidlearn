@@ -25,6 +25,7 @@ import {
   publishedOnly,
   visibleLessonWhere,
 } from "../../shared/utils/published-for-child.js";
+import { serveQuizQuestions } from "./quiz-serving.service.js";
 
 // Structural, so the service is callable without an HTTP request.
 export type ContentLogger = {
@@ -355,9 +356,22 @@ export async function getLessonForChild(
   if (!lesson) {
     throw ApiError.notFound("Lesson not found");
   }
-  return toLessonDetail(lesson, child.preferredLanguage, log, {
+  const detail = toLessonDetail(lesson, child.preferredLanguage, log, {
     isPreview: false,
   });
+  if (detail.quiz === null) return detail;
+
+  // A child is served a mix from the pool (spec 48); the preview below shows a reviewer all of it.
+  const questions = await serveQuizQuestions(
+    child,
+    {
+      quizId: detail.quiz.id,
+      subjectId: lesson.topic.subjectId,
+      gradeLevels: lesson.gradeLevels,
+    },
+    detail.quiz.questions,
+  );
+  return { ...detail, quiz: { ...detail.quiz, questions } };
 }
 
 // No status gate at all: the admin preview (FR-CMS-04).
@@ -379,6 +393,7 @@ function findLessonRow(where: Prisma.LessonWhereInput) {
     where,
     include: {
       world: { include: { mascotAsset: true, translations: true } },
+      topic: { select: { subjectId: true } },
       translations: {
         include: { introAudioAsset: true },
       },

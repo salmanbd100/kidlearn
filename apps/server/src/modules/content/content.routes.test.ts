@@ -53,6 +53,15 @@ vi.mock("../../config/prisma.js", () => ({
   },
 }));
 
+// The served mix rests on a Serializable upsert and a subject-scoped accuracy query, which a stub cannot prove;
+// `content.service.db.test.ts` covers it against Postgres. Here it passes the pool through in author order, so
+// this suite keeps testing what it always has: the gates, the parsing and the response contract.
+vi.mock("./quiz-serving.service.js", () => ({
+  serveQuizQuestions: vi.fn(
+    async (_child: unknown, _quiz: unknown, questions: unknown[]) => questions,
+  ),
+}));
+
 const { app } = await import("../../app.js");
 const { auth } = await import("../../config/auth.js");
 
@@ -155,6 +164,7 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     world: JUNGLE_WORLD,
+    topic: { subjectId: SUBJECT_ID },
     translations: [
       {
         id: "lt_en",
@@ -836,7 +846,7 @@ describe("GET /api/content/lessons/:id", () => {
     row.quiz.questions[0] = {
       ...row.quiz.questions[0],
       // Assigned rather than spread: the row is typed from the fixture and the unknown key is the point.
-      definition: Object.assign({ difficulty: "easy" }, validMcq),
+      definition: Object.assign({ illustrator: "a newer deploy" }, validMcq),
     };
     db.lessonFindFirst.mockResolvedValue(row);
 
@@ -846,7 +856,7 @@ describe("GET /api/content/lessons/:id", () => {
     expect(res.body.data.lesson.activity.definition).toEqual(validDragDrop);
     expect(res.body.data.lesson.quiz.questions[0].definition).toEqual(validMcq);
     expect(res.text).not.toContain("from a newer deploy");
-    expect(res.text).not.toContain("difficulty");
+    expect(res.text).not.toContain("illustrator");
   });
 
   it("serves a Class 3+ activity and question that carry no narration (FR-QUIZ-05)", async () => {
