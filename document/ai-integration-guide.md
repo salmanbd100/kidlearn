@@ -1060,7 +1060,8 @@ a normal signed-in session.
 
 Nothing is cached between requests: revoke a token and the very next call fails.
 
-> OAuth (needed for ChatGPT and claude.ai web connectors) is planned as Phase C of file 41.
+> OAuth (needed for ChatGPT and claude.ai web connectors) is Phase C of file 41, deferred on
+> 2026-12-18.
 > `capabilities.mcp.oauth` is hard-coded `false` until then.
 
 ### 7.4 The tools

@@ -10,7 +10,11 @@
 > through MCP instead of a server-held Gemini API key.
 > **Status tracking:** update [`00-progress-tracker.md`](./00-progress-tracker.md) when starting/finishing
 > **Where it stands (2026-10-26):** Phases A, B and D merged to `dev` (PR #74). Phase C (OAuth for
-> ChatGPT and claude.ai) is not built — `capabilities.mcp.oauth` is hard-coded `false`. Where the
+> ChatGPT and claude.ai) is not built — `capabilities.mcp.oauth` is hard-coded `false`.
+> **Phase C deferred (2026-12-18):** `mcp()` would make better-auth an OAuth provider for the whole
+> auth instance, parents included (Fact 4), and all it would add is ChatGPT and claude.ai on the web.
+> Every other client in the client-setup table already works with a `klat_` token. Revisit when an
+> admin needs one of those two clients. Phase C's text below stays as the record of how to build it. Where the
 > body below and the code disagree, [Decisions taken during implementation](#decisions-taken-during-implementation)
 > is the newer word. For how the built system works, read
 > [`ai-integration-guide.md`](../ai-integration-guide.md); for the admin's workflow,
@@ -472,7 +476,7 @@ than reproducing screenshots.
     quiz; submit one broken payload and watch the client correct it; approve in the AI Queue;
     confirm the lesson renders in the Student Portal.
 
-### Phase C — OAuth connectors (4–6 h, after 38 · provisioning)
+### Phase C — OAuth connectors (4–6 h, after 38 · provisioning) — *Deferred 2026-12-18*
 
 12. `@better-auth/mcp` + `cimd` + `jwt()`; better-auth OAuth tables migration (Req. 5).
 13. Sign-in dialog resumes the authorise flow; consent page; admin-only enforcement.
@@ -533,7 +537,7 @@ disagree, this list is the newer word.
 - [ ] AI Queue shows source and requester for both kinds of job.
 - [ ] Phase B manual check (step 11) recorded on the PR.
 - [ ] Phase C: a lesson authored from ChatGPT and one from claude.ai reach the AI Queue on
-      `api.dev.kidlearn.net`, recorded on the PR.
+      `api.dev.kidlearn.net`, recorded on the PR. *Deferred with Phase C (2026-12-18).*
 
 ## Testing
 
@@ -572,7 +576,9 @@ disagree, this list is the newer word.
 ## Open Questions for Review
 
 1. **Token lifetime** — accept 7-day default / 30-day max for draft-only tokens, or hold to 12 h?
+   *Built as 7-day default / 30-day max (Req. 4), with rotation revoking tokens (I17).*
 2. **Images without Gemini** — keep `GEMINI_API_KEY` for illustrations only, or accept manual
-   upload as the only image path once text moves to MCP?
+   upload as the only image path once text moves to MCP? *Answered by file 45: illustrations route
+   to whichever image provider is configured, and with none the admin uploads by hand.*
 3. **Dynamic client registration** — if ChatGPT's connector still needs DCR, do we enable
-   authenticated DCR, or wait for CIMD support?
+   authenticated DCR, or wait for CIMD support? *Moot while Phase C is deferred.*
