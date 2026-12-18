@@ -127,6 +127,8 @@ export function addSingleBlankTokenIssues(
 
 type LocalizedStrings = { en?: string; bn?: string };
 
+const NUMERIC_ANSWER = /^\p{Nd}+(?:[.,]\p{Nd}+)*$/u;
+
 function normaliseForMatch(text: string): string {
   return text.normalize("NFC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -150,8 +152,12 @@ export function hintRevealsAnswer(
 
   return needles.some((needle) => {
     const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Bangla writes a classifier straight onto a numeral (`৫টি`), so a number ends at the next non-digit.
+    const boundary = NUMERIC_ANSWER.test(needle)
+      ? "\\p{N}"
+      : "\\p{L}\\p{M}\\p{N}";
     const pattern = new RegExp(
-      `(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])`,
+      `(?<![${boundary}])${escaped}(?![${boundary}])`,
       "u",
     );
     return haystacks.some((haystack) => pattern.test(haystack));

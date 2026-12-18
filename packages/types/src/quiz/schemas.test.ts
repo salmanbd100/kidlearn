@@ -471,6 +471,9 @@ describe("hintRevealsAnswer", () => {
     [{ en: "It is 2." }, { en: "2" }, true],
     [{ bn: "নীলাকাশ দেখো" }, { bn: "নীল" }, false],
     [{ bn: "আকাশ নীল" }, { bn: "নীল" }, true],
+    [{ bn: "গুনে দেখো, ৫টি আম আছে" }, { bn: "৫" }, true],
+    [{ bn: "১৫টি আম" }, { bn: "৫" }, false],
+    [{ en: "There are 5 apples." }, { en: "5" }, true],
     [{ en: "Look up (a+b)." }, { en: "(a+b)" }, true],
     [{ en: "Anything" }, {}, false],
   ])("hint %j with answer %j → %s", (hint, answer, expected) => {
