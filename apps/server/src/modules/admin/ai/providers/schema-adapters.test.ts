@@ -2,9 +2,12 @@ import {
   ExplainerSchema,
   QUIZ_QUESTION_SCHEMAS,
   QuizQuestionSchema,
+  type QuizQuestionType,
+  quizGenerationQuestionSchema,
 } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import { type ZodTypeAny, z } from "zod";
+import { buildExplainerGenerationSchema } from "../schemas/explainer.js";
 import { buildLessonBodyOutputSchema } from "../schemas/lesson.js";
 import { buildQuizGenerationOutputSchema } from "../schemas/quiz.js";
 import { buildStoryGenerationOutputSchema } from "../schemas/story.js";
@@ -26,6 +29,11 @@ const GENERATION_SCHEMAS: [string, ZodTypeAny][] = [
   ["quiz", buildQuizGenerationOutputSchema(6)],
   ["quiz question union", QuizQuestionSchema],
   ["explainer", ExplainerSchema],
+  ["explainer generation", buildExplainerGenerationSchema("CLASS_3")],
+  ...Object.keys(QUIZ_QUESTION_SCHEMAS).map((format): [string, ZodTypeAny] => [
+    `generated question (${format})`,
+    quizGenerationQuestionSchema(format as QuizQuestionType, "easy"),
+  ]),
   ...Object.entries(QUIZ_QUESTION_SCHEMAS).map(
     ([format, schema]): [string, ZodTypeAny] => [
       `quiz question (${format})`,
@@ -95,6 +103,26 @@ describe.each(GENERATION_SCHEMAS)("%s", (_name, schema) => {
     }
   });
 });
+
+// Anthropic refuses a structured-output schema past these, and the router does not fall back past a 400.
+describe.each(GENERATION_SCHEMAS.filter(([name]) => /generat/.test(name)))(
+  "%s within Anthropic's complexity limits",
+  (_name, schema) => {
+    it("has at most 24 optional properties and 16 unions", () => {
+      const all = nodes(toAnthropicSchema(schema));
+      const optional = all.reduce((sum, node) => {
+        if (!isNode(node.properties)) return sum;
+        const required = Array.isArray(node.required) ? node.required : [];
+        return sum + Object.keys(node.properties).length - required.length;
+      }, 0);
+
+      expect(optional).toBeLessThanOrEqual(24);
+      expect(all.filter((node) => "anyOf" in node).length).toBeLessThanOrEqual(
+        16,
+      );
+    });
+  },
+);
 
 describe("stripOpenAiNulls", () => {
   const Shape = z.discriminatedUnion("kind", [

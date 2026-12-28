@@ -310,6 +310,16 @@ describe("POST /api/admin/ai/generate/lesson", () => {
     expect(service.generateLesson).not.toHaveBeenCalled();
   });
 
+  it("rejects a lesson asked for in one language, since its cards hold both", async () => {
+    const res = await request(app)
+      .post(PATH)
+      .set("Cookie", "session=admin")
+      .send(body({ languages: ["en"] }));
+
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain("send en and bn");
+  });
+
   it("400s on a repeated language", async () => {
     // A repeat asks for the same script twice, making the schema's locale keys ambiguous.
     const res = await request(app)

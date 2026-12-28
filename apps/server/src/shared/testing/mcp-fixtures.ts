@@ -31,10 +31,6 @@ export function mcpLessonArgs(
       title: { en: "Count the Apples", bn: "আপেল গুনি" },
       learningObjectives: ["Count to three", "Match a number to a group"],
       introScript: { en: "Hello! Let's count.", bn: "হ্যালো! চলো গুনি।" },
-      narrationScript: {
-        en: "One, two, three apples.",
-        bn: "এক, দুই, তিন আপেল।",
-      },
       quizQuestions: MCP_QUIZ_QUESTIONS,
     },
     ...overrides,

@@ -1,30 +1,52 @@
 import type { GradeLevel, Prisma } from "@kidlearn/db";
 import {
-  DEFAULT_QUIZ_LENGTH,
+  ExplainerSchema,
   type Locale,
   safeParseQuizQuestion,
 } from "@kidlearn/types";
+import { z } from "zod";
 import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { slugify } from "../../../../shared/utils/slug.js";
 import {
   generateQuestions,
-  planQuestionFormats,
+  type PlannedQuestion,
+  planQuestionPool,
 } from "../generate-questions.js";
+import { describeCards } from "../lesson-context.js";
 import { withPlaceholderAssets } from "../placeholder-assets.js";
 import {
-  buildLessonQuestionUserPrompt,
+  buildExplainerUserPrompt,
+  EXPLAINER_PROMPT_VERSION,
+} from "../prompts/explainer.js";
+import {
   buildLessonUserPrompt,
   KIDLEARN_SYSTEM_PROMPT,
+  LESSON_PROMPT_VERSION,
+  SYSTEM_PROMPT_VERSION,
 } from "../prompts/lesson.js";
+import {
+  buildLessonQuestionUserPrompt,
+  QUIZ_PROMPT_VERSION,
+} from "../prompts/quiz.js";
 import { router } from "../providers/router.js";
 import { runGenerationJob } from "../run-generation-job.js";
+import {
+  buildExplainerGenerationSchema,
+  type GeneratedExplainer,
+  stripIllustrationPrompts,
+} from "../schemas/explainer.js";
 import {
   buildLessonBodyOutputSchema,
   buildLessonGenerationOutputSchema,
   type LessonGenerationOutput,
+  type SubmittedLesson,
 } from "../schemas/lesson.js";
-import type { GenerationContext } from "../types.js";
+import type {
+  GenerationContext,
+  StructuredGeneration,
+  TokenUsage,
+} from "../types.js";
 
 export interface GenerateLessonInput {
   gradeLevel: GradeLevel;
@@ -93,7 +115,13 @@ export async function generateLesson(
 ): Promise<GenerateLessonResult> {
   const prepared = await prepareLesson(input);
 
-  const schema = buildLessonGenerationOutputSchema(input.languages);
+  const plan = planQuestionPool(input.gradeLevel);
+  const schema = buildLessonGenerationOutputSchema({
+    languages: input.languages,
+    grade: input.gradeLevel,
+    plan,
+  });
+  const explainerSchema = buildExplainerGenerationSchema(input.gradeLevel);
   const bodySchema = buildLessonBodyOutputSchema(input.languages);
   const promptInput = {
     gradeLevel: input.gradeLevel,
@@ -103,10 +131,27 @@ export async function generateLesson(
     languages: input.languages,
   };
   const userPrompt = buildLessonUserPrompt(promptInput);
-  const formats = planQuestionFormats(DEFAULT_QUIZ_LENGTH);
+  const questionPrompt = (
+    slot: PlannedQuestion,
+    position: number,
+    cardText: string,
+  ) =>
+    buildLessonQuestionUserPrompt({
+      ...promptInput,
+      ...slot,
+      position,
+      total: plan.length,
+      cardText,
+    });
 
   return runGenerationJob<LessonGenerationOutput>({
     type: "lesson",
+    promptVersion: [
+      SYSTEM_PROMPT_VERSION,
+      LESSON_PROMPT_VERSION,
+      EXPLAINER_PROMPT_VERSION,
+      QUIZ_PROMPT_VERSION,
+    ].join("+"),
     ...(context.requestedById === undefined
       ? {}
       : { requestedById: context.requestedById }),
@@ -115,53 +160,60 @@ export async function generateLesson(
       ...prepared.jobInput,
       systemPrompt: KIDLEARN_SYSTEM_PROMPT,
       userPrompt,
-      questionPrompts: formats.map((format, index) =>
-        buildLessonQuestionUserPrompt({
-          ...promptInput,
-          format,
-          position: index + 1,
-          total: formats.length,
-        }),
-      ),
+      // The explainer and question prompts quote the text written before them, which only the calls know.
+      questionPlan: plan.map(({ format, difficulty }) => ({
+        format,
+        difficulty,
+      })),
     },
     schema,
     generate: async (retryFeedback, scope) => {
+      const feedback =
+        retryFeedback === undefined ? {} : { feedback: retryFeedback };
       const body = await router.text(
         "lesson",
         {
           system: KIDLEARN_SYSTEM_PROMPT,
           user: userPrompt,
           schema: bodySchema,
-          ...(retryFeedback === undefined ? {} : { feedback: retryFeedback }),
+          ...feedback,
         },
-        { scope },
+        { scope, promptVersion: LESSON_PROMPT_VERSION },
       );
 
-      // A short body means the questions would be written for narration that does not exist.
-      if (body.stopReason === "refusal" || body.stopReason === "max_tokens") {
-        return body;
-      }
+      // A short body means the cards would be written for objectives that do not exist.
+      if (isUnfinished(body)) return body;
 
+      const explainer = await router.text(
+        "explainer",
+        {
+          system: KIDLEARN_SYSTEM_PROMPT,
+          user: buildExplainerUserPrompt({
+            ...promptInput,
+            learningObjectives: readObjectives(body.raw),
+          }),
+          schema: explainerSchema,
+          ...feedback,
+        },
+        { scope, promptVersion: EXPLAINER_PROMPT_VERSION },
+      );
+      const usage = addUsage(body.usage, explainer.usage);
+      if (isUnfinished(explainer)) return { ...explainer, usage };
+
+      const cardText = describeCards(explainer.raw);
       const quiz = await generateQuestions({
         system: KIDLEARN_SYSTEM_PROMPT,
-        formats,
-        buildPrompt: (format, position) =>
-          buildLessonQuestionUserPrompt({
-            ...promptInput,
-            format,
-            position,
-            total: formats.length,
-          }),
+        plan,
+        buildPrompt: (slot, position) =>
+          questionPrompt(slot, position, cardText),
+        promptVersion: QUIZ_PROMPT_VERSION,
         ...(retryFeedback === undefined ? {} : { retryFeedback }),
         scope,
       });
 
       return {
-        raw: assemble(body.raw, quiz.questions),
-        usage: {
-          inputTokens: body.usage.inputTokens + quiz.usage.inputTokens,
-          outputTokens: body.usage.outputTokens + quiz.usage.outputTokens,
-        },
+        raw: assemble(body.raw, explainer.raw, quiz.questions),
+        usage: addUsage(usage, quiz.usage),
         stopReason: quiz.stopReason,
         ...(quiz.refusal === undefined ? {} : { refusal: quiz.refusal }),
       };
@@ -179,11 +231,34 @@ export async function generateLesson(
 }
 
 // A non-object body is left unwrapped so the reviewer sees what the model actually answered.
-function assemble(body: unknown, quizQuestions: unknown[]): unknown {
+function assemble(
+  body: unknown,
+  explainer: unknown,
+  quizQuestions: unknown[],
+): unknown {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return body;
   }
-  return { ...body, quizQuestions };
+  return { ...body, explainer, quizQuestions };
+}
+
+function isUnfinished({ stopReason }: StructuredGeneration): boolean {
+  return stopReason === "refusal" || stopReason === "max_tokens";
+}
+
+function addUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
+  return {
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+  };
+}
+
+// Read before validation: a malformed body still gets its cards asked for, and fails as a whole afterwards.
+function readObjectives(body: unknown): string[] {
+  const parsed = z
+    .object({ learningObjectives: z.array(z.string()) })
+    .safeParse(body);
+  return parsed.success ? parsed.data.learningObjectives : [];
 }
 
 async function resolveWorldId(input: GenerateLessonInput): Promise<string> {
@@ -218,7 +293,8 @@ export async function persistLesson({
   worldId,
 }: {
   input: GenerateLessonInput;
-  parsed: LessonGenerationOutput;
+  /** `explainer` is absent for an MCP draft. */
+  parsed: SubmittedLesson & { explainer?: GeneratedExplainer };
   jobId: string;
   tx: Prisma.TransactionClient;
   topicId: string;
@@ -262,8 +338,17 @@ export async function persistLesson({
     questionIds.push(row.id);
   }
 
+  const explainer =
+    parsed.explainer === undefined
+      ? undefined
+      : // The same two guards a question gets: no invented URL, and re-parsed just before it becomes JSONB.
+        ExplainerSchema.parse(
+          withPlaceholderAssets(stripIllustrationPrompts(parsed.explainer)),
+        );
+
   const lesson = await tx.lesson.create({
     data: {
+      ...(explainer === undefined ? {} : { explainer }),
       topicId,
       worldId,
       slug,

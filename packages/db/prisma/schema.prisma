@@ -655,6 +655,8 @@ model AIGenerationJob {
   /// The provider and model that wrote the accepted output, after any fallback; NULL for MCP jobs.
   provider        AIProvider?
   model           String?
+  /// The versions of every prompt the job used, `system.v1+quiz.v1`; NULL for MCP and media jobs (FR-AI-13).
+  promptVersion   String?
   requestedById   String?
   requestedBy     AdminUser?        @relation("AIJobRequester", fields: [requestedById], references: [id])
   /// MCP `initialize` clientInfo — self-reported by the client, shown to reviewers, never trusted.

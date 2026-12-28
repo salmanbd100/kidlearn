@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@kidlearn/types";
-import { DEFAULT_QUIZ_LENGTH, LOCALES } from "@kidlearn/types";
+import { LOCALES } from "@kidlearn/types";
 import { Button } from "@kidlearn/ui";
 import { useState } from "react";
 import { useAiCapabilities } from "@/app/(admin)/context/ai-capabilities";
@@ -32,7 +32,6 @@ export function GenerateQuizButton({
 
     const result = await generateQuiz({
       lessonId,
-      count: DEFAULT_QUIZ_LENGTH,
       languages: LANGUAGES,
     });
 
@@ -52,7 +51,7 @@ export function GenerateQuizButton({
     }
 
     onGenerated(
-      `${DEFAULT_QUIZ_LENGTH} draft questions added to this lesson's quiz. They are in the review queue and invisible to children until published.`,
+      "A pool of draft questions was added to this lesson's quiz. They are in the review queue and invisible to children until published.",
     );
   }
 

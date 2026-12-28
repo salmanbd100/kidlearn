@@ -14,7 +14,7 @@ import {
   addSingleBlankTokenIssues,
   hintRevealsAnswer,
 } from "../refinements.js";
-import { QuizDifficultySchema } from "./pool.js";
+import { type QuizDifficulty, QuizDifficultySchema } from "./pool.js";
 
 /** `satisfies` makes an entry no union member declares a compile error; the reverse is covered in `./schemas.test.ts`. */
 export const QUIZ_QUESTION_TYPES = [
@@ -71,7 +71,7 @@ function correctOptionText(
   return options.find((option) => option.id === correctOptionId)?.text;
 }
 
-export const McqQuestionSchema = z
+const McqQuestionObject = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("mcq"),
@@ -81,16 +81,22 @@ export const McqQuestionSchema = z
     correctOptionId: z.string().min(1),
     ...questionTuningShape,
   })
-  .strict()
-  .superRefine((value, ctx) => {
-    addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
-    addHintRevealsAnswerIssues(ctx, value.hints, [
-      correctOptionText(value.options, value.correctOptionId),
-    ]);
-  });
+  .strict();
+
+function addMcqIssues(
+  value: z.infer<typeof McqQuestionObject>,
+  ctx: z.RefinementCtx,
+): void {
+  addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
+  addHintRevealsAnswerIssues(ctx, value.hints, [
+    correctOptionText(value.options, value.correctOptionId),
+  ]);
+}
+
+export const McqQuestionSchema = McqQuestionObject.superRefine(addMcqIssues);
 export type McqQuestion = z.infer<typeof McqQuestionSchema>;
 
-export const MatchPairQuestionSchema = z
+const MatchPairQuestionObject = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("match_pair"),
@@ -107,57 +113,64 @@ export const MatchPairQuestionSchema = z
       .min(1),
     ...questionTuningShape,
   })
-  .strict()
-  .superRefine((value, ctx) => {
-    addDuplicateIdIssues(ctx, value.leftColumn, "leftColumn");
-    addDuplicateIdIssues(ctx, value.rightColumn, "rightColumn");
-    addPairingIssues(
-      ctx,
-      value.leftColumn,
-      value.rightColumn,
-      value.correctPairs,
-      "correctPairs",
-    );
+  .strict();
 
-    for (const [field, column] of [
-      ["leftColumn", value.leftColumn],
-      ["rightColumn", value.rightColumn],
-    ] as const) {
-      column.forEach((option, index) => {
-        if (option.text === undefined && option.image === undefined) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [field, index],
-            message: "each option needs text or image",
-          });
-        }
-      });
-    }
+function addMatchPairIssues(
+  value: z.infer<typeof MatchPairQuestionObject>,
+  ctx: z.RefinementCtx,
+): void {
+  addDuplicateIdIssues(ctx, value.leftColumn, "leftColumn");
+  addDuplicateIdIssues(ctx, value.rightColumn, "rightColumn");
+  addPairingIssues(
+    ctx,
+    value.leftColumn,
+    value.rightColumn,
+    value.correctPairs,
+    "correctPairs",
+  );
 
-    // One side alone is just a word from the screen; both sides of a correct pair is the answer.
-    value.hints?.forEach((hint, index) => {
-      const isLeaking = value.correctPairs.some((pair) => {
-        const left = correctOptionText(value.leftColumn, pair.leftId);
-        const right = correctOptionText(value.rightColumn, pair.rightId);
-        return (
-          left !== undefined &&
-          right !== undefined &&
-          hintRevealsAnswer(hint, left) &&
-          hintRevealsAnswer(hint, right)
-        );
-      });
-      if (isLeaking) {
+  for (const [field, column] of [
+    ["leftColumn", value.leftColumn],
+    ["rightColumn", value.rightColumn],
+  ] as const) {
+    column.forEach((option, index) => {
+      if (option.text === undefined && option.image === undefined) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["hints", index],
-          message: "a hint must not contain the answer",
+          path: [field, index],
+          message: "each option needs text or image",
         });
       }
     });
+  }
+
+  // One side alone is just a word from the screen; both sides of a correct pair is the answer.
+  value.hints?.forEach((hint, index) => {
+    const isLeaking = value.correctPairs.some((pair) => {
+      const left = correctOptionText(value.leftColumn, pair.leftId);
+      const right = correctOptionText(value.rightColumn, pair.rightId);
+      return (
+        left !== undefined &&
+        right !== undefined &&
+        hintRevealsAnswer(hint, left) &&
+        hintRevealsAnswer(hint, right)
+      );
+    });
+    if (isLeaking) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["hints", index],
+        message: "a hint must not contain the answer",
+      });
+    }
   });
+}
+
+export const MatchPairQuestionSchema =
+  MatchPairQuestionObject.superRefine(addMatchPairIssues);
 export type MatchPairQuestion = z.infer<typeof MatchPairQuestionSchema>;
 
-export const DragAnswerQuestionSchema = z
+const DragAnswerQuestionObject = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("drag_answer"),
@@ -169,17 +182,24 @@ export const DragAnswerQuestionSchema = z
     correctOptionId: z.string().min(1),
     ...questionTuningShape,
   })
-  .strict()
-  .superRefine((value, ctx) => {
-    addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
-    addSingleBlankTokenIssues(ctx, value.sentence, "sentence");
-    addHintRevealsAnswerIssues(ctx, value.hints, [
-      correctOptionText(value.options, value.correctOptionId),
-    ]);
-  });
+  .strict();
+
+function addDragAnswerIssues(
+  value: z.infer<typeof DragAnswerQuestionObject>,
+  ctx: z.RefinementCtx,
+): void {
+  addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
+  addSingleBlankTokenIssues(ctx, value.sentence, "sentence");
+  addHintRevealsAnswerIssues(ctx, value.hints, [
+    correctOptionText(value.options, value.correctOptionId),
+  ]);
+}
+
+export const DragAnswerQuestionSchema =
+  DragAnswerQuestionObject.superRefine(addDragAnswerIssues);
 export type DragAnswerQuestion = z.infer<typeof DragAnswerQuestionSchema>;
 
-export const PictureSelectQuestionSchema = z
+const PictureSelectQuestionObject = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     type: z.literal("picture_select"),
@@ -189,13 +209,20 @@ export const PictureSelectQuestionSchema = z
     correctOptionId: z.string().min(1),
     ...questionTuningShape,
   })
-  .strict()
-  .superRefine((value, ctx) => {
-    addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
-    addHintRevealsAnswerIssues(ctx, value.hints, [
-      correctOptionText(value.options, value.correctOptionId),
-    ]);
-  });
+  .strict();
+
+function addPictureSelectIssues(
+  value: z.infer<typeof PictureSelectQuestionObject>,
+  ctx: z.RefinementCtx,
+): void {
+  addAnswerOptionIssues(ctx, value.options, value.correctOptionId);
+  addHintRevealsAnswerIssues(ctx, value.hints, [
+    correctOptionText(value.options, value.correctOptionId),
+  ]);
+}
+
+export const PictureSelectQuestionSchema =
+  PictureSelectQuestionObject.superRefine(addPictureSelectIssues);
 export type PictureSelectQuestion = z.infer<typeof PictureSelectQuestionSchema>;
 
 export const QuizQuestionSchema = z.union([
@@ -213,3 +240,37 @@ export const QUIZ_QUESTION_SCHEMAS = {
   drag_answer: DragAnswerQuestionSchema,
   picture_select: PictureSelectQuestionSchema,
 } satisfies Record<QuizQuestionType, z.ZodTypeAny>;
+
+/** A generated question carries both, though stored payloads written before spec 48 need neither. */
+const generatedTuningShape = (difficulty: QuizDifficulty | undefined) => ({
+  difficulty:
+    difficulty === undefined ? QuizDifficultySchema : z.literal(difficulty),
+  hints: z.array(QuizHintSchema).min(1).max(QUIZ_HINTS_MAX),
+});
+
+/**
+ * What a generator holds a model to (spec 46): the stored rules, with `difficulty` and `hints` required. Naming a
+ * `difficulty` pins it, so the pool's per-tier counts hold by construction.
+ */
+export function quizGenerationQuestionSchema(
+  format: QuizQuestionType,
+  difficulty?: QuizDifficulty,
+): z.ZodType<QuizQuestionDefinition, z.ZodTypeDef, unknown> {
+  const tuning = generatedTuningShape(difficulty);
+  switch (format) {
+    case "mcq":
+      return McqQuestionObject.extend(tuning).superRefine(addMcqIssues);
+    case "match_pair":
+      return MatchPairQuestionObject.extend(tuning).superRefine(
+        addMatchPairIssues,
+      );
+    case "drag_answer":
+      return DragAnswerQuestionObject.extend(tuning).superRefine(
+        addDragAnswerIssues,
+      );
+    case "picture_select":
+      return PictureSelectQuestionObject.extend(tuning).superRefine(
+        addPictureSelectIssues,
+      );
+  }
+}

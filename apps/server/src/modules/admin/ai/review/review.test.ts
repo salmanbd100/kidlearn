@@ -452,6 +452,23 @@ describe("approveJob", () => {
     expect(store.quizzes[0].status).toBe("draft");
   });
 
+  it("blocks approving a lesson whose card still holds a generated placeholder asset", async () => {
+    const jobId = seedLessonJob();
+    store.lessons[0].explainer = JSON.parse(
+      JSON.stringify(explainerWithNestedMedia).replace(
+        explainerWithNestedMediaUrls.cardImage,
+        `${PLACEHOLDER_ASSET_HOST}/image/en/leaf.png`,
+      ),
+    );
+
+    const error = await expectRejection(approveJob(jobId, REVIEWER));
+
+    expect(JSON.stringify(error.details)).toContain(
+      "explainer card still pointing at a generated placeholder",
+    );
+    expect(store.lessons[0].status).toBe("draft");
+  });
+
   describe("the lesson's explainer media goes through the publish guard", () => {
     const urls = Object.values(explainerWithNestedMediaUrls);
 

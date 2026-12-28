@@ -28,7 +28,7 @@ import {
   buildRetryFeedback,
   flatten,
 } from "../../admin/ai/run-generation-job.js";
-import { buildLessonGenerationOutputSchema } from "../../admin/ai/schemas/lesson.js";
+import { buildSubmittedLessonSchema } from "../../admin/ai/schemas/lesson.js";
 import { buildQuizGenerationOutputSchema } from "../../admin/ai/schemas/quiz.js";
 import {
   buildStoryGenerationOutputSchema,
@@ -101,7 +101,7 @@ export function registerDraftTools(server: McpServer, caller: McpCaller): void {
         const content = validateContent(
           caller,
           tool,
-          buildLessonGenerationOutputSchema(request.languages),
+          buildSubmittedLessonSchema(request.languages),
           lesson,
         );
         if (!content.ok) return content.result;

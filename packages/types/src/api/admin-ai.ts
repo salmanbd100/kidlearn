@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { DEFAULT_QUIZ_LENGTH } from "../domain/quiz-length.js";
 import { ExplainerSchema } from "../lesson/explainer.js";
-import { AssetKindSchema, LocaleSchema } from "../primitives.js";
+import { AssetKindSchema, LOCALES, LocaleSchema } from "../primitives.js";
 import { QUIZ_POOL_BOUNDS } from "../quiz/pool.js";
 import { ContentStatusSchema } from "./admin-content.js";
 import { GradeLevelSchema } from "./children.js";
@@ -43,7 +42,13 @@ export const GenerateLessonSchema = z
     topicId: z.string().uuid(),
     worldId: z.string().uuid().optional(),
     lessonFocus: z.string().min(3).max(200),
-    languages: GenerationLanguagesSchema,
+    // A field rule, not an object one: the MCP tool schema extends this object.
+    languages: GenerationLanguagesSchema.refine(
+      (values) => LOCALES.every((locale) => values.includes(locale)),
+      "a lesson is written in both languages: send en and bn",
+    ).describe(
+      "Both `en` and `bn`. The lesson's explainer cards are one payload holding both.",
+    ),
   })
   .strict();
 
@@ -77,7 +82,7 @@ export const GenerateQuizSchema = z
       .max(QUIZ_POOL_BOUNDS.max)
       .optional()
       .describe(
-        `How many questions to write, ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max}; ${DEFAULT_QUIZ_LENGTH} when omitted.`,
+        `How many questions to write, ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max}; the pool size for the lesson's youngest class when omitted.`,
       ),
     languages: GenerationLanguagesSchema,
   })

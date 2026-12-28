@@ -1,6 +1,9 @@
 import type { GradeLevel } from "@kidlearn/db";
-import type { Locale } from "@kidlearn/types";
+import { type Locale, lowestGrade } from "@kidlearn/types";
+import { describeClassRules } from "./class-rules.js";
 import { GRADE_LABELS, LOCALE_LABELS } from "./labels.js";
+
+export const STORY_PROMPT_VERSION = "story.v1";
 
 export interface StoryPromptInput {
   gradeLevels: readonly GradeLevel[];
@@ -22,6 +25,7 @@ export function buildStoryUserPrompt(input: StoryPromptInput): string {
   return `Write an illustrated children's story.
 
 Classes: ${gradeLevels}
+Write for the youngest of them: ${describeClassRules(lowestGrade(input.gradeLevels, "CLASS_1"))}
 Theme / moral to teach: ${input.theme}
 World: ${input.worldName} (${input.worldSlug}) — the setting, characters, and atmosphere must belong
 to this world (e.g. jungle animals for jungle, sea creatures for ocean).

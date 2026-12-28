@@ -1,22 +1,27 @@
 import type { GradeLevel, Prisma } from "@kidlearn/db";
 import {
-  DEFAULT_QUIZ_LENGTH,
   type Locale,
-  type QuizQuestionType,
+  lowestGrade,
+  QUIZ_POOL_BY_CLASS,
   safeParseQuizQuestion,
 } from "@kidlearn/types";
 import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import {
   generateQuestions,
-  planQuestionFormats,
+  type PlannedQuestion,
+  planQuestionPool,
 } from "../generate-questions.js";
+import { buildLessonContext } from "../lesson-context.js";
 import { withPlaceholderAssets } from "../placeholder-assets.js";
-import { KIDLEARN_SYSTEM_PROMPT } from "../prompts/lesson.js";
-import { buildQuizUserPrompt } from "../prompts/quiz.js";
+import {
+  KIDLEARN_SYSTEM_PROMPT,
+  SYSTEM_PROMPT_VERSION,
+} from "../prompts/lesson.js";
+import { buildQuizUserPrompt, QUIZ_PROMPT_VERSION } from "../prompts/quiz.js";
 import { runGenerationJob } from "../run-generation-job.js";
 import {
-  buildQuizGenerationOutputSchema,
+  buildQuizPoolOutputSchema,
   type QuizGenerationOutput,
 } from "../schemas/quiz.js";
 import type { GenerationContext } from "../types.js";
@@ -55,6 +60,7 @@ export async function prepareQuiz(
       title: true,
       gradeLevels: true,
       aiJobId: true,
+      explainer: true,
       quiz: { select: { id: true, status: true } },
       translations: {
         select: { language: true, title: true, introScript: true },
@@ -67,7 +73,9 @@ export async function prepareQuiz(
     throw quizPublishedConflict();
   }
 
-  const count = input.count ?? DEFAULT_QUIZ_LENGTH;
+  const count =
+    input.count ??
+    QUIZ_POOL_BY_CLASS[lowestGrade(lesson.gradeLevels, "CLASS_1")];
   const lessonContext = await buildLessonContext(lesson);
 
   return {
@@ -114,15 +122,18 @@ export async function generateQuiz(
   const prepared = await prepareQuiz(input);
   const { count } = prepared;
 
-  const schema = buildQuizGenerationOutputSchema(count);
-  const formats = planQuestionFormats(count);
-  const buildPrompt = (format: QuizQuestionType, position: number) =>
+  const plan = planQuestionPool(
+    lowestGrade(prepared.gradeLevels, "CLASS_1"),
+    count,
+  );
+  const schema = buildQuizPoolOutputSchema(plan);
+  const buildPrompt = (slot: PlannedQuestion, position: number) =>
     buildQuizUserPrompt({
       lessonTitle: prepared.lessonTitle,
       gradeLevels: prepared.gradeLevels,
       lessonContext: prepared.lessonContext,
       languages: input.languages,
-      format,
+      ...slot,
       position,
       total: count,
     });
@@ -133,21 +144,23 @@ export async function generateQuiz(
 
   const result = await runGenerationJob<QuizGenerationOutput>({
     type: "quiz",
+    promptVersion: `${SYSTEM_PROMPT_VERSION}+${QUIZ_PROMPT_VERSION}`,
     ...(context.requestedById === undefined
       ? {}
       : { requestedById: context.requestedById }),
     input: {
       ...prepared.jobInput,
       systemPrompt: KIDLEARN_SYSTEM_PROMPT,
-      userPrompts: formats.map(buildPrompt),
+      userPrompts: plan.map((slot, index) => buildPrompt(slot, index + 1)),
     },
     schema,
     // One call per question; retry feedback rides along as a second user turn (see generators/lesson.ts).
     generate: async (retryFeedback, scope) => {
       const quiz = await generateQuestions({
         system: KIDLEARN_SYSTEM_PROMPT,
-        formats,
+        plan,
         buildPrompt,
+        promptVersion: QUIZ_PROMPT_VERSION,
         ...(retryFeedback === undefined ? {} : { retryFeedback }),
         scope,
       });
@@ -207,86 +220,6 @@ export async function persistQuiz({
     lessonTitle: prepared.lessonTitle,
     ...(lesson.quiz === null ? {} : { existingQuizId: lesson.quiz.id }),
   });
-}
-
-export async function buildLessonContext(lesson: {
-  aiJobId: string | null;
-  title: string;
-  translations: Array<{ language: string; title: string; introScript: string }>;
-}): Promise<string> {
-  const generated =
-    lesson.aiJobId === null
-      ? undefined
-      : await readGeneratedContext(lesson.aiJobId);
-  if (generated !== undefined) return generated;
-
-  const intros = lesson.translations
-    .map((one) => `- (${one.language}) ${one.title}: ${one.introScript}`)
-    .join("\n");
-
-  return [
-    "Only the lesson's introduction is recorded, not its full teaching script, so keep the questions",
-    "to what the title and this introduction plainly cover — do not invent material.",
-    intros === "" ? `- ${lesson.title}` : intros,
-  ].join("\n");
-}
-
-async function readGeneratedContext(
-  aiJobId: string,
-): Promise<string | undefined> {
-  const job = await prisma.aIGenerationJob.findUnique({
-    where: { id: aiJobId },
-    select: { rawOutput: true },
-  });
-  const parsed = readParsedLesson(job?.rawOutput);
-  if (parsed === undefined) return undefined;
-
-  const objectives = parsed.learningObjectives
-    .map((one) => `- ${one}`)
-    .join("\n");
-  const narration = Object.entries(parsed.narrationScript)
-    .map(([language, text]) => `(${language}) ${text}`)
-    .join("\n\n");
-
-  const sections = [
-    objectives === "" ? undefined : `Learning objectives:\n${objectives}`,
-    narration === "" ? undefined : `Narration script:\n${narration}`,
-  ].filter((one): one is string => one !== undefined);
-
-  return sections.length === 0 ? undefined : sections.join("\n\n");
-}
-
-function readParsedLesson(rawOutput: unknown):
-  | {
-      learningObjectives: string[];
-      narrationScript: Record<string, string>;
-    }
-  | undefined {
-  if (!isRecord(rawOutput)) return undefined;
-  const parsed = rawOutput.parsed;
-  if (!isRecord(parsed)) return undefined;
-
-  const objectives = Array.isArray(parsed.learningObjectives)
-    ? parsed.learningObjectives.filter(
-        (one): one is string => typeof one === "string",
-      )
-    : [];
-
-  const narration: Record<string, string> = {};
-  if (isRecord(parsed.narrationScript)) {
-    for (const [language, text] of Object.entries(parsed.narrationScript)) {
-      if (typeof text === "string") narration[language] = text;
-    }
-  }
-
-  if (objectives.length === 0 && Object.keys(narration).length === 0) {
-    return undefined;
-  }
-  return { learningObjectives: objectives, narrationScript: narration };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 async function persistQuestions({

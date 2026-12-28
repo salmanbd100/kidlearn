@@ -5,12 +5,10 @@ import type {
   AdminTopic,
   AdminWorld,
   GradeLevelValue,
-  Locale,
 } from "@kidlearn/types";
 import { GRADE_LEVELS, LOCALES } from "@kidlearn/types";
 import {
   Button,
-  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -25,11 +23,11 @@ import {
   SelectMenuSeparator,
   SelectMenuTrigger,
 } from "@kidlearn/ui";
-import { Check, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { generateLesson } from "@/features/admin/api/ai-api";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
-import { GRADE_LABELS, LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import { GRADE_LABELS } from "@/features/admin/ui/admin-labels";
 
 /** Radix reserves `""` for "no value", so the inherited world needs a value of its own. */
 const INHERIT_WORLD = "inherit";
@@ -60,25 +58,12 @@ export function GenerateLessonDialog({
   const [world, setWorld] = useState("");
   const [gradeLevel, setGradeLevel] = useState<GradeLevelValue>("CLASS_1");
   const [lessonFocus, setLessonFocus] = useState("");
-  const [languages, setLanguages] = useState<Locale[]>([...LOCALES]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   const availableTopics = topics.filter((one) => one.subjectId === subject);
   const canSubmit =
-    subject !== "" &&
-    topic !== "" &&
-    lessonFocus.trim().length >= 3 &&
-    languages.length > 0;
-
-  function toggleLanguage(locale: Locale) {
-    setLanguages((current) =>
-      current.includes(locale)
-        ? current.filter((one) => one !== locale)
-        : // Kept in `LOCALES` order, not click order, so equal pairs give equal requests.
-          LOCALES.filter((one) => one === locale || current.includes(one)),
-    );
-  }
+    subject !== "" && topic !== "" && lessonFocus.trim().length >= 3;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -93,7 +78,8 @@ export function GenerateLessonDialog({
       topicId: topic,
       ...(world === "" ? {} : { worldId: world }),
       lessonFocus: lessonFocus.trim(),
-      languages,
+      // The explainer cards are one payload holding both, so a lesson is never written in one language.
+      languages: [...LOCALES],
     });
 
     setIsBusy(false);
@@ -238,49 +224,6 @@ export function GenerateLessonDialog({
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <fieldset
-              className="flex flex-col gap-2"
-              aria-describedby="generate-languages-hint"
-            >
-              <legend className="mb-2 font-medium text-foreground text-sm">
-                Languages
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {LOCALES.map((locale) => {
-                  const isOn = languages.includes(locale);
-                  return (
-                    <AdminFilterChip
-                      key={locale}
-                      isSelected={isOn}
-                      isDisabled={isBusy}
-                      onClick={() => toggleLanguage(locale)}
-                    >
-                      {isOn ? (
-                        <Check
-                          aria-hidden="true"
-                          className="-ml-0.5 size-3.5"
-                        />
-                      ) : null}
-                      {LOCALE_LABELS[locale]}
-                    </AdminFilterChip>
-                  );
-                })}
-              </div>
-              <p
-                id="generate-languages-hint"
-                className={cn(
-                  "text-xs",
-                  languages.length === 0
-                    ? "text-destructive"
-                    : "text-muted-foreground",
-                )}
-              >
-                {languages.length === 0
-                  ? "Pick at least one — a lesson in no language is a lesson nobody can read."
-                  : "A script is written per language. Quiz prompts always come in both."}
-              </p>
-            </fieldset>
-
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="generate-world">World</Label>
               <SelectMenu

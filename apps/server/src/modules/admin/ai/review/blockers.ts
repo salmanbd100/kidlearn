@@ -18,13 +18,19 @@ export async function readBlockers(
     );
   }
 
-  // The lesson generator does not write cards yet (spec 46), so an admin adds them in the lesson editor before approving.
+  // An MCP lesson draft arrives without cards until spec 46's second phase, so an admin adds them before approving.
   for (const one of linked) {
     if (one.hasExplainer === false) {
       blockers.push(
         `${one.label} has no explainer cards — add 3–6 in the lesson editor before approving (spec 44).`,
       );
     }
+  }
+
+  for (const label of readPlaceholderExplainer(linked)) {
+    blockers.push(
+      `${label} has an explainer card still pointing at a generated placeholder asset that was never replaced.`,
+    );
   }
 
   const questions = await tx.quizQuestion.findMany({
@@ -46,6 +52,14 @@ export async function readBlockers(
   }
 
   return blockers;
+}
+
+function readPlaceholderExplainer(linked: LinkedRow[]): string[] {
+  return linked
+    .filter((one) =>
+      JSON.stringify(one.explainer ?? null).includes(PLACEHOLDER_ASSET_HOST),
+    )
+    .map((one) => one.label);
 }
 
 type JobQuestion = {

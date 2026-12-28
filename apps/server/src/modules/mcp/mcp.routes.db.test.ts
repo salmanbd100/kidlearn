@@ -763,7 +763,7 @@ describe("what a submitted lesson leaves for the next tool", () => {
     );
 
     expect(read.whatItTaught).toContain("Count to three");
-    expect(read.whatItTaught).toContain("One, two, three apples.");
+    expect(read.whatItTaught).toContain("Hello! Let's count.");
   });
 
   it("lists the caller's drafts with their content, in the published contract", async () => {

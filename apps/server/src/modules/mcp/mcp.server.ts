@@ -1,9 +1,9 @@
 import type { Prisma } from "@kidlearn/db";
-import { GradeLevelSchema, LocaleSchema } from "@kidlearn/types";
+import { GradeLevelSchema, LocaleSchema, lowestGrade } from "@kidlearn/types";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { Logger } from "pino";
 import { z } from "zod";
-import { planQuestionFormats } from "../admin/ai/generate-questions.js";
+import { planQuestionPool } from "../admin/ai/generate-questions.js";
 import { prepareLesson } from "../admin/ai/generators/lesson.js";
 import { prepareQuiz } from "../admin/ai/generators/quiz.js";
 import {
@@ -146,17 +146,19 @@ function registerAuthoringPrompts(server: McpServer, caller: McpCaller): void {
       asPromptErrors(caller, "write_quiz", async () => {
         const input = WriteQuizPromptSchema.parse(args);
         const prepared = await prepareQuiz(input);
-        const briefs = planQuestionFormats(prepared.count).map(
-          (format, index) =>
-            buildQuizUserPrompt({
-              lessonTitle: prepared.lessonTitle,
-              gradeLevels: prepared.gradeLevels,
-              lessonContext: prepared.lessonContext,
-              languages: input.languages,
-              format,
-              position: index + 1,
-              total: prepared.count,
-            }),
+        const briefs = planQuestionPool(
+          lowestGrade(prepared.gradeLevels, "CLASS_1"),
+          prepared.count,
+        ).map((slot, index) =>
+          buildQuizUserPrompt({
+            lessonTitle: prepared.lessonTitle,
+            gradeLevels: prepared.gradeLevels,
+            lessonContext: prepared.lessonContext,
+            languages: input.languages,
+            ...slot,
+            position: index + 1,
+            total: prepared.count,
+          }),
         );
         return userMessage(
           `${briefs.join("\n\n---\n\n")}\n\nSubmit all ${prepared.count} together with submit_quiz_questions (lessonId ${prepared.lessonId}).`,

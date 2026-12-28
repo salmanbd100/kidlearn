@@ -29,6 +29,8 @@ export interface RunGenerationJobOptions<TParsed> {
   type: AIJobType;
   input: Prisma.JsonObject;
   requestedById?: string;
+  /** Every prompt the job used, e.g. `system.v1+quiz.v1` (FR-AI-13); absent for media jobs, which have none. */
+  promptVersion?: string;
   /** Pass `scope` to every router call: it carries the job id, the attempt and the retry's provider pin. */
   generate: (
     retryFeedback: string | undefined,
@@ -75,6 +77,9 @@ export async function runGenerationJob<TParsed>(
             type: options.type,
             input: options.input,
             status: "pending",
+            ...(options.promptVersion === undefined
+              ? {}
+              : { promptVersion: options.promptVersion }),
             ...(options.requestedById === undefined
               ? {}
               : { requestedById: options.requestedById }),
