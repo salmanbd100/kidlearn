@@ -7,6 +7,7 @@
     "menuLabel": "Your account",
     "fallbackName": "Your account",
     "backToKidMode": "Back to kid mode",
+    "settings": "Settings",
     "signOut": "Sign out",
     "signOutFailed": "We could not sign you out. Please try again."
   },
@@ -21,7 +22,8 @@
   "onboarding": {
     "stepOf": "Step {{current}} of {{total}}",
     "consent": "Permission",
-    "child": "First profile"
+    "child": "First profile",
+    "settings": "Account settings"
   },
   "consent": {
     "title": "Your permission",
@@ -35,7 +37,7 @@
     "neverAds": "Show your child advertising, or sell anyone's data.",
     "neverSocial": "Let your child chat, post, or be contacted by another user.",
     "neverSpend": "Let your child spend money anywhere in the app.",
-    "rights": "You can read, correct or permanently delete everything we hold, at any time, from Settings.",
+    "rights": "You can see your child's progress, change a child's details or delete a child's profile at any time. You can also permanently delete your whole account, including every child's profile and progress, from Settings.",
     "checkbox": "I am this child's parent or guardian, and I agree to the above.",
     "submit": "I agree — continue",
     "outdated": "The permission text has changed. Please read it again and agree to continue."
@@ -102,6 +104,28 @@
     "deleting": "Deleting…",
     "cancel": "Keep profile",
     "close": "Close"
+  },
+  "settings": {
+    "title": "Settings",
+    "signedInAs": "Signed in as {{email}}",
+    "delete": {
+      "title": "Delete your account",
+      "intro": "This permanently deletes:",
+      "itemChildren": "every child's profile",
+      "itemProgress": "all their progress, rewards and weekly reports",
+      "itemAccount": "your name, email address and KidLearn sign-in",
+      "start": "Delete my account",
+      "starting": "Starting…",
+      "confirmTitle": "Delete your account?",
+      "warning": "Your children will lose all their progress, stars and badges. This cannot be undone. You have 15 minutes to confirm.",
+      "prompt": "Type {{email}} to confirm",
+      "confirm": "Delete everything",
+      "cancel": "Keep my account",
+      "expired": "This confirmation has expired. Close this window and start again.",
+      "doneTitle": "Your account has been deleted",
+      "doneBody": "Your children's profiles, their progress and your sign-in are gone. Thank you for learning with KidLearn.",
+      "doneAction": "Go to the homepage"
+    }
   },
   "dashboard": {
     "title": "{{name}}'s progress",

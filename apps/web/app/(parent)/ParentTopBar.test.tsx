@@ -153,6 +153,15 @@ describe("ParentTopBar", () => {
     expect(link).toHaveAttribute("href", "/select-profile");
   });
 
+  it("links to settings from the account menu", async () => {
+    renderBar();
+    await openMenu();
+
+    expect(
+      await screen.findByRole("menuitem", { name: "Settings" }),
+    ).toHaveAttribute("href", "/parent/settings");
+  });
+
   it("revokes the session and lands on the homepage when signing out", async () => {
     renderBar();
     await openMenu();

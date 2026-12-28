@@ -493,13 +493,14 @@ flowchart LR
     Bar --> Menu["👤 Account menu"]
     Menu --> Who["Name + email<br/>(read-only)"]
     Menu --> Kid["🧒 Back to kid mode<br/>→ /select-profile"]
+    Menu --> Set["⚙️ Settings<br/>→ /parent/settings"]
     Menu --> Out["🚪 Sign out<br/>→ / (homepage) 🔒"]
 ```
 
 - **Three section links** — Progress, Children, Weekly report — with the current one marked (`aria-current="page"`). On a phone they wrap to a second row rather than hiding behind a hamburger; three short labels fit, and a menu to reach three places is worse than no menu.
-- **The account menu** carries the parent's Google name and email, *Back to kid mode*, and *Sign out*. **Back to kid mode is the only route from the dashboard to the student portal** — before it existed the parent had to edit the URL.
+- **The account menu** carries the parent's Google name and email, *Back to kid mode*, *Settings* (account deletion, §5.6), and *Sign out*. **Back to kid mode is the only route from the dashboard to the student portal** — before it existed the parent had to edit the URL.
 - 🔒 **Sign out** revokes the session server-side (FR-AUTH-07), which ends the active child profile with it, and returns to the homepage (`/`).
-- **The bar is absent during onboarding** (consent, first child). There is nowhere to navigate to yet, and a sign-out control mid-consent is a dead end rather than an escape.
+- **The bar is absent during onboarding** (consent, first child). There is nowhere to navigate to yet, and a sign-out control mid-consent is a dead end rather than an escape. Both steps carry one quiet *Account settings* link, so a parent who declines the terms, or has deleted every child, can still delete the account.
 
 **Progress** (`/parent`) is a per-child summary. A child-switcher (tabs) sits below the bar; the selected child persists in the URL as `?child=<id>`.
 
@@ -541,15 +542,17 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    Req["Request deletion"] --> Token["Confirmation token issued<br/>(valid 15 min)"]
-    Token --> Confirm["Confirm with token"]
+    Req["Settings → Delete my account"] --> Token["Confirmation opens<br/>(valid 15 min)"]
+    Token --> Confirm["Type account email<br/>→ Delete everything"]
     Confirm --> Wipe["🔒 Single transaction wipes:<br/>all children + all their data<br/>+ parent + auth account"]
     Wipe --> Gone([Permanent · GDPR erasure])
 ```
 
 A two-step, intentional flow: request → confirm. On confirmation, **everything** is permanently erased in one transaction — all child profiles and their data, the parent record, and the auth account. No soft-delete (GDPR right-to-erasure).
 
-> **Not in the web app yet.** The flow exists as API only — `POST /api/parent/account/delete-request` then the confirming `DELETE` (see `/docs`). No parent screen calls it today, so a parent cannot start it from the dashboard (FR-AUTH-05).
+- **Route:** `/parent/settings`, from the account menu or the *Account settings* link on the onboarding steps. It opens for any signed-in parent, with or without current consent or a child profile (FR-AUTH-05).
+- 🔒 **Guarded twice** — the first button only asks the server for a single-use token; the final one stays disabled until the parent types the account's email address. After 15 minutes the parent is asked to start again.
+- **Afterwards** the dialog says the account has been deleted and leads to the homepage.
 
 ---
 

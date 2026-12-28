@@ -17,6 +17,8 @@ export const PARENT_ROUTES = {
   /** The weekly report card and its history. */
   reports: "/parent/reports",
   children: "/parent/children",
+  /** Account deletion (FR-AUTH-05). */
+  settings: "/parent/settings",
 } as const;
 
 /** What the layout knows about the visitor. `undefined` parent = signed out. */
@@ -42,6 +44,9 @@ export function resolveParentRedirect(
   const { parent, childCount } = session;
 
   if (!parent) return PARENT_ROUTES.login;
+
+  // Before the onboarding checks: a parent who declines new terms, or has deleted every child, must still be able to delete the account.
+  if (pathname === PARENT_ROUTES.settings) return undefined;
 
   // Not `consentGivenAt`: consent to an older text is set there too, and the API refuses child-data writes until it is renewed.
   if (!parent.hasCurrentConsent) {

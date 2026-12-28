@@ -5,6 +5,7 @@ import type {
   ChildProfileCreate,
   ChildProfileResponse,
   ChildProfileUpdate,
+  DeletionRequestResponse,
 } from "@kidlearn/types";
 import { CONSENT_VERSION } from "@kidlearn/types";
 import {
@@ -34,6 +35,33 @@ export function submitConsent(): Promise<ApiResult<unknown>> {
     // Re-posting the current version refreshes the timestamp and nothing else —
     // `recordParentConsent` is explicitly idempotent.
     isIdempotent: true,
+  });
+}
+
+/** Step one of account deletion: a single-use token, valid for 15 minutes. */
+export function requestAccountDeletion(): Promise<
+  ApiResult<DeletionRequestResponse>
+> {
+  return apiFetch<DeletionRequestResponse>(
+    "/api/parent/account/delete-request",
+    // A repeat only replaces the previous token.
+    { method: "POST", isIdempotent: true },
+  );
+}
+
+/** Longer than the server's own 120 s ceiling on the erasure transaction. */
+const ERASURE_TIMEOUT_MS = 130_000;
+
+/** Step two, irreversible: erases the parent, every child and the sign-in. */
+export function confirmAccountDeletion(
+  confirmationToken: string,
+): Promise<ApiResult<{ deleted: true }>> {
+  return apiFetch("/api/parent/account", {
+    method: "DELETE",
+    body: JSON.stringify({ confirmationToken }),
+    // `DELETE` retries by default, but the session goes with the account: a resend after a lost answer would be a 401.
+    retries: 0,
+    timeoutMs: ERASURE_TIMEOUT_MS,
   });
 }
 
