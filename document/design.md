@@ -434,6 +434,15 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   reduced motion it is a cross-fade. Nothing on a card loops.
 - **Focus:** a new card moves focus to its title (`useFocusWhenDropped`, §7).
 
+### Lesson card (world screen)
+
+- 160–200px wide, two across on a phone. Picture (4:3), title, then a status row every card reserves.
+- **Picture:** the lesson's first explainer picture or diagram, else the world's mascot. It is decorative
+  and hidden from screen readers, so a diagram's numerals may fall below the 18px kid floor here: the
+  title carries the meaning, and the same diagram is shown full size inside the lesson.
+- **Finished:** `--success` edge, a tick and the word "Done!". **Next:** `--primary` edge and an
+  `--accent` "Play" label that hops four times and rests. Nothing on a card loops, and no lesson is locked.
+
 ### Diagrams (spec 44)
 
 A `DiagramSpec` is a small declarative description of a teaching graphic that the engine draws as

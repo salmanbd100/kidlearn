@@ -12,7 +12,7 @@ import {
 } from "@/features/content/content-api";
 import { LessonTile } from "@/features/content/LessonTile";
 import { WorldBanner } from "@/features/content/WorldBanner";
-import { BigButton } from "@/shared/components/kid/BigButton";
+import { IconControl } from "@/shared/components/kid/IconControl";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 import { useScreenNarration } from "@/shared/hooks/use-screen-narration";
@@ -65,24 +65,29 @@ function WorldContent({
   }, [worldId]);
 
   const topics = content?.topics ?? [];
-  const hasLessons = topics.some((topic) => topic.lessons.length > 0);
+  const lessons = topics.flatMap((topic) => topic.lessons);
+  const hasLessons = lessons.length > 0;
+  const nextLessonId = lessons.find((lesson) => !lesson.completed)?.id;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
-      {/* Back at top-left, opposite the parent lock, so the two exits can't be mis-tapped. */}
-      <div className="flex flex-col gap-4 short:flex-row short:items-center short:pr-14">
-        <div className="pr-14 short:pr-0">
-          <BigButton
-            variant="secondary"
-            icon={<ArrowLeft aria-hidden="true" />}
-            onPress={() => router.push("/home")}
-          >
-            {t("world.back")}
-          </BigButton>
-        </div>
+      {/* Back at top-left, opposite the parent lock, so the two exits can't be mis-tapped. The lock is pinned to the
+          screen's corner, which this row reaches until the page is wider than its content. */}
+      <div className="flex min-h-16 items-center gap-3 pr-12 sm:gap-4 xl:pr-0">
+        <IconControl
+          label={t("world.back")}
+          size="primary"
+          onPress={() => router.push("/home")}
+        >
+          <ArrowLeft aria-hidden="true" className="size-8" />
+        </IconControl>
         {/* `world` is missing while the web app is live ahead of the API: lose the banner, not the lessons. */}
         {content?.world === undefined ? null : (
-          <WorldBanner world={content.world} />
+          <WorldBanner
+            world={content.world}
+            lessonsDone={lessons.filter((lesson) => lesson.completed).length}
+            lessonsTotal={lessons.length}
+          />
         )}
       </div>
 
@@ -104,12 +109,14 @@ function WorldContent({
             <h2 className="font-display text-foreground text-xl">
               {topic.name}
             </h2>
-            {/* Square tiles scale without any dropping below 64px. */}
-            <ul className="grid grid-cols-2 gap-4 landscape:grid-cols-3 sm:grid-cols-3 lg:grid-cols-4">
+            {/* Capped tracks, so two lessons on a wide screen stay tile-sized instead of stretching. */}
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(10rem,12.5rem))]">
               {topic.lessons.map((lesson) => (
                 <li key={lesson.id} className="contents">
                   <LessonTile
                     lesson={lesson}
+                    isNext={lesson.id === nextLessonId}
+                    mascotUrl={content?.world?.mascot?.url}
                     onOpen={(lessonId) => router.push(`/lesson/${lessonId}`)}
                   />
                 </li>

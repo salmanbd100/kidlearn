@@ -24,6 +24,7 @@ const LESSON: WorldLessonResponse = {
   nameAudioUrl: null,
   progress: null,
   completed: false,
+  thumbnail: null,
 };
 
 const JUNGLE = {
@@ -34,7 +35,10 @@ const JUNGLE = {
   mascot: null,
 };
 
-function respondWith(world: typeof JUNGLE | undefined) {
+function respondWith(
+  world: typeof JUNGLE | undefined,
+  lessons: WorldLessonResponse[] = [LESSON],
+) {
   content.listWorldLessons.mockResolvedValue({
     ok: true,
     data: {
@@ -45,7 +49,7 @@ function respondWith(world: typeof JUNGLE | undefined) {
           slug: "letters",
           name: "Letters",
           sortOrder: 1,
-          lessons: [LESSON],
+          lessons,
         },
       ],
     },
@@ -79,5 +83,35 @@ describe("WorldScreen", () => {
 
     expect(await screen.findByText("The Letter A")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("counts what is finished and points at only the first lesson left", async () => {
+    respondWith(JUNGLE, [
+      { ...LESSON, completed: true },
+      { ...LESSON, id: "lesson_2", title: "The Letter B" },
+      { ...LESSON, id: "lesson_3", title: "The Letter C" },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText("1 of 3 done")).toBeInTheDocument();
+    expect(screen.getAllByText("Done!")).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: /this one is next/ }),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("button", {
+        name: "Play The Letter B — this one is next",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("points at nothing once every lesson is finished", async () => {
+    respondWith(JUNGLE, [{ ...LESSON, completed: true }]);
+    renderScreen();
+
+    expect(await screen.findByText("1 of 1 done")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /this one is next/ }),
+    ).toBeNull();
   });
 });

@@ -45,7 +45,11 @@
     "open": "Play {{title}}",
     "openCompleted": "Play {{title}} again — you finished this one",
     "empty": "Nothing here yet!",
-    "notFound": "That world is closed."
+    "notFound": "That world is closed.",
+    "done": "Done!",
+    "playNext": "Play",
+    "openNext": "Play {{title}} — this one is next",
+    "progress": "{{done, number}} of {{total, number}} done"
   },
   "rewards": {
     "stars_one": "{{count}} star",

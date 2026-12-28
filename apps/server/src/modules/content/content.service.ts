@@ -8,6 +8,7 @@ import {
   type ActivityDefinition,
   type Explainer,
   type LessonAssetFallbacks,
+  type LessonThumbnail,
   type Locale,
   type LocalePick,
   pickLocale,
@@ -80,7 +81,10 @@ export type LessonListItem = {
   progress: null;
 };
 
-export type WorldLesson = LessonListItem & { completed: boolean };
+export type WorldLesson = LessonListItem & {
+  completed: boolean;
+  thumbnail: LessonThumbnail | null;
+};
 
 export type WorldTopicLessons = TopicSummary & { lessons: WorldLesson[] };
 
@@ -277,6 +281,25 @@ function toLessonListItem(
   };
 }
 
+// An unreadable explainer is logged when the lesson itself is opened; the list only goes without the picture.
+function toLessonThumbnail(
+  storedExplainer: Prisma.JsonValue,
+): LessonThumbnail | null {
+  if (storedExplainer === null) return null;
+  const parsed = readExplainer(storedExplainer);
+  if (!parsed.success) return null;
+
+  for (const { diagram, image } of parsed.data.cards) {
+    // Callouts and their label list are unreadable at tile size, so only the picture beneath them is sent.
+    if (diagram?.kind === "labelled-image") {
+      return { kind: "image", image: diagram.image };
+    }
+    if (diagram) return { kind: "diagram", diagram };
+    if (image) return { kind: "image", image };
+  }
+  return null;
+}
+
 export async function listLessonsForChild(
   child: ChildProfile,
   topicId: string,
@@ -349,6 +372,7 @@ export async function listWorldLessonsForChild(
     group.lessons.push({
       ...toLessonListItem(lesson, child.preferredLanguage),
       completed: lesson.progress.length > 0,
+      thumbnail: toLessonThumbnail(lesson.explainer),
     });
   }
 

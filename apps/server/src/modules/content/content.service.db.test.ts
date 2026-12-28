@@ -1,4 +1,4 @@
-import type { ChildProfile } from "@kidlearn/db";
+import type { ChildProfile, Prisma } from "@kidlearn/db";
 import {
   type QuizDifficulty,
   validDragDrop,
@@ -154,6 +154,64 @@ describe("finished marks on the world screen", () => {
     });
 
     expect(await isMarked(curriculum)).toBe(false);
+  });
+});
+
+describe("lesson pictures on the world screen", () => {
+  const text = (en: string) => ({ en, bn: en });
+  const example = (id: string) => ({
+    id,
+    layout: "example",
+    title: text(id),
+    body: text("Count them."),
+  });
+  const image = {
+    url: "https://cdn.kidlearn.test/img/leaf.webp",
+    kind: "image",
+    alt: text("A leaf"),
+  };
+  const tenFrame = { kind: "ten-frame", frames: 1, filled: 5 };
+  const labelled = {
+    kind: "labelled-image",
+    image,
+    labels: [{ x: 0.5, y: 0.5, text: text("vein") }],
+  };
+
+  async function thumbnailOf(explainer: Prisma.InputJsonValue | undefined) {
+    const { world } = await createCurriculum("published", {
+      lesson: { explainer },
+    });
+    const { topics } = await listWorldLessonsForChild(child, world.id);
+    return topics[0].lessons[0].thumbnail;
+  }
+
+  function deck(card: Record<string, unknown>) {
+    return {
+      schemaVersion: 1,
+      cards: [example("a"), { ...example("b"), ...card }, example("c")],
+    } as Prisma.InputJsonValue;
+  }
+
+  it("takes the first card that shows something", async () => {
+    expect(
+      await thumbnailOf(deck({ layout: "diagram", diagram: tenFrame })),
+    ).toEqual({ kind: "diagram", diagram: tenFrame });
+    expect(await thumbnailOf(deck({ layout: "image-top", image }))).toEqual({
+      kind: "image",
+      image,
+    });
+  });
+
+  it("sends a labelled picture without its callouts", async () => {
+    expect(
+      await thumbnailOf(deck({ layout: "diagram", diagram: labelled })),
+    ).toEqual({ kind: "image", image });
+  });
+
+  it("lists a lesson with no picture, no explainer or an unreadable one", async () => {
+    expect(await thumbnailOf(deck({}))).toBeNull();
+    expect(await thumbnailOf(undefined)).toBeNull();
+    expect(await thumbnailOf({ cards: "broken" })).toBeNull();
   });
 });
 

@@ -82,7 +82,7 @@ export const CONTENT_ROUTES: RouteDoc[] = [
         "",
         "Topics are ordered by `sortOrder`, lessons by `sortOrder` within each. A topic with no visible lesson in this world is absent entirely — there are no empty sections.",
         "",
-        "`world` is the same summary `/worlds` returns, so the screen can show its name and mascot when opened directly. `completed` is true once this child has finished the lesson, and stays true through a replay; `progress` remains reserved, because the resume point is still read from `GET /api/progress/lessons/{id}`.",
+        "`world` is the same summary `/worlds` returns, so the screen can show its name and mascot when opened directly. `completed` is true once this child has finished the lesson, and stays true through a replay; `thumbnail` is the first picture or diagram among the lesson's explainer cards, `null` when it has none. `progress` remains reserved, because the resume point is still read from `GET /api/progress/lessons/{id}`.",
       ].join("\n"),
       parameters: [CONTENT_ID_PARAM("world")],
       responses: {

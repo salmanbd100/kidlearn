@@ -45,7 +45,11 @@
     "open": "{{title}} খেলো",
     "openCompleted": "{{title}} আবার খেলো — তুমি এটি শেষ করেছ",
     "empty": "এখানে এখনো কিছু নেই!",
-    "notFound": "এই জগৎটি বন্ধ আছে।"
+    "notFound": "এই জগৎটি বন্ধ আছে।",
+    "done": "শেষ!",
+    "playNext": "খেলো",
+    "openNext": "{{title}} খেলো — এবার এটির পালা",
+    "progress": "{{total, number}}টির মধ্যে {{done, number}}টি শেষ"
   },
   "rewards": {
     "stars_one": "{{count}}টি তারা",

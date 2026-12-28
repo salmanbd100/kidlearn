@@ -90,6 +90,7 @@ const TOPICS: WorldTopicLessonsResponse[] = [
         nameAudioUrl: null,
         progress: null,
         completed: true,
+        thumbnail: null,
       },
     ],
   },

@@ -365,6 +365,10 @@ export const WORLD_LESSONS_EXAMPLE = {
             // Always `null` on browse reads; the resume point comes from `GET /api/progress/lessons/{id}`.
             progress: null,
             completed: true,
+            thumbnail: {
+              kind: "diagram",
+              diagram: { kind: "ten-frame", frames: 1, filled: 5 },
+            },
           },
           {
             id: "clx8k2p9a0018qz7f2c4e6g1h",
@@ -378,6 +382,7 @@ export const WORLD_LESSONS_EXAMPLE = {
             nameAudioUrl: null,
             progress: null,
             completed: false,
+            thumbnail: null,
           },
         ],
       },

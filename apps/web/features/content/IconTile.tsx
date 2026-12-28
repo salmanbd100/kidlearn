@@ -8,20 +8,24 @@ import type { ReactNode } from "react";
 import { useAudio } from "@/shared/components/AudioProvider";
 
 const iconTileVariants = cva(
-  "group relative inline-flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 bg-card p-4 text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring disabled:pointer-events-none disabled:opacity-50",
+  "group relative inline-flex flex-col items-center justify-center gap-2 rounded-xl border-2 bg-card text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       size: {
-        md: "min-h-24 min-w-24",
-        // No `min-h`: it would switch off the automatic minimum that lets a three-line title grow the tile.
-        lg: "min-w-32",
+        md: "aspect-square min-h-24 min-w-24 p-4",
+        lg: "min-w-32 p-2 sm:p-3",
+      },
+      tone: {
+        default: "border-border",
+        done: "border-success",
+        next: "border-primary shadow-pop",
       },
       isSelected: {
         true: "border-primary shadow-pop",
-        false: "border-border",
+        false: "",
       },
     },
-    defaultVariants: { size: "md", isSelected: false },
+    defaultVariants: { size: "md", tone: "default", isSelected: false },
   },
 );
 
@@ -30,11 +34,21 @@ const iconTileLabelVariants = cva(
   "text-center font-display text-lg leading-tight",
   {
     variants: {
-      size: { md: "", lg: "min-h-[2lh]" },
+      size: { md: "", lg: "min-h-[2lh] flex-1" },
     },
     defaultVariants: { size: "md" },
   },
 );
+
+const iconTilePictureVariants = cva("flex items-center justify-center", {
+  variants: {
+    size: {
+      md: "flex-1 [&_svg]:size-12",
+      lg: "aspect-4/3 w-full overflow-hidden rounded-lg",
+    },
+  },
+  defaultVariants: { size: "md" },
+});
 
 export interface IconTileProps extends VariantProps<typeof iconTileVariants> {
   label: string;
@@ -42,10 +56,14 @@ export interface IconTileProps extends VariantProps<typeof iconTileVariants> {
   accessibleLabel?: string;
   /** Decorative corner mark. */
   badge?: ReactNode;
+  /** Sits under the label. */
+  footer?: ReactNode;
   icon?: ReactNode;
   imageSrc?: string;
   audioSrc?: string;
   onPress?: () => void;
+  /** A mouse or pen moving onto the tile; never a finger, whose tap already opens it. */
+  onHover?: () => void;
   isDisabled?: boolean;
 }
 
@@ -55,11 +73,14 @@ export function IconTile({
   label,
   accessibleLabel,
   badge,
+  footer,
   icon,
   imageSrc,
   audioSrc,
   onPress,
+  onHover,
   size,
+  tone,
   isSelected,
   isDisabled = false,
 }: IconTileProps) {
@@ -72,16 +93,19 @@ export function IconTile({
       disabled={isDisabled}
       aria-pressed={isSelected ?? false}
       aria-label={accessibleLabel}
-      className={cn(iconTileVariants({ size, isSelected }))}
+      className={cn(iconTileVariants({ size, tone, isSelected }))}
       whileTap={isMotionReduced ? undefined : { scale: 0.95 }}
       transition={{ type: "spring", stiffness: 400, damping: 15 }}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") onHover?.();
+      }}
       onClick={() => {
         if (audioSrc !== undefined) void play(audioSrc);
         onPress?.();
       }}
     >
       {badge}
-      <span className="flex flex-1 items-center justify-center [&_svg]:size-12">
+      <span className={cn(iconTilePictureVariants({ size }))}>
         {imageSrc === undefined ? (
           icon
         ) : (
@@ -96,6 +120,7 @@ export function IconTile({
       </span>
       {/* text-lg is the 18px floor for anything a child reads (design.md §3.2). */}
       <span className={cn(iconTileLabelVariants({ size }))}>{label}</span>
+      {footer}
     </motion.button>
   );
 }
