@@ -6,7 +6,8 @@ import {
   UNAUTHORIZED_RESPONSE,
   VALIDATION_RESPONSE,
 } from "../components.js";
-import { pathParam, type RouteDoc } from "../route-doc.js";
+import { AI_USAGE_EXAMPLE } from "../examples.js";
+import { pathParam, queryParam, type RouteDoc } from "../route-doc.js";
 
 const ACCESS_TOKEN_FORBIDDEN_RESPONSE = errorResponse(
   "Authenticated, but not as an administrator — or as one with a linked Google account. Tokens are minted from a password session only.",
@@ -72,6 +73,50 @@ export const ADMIN_ROUTES: RouteDoc[] = [
           "Platform totals and the two windowed counts, with the instant they were read.",
           "PlatformOverviewResponse",
         ),
+        "401": UNAUTHORIZED_RESPONSE,
+        "403": errorResponse(
+          "Authenticated, but not an administrator. See `GET /api/admin/me`.",
+          ["FORBIDDEN"],
+        ),
+        "500": INTERNAL_RESPONSE,
+      },
+    },
+  },
+  {
+    method: "get",
+    path: "/api/admin/analytics/ai-usage",
+    operation: {
+      operationId: "getAiUsage",
+      tags: ["Admin"],
+      summary: "AI calls, tokens and estimated cost",
+      description: [
+        "What the admin analytics page's AI usage card renders (FR-AI-14, spec 49): calls, tokens, estimated cost, failure and fallback rates per provider, and calls, cost and latency percentiles per task and provider, over the last 7 or 30 days in `APP_TIMEZONE`, today included. Read from the `AIProviderCall` ledger, one row per provider request.",
+        "",
+        "**`estimatedCostUsd` is a list-price estimate, not a bill** (spec 45 D7). Free-tier calls cost nothing; the figure says what they *would* cost, which is what tells an operator which task to move if a free tier ends. A call whose model has no price in `providers/pricing.ts` is never counted as `0`: its `provider:model` is listed in `unpricedModels`, and a group with no priced call at all answers `null`.",
+        "",
+        "`failureRate` is the share of calls whose outcome is not `ok` — rate limits, server errors, timeouts, refusals, `max_tokens`, and answers rejected afterwards (`schema_invalid`, which includes a parent note that failed its checks). `fallbackRate` is the share made because an earlier provider in the route failed. Both are `0`–`1`.",
+        "",
+        "`capsToday` is today's use of each per-provider daily cap (`AI_<BUCKET>_JOBS_PER_DAY_<PROVIDER>`), counted in requests; `parentNotesToday` is the weekly parent note's own cap, which sits outside them.",
+        "",
+        "**Aggregates only.** The ledger holds no prompt or output text and nothing about a child or parent (NFR-SAFE-08), so neither does this.",
+      ].join("\n"),
+      parameters: [
+        {
+          ...queryParam("days", "The window: the last 7 or 30 local days.", {
+            type: "integer",
+            enum: [7, 30],
+            default: 7,
+          }),
+          required: false,
+        },
+      ],
+      responses: {
+        "200": jsonResponse(
+          "Usage over the window, with today's cap use.",
+          "AiUsageResponse",
+          AI_USAGE_EXAMPLE,
+        ),
+        "400": VALIDATION_RESPONSE,
         "401": UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
           "Authenticated, but not an administrator. See `GET /api/admin/me`.",

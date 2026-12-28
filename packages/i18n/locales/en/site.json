@@ -81,7 +81,7 @@
     "parentsLead": "Sign in with Google and see how each child is getting on, without a single notification.",
     "parentsPoints": {
       "progress": "Learning time, strongest subject and what needs practice, one child at a time.",
-      "reports": "A weekly report: active days, new letters and words, lessons finished, badges earned."
+      "reports": "A weekly report: active days, key terms, lessons finished, badges earned."
     },
     "parentsGuide": "Read the parent guide",
     "preview": {
@@ -203,7 +203,7 @@
       },
       "reports": {
         "tab": "Weekly reports",
-        "p1": "For every week from Monday to Sunday, each child gets a report under <strong>Weekly report</strong>. It shows the days they were active, the minutes they spent learning, the new letters, words and numbers they met, the lessons and stories they finished, how often they answered quiz questions right first time, and the badges they earned. Earlier weeks are listed below the latest one.",
+        "p1": "For every week from Monday to Sunday, each child gets a report under <strong>Weekly report</strong>. It shows the days they were active, the minutes they spent learning, the key terms from the lessons they finished, the lessons and stories they finished, how often they answered quiz questions right first time, and the badges they earned. Earlier weeks are listed below the latest one.",
         "p2": "Reports are shown in the app. They are not sent by email."
       }
     },

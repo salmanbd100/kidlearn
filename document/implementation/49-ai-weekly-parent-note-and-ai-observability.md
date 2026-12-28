@@ -185,3 +185,17 @@ rule-based note, and the cap stops calls at its limit.
 1. Should the parent report mark the note as "written with AI help", beyond the consent text?
 2. Is 200 notes a day the right default before the provider free-tier numbers from file 45's
    Requirement 0 are known?
+
+## Decisions taken during implementation
+
+Recorded so the next engineer can tell a choice from an accident. Where the code and the text above
+disagree, this list is the newer word.
+
+| # | Where the spec said | What was built, and why |
+| --- | --- | --- |
+| I1 | D5, Req. 2: `AI_PARENT_NOTES_PER_DAY` default 200 | Default `0` (off). The consent text that names the AI-drafted note (42 Phase C) has not shipped; raise it only after that |
+| I2 | Nothing about which parents are covered | Only children whose parent passes `hasCurrentConsent` get an AI note. Shipping new text does not mean every parent has accepted it |
+| I3 | Req. 2: `upsertWeeklyReport` calls the model after metrics | A re-run keeps a stored note, with no call, while the week's metrics are unchanged. If they changed, a new note replaces it, or `NULL` does when none can be written |
+| I4 | D1: accuracy per subject **name** | Both locales of the name, so the Bangla note uses the app's own word for the subject |
+| I5 | Req. 3: percentiles with `percentile_cont` via `$queryRaw` | Computed in TypeScript with the same interpolation: `backend.md §3` forbids raw SQL |
+| I6 | Two pull requests, one per phase | One pull request for both phases |

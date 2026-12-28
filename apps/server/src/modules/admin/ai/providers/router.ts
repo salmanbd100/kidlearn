@@ -2,7 +2,11 @@ import type { Locale } from "@kidlearn/types";
 import type { ZodTypeAny } from "zod";
 import { type Env, env } from "../../../../config/env.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
-import { BUCKET_BY_TASK, readProviderBudget } from "../rate-guard.js";
+import {
+  BUCKET_BY_TASK,
+  readParentNoteBudget,
+  readProviderBudget,
+} from "../rate-guard.js";
 import type { StructuredGeneration } from "../types.js";
 import { anthropicTextProvider } from "./anthropic.js";
 import { googleTtsProvider } from "./cloud-tts.js";
@@ -166,7 +170,7 @@ export interface RouterDeps {
   registry: ProviderRegistry;
   routeFor(task: AiTask): readonly ProviderId[];
   record(record: ProviderCallRecord): Promise<string | undefined>;
-  /** Calls left today for this provider in the task's cost bucket (rate-guard.ts `readProviderBudget`). */
+  /** Calls left today for this provider in the task's cost bucket (rate-guard.ts); the parent note's cap is global. */
   remainingToday(provider: ProviderId, task: AiTask): Promise<number>;
   now(): number;
 }
@@ -398,6 +402,8 @@ export const router: Router = createRouter({
   routeFor: (task) => routeFor(task),
   record: (record) => recordProviderCall(record),
   remainingToday: async (provider, task) =>
-    (await readProviderBudget(provider, BUCKET_BY_TASK[task])).remaining,
+    task === "parentNote"
+      ? (await readParentNoteBudget()).remaining
+      : (await readProviderBudget(provider, BUCKET_BY_TASK[task])).remaining,
   now: () => performance.now(),
 });

@@ -635,6 +635,8 @@ model WeeklyReport {
   weekStart DateTime     @db.Date
   metrics   Json
   note      String?
+  /// Spec 49: `{ en, bn, provider, model, promptVersion }` with a `{{name}}` placeholder — the name is filled at read time.
+  aiNote    Json?
   createdAt DateTime     @default(now())
 
   @@unique([childId, weekStart])

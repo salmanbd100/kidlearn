@@ -1,3 +1,4 @@
+import { type Explainer, validExplainer } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import { localDayStartUtc } from "../../shared/utils/local-date.js";
 import {
@@ -43,8 +44,22 @@ function beatsFrom(start: string, count: number): Date[] {
   );
 }
 
-function lesson(at: string, concepts: string[] = []) {
-  return { completedAt: new Date(at), conceptsIntroduced: concepts };
+/** The valid fixture with the given key terms on its cards, in order; `null` leaves a card without one. */
+function explainerWith(
+  terms: ({ en: string; bn: string } | null)[],
+): Explainer {
+  return {
+    ...validExplainer,
+    cards: validExplainer.cards.map((card, index) => {
+      const { keyTerm: _dropped, ...rest } = card;
+      const term = terms[index];
+      return term ? { ...rest, keyTerm: term } : rest;
+    }),
+  };
+}
+
+function lesson(at: string, explainer: unknown = null) {
+  return { completedAt: new Date(at), explainer };
 }
 
 function answer(questionId: string, isCorrect: boolean, at: string) {
@@ -58,9 +73,7 @@ describe("computeWeeklyMetrics — an empty week", () => {
     expect(metrics).toMatchObject({
       activeDays: 0,
       learningMinutes: 0,
-      newLetters: [],
-      newWords: [],
-      newNumbers: [],
+      keyTerms: [],
       lessonsCompleted: 0,
       storiesCompleted: 0,
       // `null`, never 0: a screen that cannot tell zero percent from "nothing answered" accuses a child of failing.
@@ -123,72 +136,57 @@ describe("computeWeeklyMetrics — learning minutes", () => {
   });
 });
 
-describe("computeWeeklyMetrics — new concepts", () => {
-  it("splits tokens by prefix, sorted", () => {
+describe("computeWeeklyMetrics — key terms", () => {
+  const SUM = { en: "sum", bn: "যোগফল" };
+  const ADD = { en: "add", bn: "যোগ" };
+  const TEN = { en: "ten", bn: "দশ" };
+
+  it("collects the key terms of the explainer cards, in both locales", () => {
     const metrics = metricsFor({
       completedLessons: [
-        lesson("2026-08-18T04:00:00Z", [
-          "word:apple",
-          "letter:A",
-          "number:7",
-          "word:ant",
-        ]),
+        lesson("2026-08-18T04:00:00Z", explainerWith([SUM, null, ADD])),
       ],
     });
 
-    expect(metrics.newLetters).toEqual(["A"]);
-    expect(metrics.newWords).toEqual(["ant", "apple"]);
-    expect(metrics.newNumbers).toEqual(["7"]);
+    expect(metrics.keyTerms).toEqual([SUM, ADD]);
   });
 
-  it("dedupes a token two lessons share", () => {
+  it("dedupes a term two lessons share by its English text, oldest lesson first", () => {
     const metrics = metricsFor({
       completedLessons: [
-        lesson("2026-08-18T04:00:00Z", ["letter:A", "word:apple"]),
-        lesson("2026-08-19T04:00:00Z", ["letter:A", "word:alligator"]),
+        lesson(
+          "2026-08-19T04:00:00Z",
+          explainerWith([{ en: "Sum", bn: "যোগফল!" }, TEN]),
+        ),
+        lesson("2026-08-18T04:00:00Z", explainerWith([SUM, ADD])),
       ],
     });
 
-    // Two lessons about A is one letter learned.
-    expect(metrics.newLetters).toEqual(["A"]);
-    expect(metrics.newWords).toEqual(["alligator", "apple"]);
+    // Two lessons about sums is one term met; the first lesson's spelling is kept.
+    expect(metrics.keyTerms).toEqual([SUM, ADD, TEN]);
     expect(metrics.lessonsCompleted).toBe(2);
   });
 
-  it("ignores a token whose prefix it does not know", () => {
+  it("counts a lesson with no explainer, or one that no longer reads, but takes no terms from it", () => {
     const metrics = metricsFor({
       completedLessons: [
-        lesson("2026-08-18T04:00:00Z", [
-          "shape:triangle",
-          "letter:B",
-          "notoken",
-          "letter:",
-          ":orphan",
-        ]),
+        lesson("2026-08-18T04:00:00Z", null),
+        lesson("2026-08-18T05:00:00Z", { schemaVersion: 1, cards: [] }),
+        lesson("2026-08-18T06:00:00Z", explainerWith([SUM])),
       ],
     });
 
-    // `conceptsIntroduced` is admin-authored free text: a CMS typo must not fail a report, so unrecognised tokens are dropped.
-    expect(metrics.newLetters).toEqual(["B"]);
-    expect(metrics.newWords).toEqual([]);
-    expect(metrics.newNumbers).toEqual([]);
-  });
-
-  it("keeps a colon inside a token's value", () => {
-    const metrics = metricsFor({
-      completedLessons: [lesson("2026-08-18T04:00:00Z", ["word:a:b"])],
-    });
-
-    expect(metrics.newWords).toEqual(["a:b"]);
+    expect(metrics.lessonsCompleted).toBe(3);
+    expect(metrics.keyTerms).toEqual([SUM]);
   });
 
   it("counts nothing from a lesson finished in another week", () => {
     const metrics = metricsFor({
-      completedLessons: [lesson("2026-08-10T04:00:00Z", ["letter:Z"])],
+      completedLessons: [lesson("2026-08-10T04:00:00Z", explainerWith([SUM]))],
     });
 
     expect(metrics.lessonsCompleted).toBe(0);
-    expect(metrics.newLetters).toEqual([]);
+    expect(metrics.keyTerms).toEqual([]);
   });
 });
 
@@ -295,9 +293,7 @@ describe("selectNote — the rule order is the specification", () => {
     return {
       activeDays: 0,
       learningMinutes: 0,
-      newLetters: [],
-      newWords: [],
-      newNumbers: [],
+      keyTerms: [],
       lessonsCompleted: 0,
       storiesCompleted: 0,
       quizAccuracy: null,
@@ -406,7 +402,7 @@ describe("selectNote — the rule order is the specification", () => {
   it("is what computeWeeklyMetrics attaches", () => {
     const metrics = metricsFor({
       eventTimestamps: beatsFrom("2026-08-18T04:00:00Z", 4),
-      completedLessons: [lesson("2026-08-18T04:00:00Z", ["letter:A"])],
+      completedLessons: [lesson("2026-08-18T04:00:00Z")],
     });
 
     expect(metrics.noteKey).toBe("steadyProgress");

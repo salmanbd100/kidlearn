@@ -47,6 +47,8 @@ import {
   AiJobSummarySchema,
   AiReviewResultResponseSchema,
   AiReviewResultSchema,
+  AiUsageResponseSchema,
+  AiUsageSchema,
   AuthMeResponseSchema,
   AuthMeSchema,
   AvatarCharacterListResponseSchema,
@@ -307,6 +309,8 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminIdentityResponse: AdminIdentityResponseSchema,
   PlatformOverview: PlatformOverviewSchema,
   PlatformOverviewResponse: PlatformOverviewResponseSchema,
+  AiUsage: AiUsageSchema,
+  AiUsageResponse: AiUsageResponseSchema,
 
   // Request schemas are the objects `validate()` runs, so a `.strict()` body rejecting `status` is rejected in the document too.
   AdminWorldCreateBody: WorldCreateSchema,

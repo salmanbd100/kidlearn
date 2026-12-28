@@ -110,7 +110,9 @@ Filled in from the eval report and production telemetry as specs 45–49 ship. P
 | --- | --- |
 | Schema-pass rate per provider and task, first attempt and after retry | Eval report *(spec 47)* |
 | Review-report scores per provider (class fit, accuracy, Bangla quality) | Eval report *(spec 47)* |
-| Cost and p50/p95 latency per generated lesson | Provider call log *(spec 45)* |
+| Cost and p50/p95 latency per generated lesson | Provider call log *(spec 45)*, read on the admin Analytics screen's AI usage card *(spec 49)* |
+| Failure and fallback rate per provider; daily cap use | AI usage card *(spec 49)* |
+| Share of weekly parent notes written by AI vs the rule-based fallback | `parentNote` calls on the AI usage card *(spec 49)* |
 | Share of drafts approved without edits, edited, rejected | Review decisions (FR-AI-08) |
 | Time from brief to published lesson | Job timestamps |
 

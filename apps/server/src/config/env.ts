@@ -152,6 +152,11 @@ export const EnvSchema = z
     AI_IMAGE_JOBS_PER_DAY_OPENAI: providerCap(10),
     AI_AUDIO_JOBS_PER_DAY_GOOGLE_TTS: providerCap(100),
     AI_AUDIO_JOBS_PER_DAY_OPENAI: providerCap(50),
+    /**
+     * Weekly parent-note calls a day, all providers together, outside the text caps above (spec 49 D5). 0 turns the
+     * AI note off. Defaults to 0 until the consent text naming the AI-drafted note (spec 42 Phase C) is live.
+     */
+    AI_PARENT_NOTES_PER_DAY: providerCap(0),
     /** Generation jobs per day per cost bucket, all providers together; a text job is several requests. */
     AI_TEXT_JOBS_PER_DAY: z.coerce.number().int().positive().default(3),
     AI_AUDIO_JOBS_PER_DAY: z.coerce.number().int().positive().default(100),

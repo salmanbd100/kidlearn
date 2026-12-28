@@ -1,9 +1,7 @@
 "use client";
 
-import { PARENT_NAMESPACE } from "@kidlearn/i18n";
+import { PARENT_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { WeeklyReport } from "@kidlearn/types";
-import { cn } from "@kidlearn/ui";
-import { cva, type VariantProps } from "class-variance-authority";
 import {
   Award,
   BookOpen,
@@ -34,10 +32,14 @@ export function ReportCard({ report }: ReportCardProps) {
     i18n.language,
   );
 
-  const hasNewConcepts =
-    metrics.newLetters.length > 0 ||
-    metrics.newWords.length > 0 ||
-    metrics.newNumbers.length > 0;
+  const locale = toLocale(i18n.language);
+  // The web app and the API deploy, and roll back, separately: an API from before spec 49 sends no `keyTerms`.
+  const keyTerms: WeeklyReport["metrics"]["keyTerms"] | undefined =
+    metrics.keyTerms;
+  // The AI note when the weekly run wrote one (FR-AI-15); the rule-based note otherwise, and for every older week.
+  const noteText =
+    report.aiNote?.[locale] ??
+    t(`reports.notes.${metrics.noteKey}`, metrics.noteParams);
 
   return (
     <section
@@ -102,34 +104,29 @@ export function ReportCard({ report }: ReportCardProps) {
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="font-medium text-card-foreground text-sm">
-          {t("reports.newTitle")}
-        </h3>
-        {hasNewConcepts ? (
-          <ul className="flex flex-col gap-2">
-            <ConceptRow
-              kind="letter"
-              label={t("reports.newLetters")}
-              values={metrics.newLetters}
-            />
-            <ConceptRow
-              kind="word"
-              label={t("reports.newWords")}
-              values={metrics.newWords}
-            />
-            <ConceptRow
-              kind="number"
-              label={t("reports.newNumbers")}
-              values={metrics.newNumbers}
-            />
-          </ul>
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            {t("reports.newEmpty")}
-          </p>
-        )}
-      </div>
+      {keyTerms === undefined ? null : (
+        <div className="flex flex-col gap-2">
+          <h3 className="font-medium text-card-foreground text-sm">
+            {t("reports.keyTerms")}
+          </h3>
+          {keyTerms.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              {t("reports.keyTermsEmpty")}
+            </p>
+          ) : (
+            <ul className="flex flex-wrap gap-1.5">
+              {keyTerms.map((term) => (
+                <li
+                  key={term.en}
+                  className="inline-flex min-h-6 items-center rounded-(--radius-sm) border border-primary/40 bg-primary/10 px-1.5 font-medium text-foreground text-xs"
+                >
+                  {term[locale]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <h3 className="font-medium text-card-foreground text-sm">
@@ -167,53 +164,8 @@ export function ReportCard({ report }: ReportCardProps) {
           {/* Generic sparkle stands in for per-world mascot art, which this card has no world for (design.md §9). */}
           ✨
         </span>
-        <p className="text-foreground text-sm">
-          {t(`reports.notes.${metrics.noteKey}`, metrics.noteParams)}
-        </p>
+        <p className="text-foreground text-sm">{noteText}</p>
       </aside>
     </section>
-  );
-}
-
-const chipVariants = cva(
-  "inline-flex min-h-6 items-center rounded-(--radius-sm) border px-1.5 font-medium text-xs",
-  {
-    variants: {
-      kind: {
-        // Colour distinguishes the three kinds at a glance; the row's own label
-        // carries the meaning, so the hue is reinforcement (design.md §2.3).
-        letter: "border-primary/40 bg-primary/10 text-foreground",
-        word: "border-secondary bg-secondary/40 text-foreground",
-        number: "border-accent bg-accent/20 text-foreground",
-      },
-    },
-  },
-);
-
-function ConceptRow({
-  kind,
-  label,
-  values,
-}: VariantProps<typeof chipVariants> & {
-  label: string;
-  values: readonly string[];
-}) {
-  const { t } = useTranslation(PARENT_NAMESPACE);
-  if (values.length === 0) return null;
-
-  return (
-    <li className="flex flex-col gap-1">
-      <p className="text-muted-foreground text-xs">
-        {/* One interpolated string, so a locale can change the separator or order. */}
-        {t("reports.newRowLabel", { label, count: values.length })}
-      </p>
-      <ul className="flex flex-wrap gap-1.5">
-        {values.map((value) => (
-          <li key={value} className={cn(chipVariants({ kind }))}>
-            {value}
-          </li>
-        ))}
-      </ul>
-    </li>
   );
 }

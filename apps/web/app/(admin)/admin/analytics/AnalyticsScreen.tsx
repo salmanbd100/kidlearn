@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { AiUsageCard } from "@/features/admin/analytics/AiUsageCard";
 import { fetchPlatformOverview } from "@/features/admin/api/admin-api";
 import { fetchAiJobCount } from "@/features/admin/api/ai-api";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
@@ -150,6 +151,8 @@ export function AnalyticsScreen() {
           </div>
         </section>
       )}
+
+      <AiUsageCard />
     </div>
   );
 }

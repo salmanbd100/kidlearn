@@ -7,7 +7,11 @@
  */
 import { readFileSync } from "node:fs";
 import type { ChildProfile, Parent } from "@kidlearn/db";
-import { WeeklyReportListResponseSchema } from "@kidlearn/types";
+import {
+  type Explainer,
+  validExplainer,
+  WeeklyReportListResponseSchema,
+} from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../openapi/assert-contract.js";
 import request from "../../shared/testing/request.js";
@@ -25,6 +29,7 @@ type ReportRow = {
   weekStart: Date;
   metrics: unknown;
   note: string | null;
+  aiNote?: unknown;
   createdAt: Date;
 };
 
@@ -32,8 +37,22 @@ type LessonRow = {
   id: string;
   status: string;
   worldId: string;
-  conceptsIntroduced: string[];
+  explainer: Explainer;
 };
+
+/** The valid explainer fixture with one key term per card, in order. */
+function explainerWith(...terms: string[]): Explainer {
+  return {
+    ...validExplainer,
+    cards: validExplainer.cards.map((card, index) => {
+      const { keyTerm: _dropped, ...rest } = card;
+      const term = terms[index];
+      return term === undefined
+        ? rest
+        : { ...rest, keyTerm: { en: term, bn: `${term}-bn` } };
+    }),
+  };
+}
 
 type BadgeRow = { id: string; slug: string; name: string; status: string };
 
@@ -169,25 +188,25 @@ function seedCurriculum() {
       id: "lesson_a",
       status: "published",
       worldId: LIVE_WORLD,
-      conceptsIntroduced: ["letter:A", "word:apple"],
+      explainer: explainerWith("A", "apple"),
     },
     {
       id: "lesson_b",
       status: "published",
       worldId: LIVE_WORLD,
-      conceptsIntroduced: ["letter:B", "number:2"],
+      explainer: explainerWith("B", "2"),
     },
     {
       id: "lesson_draft",
       status: "draft",
       worldId: LIVE_WORLD,
-      conceptsIntroduced: ["letter:D"],
+      explainer: explainerWith("D"),
     },
     {
       id: "lesson_curtained",
       status: "published",
       worldId: DRAFT_WORLD,
-      conceptsIntroduced: ["letter:C"],
+      explainer: explainerWith("C"),
     },
   ] satisfies LessonRow[];
   store.stories = [
@@ -403,10 +422,7 @@ beforeEach(() => {
         )
         .map((row) => ({
           completedAt: row.completedAt,
-          lesson: {
-            conceptsIntroduced:
-              visible.get(row.lessonId)?.conceptsIntroduced ?? [],
-          },
+          lesson: { explainer: visible.get(row.lessonId)?.explainer ?? null },
         }));
     },
   );
@@ -591,8 +607,10 @@ describe("GET /api/children/:id/reports — lazy generation", () => {
     expect(res.body.data.reports[0].metrics).toMatchObject({
       activeDays: 1,
       lessonsCompleted: 1,
-      newLetters: ["A"],
-      newWords: ["apple"],
+      keyTerms: [
+        { en: "A", bn: "A-bn" },
+        { en: "apple", bn: "apple-bn" },
+      ],
     });
   });
 
@@ -618,6 +636,79 @@ describe("GET /api/children/:id/reports — lazy generation", () => {
 
     expect(db.reportUpsert).not.toHaveBeenCalled();
     expect(res.body.data.reports[0].metrics.learningMinutes).toBe(42);
+  });
+
+  it("reads a week stored before key terms existed, mapping its letters into key terms", async () => {
+    signInAs();
+    seedCurriculum();
+    store.reports = [storedReport(LAST_WEEK)];
+
+    const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
+
+    assertContract(WeeklyReportListResponseSchema, res.body, OPERATION);
+    expect(res.body.data.reports[0].metrics.keyTerms).toEqual([
+      { en: "A", bn: "A" },
+    ]);
+    expect(res.body.data.reports[0].aiNote).toBeNull();
+  });
+
+  it("fills the child's current first name into a stored AI note", async () => {
+    signInAs();
+    seedCurriculum();
+    store.reports = [
+      {
+        ...storedReport(LAST_WEEK),
+        aiNote: {
+          en: "{{name}} finished 2 lessons this week.",
+          bn: "এই সপ্তাহে {{name}} ২টি পাঠ শেষ করেছে।",
+          provider: "gemini",
+          model: "gemini-3.6-flash",
+          promptVersion: "parentNote.v1",
+        },
+      },
+    ];
+
+    const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
+
+    assertContract(WeeklyReportListResponseSchema, res.body, OPERATION);
+    expect(res.body.data.reports[0].aiNote).toEqual({
+      en: "Ava finished 2 lessons this week.",
+      bn: "এই সপ্তাহে Ava ২টি পাঠ শেষ করেছে।",
+    });
+  });
+
+  it("falls back to no AI note when the stored one has lost its placeholder", async () => {
+    signInAs();
+    seedCurriculum();
+    store.reports = [
+      {
+        ...storedReport(LAST_WEEK),
+        aiNote: {
+          en: "Lovely week.",
+          bn: "{{name}} সুন্দর সপ্তাহ।",
+          provider: "gemini",
+          model: "gemini-3.6-flash",
+          promptVersion: "parentNote.v1",
+        },
+      },
+    ];
+
+    const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
+
+    expect(res.body.data.reports[0].aiNote).toBeNull();
+    expect(res.body.data.reports[0].metrics.noteKey).toBe("steadyProgress");
+  });
+
+  it("never asks a model on a parent's read", async () => {
+    signInAs();
+    seedCurriculum();
+    store.progress = [completed("lesson_a")] satisfies ProgressRow[];
+
+    await request(app).get(`/api/children/${CHILD_ID}/reports`);
+
+    const upsert = db.reportUpsert.mock.calls[0][0];
+    expect(upsert.create).not.toHaveProperty("aiNote");
+    expect(upsert.update).not.toHaveProperty("aiNote");
   });
 
   it("fills only one week, leaving older gaps to the cron job", async () => {
@@ -740,7 +831,10 @@ describe("GET /api/children/:id/reports — what the figures may see", () => {
 
     const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
 
-    expect(res.body.data.reports[0].metrics.newLetters).toEqual(["A"]);
+    expect(res.body.data.reports[0].metrics.keyTerms).toEqual([
+      { en: "A", bn: "A-bn" },
+      { en: "apple", bn: "apple-bn" },
+    ]);
     // Rule 2: assert the clause that keeps the draft row out of the aggregate.
     expect(db.progressFindMany.mock.calls[0][0].where.lesson).toEqual({
       is: { status: "published", world: { is: { status: "published" } } },
@@ -757,7 +851,7 @@ describe("GET /api/children/:id/reports — what the figures may see", () => {
     // `World.status` defaults to draft and takes its lessons down with it.
     expect(res.body.data.reports[0].metrics).toMatchObject({
       lessonsCompleted: 0,
-      newLetters: [],
+      keyTerms: [],
     });
   });
 
