@@ -19,6 +19,9 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/admin/api/content-api", () => api);
+vi.mock("@/app/(admin)/context/admin-session", () => ({
+  useAdminSession: () => ({ admin: { id: "admin-me" } }),
+}));
 
 const { CurriculumScreen } = await import("./CurriculumScreen");
 const { ADMIN_ROUTES } = await import("@/features/admin/shell/admin-routes");
@@ -191,6 +194,66 @@ describe("CurriculumScreen messages", () => {
       expect(banner()).toHaveTextContent("Moved to in review.");
     });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the detail panel", () => {
+  it.each([
+    [null, "a seed"],
+    ["admin-me", "you"],
+    ["admin-other", "another admin"],
+  ])(
+    "names the last editor of %s as %s, never an id",
+    async (updatedBy, label) => {
+      api.fetchSubjects.mockResolvedValue(ok([{ ...SUBJECT, updatedBy }]));
+      await renderScreen();
+      fireEvent.click(screen.getByRole("button", { name: /^Letters/ }));
+
+      expect(
+        screen.getByText(new RegExp(`Last changed by ${label} on`)),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Class 2")).toBeInTheDocument();
+    },
+  );
+
+  it("links a lesson's parts to the lesson and previews both languages", async () => {
+    const audit = {
+      sortOrder: 0,
+      updatedBy: null,
+      updatedAt: SUBJECT.updatedAt,
+    };
+    api.fetchTopics.mockResolvedValue(
+      ok([
+        { ...SUBJECT, id: "topic-1", subjectId: SUBJECT.id, name: "Sounds" },
+      ]),
+    );
+    api.fetchLessons.mockResolvedValue(
+      ok([
+        {
+          ...audit,
+          id: "lesson-1",
+          topicId: "topic-1",
+          title: "The letter A",
+          status: "draft",
+          gradeLevels: ["CLASS_1"],
+          activityId: null,
+          quizId: "quiz-1",
+        },
+      ]),
+    );
+    await renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /^Letters/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sounds/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^The letter A/ }));
+
+    expect(screen.getByRole("link", { name: "New activity" })).toHaveAttribute(
+      "href",
+      `${ADMIN_ROUTES.curriculum}/activity/new?lessonId=lesson-1`,
+    );
+    expect(
+      screen.getByRole("link", { name: "Preview in Bangla" }),
+    ).toHaveAttribute("href", "/lesson/lesson-1?preview=1&lang=bn");
+    expect(screen.getByText(/Still needs an activity\./)).toBeInTheDocument();
   });
 });
 

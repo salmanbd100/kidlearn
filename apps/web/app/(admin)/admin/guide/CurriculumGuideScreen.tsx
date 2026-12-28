@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { AiFlow } from "@/features/admin/guide/AiFlow";
 import { ContentTreeDiagram } from "@/features/admin/guide/ContentTreeDiagram";
+import { FirstLesson } from "@/features/admin/guide/FirstLesson";
 import { FormatGallery } from "@/features/admin/guide/FormatGallery";
 import { GuideCallout } from "@/features/admin/guide/GuideCallout";
 import { GuideContents } from "@/features/admin/guide/GuideContents";
@@ -29,19 +30,19 @@ const ROUTES_IN = [
   {
     icon: Sparkles,
     title: "New here?",
-    body: "Read sections 1–4 first — about ten minutes, and every later screen makes sense.",
-    href: "#mental-model",
+    body: "Section 1 builds one Class 1 lesson from start to finish. Sections 2–5 explain why it works.",
+    href: "#first-lesson",
   },
   {
     icon: Hammer,
     title: "Building a lesson today?",
-    body: "Follow the step-by-step builder in section 5.",
+    body: "Follow the step-by-step builder in section 6.",
     href: "#build-a-lesson",
   },
   {
     icon: Unplug,
     title: "Gemini unavailable?",
-    body: "Section 8: connect your own AI assistant, or section 9 to write content by hand.",
+    body: "Section 9: connect your own AI assistant, or section 10 to write content by hand.",
     href: "#own-assistant",
   },
 ] as const satisfies readonly {
@@ -98,6 +99,13 @@ export function CurriculumGuideScreen() {
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="flex min-w-0 flex-col gap-10">
+          <GuideSection
+            id="first-lesson"
+            lead="One real Class 1 lesson, Count 1 to 5, from an empty topic to a child's screen. Follow it once with these values, then swap in your own."
+          >
+            <FirstLesson />
+          </GuideSection>
+
           <GuideSection
             id="mental-model"
             lead="The curriculum is a tree with a theme attached. Choose any part to see what it is for and where it is made."

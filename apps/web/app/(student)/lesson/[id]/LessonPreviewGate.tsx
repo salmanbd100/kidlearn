@@ -17,7 +17,7 @@ export function LessonPreviewGate({
   lessonId: string;
   previewLanguage: Locale;
 }) {
-  const { t } = useTranslation(LESSON_NAMESPACE);
+  const { t, i18n } = useTranslation(LESSON_NAMESPACE);
   const [isAdmin, setIsAdmin] = useState<boolean>();
 
   useEffect(() => {
@@ -29,6 +29,14 @@ export function LessonPreviewGate({
       isCurrent = false;
     };
   }, []);
+
+  // An admin has no child profile to set the language, so the buttons would stay in the device's.
+  // `ActiveChildProvider` puts it back when the portal unmounts.
+  useEffect(() => {
+    if (isAdmin && i18n.resolvedLanguage !== previewLanguage) {
+      void i18n.changeLanguage(previewLanguage);
+    }
+  }, [isAdmin, previewLanguage, i18n]);
 
   // Starting in either mode and switching would record a step the preview shouldn't have or drop one the child is owed.
   if (isAdmin === undefined) {

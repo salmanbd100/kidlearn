@@ -132,16 +132,16 @@ const STEPS: Step[] = [
     title: "Activity and quiz",
     where: "Selected lesson → New activity · Create quiz",
     summary:
-      "Optional, but most lessons have both. Each editor validates as you type and previews with the exact component a child sees.",
+      "Every lesson has one of each. Each editor validates as you type and previews with the exact component a child sees.",
     fields: [
       {
         name: "Activity",
-        isRequired: false,
-        hint: "Save it, copy the id from the address bar, paste it into the lesson's Activity id",
+        isRequired: true,
+        hint: "Saving it links it to the lesson you opened it from",
       },
       {
         name: "Quiz",
-        isRequired: false,
+        isRequired: true,
         hint: `Create quiz makes one and links it — then Add question, ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} of them`,
       },
       {
@@ -160,7 +160,7 @@ const STEPS: Step[] = [
       {
         name: "Preview",
         isRequired: true,
-        hint: "Opens the lesson with every part, whatever its status — it skips the visibility checks",
+        hint: "Once in English and once in Bangla. Shows every part, whatever its status — it skips the visibility checks",
       },
       {
         name: "Submit for review",

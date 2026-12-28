@@ -33,10 +33,13 @@ vi.mock("../../StudentGuard", async () => {
 
 const { LessonPreviewGate } = await import("./LessonPreviewGate");
 
-function renderGate() {
+function renderGate(previewLanguage: "en" | "bn" = "en") {
   return render(
     <Providers locale="en">
-      <LessonPreviewGate lessonId={LESSON_ID} previewLanguage="en" />
+      <LessonPreviewGate
+        lessonId={LESSON_ID}
+        previewLanguage={previewLanguage}
+      />
     </Providers>,
   );
 }
@@ -58,6 +61,14 @@ describe("LessonPreviewGate", () => {
     );
     // An admin has no child profile, so the guard would bounce them before the player mounts.
     expect(guard.render).not.toHaveBeenCalled();
+  });
+
+  it("puts the player's own buttons in the previewed language too", async () => {
+    admin.fetchAdminMe.mockResolvedValue({ ok: true, data: { role: "admin" } });
+
+    renderGate("bn");
+
+    await waitFor(() => expect(document.documentElement.lang).toBe("bn"));
   });
 
   it("gives a parent the ordinary recorded player, not the preview", async () => {

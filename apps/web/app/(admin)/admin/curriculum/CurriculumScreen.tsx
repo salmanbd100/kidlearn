@@ -7,6 +7,7 @@ import type {
   AdminWorld,
   ContentResourceName,
   ContentStatusValue,
+  GradeLevelValue,
   OrderableContentResourceName,
 } from "@kidlearn/types";
 import { isContentEditable } from "@kidlearn/types";
@@ -21,6 +22,7 @@ import {
 import { Sparkles, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAdminSession } from "@/app/(admin)/context/admin-session";
 import { useAiCapabilities } from "@/app/(admin)/context/ai-capabilities";
 import { GenerateOrAssistantAction } from "@/features/admin/ai/GenerateOrAssistantAction";
 import {
@@ -40,6 +42,7 @@ import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
+import { GRADE_LABELS } from "@/features/admin/ui/admin-labels";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { type ColumnItem, ContentColumn } from "./_components/ContentColumn";
@@ -78,6 +81,7 @@ export function CurriculumScreen() {
   // Not a `DialogState` variant: the generator has no row to edit, so folding it in would guard every `dialog.resource` read.
   const [isGenerateOpen, setIsGenerateOpen] = useState(false);
   const capabilities = useAiCapabilities();
+  const { admin } = useAdminSession();
 
   function clearMessages() {
     setNotice(undefined);
@@ -383,6 +387,13 @@ export function CurriculumScreen() {
                 {selected.label}
               </h2>
               <StatusChip status={selected.row.status} />
+              {selected.row.gradeLevels ? (
+                <span className="text-muted-foreground text-xs">
+                  {selected.row.gradeLevels
+                    .map((grade) => GRADE_LABELS[grade])
+                    .join(", ")}
+                </span>
+              ) : null}
             </div>
             <Button
               type="button"
@@ -431,7 +442,7 @@ export function CurriculumScreen() {
           ) : null}
 
           <p className="text-muted-foreground text-xs">
-            Last changed by {selected.row.updatedBy ?? "a seed"} on{" "}
+            Last changed by {editorLabel(selected.row.updatedBy, admin?.id)} on{" "}
             {new Date(selected.row.updatedAt).toLocaleDateString("en-GB")}.
           </p>
         </section>
@@ -585,6 +596,8 @@ type SelectedRow = {
   row: {
     id: string;
     status: ContentStatusValue;
+    /** Absent on a world, which serves every class. */
+    gradeLevels?: GradeLevelValue[];
     updatedBy: string | null;
     updatedAt: string;
   };
@@ -636,6 +649,11 @@ function LessonPartLinks({
   onQuizGenerated: (message: string) => void;
   onQuizError: (message: string) => void;
 }) {
+  const missingParts = [
+    ...(lesson.activityId ? [] : ["an activity"]),
+    ...(lesson.quizId ? [] : ["a quiz"]),
+  ];
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="outline">
@@ -645,6 +663,15 @@ function LessonPartLinks({
           rel="noreferrer"
         >
           Preview
+        </Link>
+      </Button>
+      <Button asChild variant="outline">
+        <Link
+          href={`/lesson/${lesson.id}?preview=1&lang=bn`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Preview in Bangla
         </Link>
       </Button>
 
@@ -692,13 +719,28 @@ function LessonPartLinks({
         </Button>
       ) : (
         <Button asChild variant="outline">
-          <Link href={`${ADMIN_ROUTES.curriculum}/activity/new`}>
+          <Link
+            href={`${ADMIN_ROUTES.curriculum}/activity/new?lessonId=${lesson.id}`}
+          >
             New activity
           </Link>
         </Button>
       )}
+
+      {missingParts.length > 0 ? (
+        <p className="w-full text-muted-foreground text-xs">
+          Still needs {missingParts.join(" and ")}. A lesson plays without the
+          step, but every lesson should have both.
+        </p>
+      ) : null}
     </div>
   );
+}
+
+/** The row stores an admin id and no endpoint resolves one to a name. */
+function editorLabel(updatedBy: string | null, adminId: string | undefined) {
+  if (updatedBy === null) return "a seed";
+  return updatedBy === adminId ? "you" : "another admin";
 }
 
 function toColumnItem(row: {
