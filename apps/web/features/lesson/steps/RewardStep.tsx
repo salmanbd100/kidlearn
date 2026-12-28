@@ -195,7 +195,7 @@ export function RewardStep({
   return (
     <section
       data-step="reward"
-      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 text-center [@media(max-height:36rem)_and_(orientation:portrait)]:gap-3 short:gap-2"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 text-center compact:gap-3 short:gap-2"
     >
       {/*
         One announcement for the whole screen: the stars stagger and coins tick 60 times a second,
@@ -210,7 +210,7 @@ export function RewardStep({
       </h2>
 
       {/* One row on a sideways phone, or the way out drops off the bottom of the screen. */}
-      <div className="flex flex-col items-center gap-6 [@media(max-height:36rem)_and_(orientation:portrait)]:gap-3 short:flex-row">
+      <div className="flex flex-col items-center gap-6 compact:gap-3 short:flex-row">
         <StarBurst count={starCount} />
 
         {phase === "stars" ? null : (
@@ -328,7 +328,7 @@ function MascotCheer({ url }: { url?: string }) {
         alt=""
         width={MASCOT_PX}
         height={MASCOT_PX}
-        className="h-auto max-h-[24dvh] w-auto max-w-full [@media(max-height:36rem)_and_(orientation:portrait)]:max-h-[14dvh] short:max-h-[20dvh]"
+        className="h-auto max-h-[24dvh] w-auto max-w-full compact:max-h-[14dvh] short:max-h-[20dvh]"
       />
     </motion.div>
   );

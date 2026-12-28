@@ -24,6 +24,7 @@ import { useAudio } from "@/shared/components/AudioProvider";
 import { IconControl } from "@/shared/components/kid/IconControl";
 import { activeSpanIndex } from "@/shared/components/kid/NarratedText";
 import { Retryable } from "@/shared/components/kid/Retryable";
+import { SoundToggle } from "@/shared/components/kid/SoundToggle";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
@@ -132,7 +133,7 @@ function StoryLoader({
 function ReadingSurface({ story }: { story: StoryDetailResponse }) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const router = useRouter();
-  const { play, stop, isPlaying } = useAudio();
+  const { play, stop, isPlaying, muted } = useAudio();
   // Mounted here so beats start only when a story is on screen; the loading and "put away" states are not reading time.
   // Nothing renders the returned total; it is the session's own figure.
   useHeartbeat();
@@ -229,6 +230,15 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
       stop();
     };
   }, [page, isReading, playNarration, cancelPendingAdvance, stop]);
+
+  // Muting ends the clip without calling back, so hands-free reading would wait for ever once the sound returned.
+  const wasMuted = useRef(muted);
+  useEffect(() => {
+    const isUnmuted = wasMuted.current && !muted;
+    wasMuted.current = muted;
+    if (!isUnmuted || !isReading || narrationUrl === null) return;
+    if (isAutoAdvanceRef.current) playNarration(narrationUrl);
+  }, [muted, isReading, narrationUrl, playNarration]);
 
   // Stop the voice on the way out. `AudioProvider` does this on its own unmount
   // too, but a child usually leaves the reader without leaving the app.
@@ -336,23 +346,26 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
           })}
         </p>
 
-        <IconControl
-          label={t(
-            state.autoAdvance
-              ? "reader.autoAdvanceOn"
-              : "reader.autoAdvanceOff",
-          )}
-          isPressed={state.autoAdvance}
-          onPress={() => {
-            act({ type: "TOGGLE_AUTO_ADVANCE" });
-            // Switching hands-free on reads the page now rather than leaving the child waiting for a turn that never comes.
-            if (!state.autoAdvance && narrationUrl !== null && !isPlaying) {
-              playNarration(narrationUrl);
-            }
-          }}
-        >
-          <BookOpen aria-hidden="true" className="size-8" />
-        </IconControl>
+        <div className="flex items-center gap-2">
+          <SoundToggle />
+          <IconControl
+            label={t(
+              state.autoAdvance
+                ? "reader.autoAdvanceOn"
+                : "reader.autoAdvanceOff",
+            )}
+            isPressed={state.autoAdvance}
+            onPress={() => {
+              act({ type: "TOGGLE_AUTO_ADVANCE" });
+              // Switching hands-free on reads the page now rather than leaving the child waiting for a turn that never comes.
+              if (!state.autoAdvance && narrationUrl !== null && !isPlaying) {
+                playNarration(narrationUrl);
+              }
+            }}
+          >
+            <BookOpen aria-hidden="true" className="size-8" />
+          </IconControl>
+        </div>
       </header>
 
       <main

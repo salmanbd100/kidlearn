@@ -80,7 +80,10 @@ function WorldContent({
             {t("world.back")}
           </BigButton>
         </div>
-        {content === undefined ? null : <WorldBanner world={content.world} />}
+        {/* `world` is missing while the web app is live ahead of the API: lose the banner, not the lessons. */}
+        {content?.world === undefined ? null : (
+          <WorldBanner world={content.world} />
+        )}
       </div>
 
       {status === "loading" ? (

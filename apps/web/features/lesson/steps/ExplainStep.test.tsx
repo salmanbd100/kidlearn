@@ -4,8 +4,9 @@ import {
   validExplainerWithoutMedia,
 } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
+import { TapSounds } from "@/shared/components/SoundEffects";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import { ExplainStep } from "./ExplainStep";
 
@@ -70,14 +71,28 @@ function renderStep(
   const onComplete = vi.fn();
   render(
     <Providers locale={locale}>
-      <ExplainStep
-        lesson={lessonDetail(overrides)}
-        onComplete={onComplete}
-        locale={locale}
-      />
+      <TapSounds>
+        <ExplainStep
+          lesson={lessonDetail(overrides)}
+          onComplete={onComplete}
+          locale={locale}
+        />
+      </TapSounds>
     </Providers>,
   );
   return onComplete;
+}
+
+/** The clips heard, in order: effects make their own players, apart from the recorded channel. */
+const heard: string[] = [];
+class MockAudio {
+  currentTime = 0;
+  pause = vi.fn();
+  constructor(private readonly src: string) {}
+  play() {
+    heard.push(this.src);
+    return Promise.resolve();
+  }
 }
 
 const next = () => screen.getByRole("button", { name: /^Next/ });
@@ -89,6 +104,30 @@ describe("ExplainStep", () => {
     audio.stop.mockClear();
     audio.playingUrl = undefined;
     readAloud.isOn = true;
+    heard.length = 0;
+    vi.stubGlobal("Audio", MockAudio);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("turns a card with one sound, not a tap on top of a page turn", () => {
+    renderStep();
+
+    fireEvent.click(next());
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(heard).toEqual(["/audio/sfx/page.mp3", "/audio/sfx/page.mp3"]);
+  });
+
+  it("answers the last card's button with a tap, as it turns no page", () => {
+    renderStep();
+    fireEvent.click(next());
+    fireEvent.click(next());
+    heard.length = 0;
+
+    fireEvent.click(screen.getByRole("button", { name: /Let's play!/ }));
+
+    expect(heard).toEqual(["/audio/sfx/tap.mp3"]);
   });
 
   it("shows the first card and says where the child is", () => {

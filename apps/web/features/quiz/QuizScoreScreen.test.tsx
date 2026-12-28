@@ -94,6 +94,13 @@ describe("QuizScoreScreen", () => {
     expect(effects.play).toHaveBeenCalledWith("win");
   });
 
+  it("ends the last question's clip, so the fanfare is heard alone", () => {
+    audio.stop.mockClear();
+    renderScreen(TWO_OF_THREE);
+
+    expect(audio.stop).toHaveBeenCalled();
+  });
+
   it("shows no number, percentage or grade anywhere", () => {
     renderScreen(TWO_OF_THREE);
 

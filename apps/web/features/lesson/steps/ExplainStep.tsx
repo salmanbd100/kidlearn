@@ -172,6 +172,7 @@ function CardPager({
           <IconControl
             tone="quiet"
             label={t("explain.back")}
+            hasOwnSound
             onPress={() => goTo(index - 1)}
           >
             <ArrowLeft aria-hidden="true" className="size-8" />
@@ -186,6 +187,8 @@ function CardPager({
         <BigButton
           size="lg"
           isPulsing={isLast}
+          // The last card's button turns no page, so it keeps the tap sound.
+          hasOwnSound={!isLast}
           icon={<ArrowRight aria-hidden="true" />}
           onPress={handleNext}
         >

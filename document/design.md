@@ -268,9 +268,9 @@ carries meaning alone.
   fanfare — so an effect never cuts off a sentence.
 - **A wrong answer is a soft wooden note, never a buzzer.** There is no fail state to announce.
 - **Taps are automatic.** `TapSounds` in the `(student)` layout pops on every button. A control with a
-  sound of its own (`ReadAloudButton`, a page arrow) passes `hasOwnSound`.
-- **Always silenceable.** `SoundToggle` on home and in the lesson header mutes both layers, and the
-  choice is remembered on the device.
+  sound of its own (`ReadAloudButton`, a button that turns a page) passes `hasOwnSound`.
+- **Always silenceable.** `SoundToggle` on home, in the lesson header and in the story reader mutes both
+  layers, and the choice is remembered on the device.
 - The clips come from `apps/web/scripts/generate-sound-effects.py`; tuned ones share C major because
   they may overlap.
 
@@ -324,9 +324,10 @@ carries meaning alone.
   > Recorded after the fact: `ParentTopBar` shipped before this paragraph was written, against this
   > document's own "fix this file first" rule. The order was wrong; the decision stands.
 - No horizontal scroll except intentional carousels.
-- **Two extra variants for kid screens** (`apps/web/app/globals.css`), because width alone cannot tell a
+- **Three extra variants for kid screens** (`apps/web/app/globals.css`), because width alone cannot tell a
   sideways phone from a tablet: `short:` is a landscape phone (height ≤ 500px), where the main action must
-  still fit without scrolling, and `roomy:` is a tablet either way up, where game pieces grow.
+  still fit without scrolling; `compact:` is a small phone held upright (height ≤ 36rem), where the reward
+  screen tightens to keep its button in view; and `roomy:` is a tablet either way up, where game pieces grow.
 
 ---
 

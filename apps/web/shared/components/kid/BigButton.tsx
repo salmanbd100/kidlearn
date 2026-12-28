@@ -38,6 +38,8 @@ export interface BigButtonProps extends VariantProps<typeof bigButtonVariants> {
   variant?: BigButtonVariant;
   icon?: ReactNode;
   audioSrc?: string;
+  /** For a button that makes a sound of its own, such as a page turn. */
+  hasOwnSound?: boolean;
   onPress?: () => void;
   isDisabled?: boolean;
 }
@@ -49,6 +51,7 @@ export function BigButton({
   isPulsing,
   icon,
   audioSrc,
+  hasOwnSound = false,
   onPress,
   isDisabled = false,
 }: BigButtonProps) {
@@ -65,6 +68,7 @@ export function BigButton({
       <motion.button
         type="button"
         disabled={isDisabled}
+        data-tap-sound={hasOwnSound ? "off" : undefined}
         // Transform and opacity only (design.md §5.2): a spring press.
         whileTap={isMotionReduced ? undefined : { scale: 0.94 }}
         transition={{ type: "spring", stiffness: 400, damping: 15 }}

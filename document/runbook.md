@@ -582,6 +582,25 @@ at all. The new API accepts the old web, so for dev and then prod:
 
 **Rolling back:** put the frontend back first, then the API, for the same reason.
 
+### 2026-12-29 — world banner: the API goes out before the web
+
+The world page reads `world` and each lesson's `completed` from
+`GET /api/content/worlds/{id}/lessons`, which the previous API does not send.
+Against it the new web still lists the lessons, but with no banner and no
+finished-lesson stars. The new API accepts the old web, so for dev and then prod:
+
+1. **Deploy the API before merging.** There is no migration, so leave out
+   `--migrate`. For dev, build the images from the feature branch. For prod, use
+   the `dev` commit about to be released:
+
+   ```bash
+   /opt/kidlearn/deploy/deploy.sh prod a1b2c3d     # or: dev a1b2c3d
+   ```
+
+2. **Merge once step 1 prints `deploy complete`.** Vercel then ships the web.
+
+**Rolling back:** put the frontend back first, then the API.
+
 ---
 
 ## 4. Where every value lives
