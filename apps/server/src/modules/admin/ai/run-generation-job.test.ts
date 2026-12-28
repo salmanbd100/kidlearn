@@ -7,8 +7,10 @@
  *     that a thrown `persist` leaves no rows is Postgres's guarantee.
  */
 
+import type { ReviewReportEnvelope } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import type { CallScope } from "./providers/router.js";
 
 type JobRow = Record<string, unknown> & { id: string; status: string };
 
@@ -71,6 +73,13 @@ vi.mock("../../../config/prisma.js", () => {
   return { prisma: client };
 });
 
+// The judge has its own suite; here it only matters when it is called and where its envelope goes.
+const reviewDraft = vi.hoisted(() => vi.fn());
+vi.mock("./review/judge.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./review/judge.js")>()),
+  reviewDraft,
+}));
+
 const { runGenerationJob } = await import("./run-generation-job.js");
 
 const Schema = z.object({ title: z.string().min(1) }).strict();
@@ -94,9 +103,18 @@ function attempts(): Array<Record<string, unknown>> {
   return rawOutput().attempts as Array<Record<string, unknown>>;
 }
 
+const NOT_REVIEWED: ReviewReportEnvelope = {
+  status: "skipped",
+  reason: "no second provider",
+  judge: null,
+  moderation: { status: "skipped", flagged: false, categories: [] },
+};
+
 beforeEach(() => {
   store.jobs = [];
   store.statusWrites = [];
+  reviewDraft.mockReset();
+  reviewDraft.mockResolvedValue(NOT_REVIEWED);
 });
 
 describe("the daily cap, checked where the row is created", () => {
@@ -494,5 +512,86 @@ describe("the stops that are not schema failures", () => {
     expect(result.status).toBe("awaiting_review");
     expect(generate).toHaveBeenCalledTimes(2);
     expect(attempts().map((one) => one.stopReason)).toEqual(["stop", "stop"]);
+  });
+});
+
+describe("the AI review (FR-AI-12)", () => {
+  const generateAs =
+    (provider: "gemini" | "anthropic", raws: unknown[]) =>
+    async (_feedback: string | undefined, scope: CallScope) => {
+      scope.answers.push({ task: "lesson", provider, model: "m" });
+      return { raw: raws[scope.attempt - 1], usage: USAGE };
+    };
+
+  it("runs once, on the parsed draft, knowing the brief and who wrote it, before anything is persisted", async () => {
+    const persist = vi.fn(async () => ({}));
+    reviewDraft.mockImplementation(async () => {
+      expect(persist).not.toHaveBeenCalled();
+      return NOT_REVIEWED;
+    });
+
+    await runGenerationJob({
+      type: "lesson",
+      input: { gradeLevel: "CLASS_1", languages: ["en"], lessonFocus: "A" },
+      generate: generateAs("anthropic", [INVALID, VALID]),
+      schema: Schema,
+      persist,
+    });
+
+    expect(reviewDraft).toHaveBeenCalledOnce();
+    expect(reviewDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "lesson",
+        brief: { gradeLevels: ["CLASS_1"], languages: ["en"], focus: "A" },
+        draft: VALID,
+        authorProvider: "anthropic",
+        jobId: "job-1",
+      }),
+    );
+    expect(persist).toHaveBeenCalledOnce();
+  });
+
+  it.each(["skipped", "failed"] as const)(
+    "queues the draft with its envelope when the review %s",
+    async (status) => {
+      const envelope = { ...NOT_REVIEWED, status };
+      reviewDraft.mockResolvedValue(envelope);
+
+      const result = await runGenerationJob({
+        type: "story",
+        input: {},
+        generate: async () => ({ raw: VALID, usage: USAGE }),
+        schema: Schema,
+        persist: async () => ({}),
+      });
+
+      expect(result.status).toBe("awaiting_review");
+      expect(job().reviewReport).toEqual(envelope);
+    },
+  );
+
+  it("does not pay for a review of a draft that never validated", async () => {
+    await runGenerationJob({
+      type: "quiz",
+      input: {},
+      generate: async () => ({ raw: INVALID, usage: USAGE }),
+      schema: Schema,
+      persist: async () => ({}),
+    });
+
+    expect(reviewDraft).not.toHaveBeenCalled();
+  });
+
+  it("leaves narration and illustration jobs unreviewed", async () => {
+    await runGenerationJob({
+      type: "audio",
+      input: {},
+      generate: async () => ({ raw: VALID, usage: USAGE }),
+      schema: Schema,
+      persist: async () => ({}),
+    });
+
+    expect(reviewDraft).not.toHaveBeenCalled();
+    expect(job()).not.toHaveProperty("reviewReport");
   });
 });

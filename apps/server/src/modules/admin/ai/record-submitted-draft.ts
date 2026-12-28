@@ -1,8 +1,15 @@
 import { type AIJobStatus, type AIJobType, Prisma } from "@kidlearn/db";
+import type { ReviewReportEnvelope } from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
+import { createCallBuffer } from "./providers/call-buffer.js";
 import { assertWithinMcpDraftCap } from "./rate-guard.js";
+import {
+  isReviewedJobType,
+  readReviewBrief,
+  reviewDraft,
+} from "./review/judge.js";
 import { toJson } from "./run-generation-job.js";
 
 export interface SubmittedDraftResult {
@@ -32,10 +39,39 @@ export interface RecordSubmittedDraftOptions<TParsed> {
 
 /**
  * The MCP counterpart of `runGenerationJob`. The model already ran on the client, so there is no
- * `pending`/`generating` state: the job row and the content rows are written together or not at all.
+ * `pending`/`generating` state: the job row, its AI review and the content rows are written together or not at all.
  */
 export async function recordSubmittedDraft<TParsed>(
   options: RecordSubmittedDraftOptions<TParsed>,
+): Promise<SubmittedDraftResult> {
+  // Checked again inside the transaction; here they stop a review being paid for a draft that cannot be written.
+  const existing = await findSubmittedDraft(options);
+  if (existing !== undefined) return existing;
+  await assertWithinMcpDraftCap(options.requestedById);
+
+  const calls = createCallBuffer();
+  let writtenJobId: string | undefined;
+  try {
+    const review = isReviewedJobType(options.type)
+      ? await reviewDraft({
+          type: options.type,
+          brief: readReviewBrief(options.input),
+          draft: options.parsed,
+          authorProvider: null,
+          calls,
+        })
+      : undefined;
+    const result = await writeDraft(options, review);
+    if (!result.isDuplicate) writtenJobId = result.jobId;
+    return result;
+  } finally {
+    await calls.flush(writtenJobId);
+  }
+}
+
+async function writeDraft<TParsed>(
+  options: RecordSubmittedDraftOptions<TParsed>,
+  review: ReviewReportEnvelope | undefined,
 ): Promise<SubmittedDraftResult> {
   try {
     return await withSerializationRetry(() =>
@@ -55,6 +91,7 @@ export async function recordSubmittedDraft<TParsed>(
               input: options.input,
               requestedById: options.requestedById,
               client: options.client ?? Prisma.JsonNull,
+              ...(review === undefined ? {} : { reviewReport: toJson(review) }),
               ...(options.clientRequestId === undefined
                 ? {}
                 : { clientRequestId: options.clientRequestId }),

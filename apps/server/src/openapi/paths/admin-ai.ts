@@ -23,7 +23,7 @@ import {
   UNAUTHORIZED_RESPONSE,
   VALIDATION_RESPONSE,
 } from "../components.js";
-import { AI_JOB_LIST_EXAMPLE } from "../examples.js";
+import { AI_JOB_DETAIL_EXAMPLE, AI_JOB_LIST_EXAMPLE } from "../examples.js";
 import { pathParam, queryParam, type RouteDoc } from "../route-doc.js";
 
 /** Compile-time guards: `@kidlearn/types` cannot depend on `@kidlearn/db`, so these make its restated job enums checked, not trusted. */
@@ -76,6 +76,8 @@ const QUEUE_DETAIL_DESCRIPTION = [
   "**`entities` are the content rows this job created**, each with the CMS path segment to open it in an editor and the `status` it currently holds. A quiz whose questions this job wrote appears here even when the quiz row itself predates the job: a `QuizQuestion` has no status of its own and is published by its parent. A quiz entity also carries `questions` — all of them, since approving publishes the whole quiz — so the reviewer can check each one's difficulty tag and hints (FR-QUIZ-09..10); a `definition` of `null` is a stored payload that would not play.",
   "",
   "**`assets` are the media it produced and where approving will attach them.** A generated clip or picture is deliberately *unattached* — the foreign key is not written at generation time (file 36) — so nothing student-facing can reach it. `targetTable`/`targetId` say which key approval will write; `isAttached` reflects the live state, so a job re-opened after approval shows the attachment rather than offering it again.",
+  "",
+  "**`reviewReport` is another model's opinion of the draft, and only that (FR-AI-12).** Moderation reads it while a judge from a different provider than the author scores the draft and lists issues. Nothing on the server reads it: it is not a blocker, and a 1/5 can be approved. `status` says whether the judge finished — `skipped` and `failed` carry a `reason` and must never be shown as a clean review. `null` for media jobs, for a job that failed before it had a draft, and for drafts older than the review.",
   "",
   "**`blockers` is why the job cannot be approved right now, computed server-side.** It is the same function the approval runs, so the button this list disables and the `409` the endpoint would return cannot disagree. An empty array means approve will succeed.",
 ].join("\n");
@@ -481,6 +483,7 @@ export const ADMIN_AI_ROUTES: RouteDoc[] = [
         "200": jsonResponse(
           "The job, its content rows, its unattached media, and why it cannot be approved yet if it cannot.",
           "AiJobDetailResponse",
+          AI_JOB_DETAIL_EXAMPLE,
         ),
         "400": VALIDATION_RESPONSE,
         "401": UNAUTHORIZED_RESPONSE,

@@ -70,6 +70,14 @@ vi.mock("../../config/prisma.js", async (importOriginal) => {
 vi.mock("../admin/ai/providers/google-tts.js", () => ({
   generateNarration: async () => Buffer.from("audio"),
 }));
+vi.mock("../admin/ai/providers/gemini-text.js", () => ({
+  // The review judge: without this an MCP submission, whose author is unknown, would be sent to the real Gemini.
+  generateStructured: async () => ({
+    raw: {},
+    usage: { inputTokens: 1, outputTokens: 1 },
+    stopReason: "stop",
+  }),
+}));
 vi.mock("../admin/ai/providers/gemini-image.js", () => ({
   generateIllustration: async () => Buffer.from("image"),
 }));

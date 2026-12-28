@@ -26,7 +26,15 @@ import {
   fetchAiJob,
   rejectAiJob,
 } from "@/features/admin/api/ai-api";
+import { DraftTextPreview } from "@/features/admin/review/DraftTextPreview";
+import {
+  cardAnchor,
+  draftTextFields,
+  questionAnchor,
+  REVIEW_TARGET_CLASS,
+} from "@/features/admin/review/draft-paths";
 import { RejectDialog } from "@/features/admin/review/RejectDialog";
+import { ReviewPanel } from "@/features/admin/review/ReviewPanel";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
 import {
@@ -45,6 +53,7 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
   const [isBusy, setIsBusy] = useState(false);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [cardLocale, setCardLocale] = useState<Locale>("en");
   const [error, setError] = useState<string>();
   const [rejectError, setRejectError] = useState<string>();
 
@@ -199,6 +208,15 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
         </p>
       )}
 
+      {hasReviewableDraft(job) ? (
+        <ReviewPanel
+          job={job}
+          onFollowIssue={(locale) => {
+            if (locale !== undefined) setCardLocale(locale);
+          }}
+        />
+      ) : null}
+
       {job.assets.length === 0 ? null : (
         <section className="flex flex-col gap-3">
           <h2 className="font-medium text-foreground text-sm">
@@ -225,12 +243,18 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
         </section>
       )}
 
+      {hasReviewableDraft(job) ? (
+        <DraftTextPreview fields={draftTextFields(job.rawOutput)} />
+      ) : null}
+
       {job.entities.map((entity) =>
         entity.explainer ? (
           <ExplainerPreview
             key={`explainer:${entity.id}`}
             label={entity.label}
             explainer={entity.explainer}
+            locale={cardLocale}
+            onLocaleChange={setCardLocale}
           />
         ) : null,
       )}
@@ -315,15 +339,27 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
   );
 }
 
+/** Text jobs that got as far as a draft; narration and pictures are covered by their parent's report. */
+function hasReviewableDraft(job: AiJobDetail): boolean {
+  return (
+    job.type !== "audio" &&
+    job.type !== "image" &&
+    !["pending", "generating", "failed"].includes(job.status)
+  );
+}
+
 /** The cards as a child will see them, with the same component the Explain step mounts (FR-CMS-05). */
 function ExplainerPreview({
   label,
   explainer,
+  locale,
+  onLocaleChange,
 }: {
   label: string;
   explainer: Explainer;
+  locale: Locale;
+  onLocaleChange: (locale: Locale) => void;
 }) {
-  const [locale, setLocale] = useState<Locale>("en");
   return (
     <section
       aria-label={`Explainer cards for ${label}`}
@@ -338,7 +374,7 @@ function ExplainerPreview({
             <AdminFilterChip
               key={one}
               isSelected={locale === one}
-              onClick={() => setLocale(one)}
+              onClick={() => onLocaleChange(one)}
             >
               {LOCALE_LABELS[one]}
             </AdminFilterChip>
@@ -349,8 +385,14 @@ function ExplainerPreview({
         theme="kid"
         className="flex flex-col gap-3 rounded-(--radius) border border-border bg-background p-3"
       >
-        {explainer.cards.map((card) => (
-          <ExplainerCard key={card.id} card={card} locale={locale} />
+        {explainer.cards.map((card, index) => (
+          <div
+            key={card.id}
+            id={cardAnchor(index)}
+            className={cn("rounded-(--radius)", REVIEW_TARGET_CLASS)}
+          >
+            <ExplainerCard card={card} locale={locale} />
+          </div>
         ))}
       </ThemeScope>
     </section>
@@ -398,7 +440,11 @@ function QuestionsPreview({
         {questions.map(({ id, definition }, index) => (
           <li
             key={id}
-            className="flex flex-col gap-2 rounded-(--radius) border border-border bg-card p-3"
+            id={questionAnchor(id)}
+            className={cn(
+              "flex flex-col gap-2 rounded-(--radius) border border-border bg-card p-3",
+              REVIEW_TARGET_CLASS,
+            )}
           >
             {definition === null ? (
               <p className="text-destructive text-sm">

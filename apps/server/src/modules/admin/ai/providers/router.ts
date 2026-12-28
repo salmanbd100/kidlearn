@@ -49,7 +49,7 @@ export const DEFAULT_ROUTES: Record<AiTask, readonly ProviderId[]> = {
   image: ["gemini", "openai"],
   // OpenAI only where it supports the clip's locale: English.
   tts: ["google_tts", "openai"],
-  // File 47 passes `exclude: [authorProvider]`.
+  // The judge passes `exclude: [authorProvider]` (review/judge.ts).
   review: ["anthropic", "openai", "gemini"],
   moderation: ["openai"],
 };
@@ -141,9 +141,13 @@ export function newCallScope(jobId?: string): CallScope {
 
 export interface CallOptions {
   scope?: CallScope;
-  /** Providers this call must not use — file 47's judge excludes the author's provider. */
+  /** Providers this call must not use — the review judge excludes the author's provider. */
   exclude?: readonly ProviderId[];
   promptVersion?: string;
+  /** Replaces the ledger write, for calls made before their job row exists (providers/call-buffer.ts). */
+  record?: (record: ProviderCallRecord) => Promise<string | undefined>;
+  /** Once aborted no further provider is asked; a request already sent is left to finish and be recorded. */
+  signal?: AbortSignal;
 }
 
 export interface TextCall {
@@ -200,12 +204,14 @@ export function createRouter(deps: RouterDeps) {
     options: CallOptions,
     invoke: (provider: P, model: string) => Promise<Invocation<T>>,
   ): Promise<T> {
+    const record = options.record ?? deps.record;
     const reasons: { provider: ProviderId; reason: string }[] = [];
     let configured = 0;
     let capped = 0;
     let fallbackFrom: ProviderId | undefined;
 
     for (const provider of chain) {
+      options.signal?.throwIfAborted();
       if (!provider.isConfigured()) {
         reasons.push({ provider: provider.id, reason: "not configured" });
         continue;
@@ -239,7 +245,7 @@ export function createRouter(deps: RouterDeps) {
         const latencyMs = deps.now() - started;
 
         if (mapped instanceof ContentRefusedError) {
-          await deps.record({ ...base, latencyMs, outcome: "refusal" });
+          await record({ ...base, latencyMs, outcome: "refusal" });
           // FR-AI-11: a refusal is a judgement about the content, so no other provider is asked.
           throw mapped;
         }
@@ -248,7 +254,7 @@ export function createRouter(deps: RouterDeps) {
           continue;
         }
 
-        await deps.record({ ...base, latencyMs, outcome: mapped.kind });
+        await record({ ...base, latencyMs, outcome: mapped.kind });
         // Another 4xx is our bug; a second provider would only hide it.
         if (mapped.kind === "client_error") throw mapped;
 
@@ -260,7 +266,7 @@ export function createRouter(deps: RouterDeps) {
         continue;
       }
 
-      const callId = await deps.record({
+      const callId = await record({
         ...base,
         latencyMs: deps.now() - started,
         outcome: result.outcome,

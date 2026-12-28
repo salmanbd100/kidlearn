@@ -6,15 +6,18 @@ import type {
   AiJobEntity,
   AiJobList,
   AiJobQuestion,
+  AiJobReviewSummary,
   AiJobSummary,
   AiReviewResult,
   Explainer,
   GradeLevelValue,
   Locale,
+  ReviewReportEnvelope,
 } from "@kidlearn/types";
 import {
   GRADE_LEVELS,
   LOCALES,
+  ReviewReportEnvelopeSchema,
   readExplainer,
   readQuizQuestion,
 } from "@kidlearn/types";
@@ -349,6 +352,37 @@ export function readClient(value: Prisma.JsonValue | null): AiJobClient | null {
   return { name, version: readString(record, "version") ?? null };
 }
 
+/** Null for a job that was never reviewed, and for an envelope this version cannot read. */
+export function readReviewReport(
+  value: Prisma.JsonValue | null,
+): ReviewReportEnvelope | null {
+  const parsed = ReviewReportEnvelopeSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+export function summariseReview(
+  envelope: ReviewReportEnvelope | null,
+): AiJobReviewSummary | null {
+  if (envelope === null) return null;
+  const { status, moderation, report } = envelope;
+  const scores =
+    report === undefined
+      ? []
+      : [
+          report.classFit,
+          report.nctbAlignment,
+          report.factualAccuracy,
+          report.safety,
+          ...Object.values(report.languageQuality),
+        ].map((one) => one.score);
+  return {
+    status,
+    minScore: scores.length === 0 ? null : Math.min(...scores),
+    flagged: moderation.flagged,
+    moderationStatus: moderation.status,
+  };
+}
+
 export const JOB_SELECT = {
   id: true,
   type: true,
@@ -356,6 +390,7 @@ export const JOB_SELECT = {
   decision: true,
   input: true,
   rawOutput: true,
+  reviewReport: true,
   reviewerId: true,
   reviewNote: true,
   createdAt: true,

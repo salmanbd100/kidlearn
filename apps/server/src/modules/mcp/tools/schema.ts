@@ -8,7 +8,7 @@ import { fromJsonSchema } from "@modelcontextprotocol/server";
 import { ZodError, type ZodTypeAny, type z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ApiError } from "../../../shared/errors/errors.js";
-import { flatten } from "../../admin/ai/run-generation-job.js";
+import { flatten } from "../../admin/ai/validation-feedback.js";
 import type { McpCaller } from "../mcp.server.js";
 
 /**

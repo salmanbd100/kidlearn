@@ -40,6 +40,8 @@ const JOB: AiJobDetail = {
   gradeLevels: ["CLASS_1"],
   languages: ["en", "bn"],
   entityLabel: "The letter A",
+  review: null,
+  reviewReport: null,
   createdAt: "2026-09-01T09:00:00.000Z",
   reviewedAt: null,
   updatedAt: "2026-09-01T09:00:00.000Z",
@@ -109,6 +111,54 @@ describe("AiJobDetailScreen", () => {
     expect(within(preview).getByText("রেখা ধরে লাফ দাও")).toBeInTheDocument();
   });
 
+  it("shows the cards in the language of the issue whose link is followed", async () => {
+    const [lesson, quiz] = JOB.entities;
+    const card = validExplainerWithoutMedia.cards[0];
+    if (!lesson || !quiz || !card) throw new Error("fixture entities missing");
+    const score = { score: 5, rationale: "a" };
+    api.fetchAiJob.mockResolvedValue({
+      ok: true,
+      data: withJob({
+        rawOutput: { parsed: { explainer: { cards: [{ id: card.id }] } } },
+        entities: [{ ...lesson, explainer: validExplainerWithoutMedia }, quiz],
+        reviewReport: {
+          status: "complete",
+          judge: null,
+          moderation: { status: "complete", flagged: false, categories: [] },
+          report: {
+            classFit: score,
+            nctbAlignment: score,
+            factualAccuracy: score,
+            languageQuality: {},
+            safety: { ...score, concerns: [] },
+            issues: [
+              {
+                severity: "high",
+                path: "explainer.cards[0].body.bn",
+                message: "x",
+              },
+            ],
+          },
+        },
+      }),
+    });
+    render(
+      <Providers locale="en">
+        <AiJobDetailScreen jobId={JOB_ID} />
+      </Providers>,
+    );
+
+    const preview = await screen.findByRole("region", {
+      name: "Explainer cards for The letter A",
+    });
+    expect(within(preview).getByText(card.title.en)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("link", { name: "explainer.cards[0].body.bn" }),
+    );
+    expect(within(preview).getByText(card.title.bn)).toBeInTheDocument();
+  });
+
   it("shows each question's tier and hints in both languages, and names one that would not play", async () => {
     const [lesson, quiz] = JOB.entities;
     if (!lesson || !quiz) throw new Error("fixture entities missing");
@@ -148,6 +198,71 @@ describe("AiJobDetailScreen", () => {
     ]) {
       expect(within(preview).getByText(answer)).toBeInTheDocument();
     }
+  });
+
+  it("puts the AI review above the draft, with each issue's link landing on the page", async () => {
+    const [lesson, quiz] = JOB.entities;
+    if (!lesson || !quiz) throw new Error("fixture entities missing");
+    api.fetchAiJob.mockResolvedValue({
+      ok: true,
+      data: withJob({
+        rawOutput: {
+          parsed: { introScript: { en: "Hello!", bn: "হ্যালো!" } },
+          entities: { questionIds: ["q1"] },
+        },
+        entities: [
+          lesson,
+          { ...quiz, questions: [{ id: "q1", definition: validMcqWithHints }] },
+        ],
+        reviewReport: {
+          status: "complete",
+          judge: null,
+          moderation: { status: "complete", flagged: false, categories: [] },
+          report: {
+            classFit: { score: 5, rationale: "a" },
+            nctbAlignment: { score: 5, rationale: "b" },
+            factualAccuracy: { score: 5, rationale: "c" },
+            languageQuality: {},
+            safety: { score: 5, rationale: "d", concerns: [] },
+            issues: [
+              {
+                severity: "high",
+                path: "quizQuestions[0].prompt.en",
+                message: "x",
+              },
+              { severity: "low", path: "introScript.bn", message: "y" },
+            ],
+          },
+        },
+      }),
+    });
+    render(<AiJobDetailScreen jobId={JOB_ID} />);
+
+    const panel = await screen.findByRole("region", { name: "AI review" });
+    expect(
+      panel.compareDocumentPosition(screen.getByText("What it created")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    for (const link of within(panel).getAllByRole("link")) {
+      const id = link.getAttribute("href")?.slice(1) ?? "";
+      expect(document.getElementById(id), id).toBeInTheDocument();
+    }
+    // Advice only: a review never disables the decision.
+    expect(
+      screen.getByRole("button", { name: "Approve and publish" }),
+    ).toBeEnabled();
+  });
+
+  it("shows no AI review panel for a narration job", async () => {
+    api.fetchAiJob.mockResolvedValue({
+      ok: true,
+      data: withJob({ type: "audio", entities: [] }),
+    });
+    render(<AiJobDetailScreen jobId={JOB_ID} />);
+
+    await screen.findByText("Request (input)");
+    expect(
+      screen.queryByRole("region", { name: "AI review" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows no explainer section for a lesson without cards", async () => {

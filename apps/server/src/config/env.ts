@@ -161,6 +161,8 @@ export const EnvSchema = z
     AI_TEXT_JOBS_PER_DAY: z.coerce.number().int().positive().default(3),
     AI_AUDIO_JOBS_PER_DAY: z.coerce.number().int().positive().default(100),
     AI_IMAGE_JOBS_PER_DAY: z.coerce.number().int().positive().default(15),
+    /** How long an MCP submission waits for its AI review before the draft is saved with the review `skipped` (spec 47 D2). */
+    AI_REVIEW_TIMEOUT_MS: z.coerce.number().int().positive().default(45_000),
     /** Mounts `/mcp` and the access-token endpoints (FR-AI-10). */
     MCP_ENABLED: z
       .enum(["true", "false"])

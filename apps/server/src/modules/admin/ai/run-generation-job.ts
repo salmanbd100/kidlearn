@@ -9,16 +9,18 @@ import {
   newCallScope,
 } from "./providers/router.js";
 import { assertWithinDailyCap } from "./rate-guard.js";
-import { failStaleJobs, GENERATION_MAX_ATTEMPTS } from "./stale-jobs.js";
+import {
+  isReviewedJobType,
+  readReviewBrief,
+  reviewDraft,
+} from "./review/judge.js";
+import {
+  failStaleJobs,
+  GENERATION_MAX_ATTEMPTS,
+  IN_APP_REVIEW_TIMEOUT_MS,
+} from "./stale-jobs.js";
 import type { GenerationStopReason, TokenUsage } from "./types.js";
-
-export function buildRetryFeedback(flattenedIssues: string): string {
-  return [
-    "Your previous response failed schema validation. Errors:",
-    flattenedIssues,
-    "Respond again with corrected JSON. Keep every field that was already valid unchanged.",
-  ].join("\n");
-}
+import { buildRetryFeedback, flatten } from "./validation-feedback.js";
 
 export interface GenerationJobResult {
   jobId: string;
@@ -171,11 +173,31 @@ export async function runGenerationJob<TParsed>(
   // `validated` is JSON by construction (JSON.parse then a Zod parse) but not `Prisma.InputJsonValue` to the compiler.
   const parsedJson = toJson(validated);
 
-  let entities: Prisma.JsonObject;
+  const review = isReviewedJobType(options.type)
+    ? await reviewDraft({
+        type: options.type,
+        brief: readReviewBrief(options.input),
+        draft: validated,
+        authorProvider: author.provider ?? null,
+        jobId: job.id,
+        timeoutMs: IN_APP_REVIEW_TIMEOUT_MS,
+      })
+    : undefined;
+
   try {
-    entities = await prisma.$transaction((tx) =>
-      options.persist(validated, job.id, tx),
-    );
+    // One transaction, so the queue never holds a draft without its report or a report without its draft (spec 47 D1).
+    await prisma.$transaction(async (tx) => {
+      const entities = await options.persist(validated, job.id, tx);
+      await tx.aIGenerationJob.update({
+        where: { id: job.id },
+        data: {
+          status: "awaiting_review",
+          ...author,
+          ...(review === undefined ? {} : { reviewReport: toJson(review) }),
+          rawOutput: auditRecord(attempts, { parsed: parsedJson, entities }),
+        },
+      });
+    });
   } catch (error) {
     await prisma.aIGenerationJob.update({
       where: { id: job.id },
@@ -191,15 +213,6 @@ export async function runGenerationJob<TParsed>(
     return { jobId: job.id, status: "failed" };
   }
 
-  await prisma.aIGenerationJob.update({
-    where: { id: job.id },
-    data: {
-      status: "awaiting_review",
-      ...author,
-      rawOutput: auditRecord(attempts, { parsed: parsedJson, entities }),
-    },
-  });
-
   return { jobId: job.id, status: "awaiting_review" };
 }
 
@@ -214,9 +227,10 @@ function pinToPreviousAnswers(scope: CallScope): void {
  * The job's `provider`/`model`: whoever last answered the job's leading task — the lesson body ahead of its questions.
  * Not simply the last attempt's first call: a retry may ask again for one question and keep the body.
  */
-function acceptedAuthor(
-  attempts: Attempt[],
-): { provider: Answer["provider"]; model: string } | Record<string, never> {
+function acceptedAuthor(attempts: Attempt[]): {
+  provider?: Answer["provider"];
+  model?: string;
+} {
   const leadingTask = attempts[0]?.calls[0]?.task;
   const first = [...attempts]
     .reverse()
@@ -288,12 +302,6 @@ function totalUsage(attempts: Attempt[]): Prisma.InputJsonObject {
     ),
     attempts: attempts.length,
   };
-}
-
-export function flatten(error: z.ZodError): string {
-  return error.issues
-    .map((issue) => `- ${issue.path.join(".") || "<root>"}: ${issue.message}`)
-    .join("\n");
 }
 
 export function toJson(value: unknown): Prisma.InputJsonValue {

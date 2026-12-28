@@ -2,9 +2,11 @@ import type {
   AiJobStatus,
   AiJobSummary,
   AiJobType,
-  AiProvider,
   AiReviewDecision,
 } from "@kidlearn/types";
+import { NEEDS_EDITS_SCORE } from "@/features/admin/review/ReviewPanel";
+import { AI_PROVIDER_LABELS } from "@/features/admin/ui/admin-labels";
+import type { ChipTone } from "@/features/admin/ui/StatusChip";
 import { formatRelative } from "@/shared/lib/relative-time";
 
 /** Names what the work is rather than the cost-bucket enum ("Audio" hides intro vs story page). */
@@ -29,14 +31,6 @@ const AI_DECISION_LABELS: Record<AiReviewDecision, string> = {
   approve: "Approved as generated",
   edit_then_approve: "Edited by a reviewer, then approved",
   reject: "Rejected",
-};
-
-/** The vendor's product name, which is what a reviewer recognises; the model id follows it. */
-const AI_PROVIDER_LABELS: Record<AiProvider, string> = {
-  anthropic: "Claude",
-  gemini: "Gemini",
-  google_tts: "Google Cloud TTS",
-  openai: "OpenAI",
 };
 
 export function decisionLabel(
@@ -81,4 +75,36 @@ export function provenanceLabel(
       ? "an AI assistant"
       : `${job.client.name}${job.client.version === null ? "" : ` ${job.client.version}`} (self-reported)`;
   return `Written by ${client} via MCP${requester}`;
+}
+
+/**
+ * The queue row's digest of the AI review. A text draft without a completed review always says so — a missing review
+ * must never look like a clean one. Narration and pictures are never judged, so they say nothing.
+ */
+export function reviewBadges(
+  job: Pick<AiJobSummary, "type" | "status" | "review">,
+): { label: string; tone: ChipTone }[] {
+  if (job.type === "audio" || job.type === "image") return [];
+  // Nothing was written, so there was nothing to review.
+  if (job.status === "failed" && !job.review) return [];
+
+  const badges: { label: string; tone: ChipTone }[] = [];
+  if (job.review?.flagged) badges.push({ label: "Flagged", tone: "review" });
+  badges.push(
+    job.review?.minScore
+      ? {
+          label: `Lowest score ${job.review.minScore}/5`,
+          tone: job.review.minScore <= NEEDS_EDITS_SCORE ? "review" : "quiet",
+        }
+      : { label: "Not reviewed by AI", tone: "quiet" },
+  );
+  // Beside a score only: "Not reviewed by AI" already covers the rest.
+  if (
+    job.review?.minScore &&
+    !job.review.flagged &&
+    job.review.moderationStatus !== "complete"
+  ) {
+    badges.push({ label: "Not moderated", tone: "quiet" });
+  }
+  return badges;
 }

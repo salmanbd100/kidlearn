@@ -665,6 +665,8 @@ model AIGenerationJob {
   /// Client-chosen idempotency key; a retried tool call must not create a second draft.
   clientRequestId String?
   reviewNote      String?
+  /// The AI review envelope (FR-AI-12), `ReviewReportEnvelopeSchema`. Advisory: no approval or publish path reads it.
+  reviewReport    Json?
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   reviewedAt      DateTime?

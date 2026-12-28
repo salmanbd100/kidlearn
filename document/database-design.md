@@ -659,7 +659,7 @@ erDiagram
         AIProvider provider "spec 45 · wrote the accepted output"
         string model "spec 45 · nullable"
         string promptVersion
-        json reviewReport "spec 47 · FR-AI-12"
+        json reviewReport "spec 47 · FR-AI-12 · nullable"
         datetime createdAt
         datetime updatedAt
         datetime reviewedAt
@@ -845,7 +845,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 43 | `child_profile_read_aloud` | `ChildProfile.readAloud Boolean`, backfilled from the class (FR-PROF-08). |
 | 44 | `explainer_cards`, `drop_media_kind_video` | **Shipped.** `LessonStep.video` renamed `explain`; `Lesson.explainer Json?` and `explainerSchemaVersion Int @default(1)` added; `LessonTranslation.videoAssetId` and `videoPosterAssetId` (row 21) dropped. The second migration recreates `MediaKind` without `video` and refuses to run while a `video` row remains (`purge:video-assets` first). Reverses row 21. |
 | 45 | `ai_provider_calls` | **Shipped** (`20261218000000_ai_provider_calls`, one migration). `AIJobSource.gemini` renamed `in_app` and the default changed; `AIProvider`, `AIProviderCallOutcome`; `AIGenerationJob.provider`, `model`; the `AIProviderCall` table with its FK (`ON DELETE SET NULL`), indexes `(jobId)`, `(provider, createdAt)`, `(task, createdAt)` — plain, since the table is new and empty — and RLS. |
-| 46–47 | `ai_job_prompt_version`, `ai_job_review_report` | `AIGenerationJob.promptVersion`, `reviewReport`. |
+| 46–47 | `ai_job_prompt_version`, `ai_job_review_report` | **Shipped.** `AIGenerationJob.promptVersion`, `reviewReport`. |
 | 48 | `quiz_servings`, `quiz_response_hints_used` | **Shipped.** The `QuizServing` table with RLS; `QuizResponse.hintsUsed Int @default(0)`. `difficulty`/`hints` need no migration — optional fields within quiz `schemaVersion` 1. |
 | 49 | `weekly_report_ai_note` | `WeeklyReport.aiNote Json?`. `Lesson.conceptsIntroduced` is not dropped. |
 

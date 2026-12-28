@@ -30,6 +30,11 @@ import {
   buildQuizUserPrompt,
   QUIZ_PROMPT_VERSION,
 } from "./quiz.js";
+import {
+  buildReviewUserPrompt,
+  REVIEW_PROMPT_VERSION,
+  REVIEW_SYSTEM_PROMPT,
+} from "./review.js";
 import { buildStoryUserPrompt, STORY_PROMPT_VERSION } from "./story.js";
 
 const LESSON = {
@@ -104,6 +109,21 @@ const RENDERED = {
       }),
     ),
   ],
+  review: [
+    REVIEW_PROMPT_VERSION,
+    REVIEW_SYSTEM_PROMPT +
+      forEachClass((gradeLevel) =>
+        buildReviewUserPrompt({
+          type: "lesson",
+          brief: {
+            gradeLevels: [gradeLevel],
+            languages: ["en", "bn"],
+            subjectName: "Mathematics",
+          },
+          draft: { title: { en: "Carrying" } },
+        }),
+      ),
+  ],
   parentNote: [
     PARENT_NOTE_PROMPT_VERSION,
     PARENT_NOTE_SYSTEM_PROMPT + buildParentNoteUserPrompt({ activeDays: 3 }),
@@ -116,6 +136,7 @@ const RECORDED: Record<keyof typeof RENDERED, string> = {
   explainer: "explainer.v1 9604761d83651559",
   quiz: "quiz.v1 70080a126e3ec67b",
   story: "story.v1 05e0049f1e207869",
+  review: "review.v1 2ea2e0bad648a9a0",
   parentNote: "parentNote.v1 377f2c6d19274324",
 };
 
