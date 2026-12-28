@@ -494,8 +494,8 @@ describe("POST /api/admin/ai/generate/quiz", () => {
     );
   });
 
-  it.each([4, 9])(
-    "400s on a count of %i, outside the 5–8 a lesson quiz asks (FR-LSN-04)",
+  it.each([4, 13])(
+    "400s on a count of %i, outside the 5–12 a quiz pool holds (spec 48)",
     async (count) => {
       const res = await request(app).post(QUIZ_PATH).send(quizBody({ count }));
 
@@ -505,8 +505,8 @@ describe("POST /api/admin/ai/generate/quiz", () => {
     },
   );
 
-  it.each([5, 8])(
-    "accepts a count of %i, at the edge of 5–8",
+  it.each([5, 12])(
+    "accepts a count of %i, at the edge of 5–12",
     async (count) => {
       await request(app).post(QUIZ_PATH).send(quizBody({ count }));
 

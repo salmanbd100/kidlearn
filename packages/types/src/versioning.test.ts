@@ -105,7 +105,7 @@ describe("unknown keys on read", () => {
   it("are dropped from a quiz question too", () => {
     const read = readQuizQuestion({
       ...quizFixtures.validMcq,
-      difficulty: "easy",
+      illustrator: "a newer deploy",
       options: quizFixtures.validMcq.options.map((option) => ({
         ...option,
         colour: "red",

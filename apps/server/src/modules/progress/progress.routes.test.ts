@@ -119,6 +119,7 @@ const store = vi.hoisted(() => ({
   badges: [] as unknown[],
   characters: [] as unknown[],
   childCharacters: [] as unknown[],
+  servings: [] as { childId: string; quizId: string; questionIds: string[] }[],
 }));
 
 const db = vi.hoisted(() => ({
@@ -147,6 +148,8 @@ const db = vi.hoisted(() => ({
   characterFindMany: vi.fn(),
   childCharacterFindMany: vi.fn(),
   childCharacterCreateMany: vi.fn(),
+  servingFindUnique: vi.fn(),
+  servingDeleteMany: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -187,6 +190,10 @@ vi.mock("../../config/prisma.js", () => ({
     childCharacter: {
       findMany: db.childCharacterFindMany,
       createMany: db.childCharacterCreateMany,
+    },
+    quizServing: {
+      findUnique: db.servingFindUnique,
+      deleteMany: db.servingDeleteMany,
     },
     $transaction: db.transaction,
   },
@@ -290,7 +297,28 @@ beforeEach(() => {
   store.badges = [];
   store.characters = [];
   store.childCharacters = [];
+  store.servings = [];
   for (const fn of Object.values(db)) fn.mockReset();
+
+  type ServingKey = { childId_quizId: { childId: string; quizId: string } };
+  db.servingFindUnique.mockImplementation(
+    async ({ where }: { where: ServingKey }) =>
+      store.servings.find(
+        (row) =>
+          row.childId === where.childId_quizId.childId &&
+          row.quizId === where.childId_quizId.quizId,
+      ) ?? null,
+  );
+  db.servingDeleteMany.mockImplementation(
+    async ({ where }: { where: { childId: string; quizId: string } }) => {
+      const before = store.servings.length;
+      store.servings = store.servings.filter(
+        (row) =>
+          !(row.childId === where.childId && row.quizId === where.quizId),
+      );
+      return { count: before - store.servings.length };
+    },
+  );
 
   // Visible unless a test says otherwise; `quiz` is what the quiz-submission query selects.
   db.lessonFindFirst.mockResolvedValue({
@@ -637,6 +665,7 @@ beforeEach(() => {
           createMany: db.quizResponseCreateMany,
           findMany: db.quizResponseFindMany,
         },
+        quizServing: { deleteMany: db.servingDeleteMany },
         rewardLedger: {
           findMany: db.ledgerFindMany,
           createMany: db.ledgerCreateMany,
@@ -1949,7 +1978,7 @@ describe("POST /api/progress/quizzes/:quizId/responses", () => {
         questions: QUESTION_IDS.map((id) => ({
           id,
           // Written by a newer deploy, then read after a rollback.
-          definition: { ...validMcq, difficulty: "easy" },
+          definition: { ...validMcq, illustrator: "a newer deploy" },
         })),
       },
     });
@@ -2022,6 +2051,65 @@ describe("POST /api/progress/quizzes/:quizId/responses", () => {
       score: 25,
       correctCount: 1,
       totalQuestions: 4,
+    });
+  });
+
+  describe("over the served set (spec 48)", () => {
+    function serve(questionIds: string[]) {
+      store.servings.push({ childId: CHILD_ID, quizId: QUIZ_ID, questionIds });
+    }
+
+    it("scores out of the questions served, not the whole pool", async () => {
+      signInAs(childProfile());
+      serve(["q_1", "q_2"]);
+
+      const res = await submit([
+        { questionId: "q_1", answer: "apple", attempts: 1 },
+      ]);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({
+        score: 50,
+        correctCount: 1,
+        totalQuestions: 2,
+      });
+    });
+
+    it("refuses an answer to a question of this quiz that was not served, storing nothing", async () => {
+      signInAs(childProfile());
+      serve(["q_1", "q_2"]);
+
+      const res = await submit([
+        { questionId: "q_1", answer: "apple", attempts: 1 },
+        { questionId: "q_3", answer: "apple", attempts: 1 },
+      ]);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_FAILED");
+      expect(db.transaction).not.toHaveBeenCalled();
+      expect(store.servings).toHaveLength(1);
+    });
+
+    it("consumes the serving inside the transaction that records the answers", async () => {
+      signInAs(childProfile());
+      serve(["q_1", "q_2"]);
+
+      await submit([{ questionId: "q_1", answer: "apple", attempts: 1 }]);
+
+      expect(store.servings).toHaveLength(0);
+      expect(db.servingDeleteMany).toHaveBeenCalledWith({
+        where: { childId: CHILD_ID, quizId: QUIZ_ID },
+      });
+    });
+
+    it("falls back to scoring over the whole quiz when nothing was served", async () => {
+      signInAs(childProfile());
+
+      const res = await submit([
+        { questionId: "q_1", answer: "apple", attempts: 1 },
+      ]);
+
+      expect(res.body.data.totalQuestions).toBe(4);
     });
   });
 

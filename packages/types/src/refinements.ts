@@ -124,3 +124,59 @@ export function addSingleBlankTokenIssues(
     }
   }
 }
+
+type LocalizedStrings = { en?: string; bn?: string };
+
+const NUMERIC_ANSWER = /^\p{Nd}+(?:[.,]\p{Nd}+)*$/u;
+
+function normaliseForMatch(text: string): string {
+  return text.normalize("NFC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * True when any locale of `hint` contains any locale of `answer` as a whole word or phrase. Shared by the
+ * payload refinement, the AI generator's retry check (spec 46) and the eval scorer (spec 47). The boundary
+ * counts combining marks as part of a word, so a Bangla answer is not matched inside a longer word.
+ */
+export function hintRevealsAnswer(
+  hint: LocalizedStrings,
+  answer: LocalizedStrings,
+): boolean {
+  const needles = [answer.en, answer.bn]
+    .filter((text): text is string => text !== undefined)
+    .map(normaliseForMatch)
+    .filter((text) => text.length > 0);
+  const haystacks = [hint.en, hint.bn]
+    .filter((text): text is string => text !== undefined)
+    .map(normaliseForMatch);
+
+  return needles.some((needle) => {
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Bangla writes a classifier straight onto a numeral (`৫টি`), so a number ends at the next non-digit.
+    const boundary = NUMERIC_ANSWER.test(needle)
+      ? "\\p{N}"
+      : "\\p{L}\\p{M}\\p{N}";
+    const pattern = new RegExp(
+      `(?<![${boundary}])${escaped}(?![${boundary}])`,
+      "u",
+    );
+    return haystacks.some((haystack) => pattern.test(haystack));
+  });
+}
+
+/** A hint nudges toward the method; one that contains the answer's text gives the question away (FR-QUIZ-09). */
+export function addHintRevealsAnswerIssues(
+  ctx: z.RefinementCtx,
+  hints: readonly LocalizedStrings[] | undefined,
+  answers: readonly (LocalizedStrings | undefined)[],
+): void {
+  hints?.forEach((hint, index) => {
+    if (
+      answers.some(
+        (answer) => answer !== undefined && hintRevealsAnswer(hint, answer),
+      )
+    ) {
+      addIssue(ctx, ["hints", index], "a hint must not contain the answer");
+    }
+  });
+}

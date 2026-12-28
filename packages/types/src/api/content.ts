@@ -97,6 +97,7 @@ export const LessonQuizQuestionSchema = z
   })
   .strict();
 
+/** `questions` is the set this child was served from the quiz's pool (spec 48); the admin preview carries the whole pool. */
 export const LessonQuizSchema = z
   .object({
     id: z.string(),

@@ -1,5 +1,5 @@
 import type { AIJobType } from "@kidlearn/db";
-import { type McpDraftSubmitted, QUIZ_LENGTH_BOUNDS } from "@kidlearn/types";
+import { type McpDraftSubmitted, QUIZ_POOL_BOUNDS } from "@kidlearn/types";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import { env } from "../../../config/env.js";
@@ -218,13 +218,13 @@ export function registerDraftTools(server: McpServer, caller: McpCaller): void {
         if (earlier !== undefined) return submitted("quiz", earlier);
 
         const count = Array.isArray(questions) ? questions.length : 0;
-        if (count < QUIZ_LENGTH_BOUNDS.min || count > QUIZ_LENGTH_BOUNDS.max) {
+        if (count < QUIZ_POOL_BOUNDS.min || count > QUIZ_POOL_BOUNDS.max) {
           return rejected(
             caller,
             tool,
             1,
             toolError(
-              `questions: submit ${QUIZ_LENGTH_BOUNDS.min} to ${QUIZ_LENGTH_BOUNDS.max} questions; this has ${count}.`,
+              `questions: submit ${QUIZ_POOL_BOUNDS.min} to ${QUIZ_POOL_BOUNDS.max} questions; this has ${count}.`,
             ),
           );
         }

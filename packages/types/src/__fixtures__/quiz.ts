@@ -59,6 +59,22 @@ export const validMcqWithoutAudio: McqQuestion = {
 };
 
 /** The answer key names an option that is not on screen. */
+/** Spec 48: a tiered question with two hints that point at the method, never the answer. */
+export const validMcqWithHints: McqQuestion = {
+  ...validMcqWithoutAudio,
+  difficulty: "easy",
+  hints: [
+    {
+      en: "A noun names a thing you can touch.",
+      bn: "বিশেষ্য এমন জিনিসের নাম যা তুমি ছুঁতে পারো।",
+    },
+    {
+      en: "Which word could you pick up and throw?",
+      bn: "কোন জিনিসটি তুমি তুলে ছুঁড়তে পারো?",
+    },
+  ],
+};
+
 export const invalidMcqBadCorrectId: unknown = {
   ...validMcq,
   correctOptionId: "banana",

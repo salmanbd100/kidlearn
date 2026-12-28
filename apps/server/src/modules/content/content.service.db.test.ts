@@ -1,5 +1,11 @@
 import type { ChildProfile } from "@kidlearn/db";
-import { validDragDrop, validExplainer, validMcq } from "@kidlearn/types";
+import {
+  type QuizDifficulty,
+  validDragDrop,
+  validExplainer,
+  validMcq,
+  validMcqWithoutAudio,
+} from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../config/prisma.js";
 import {
@@ -8,8 +14,10 @@ import {
   createCurriculum,
   createParent,
 } from "../../shared/testing/factories.js";
+import { recordQuizResponses } from "../progress/lesson-progress.service.js";
 import {
   getLessonForChild,
+  getLessonForPreview,
   listLessonsForChild,
   listSubjectsForChild,
   listWorldLessonsForChild,
@@ -181,5 +189,217 @@ describe("the lesson explainer (spec 44)", () => {
       expect.objectContaining({ lessonId: lesson.id }),
       expect.stringContaining("explainer"),
     );
+  });
+});
+
+describe("the served mix (spec 48)", () => {
+  const TIERS: readonly QuizDifficulty[] = [
+    ...Array<QuizDifficulty>(3).fill("easy"),
+    ...Array<QuizDifficulty>(3).fill("medium"),
+    ...Array<QuizDifficulty>(2).fill("hard"),
+  ];
+
+  /** A published Class 1 lesson whose quiz is a pool of 8: three easy, three medium, two hard. */
+  async function lessonWithPool() {
+    const quiz = await prisma.quiz.create({
+      data: {
+        status: "published",
+        questions: {
+          create: TIERS.map((difficulty, sortOrder) => ({
+            format: "mcq",
+            definition: { ...validMcqWithoutAudio, difficulty },
+            sortOrder,
+          })),
+        },
+      },
+      include: { questions: true },
+    });
+    const curriculum = await createCurriculum("published", {
+      lesson: { quizId: quiz.id },
+    });
+    return { ...curriculum, quiz };
+  }
+
+  /** `answered` responses in `topicId`'s subject, `correct` of them right first time. */
+  async function history(topicId: string, answered: number, correct: number) {
+    const quiz = await prisma.quiz.create({
+      data: {
+        status: "published",
+        questions: {
+          create: { format: "mcq", definition: validMcq, sortOrder: 0 },
+        },
+      },
+      include: { questions: true },
+    });
+    const { world } = await createCurriculum();
+    await prisma.lesson.create({
+      data: {
+        topicId,
+        worldId: world.id,
+        slug: `history-${quiz.id}`,
+        title: "Earlier lesson",
+        gradeLevels: ["CLASS_1"],
+        status: "published",
+        quizId: quiz.id,
+      },
+    });
+    const questionId = quiz.questions[0]?.id ?? "";
+    await prisma.quizResponse.createMany({
+      data: Array.from({ length: answered }, (_, index) => ({
+        childId: child.id,
+        questionId,
+        answer: "apple",
+        isCorrect: index < correct,
+      })),
+    });
+  }
+
+  function tierOf(
+    questionId: string,
+    quiz: { questions: { id: string; sortOrder: number }[] },
+  ) {
+    const sortOrder = quiz.questions.find(
+      (q) => q.id === questionId,
+    )?.sortOrder;
+    return sortOrder === undefined ? undefined : TIERS[sortOrder];
+  }
+
+  it("serves a Class 1 child with no history the default mix of 5 from a pool of 8", async () => {
+    const { lesson, quiz } = await lessonWithPool();
+
+    const detail = await getLessonForChild(child, lesson.id, log);
+    const ids = detail.quiz?.questions.map(({ id }) => id) ?? [];
+
+    expect(ids).toHaveLength(5);
+    expect(ids.map((id) => tierOf(id, quiz))).toEqual([
+      "easy",
+      "medium",
+      "medium",
+      "medium",
+      "hard",
+    ]);
+    const serving = await prisma.quizServing.findUniqueOrThrow({
+      where: { childId_quizId: { childId: child.id, quizId: quiz.id } },
+    });
+    expect(serving.band).toBe("default");
+    expect(serving.questionIds).toEqual(ids);
+  });
+
+  it("serves an easy-heavy set after low accuracy in the same subject, ignoring other subjects", async () => {
+    const { lesson, quiz, topic } = await lessonWithPool();
+    await history(topic.id, 10, 3);
+    const elsewhere = await createCurriculum();
+    await history(elsewhere.topic.id, 10, 10);
+
+    const detail = await getLessonForChild(child, lesson.id, log);
+    const tiers = detail.quiz?.questions.map(({ id }) => tierOf(id, quiz));
+
+    expect(tiers).toEqual(["easy", "easy", "easy", "medium", "medium"]);
+  });
+
+  it("serves the same questions on reload", async () => {
+    const { lesson } = await lessonWithPool();
+
+    const first = await getLessonForChild(child, lesson.id, log);
+    const again = await getLessonForChild(child, lesson.id, log);
+
+    expect(again.quiz?.questions.map(({ id }) => id)).toEqual(
+      first.quiz?.questions.map(({ id }) => id),
+    );
+    expect(await prisma.quizServing.count()).toBe(1);
+  });
+
+  it("agrees on one set when the lesson is opened twice at once", async () => {
+    const { lesson } = await lessonWithPool();
+
+    const [a, b] = await Promise.all([
+      getLessonForChild(child, lesson.id, log),
+      getLessonForChild(child, lesson.id, log),
+    ]);
+
+    expect(a.quiz?.questions.map(({ id }) => id)).toEqual(
+      b.quiz?.questions.map(({ id }) => id),
+    );
+  });
+
+  it("replaces a serving that holds a question no longer in the quiz", async () => {
+    const { lesson, quiz } = await lessonWithPool();
+    await prisma.quizServing.create({
+      data: {
+        childId: child.id,
+        quizId: quiz.id,
+        questionIds: ["gone"],
+        band: "default",
+      },
+    });
+
+    const detail = await getLessonForChild(child, lesson.id, log);
+
+    expect(detail.quiz?.questions).toHaveLength(5);
+    expect(detail.quiz?.questions.map(({ id }) => id)).not.toContain("gone");
+  });
+
+  it("scores out of the served count, refuses an unserved id, and serves afresh after submission", async () => {
+    const { lesson, quiz } = await lessonWithPool();
+    const served =
+      (await getLessonForChild(child, lesson.id, log)).quiz?.questions.map(
+        ({ id }) => id,
+      ) ?? [];
+    const unserved = quiz.questions.find(({ id }) => !served.includes(id));
+    if (unserved === undefined)
+      throw new Error("pool should exceed the serve size");
+
+    await expect(
+      recordQuizResponses(
+        child,
+        quiz.id,
+        {
+          responses: [{ questionId: unserved.id, answer: "ball", attempts: 1 }],
+        },
+        log,
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(await prisma.quizResponse.count()).toBe(0);
+
+    const score = await recordQuizResponses(
+      child,
+      quiz.id,
+      {
+        responses: served.map((questionId, index) => ({
+          questionId,
+          answer: index === 0 ? "ball" : "run",
+          attempts: 1,
+        })),
+      },
+      log,
+    );
+
+    expect(score).toMatchObject({
+      correctCount: 1,
+      totalQuestions: 5,
+      score: 20,
+    });
+    expect(await prisma.quizServing.count()).toBe(0);
+
+    await getLessonForChild(child, lesson.id, log);
+    expect(await prisma.quizServing.count()).toBe(1);
+  });
+
+  it("serves a reviewer's preview the whole pool and stores no serving", async () => {
+    const { lesson } = await lessonWithPool();
+
+    const detail = await getLessonForPreview(lesson.id, "en", log);
+
+    expect(detail.quiz?.questions).toHaveLength(8);
+    expect(await prisma.quizServing.count()).toBe(0);
+  });
+
+  it("deletes a child's servings with the child (FR-PROF-06)", async () => {
+    const { lesson } = await lessonWithPool();
+    await getLessonForChild(child, lesson.id, log);
+
+    await prisma.childProfile.delete({ where: { id: child.id } });
+
+    expect(await prisma.quizServing.count()).toBe(0);
   });
 });

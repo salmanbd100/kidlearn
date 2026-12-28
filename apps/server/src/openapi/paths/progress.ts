@@ -292,7 +292,7 @@ export const PROGRESS_ROUTES: RouteDoc[] = [
         "",
         '**`isCorrect` means the *first* attempt was correct, not that the child eventually got there.** A quiz has no fail state — the child stays on a question, retrying among the options still available, until it is right (spec §5.7) — so "answered correctly in the end" is a constant `true` and worth nothing. The stored verdict is therefore `attempts === 1` **and** an answer that matches the payload; `attempts` is the one figure only the client can see, and it is a bounded integer rather than a free verdict.',
         "",
-        "**The score is computed over the quiz, not over the submission.** `totalQuestions` is how many questions the quiz has, so posting only the questions that went well cannot raise the percentage. A question the player dropped as unrenderable therefore scores as missed, which is the fail-closed direction. The other end of that is the `400` on a repeated `questionId`: without it a submission could count more correct answers than the quiz has questions.",
+        "**The score is computed over the questions served, not over the submission.** `totalQuestions` is how many questions `GET /api/content/lessons/{id}` served this child from the quiz's pool (spec 48), so posting only the questions that went well cannot raise the percentage. A `questionId` of this quiz that was not served is a `400 VALIDATION_FAILED`, and a successful submission clears the served set so a replay is served a fresh mix. A quiz opened before served sets existed (no stored set) is scored over the whole quiz, as before. A served question the player dropped as unrenderable scores as missed, which is the fail-closed direction. The other end of that is the `400` on a repeated `questionId`: without it a submission could count more correct answers than the quiz has questions.",
         "",
         "**A replay never lowers `LessonProgress.score`.** The stored value is the child's best across every attempt. The `score` in *this* response is what this attempt earned, which may be lower than the row now holds — the three numbers here describe the submission, so that they agree with one another.",
         "",
@@ -314,7 +314,7 @@ export const PROGRESS_ROUTES: RouteDoc[] = [
         "403": FORBIDDEN_RESPONSE,
         "404": QUIZ_NOT_FOUND_RESPONSE,
         "429": errorResponse(
-          "This child has stored 30 or more quiz answers in the past minute. A quiz holds at most ten and takes a child well over a minute, so only a scripted client meets this. Nothing is stored.",
+          "This child has stored 30 or more quiz answers in the past minute. A child is served at most eight questions and a quiz takes a child well over a minute, so only a scripted client meets this. Nothing is stored.",
           ["RATE_LIMITED"],
         ),
         "500": INTERNAL_RESPONSE,
