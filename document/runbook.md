@@ -1158,7 +1158,7 @@ Run on a real phone, against production, after any deploy you are unsure about.
 3. Create a child profile.
 4. A seeded lesson plays through all five steps, with audio.
 5. The parent dashboard shows the learning time just spent.
-6. `/admin/ai-queue` loads for the admin user and lists and filters jobs.
+6. `/admin/curriculum` loads for the admin user and lists subjects, topics and lessons.
 7. **Reload the page — you are still signed in.** This proves the proxy and
    cookie settings; if you are logged out on reload, investigate that first.
 

@@ -175,7 +175,7 @@ flowchart TD
   - **World cards** — large gradient cards with the world's mascot and name: 🌴 **Jungle** (Bangla, English, Bangladesh & Global Studies), 🌊 **Ocean** (Mathematics) and 🚀 **Space** (Primary Science, promoted to MVP — FR-WORLD-02..04). Tapping one opens that world's lessons; 🎈 the world name *plays aloud* on tap, so a Class 1 child still navigating by ear can find their way.
   - **Story time card** — opens the story library (§4.8).
   - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
-- **World (`/world/[worldId]`)** — the world's lessons as big picture tiles with names (≥20px; 18px once spec 43 lands), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). One tap opens the lesson; 🎈 names play aloud.
+- **World (`/world/[worldId]`)** — the world's lessons as big picture tiles with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). One tap opens the lesson; 🎈 names play aloud.
 - **Orientation:** portrait stacks cards vertically (lessons 2-up); landscape places them side-by-side (lessons 3–4-up). Never any horizontal scrolling.
 
 ### 4.3 The 5-step lesson adventure
@@ -258,7 +258,7 @@ flowchart TD
 
 | Type | What the child does | Success feel | Miss feel |
 |------|--------------------|--------------|-----------|
-| **Drag & Drop** | Drags item cards from a tray onto big target zones (≥64px; ≥48px once spec 43 lands) | Item locks + confetti burst at finger + cheer | Snaps back to tray with a wiggle + warm voice |
+| **Drag & Drop** | Drags item cards from a tray onto big target zones (≥48px) | Item locks + confetti burst at finger + cheer | Snaps back to tray with a wiggle + warm voice |
 | **Trace** | Traces a dotted Bangla or English letter, a Bangla conjunct, or a number (FR-ACT-02); a crayon ink-trail follows the finger | 🎈 Tolerant — only ~90% coverage needed; drift is fine; each completed stroke cheers | Drifting off-path triggers *no* error; continue where you left off |
 | **Match** | Taps a card, then its pair in the other set | Both lock with a shared pastel color + a line drawn between them + cheer | Both wiggle, selection clears, try again |
 | **Puzzle** | Drags image pieces onto a faint "ghost" of the full picture | Piece snaps to full opacity + locks; full image shines when done | Piece snaps back to tray + wiggle |
@@ -393,7 +393,7 @@ These are the non-negotiable rules that protect the child's joy. Every new scree
 |---|------|---------------------------|
 | 1 | **No fail states** | A young child quits forever after one "wrong" buzzer. |
 | 2 | **Read first, hear on demand** | Early readers read short text themselves; a 🔊 button reads any of it aloud. (Was "voice-first" for pre-readers until 2026-12-16.) |
-| 3 | **Big touch targets (≥64px; ≥48px minimum once spec 43 lands)** | Small fingers, less precision than an adult. |
+| 3 | **Big touch targets (≥48px; 64px for the primary action)** | Small fingers, less precision than an adult. |
 | 4 | **One thing at a time** | No menus, no choices to overwhelm. |
 | 5 | **Instant feedback** | Taps respond at the moment of contact. |
 | 6 | **Predictable structure** | Same 5 steps every lesson = comfort. |
@@ -584,7 +584,7 @@ flowchart LR
     Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: world · class levels ·<br/>activity id · quiz id · concepts introduced"]
 ```
 
-Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44; until it lands, a per-locale video asset). Shared fields: world, class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. The weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
+Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44). Shared fields: world, class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. The weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
 
 ### 6.3 Media & content editors
 

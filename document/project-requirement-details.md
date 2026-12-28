@@ -225,7 +225,7 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-STORY-02 | Each story is short, illustrated, and written for the child's class; every page has text, and narration plays on demand (automatically when read-aloud is on, FR-PROF-08). | [MVP] |
 | FR-STORY-03 | Each story has a simple moral or learning theme (sharing, kindness, curiosity, …).             | [MVP] |
 | FR-STORY-04 | Stories feature characters from the learning worlds (jungle, ocean, space).                    | [MVP] |
-| FR-STORY-05 | Every story is available in all supported languages (text + narration).                        | [MVP] |
+| FR-STORY-05 | Every story is available in all supported languages: text always, narration where a clip has been uploaded (resolution 12). | [MVP] |
 | FR-STORY-06 | Stories can be replayed unlimited times.                                                       | [MVP] |
 | FR-STORY-07 | Completing a story earns the child a small reward.                                             | [MVP] |
 | FR-STORY-08 | MVP launches with a starter library of **20 stories**.                                         | [MVP] |

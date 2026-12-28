@@ -9,9 +9,9 @@
 > **Last checked against the code:** 2026-10-26 (`e50cf6c`).
 > **Retargeted 2026-12-16:** the product now serves **Class 1–5 (ages 6–10)** on the Bangladesh NCTB
 > curriculum, MVP Class 1–3; lesson video is replaced by illustrated explainer cards; text comes first,
-> with read-aloud on demand (requirements v2.0, §12 resolutions 9–11). The web/server work is planned as
-> specs 42–49 in [`implementation/`](./implementation/00-progress-tracker.md) and **not started** — every
-> mobile file that depends on one says so.
+> with read-aloud on demand (requirements v2.0, §12 resolutions 9–11). The web/server work was
+> specs 42–49 in [`implementation/`](./implementation/00-progress-tracker.md): 42–44, 48 and 49 have
+> shipped, and spec 50 removed the in-app AI of 45–47 (resolution 12).
 > **Audience:** the app is for **children and their parents only**. The Admin CMS and the public `(site)` homepage and guides stay on the web, permanently.
 > **Scope of this document:** the *high-level* plan only. Every phase below is later
 > expanded into numbered 3–4 hour implementation files under

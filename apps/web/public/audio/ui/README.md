@@ -1,7 +1,7 @@
 # UI narration placeholders
 
 Every student screen speaks its prompt on arrival — see
-`apps/web/lib/use-screen-narration.ts`, which resolves `{key}.{locale}.mp3` from
+`apps/web/shared/hooks/use-screen-narration.ts`, which resolves `{key}.{locale}.mp3` from
 this directory.
 
 The files here are **one second of silence**, not recordings. Real narration is

@@ -29,7 +29,7 @@
 - **ER diagrams are Mermaid `erDiagram`** blocks, grouped by domain so each stays readable. They render in GitHub/VS Code. Cross-domain foreign keys are noted in prose under each diagram.
 - ERDs show **key attributes** (PK / FK / UK + a few defining columns). The **full field list** for every model is in the entity-reference table under each domain.
 - **"File NN"** is the implementation spec that introduced a field (the *File* columns and *(file NN)* tags). Specs 01–37a have shipped and were deleted from `document/implementation/` — `git log -- document/implementation` has them — so treat the number as provenance, not a link. Untagged fields arrived with the core schema (files 03–06).
-- **"(spec NN)"** marks a change that is **planned, not yet in `schema.prisma`** — the v2.0 retarget of 2026-12-16 (Class 1–5, explainer cards instead of video; requirements §12 resolutions 9–10), implemented by specs 42–44, 48 and 49 in [`implementation/`](./implementation/). Until a spec ships, the schema still holds the old shape and wins for anything that runs today; the spec updates this document again when it lands.
+- **"(spec NN)"** marks a change made by the v2.0 retarget of 2026-12-16 (Class 1–5, explainer cards instead of video; requirements §12 resolutions 9–10) or by the removal of in-app AI (resolution 12): specs 42–50 in [`implementation/`](./implementation/). All of them are in `schema.prisma`.
 - **`FR-*` / `NFR-*`** are requirement IDs from [`project-requirement-details.md`](./project-requirement-details.md); "spec §N" means a section of that document.
 - **Terms used throughout:** a *content root* is a row an admin publishes (`World`, `Subject`, `Topic`, `Lesson`, `Activity`, `Quiz`, `Story`, `Badge`, `Character`); a *child-owned* row hangs off a `ChildProfile` and dies with it; a *translation row* (`*Translation`) holds one language's copy of a content row.
 
@@ -654,7 +654,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 33 | `reward_ledger_source_id_check` → `_validate` → `_not_null` (—) | `RewardLedger.sourceId` becomes `NOT NULL` in three lock-friendly steps — a `NULL` would escape the row-24 unique, because Postgres treats `NULL`s as distinct. |
 | 34 | `enable_row_level_security` (—) | RLS on every table, with no policies. Supabase's Data API serves `public` to anyone holding the (public) anon key; RLS without policies refuses every role but the owner, and Prisma connects as the owner. **A new table needs the same `ENABLE ROW LEVEL SECURITY` line.** |
 
-**Planned (2026-12-16 retarget, not yet migrated).** Names are indicative; each spec fixes its own.
+**The 2026-12-16 retarget and the removal of in-app AI (specs 42–50).** All migrated.
 
 | Spec | Migration | Changes |
 |---|---|---|

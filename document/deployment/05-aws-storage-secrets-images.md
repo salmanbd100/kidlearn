@@ -277,7 +277,7 @@ back to your local database. Then the script runs with the production values.
 >   is stored in the exact format the deployed API checks at sign-in.
 > - **Why all the secrets:** the script imports `config/auth.ts`, which loads
 >   `config/env.ts`, and that refuses to start unless every required variable
->   is set — even Cloudinary or Text-to-Speech, which the script never uses.
+>   is set — even Cloudinary, which the script never uses.
 >   The Google `placeholder` values are fine here: only their presence is checked.
 > - **Order matters:** database ([Step 8](04-database-and-services.md)) → secrets (Step 13) → admin (this step)
 >   → server (Steps 17–23). Each step needs only what came before it.

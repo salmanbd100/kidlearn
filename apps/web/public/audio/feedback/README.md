@@ -1,9 +1,9 @@
 # Activity and reward feedback placeholders
 
 Every activity answers a child with a sound (FR-ACT-05) — see
-`apps/web/components/activities/use-activity-feedback.ts`, which resolves most of
+`apps/web/features/activities/use-activity-feedback.ts`, which resolves most of
 the filenames below. The two reward clips are resolved in
-`apps/web/components/lesson/steps/RewardStep.tsx` (FR-LSN-05).
+`apps/web/features/lesson/steps/RewardStep.tsx` (FR-LSN-05).
 
 The files here are **one second of silence**, not recordings, exactly as in
 `../ui`. Real audio comes from the voice pipeline in implementation file 36;

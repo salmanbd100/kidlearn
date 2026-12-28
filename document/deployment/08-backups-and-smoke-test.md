@@ -132,7 +132,7 @@ crosses every system (Vercel, Cloudflare, Caddy, the API, Supabase, Google):
    hostname settings in [Part 0.3](00-understand.md) disagree; fix that first.
 3. Sign in with your **admin** account ([Step 14](05-aws-storage-secrets-images.md)) on a computer — it works.
 4. Run the full checklist in [`runbook.md` §14](../runbook.md) (child profile, a lesson with
-   audio, the dashboard, `/admin/ai-queue`). **There is no PIN step** — a build
+   audio, the dashboard, `/admin/curriculum`). **There is no PIN step** — a build
    that asks for one is older than 2026-09-09, so you deployed the wrong SHA.
 
 **28b · Prove the security settings, not just that it works.** Each line is one

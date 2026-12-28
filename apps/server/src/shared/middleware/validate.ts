@@ -34,10 +34,3 @@ export function validatedQuery<TQuery>(res: Response): TQuery {
   // `res.locals` is `Record<string, any>`; this cast narrows it to the schema `validate` parsed.
   return res.locals[VALIDATED_QUERY] as TQuery;
 }
-
-export function optionalValidatedQuery<TQuery>(
-  res: Response,
-): TQuery | undefined {
-  // Same boundary as `validatedQuery`, without its promise that the middleware ran.
-  return res.locals[VALIDATED_QUERY] as TQuery | undefined;
-}

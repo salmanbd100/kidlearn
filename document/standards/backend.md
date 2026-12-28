@@ -36,7 +36,7 @@ apps/server/src/
 │   ├── index.ts    # The `/api` aggregator: every resource router is mounted here
 │   ├── children/   # children.routes.ts, children.schema.ts, dashboard.service.ts, …
 │   ├── rewards/    # services only — no routes of its own
-│   └── admin/      # plus a directory per sub-surface (ai/, media/, content/, content-editors/, access-tokens/)
+│   └── admin/      # plus a directory per sub-surface (media/, content/, content-editors/)
 ├── openapi/        # The OpenAPI document — see §7
 ├── shared/
 │   ├── middleware/ # Middleware that reaches no further than config/ and errors/
@@ -45,7 +45,7 @@ apps/server/src/
 │   ├── testing/    # The real-database test harness and row factories (general.md §5)
 │   └── types/      # Ambient declarations (`express.d.ts`)
 ├── config/         # Configured singletons: env, prisma, auth, logger
-├── scripts/        # One-off CLIs run with tsx — `seed-admin.ts`
+├── scripts/        # CLIs run with tsx — `seed-admin.ts`, and content/ (§4 "Content scripts")
 ├── app.ts          # Express wiring — middleware order and mounts, no port binding
 └── server.ts       # Bootstrap only: listen, and drain on SIGINT/SIGTERM
 ```
