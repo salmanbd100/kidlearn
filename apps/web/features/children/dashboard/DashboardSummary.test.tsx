@@ -163,7 +163,7 @@ describe("DashboardSummary — subject progress", () => {
 
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/No lessons are ready for this grade yet/),
+      screen.getByText(/No lessons are ready for this class yet/),
     ).toBeInTheDocument();
   });
 });

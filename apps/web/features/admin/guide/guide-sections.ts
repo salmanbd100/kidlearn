@@ -14,7 +14,7 @@ export const GUIDE_SECTIONS = [
   { id: "generating-with-ai", title: "Generating with AI" },
   { id: "own-assistant", title: "Use your own AI assistant" },
   { id: "without-gemini", title: "Working without Gemini" },
-  { id: "writing-for-kids", title: "Writing for ages 3–6" },
+  { id: "writing-for-kids", title: "Writing for ages 6–10" },
   { id: "troubleshooting", title: "Troubleshooting" },
 ] as const satisfies readonly GuideSectionEntry[];
 

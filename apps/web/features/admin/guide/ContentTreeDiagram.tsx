@@ -36,7 +36,7 @@ const NODES: Record<NodeId, TreeNode> = {
     where: "Subjects column → New",
     points: [
       "The top of the tree. A child picks a subject first.",
-      "Tick every grade that should see anything inside it — a lesson for KG-1 under a subject without KG-1 stays hidden.",
+      "Tick every grade that should see anything inside it — a lesson for Class 1 under a subject without Class 1 stays hidden.",
     ],
   },
   topic: {

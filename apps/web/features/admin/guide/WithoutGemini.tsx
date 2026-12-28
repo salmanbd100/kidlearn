@@ -34,11 +34,11 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Read it as a reviewer would",
-    body: "Check the facts, check every sentence suits a 3–6-year-old, and have a fluent speaker read the Bangla.",
+    body: "Check the facts, check every sentence suits a child of that class, and have a fluent speaker read the Bangla.",
   },
   {
     title: "Supply the media yourself",
-    body: "Pictures and audio go through Media → Upload first. A question will not save without its prompt audio in both languages, nor a picture question without a picture on every option. See the table below.",
+    body: "Pictures and audio go through Media → Upload first. Class 1–2 questions should have prompt audio in both languages, and a picture question will not save without a picture on every option. See the table below.",
   },
   {
     title: "Paste it into the forms",
@@ -50,12 +50,12 @@ const STEPS: GuideStep[] = [
   },
 ];
 
-const PROMPT = `Write a lesson for children aged 4–5 (KG-1) teaching: <the letter A and the /a/ sound>.
+const PROMPT = `Write a lesson for children aged 6 (Class 1) teaching: <the letter A and the /a/ sound>.
 Give me, in both English and Bangla:
 - A child-facing title, at most 5 words.
 - An intro script the mascot says: 2–4 short sentences, at most 8 words each.
 Then 4 quiz questions. For each: the prompt, 3 answer options, and which is correct.
-Use only words a 4-year-old knows. No idioms. Bangla must be natural, not word-for-word.
+Use only words a 6-year-old knows. No idioms. Bangla must be natural, not word-for-word.
 Finally list the concepts introduced as letter:X, word:Y, number:Z.`;
 
 const MEDIA = [
@@ -66,7 +66,7 @@ const MEDIA = [
   },
   {
     icon: Mic,
-    need: "Prompt and instruction audio — required in both languages",
+    need: "Prompt and instruction audio — expected for Class 1–2, in both languages",
     how: "Record each prompt (a phone voice memo is fine, as m4a or mp3), upload it as audio, and pick it in the editor for the right language. Generate narration uses Google Text-to-Speech, not Gemini, but it only voices the lesson intro and its clip must be approved in the AI Queue before the lesson can publish.",
   },
 ];
