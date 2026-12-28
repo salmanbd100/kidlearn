@@ -217,7 +217,7 @@
       "intro": "KidLearn is made for young children. The rules below are enforced by the software itself, not only promised.",
       "data": {
         "tab": "What we keep",
-        "p2": "Your child's profile and progress are visible only to you. Nothing about your child is used for advertising, and nothing about your child is sent to an AI service.",
+        "p2": "Your child's progress is shown only to you. The KidLearn team can see your name and email, and each child's first name and class. We see how a whole class is doing, never how your child is doing. No other parent or child can see any of it. Nothing about your child is used for advertising, and nothing about your child is sent to an AI service.",
         "p1": "We keep each child's first name, age, class and avatar (no surname, no photo), their lesson progress, and your Google name and email. There are no ads, we never sell data, and there is no chat and nothing to buy. If that wording ever changes, we ask you again."
       },
       "screens": {
@@ -267,7 +267,7 @@
     },
     "workspace": {
       "title": "The workspace",
-      "p1": "The sidebar has six sections: Curriculum, Stories, Media, Badges, Analytics and Curriculum guide. You land on Analytics when you sign in. The CMS is designed for a desktop screen; on narrower screens the sidebar becomes a bar along the top."
+      "p1": "The sidebar has seven sections: Curriculum, Stories, Media, Badges, Analytics, Parents and Curriculum guide. You land on Analytics when you sign in. The CMS is designed for a desktop screen; on narrower screens the sidebar becomes a bar along the top."
     },
     "curriculum": {
       "title": "Building the curriculum",
@@ -294,7 +294,7 @@
     "cannot": {
       "title": "What an admin cannot do",
       "p1": "Some limits are deliberate. An admin cannot:",
-      "familyData": "See any child's or parent's personal details. The CMS holds no family records, and Analytics shows totals only.",
+      "familyData": "See how a named child is doing. Parents lists each family's names, email address and classes, and Analytics shows progress as class totals only.",
       "publish": "Publish a draft without sending it through review first. The server refuses.",
       "accounts": "Create another admin, or reset a password, from the CMS.",
       "google": "Sign in with Google. That is for parents only."

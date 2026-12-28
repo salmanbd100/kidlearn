@@ -301,13 +301,16 @@ describe("principal separation (§4.3)", () => {
   it("refuses a parent session on every admin route", async () => {
     mockSession(PARENT_USER_ID);
 
-    const [me, overview] = await Promise.all([
-      request(app).get(ME_PATH),
-      request(app).get(OVERVIEW_PATH),
-    ]);
+    const responses = await Promise.all(
+      [
+        ME_PATH,
+        OVERVIEW_PATH,
+        "/api/admin/analytics/progress",
+        "/api/admin/parents",
+      ].map((path) => request(app).get(path)),
+    );
 
-    expect(me.status).toBe(403);
-    expect(overview.status).toBe(403);
+    expect(responses.map((res) => res.status)).toEqual([403, 403, 403, 403]);
     expect(db.parentCount).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import {
   LifeBuoy,
   type LucideIcon,
   Shapes,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -32,6 +33,7 @@ const ICON_BY_HREF: Record<string, LucideIcon> = {
   [ADMIN_ROUTES.media]: Image,
   [ADMIN_ROUTES.badges]: Award,
   [ADMIN_ROUTES.analytics]: ChartColumn,
+  [ADMIN_ROUTES.parents]: Users,
   [ADMIN_ROUTES.guide]: LifeBuoy,
 };
 

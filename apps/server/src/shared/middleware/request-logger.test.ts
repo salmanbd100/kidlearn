@@ -4,7 +4,7 @@ import { pinoHttp } from "pino-http";
 import { describe, expect, it } from "vitest";
 import request from "../testing/request.js";
 import {
-  redactAuthQuery,
+  redactSensitiveQuery,
   requestIdFrom,
   requestLogger,
 } from "./request-logger.js";
@@ -16,7 +16,7 @@ async function logLineFor(path: string): Promise<string> {
   app.use(
     pinoHttp({
       logger: pino({}, { write: (line: string) => lines.push(line) }),
-      serializers: { req: redactAuthQuery },
+      serializers: { req: redactSensitiveQuery },
     }),
   );
   app.use((_req, res) => {
@@ -44,6 +44,13 @@ describe("request log", () => {
     const line = await logLineFor("/api/auth/verify-email?token=live-token");
 
     expect(line).not.toContain("live-token");
+  });
+
+  it("drops what an admin searched the parents list for", async () => {
+    const line = await logLineFor("/api/admin/parents?q=ava%40example.test");
+
+    expect(line).not.toContain("ava");
+    expect(JSON.parse(line).req.url).toBe("/api/admin/parents?[redacted]");
   });
 
   it("keeps the query string on the app's own routes", async () => {

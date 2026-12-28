@@ -4,6 +4,7 @@ import { adminRouter } from "../modules/admin/admin.routes.js";
 import { adminContentRouter } from "../modules/admin/content/content.routes.js";
 import { adminContentEditorsRouter } from "../modules/admin/content-editors/content-editors.routes.js";
 import { adminMediaRouter } from "../modules/admin/media/media.routes.js";
+import { adminParentsRouter } from "../modules/admin/parents/parents.routes.js";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { charactersRouter } from "../modules/characters/characters.routes.js";
 import { childrenRouter } from "../modules/children/children.routes.js";
@@ -66,10 +67,15 @@ const MOUNTS: Array<{ prefix: string; router: Router; file: string }> = [
     router: adminMediaRouter,
     file: "paths/admin-media.ts",
   },
+  {
+    prefix: "/api/admin/parents",
+    router: adminParentsRouter,
+    file: "paths/admin.ts",
+  },
 ];
 
 /** Routers reachable under `/api` at any depth, including those nested on `contentRouter` and `adminRouter`. */
-const EXPECTED_ROUTERS_UNDER_API = 13;
+const EXPECTED_ROUTERS_UNDER_API = 14;
 
 /** Declared structurally because `@types/express` omits `stack`; the canary test below fails loudly if the shape changes. */
 type RouteLayer = {

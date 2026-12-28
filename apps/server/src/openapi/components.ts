@@ -15,6 +15,8 @@ import {
   AdminLessonResponseSchema,
   AdminLessonSchema,
   AdminLessonSummarySchema,
+  AdminParentPageResponseSchema,
+  AdminParentPageSchema,
   AdminQuizDetailResponseSchema,
   AdminQuizDetailSchema,
   AdminQuizListResponseSchema,
@@ -45,6 +47,8 @@ import {
   ChildProfileResponseSchema,
   ChildProfileSchema,
   ChildStatsSchema,
+  ClassProgressReportResponseSchema,
+  ClassProgressReportSchema,
   CompletionStreakSchema,
   ConsentRecordResponseSchema,
   DashboardActivityItemSchema,
@@ -270,6 +274,10 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminIdentityResponse: AdminIdentityResponseSchema,
   PlatformOverview: PlatformOverviewSchema,
   PlatformOverviewResponse: PlatformOverviewResponseSchema,
+  ClassProgressReport: ClassProgressReportSchema,
+  ClassProgressReportResponse: ClassProgressReportResponseSchema,
+  AdminParentPage: AdminParentPageSchema,
+  AdminParentPageResponse: AdminParentPageResponseSchema,
 
   // Request schemas are the objects `validate()` runs, so a `.strict()` body rejecting `status` is rejected in the document too.
   AdminWorldCreateBody: WorldCreateSchema,
@@ -444,7 +452,7 @@ export const TAGS = [
   {
     name: "Admin",
     description:
-      "The administrator surface (spec §4.3, FR-CMS-01). A **separate principal** from a parent, not a parent with extra rights: an admin has no children and no consent record, and nothing on these paths takes a parent or child id.\n\nAdmins and parents share one better-auth instance and one `user` table — one session store, one cookie, one CORS configuration — so what separates them is a domain row rather than infrastructure: an `AdminUser` exists for an admin's identity and never for a Google sign-in, and `Parent` provisioning requires a Google account. Each side's guard therefore rejects the other's session with a `403`, in both directions.\n\nThere is **no self-service signup**. `POST /api/auth/sign-up/email` is disabled for everybody, so the only way an admin exists is `pnpm --filter server seed:admin`, and re-running that seed is how a forgotten password is recovered — there is no self-service reset flow. A signed-in admin can change their own password through better-auth's `POST /api/auth/change-password`, undocumented here because `apps/web` does not call it. better-auth applies its own in-memory rate limit to the login route in production; it is per-process and resets on restart, and a dedicated per-IP limiter is proposed as file 41.\n\nAnalytics here is platform-wide aggregate only (FR-CMS-07, basic tier) — no response names a household, and detailed analytics are Phase 2.",
+      "The administrator surface (spec §4.3, FR-CMS-01). A **separate principal** from a parent, not a parent with extra rights: an admin has no children and no consent record.\n\nAdmins and parents share one better-auth instance and one `user` table — one session store, one cookie, one CORS configuration — so what separates them is a domain row rather than infrastructure: an `AdminUser` exists for an admin's identity and never for a Google sign-in, and `Parent` provisioning requires a Google account. Each side's guard therefore rejects the other's session with a `403`, in both directions.\n\nThere is **no self-service signup**. `POST /api/auth/sign-up/email` is disabled for everybody, so the only way an admin exists is `pnpm --filter server seed:admin`, and re-running that seed is how a forgotten password is recovered — there is no self-service reset flow. A signed-in admin can change their own password through better-auth's `POST /api/auth/change-password`, undocumented here because `apps/web` does not call it. better-auth applies its own in-memory rate limit to the login route in production; it is per-process and resets on restart, and a dedicated per-IP limiter is proposed as file 41.\n\nAnalytics here is totals only (FR-CMS-07) — platform-wide, or per class and subject. The one path that names a family is `GET /api/admin/parents` (FR-CMS-08), and it withholds a child until their parent has accepted the consent text that says administrators can see them (NFR-SAFE-02).",
   },
   {
     name: "Admin CMS: Curriculum",

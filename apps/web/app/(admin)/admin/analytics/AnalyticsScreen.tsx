@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { ClassProgressSection } from "@/features/admin/analytics/ClassProgressSection";
 import { fetchPlatformOverview } from "@/features/admin/api/admin-api";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
@@ -38,6 +39,8 @@ export function AnalyticsScreen() {
   const [status, setStatus] = useState<
     "loading" | "waking" | "ready" | "error"
   >("loading");
+
+  const [refreshes, setRefreshes] = useState(0);
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -75,7 +78,10 @@ export function AnalyticsScreen() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void load()}
+            onClick={() => {
+              void load();
+              setRefreshes((count) => count + 1);
+            }}
             disabled={isLoading}
           >
             <RefreshCw aria-hidden="true" className="size-4!" />
@@ -122,6 +128,8 @@ export function AnalyticsScreen() {
           ))}
         </div>
       )}
+
+      <ClassProgressSection refreshes={refreshes} />
     </div>
   );
 }

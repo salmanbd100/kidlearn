@@ -139,7 +139,7 @@ An admin session lasts **12 hours** from sign-in and is not extended by activity
 ### 4.1 The workspace
 
 Signing in lands you on **Analytics**. The sidebar has **Curriculum**,
-**Stories**, **Media**, **Badges**, **Analytics** and the **Curriculum guide** (`/admin/guide`). Read the guide before you create content.
+**Stories**, **Media**, **Badges**, **Analytics**, **Parents** and the **Curriculum guide** (`/admin/guide`). Read the guide before you create content.
 
 ### 4.2 The one rule behind every screen
 

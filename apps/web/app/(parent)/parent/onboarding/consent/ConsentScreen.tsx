@@ -62,6 +62,7 @@ export function ConsentScreen() {
             <li>{t("consent.collectProfile")}</li>
             <li>{t("consent.collectProgress")}</li>
             <li>{t("consent.collectAccount")}</li>
+            <li>{t("consent.collectAccess")}</li>
           </ul>
         </section>
 
