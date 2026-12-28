@@ -9,6 +9,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { IconControl } from "@/shared/components/kid/IconControl";
+import { SoundToggle } from "@/shared/components/kid/SoundToggle";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 
 // Every dot is ringed and the ring carries the step: sky, sunshine and the muted wash are under the
@@ -49,8 +50,8 @@ export function StepContainer({
   return (
     // `flex-1`, not viewport height plus safe-area insets: the student layout already applies both,
     // and repeating them doubled the insets on a notched phone.
-    <div className="relative flex flex-1 flex-col bg-background">
-      <header className="flex items-start justify-between gap-4 p-4">
+    <div className="relative isolate flex flex-1 flex-col bg-background">
+      <header className="flex items-start justify-between gap-4 p-4 short:py-1">
         <ol
           // One `progressbar` for the strip; the dots are `aria-hidden` and the label carries the
           // meaning.
@@ -90,12 +91,15 @@ export function StepContainer({
           48px, the kid floor: a child uses this control (design.md §7), unlike the deliberately small parent-
           corner lock.
         */}
-        <IconControl label={t("exit.open")} tone="quiet" onPress={onExit}>
-          <X aria-hidden="true" className="size-8" />
-        </IconControl>
+        <div className="flex items-center gap-2">
+          <SoundToggle />
+          <IconControl label={t("exit.open")} tone="quiet" onPress={onExit}>
+            <X aria-hidden="true" className="size-8" />
+          </IconControl>
+        </div>
       </header>
 
-      <main className="flex flex-1 flex-col px-6 pb-6">
+      <main className="flex flex-1 flex-col px-6 pb-6 short:pb-2">
         {/* Named for assistive technology only, and where focus lands on a new step. */}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only">
           {t(`steps.${step}`)}
@@ -104,15 +108,15 @@ export function StepContainer({
       </main>
 
       {mascotUrl === undefined ? null : (
-        // Bottom corner, behind the content and non-interactive. Hidden in landscape on a short
-        // viewport.
+        // Bottom corner, behind the content (`-z-10` inside the container's `isolate`) and
+        // non-interactive. Hidden on a sideways phone, which has no spare corner.
         <Image
           src={mascotUrl}
           alt=""
           width={MASCOT_PX}
           height={MASCOT_PX}
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 left-2 h-16 w-auto opacity-80 sm:h-24 landscape:max-sm:hidden"
+          className="pointer-events-none absolute bottom-2 left-2 -z-10 h-16 w-auto opacity-80 sm:h-24 short:hidden"
         />
       )}
     </div>

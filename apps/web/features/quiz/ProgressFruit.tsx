@@ -4,7 +4,7 @@ import { cn } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import { Apple } from "lucide-react";
 
-const fruitVariants = cva("size-8 shrink-0", {
+const fruitVariants = cva("size-8 shrink-0 short:size-6", {
   variants: {
     state: {
       done: "fill-current text-success",

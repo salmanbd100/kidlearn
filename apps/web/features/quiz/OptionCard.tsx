@@ -11,7 +11,7 @@ const optionCardVariants = cva(
   {
     variants: {
       shape: {
-        text: "min-h-24",
+        text: "min-h-24 short:min-h-16 short:flex-row short:p-1",
         picture: "aspect-square min-h-24",
       },
       state: {
@@ -74,7 +74,7 @@ export function OptionCard({
           height={IMAGE_PX}
           className={cn(
             "object-contain",
-            shape === "picture" ? "min-h-0 flex-1" : "size-16",
+            shape === "picture" ? "min-h-0 flex-1" : "size-16 short:size-12",
           )}
         />
       )}

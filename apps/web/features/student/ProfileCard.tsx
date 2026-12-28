@@ -16,7 +16,7 @@ import {
 } from "@/features/children/profile/avatars";
 
 const profileCardVariants = cva(
-  "flex min-h-40 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-border bg-card p-4 text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring disabled:pointer-events-none disabled:opacity-50",
+  "flex min-h-40 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-border bg-card p-3 text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring sm:p-4 disabled:pointer-events-none disabled:opacity-50",
 );
 
 /** Big enough to recognise across a room; the tap target is the card around it. */
@@ -57,7 +57,7 @@ export function ProfileCard({
     >
       <span
         className={cn(
-          "flex size-28 items-center justify-center rounded-xl text-6xl sm:size-32",
+          "flex size-24 items-center justify-center rounded-xl text-6xl sm:size-32 short:size-24",
           hasImage ? "bg-muted" : art.tileClassName,
         )}
       >
@@ -75,7 +75,7 @@ export function ProfileCard({
       </span>
 
       {/* text-xl clears the 18px floor for anything a child reads (design.md §3.2). */}
-      <span className="text-center font-display text-xl leading-tight">
+      <span className="w-full text-center font-display text-xl leading-tight wrap-anywhere">
         {child.firstName}
       </span>
     </motion.button>

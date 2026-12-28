@@ -205,10 +205,12 @@ function LessonPlayerContent({
 
       <StepContainer
         step={state.step}
-        // The intro already puts the mascot centre stage, so the container's corner copy is
-        // withheld: two of one character reads as a bug.
+        // Only where the corner is free: the intro and reward already put the mascot centre stage, and
+        // the explainer's Next button runs along the bottom.
         mascotUrl={
-          state.step === "intro" ? undefined : lesson.world.mascot?.url
+          state.step === "activity" || state.step === "quiz"
+            ? lesson.world.mascot?.url
+            : undefined
         }
         onExit={() => dispatch({ type: "EXIT" })}
       >

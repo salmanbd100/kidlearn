@@ -32,7 +32,7 @@ import type { ActivityRendererProps } from "./registry";
 
 const matchCardVariants = cva(
   // 96px square: half again the 64px of a child's primary action, as two cards are tapped in sequence.
-  "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-2 text-card-foreground transition-transform touch-manipulation focus-ring",
+  "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 roomy:size-32 text-card-foreground transition-transform touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -222,7 +222,7 @@ export function MatchActivity({
       */}
       <div
         ref={boardRef}
-        className="relative flex gap-8 p-2 landscape:flex-col landscape:gap-6"
+        className="relative flex gap-8 p-2 landscape:flex-col landscape:gap-6 short:gap-3"
       >
         {/*
           Two labelled lists, no wrapper landmark; counts are announced per list. The keyboard hint
@@ -344,7 +344,7 @@ function MatchCard({
         )}
       >
         <CardArt image={item.image} locale={locale} />
-        <span className="font-display text-lg leading-tight">
+        <span className="font-display text-lg leading-tight roomy:text-xl">
           {item.label[locale]}
         </span>
       </span>
@@ -375,7 +375,7 @@ function CardArt({
       title={image.alt?.[locale]}
       width={IMAGE_PX}
       height={IMAGE_PX}
-      className="size-10 w-auto object-contain"
+      className="size-8 w-auto object-contain roomy:size-14"
     />
   );
 }

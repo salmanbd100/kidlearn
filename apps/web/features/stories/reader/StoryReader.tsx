@@ -25,6 +25,7 @@ import { IconControl } from "@/shared/components/kid/IconControl";
 import { activeSpanIndex } from "@/shared/components/kid/NarratedText";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
+import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { FinishScreen, type StoryFinishReward } from "./FinishScreen";
 import {
@@ -147,6 +148,15 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
   const [narrationStartedAt, setNarrationStartedAt] = useState(0);
   /** Set when the child asks for the story again, never cleared: the grant `completion` holds belongs to the reading that earned it, and it outranks a reply landing after the replay began. */
   const [isReplay, setIsReplay] = useState(false);
+
+  // On the page changing, not on a tap: a swipe, a button and hands-free reading all turn one.
+  const playEffect = useSoundEffect();
+  const previousPageIndex = useRef(state.pageIndex);
+  useEffect(() => {
+    if (previousPageIndex.current === state.pageIndex) return;
+    previousPageIndex.current = state.pageIndex;
+    playEffect("page");
+  }, [state.pageIndex, playEffect]);
 
   const storyId = story.id;
   const page = story.pages[state.pageIndex];
@@ -309,7 +319,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         swipeStartX.current = undefined;
       }}
     >
-      <header className="flex items-start justify-between gap-4 p-4">
+      <header className="flex items-start justify-between gap-4 p-4 short:py-1">
         <IconControl label={t("reader.exit")} onPress={backToLibrary}>
           <Home aria-hidden="true" className="size-8" />
         </IconControl>
@@ -350,7 +360,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         // Where focus lands when the control the child used leaves with the
         // page — the back arrow, on returning to page one.
         tabIndex={-1}
-        className="flex flex-1 flex-col px-6 pb-4 outline-none"
+        className="flex flex-1 flex-col px-6 pb-4 outline-none short:pb-1"
       >
         {page === undefined ? null : (
           <StoryPageView page={page} elapsedMs={elapsedMs} />
@@ -358,7 +368,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
       </main>
 
       {/* The three controls sit in the thumb zone: back and next in the corners a hand rests on, "hear it again" between them (design.md §6). */}
-      <nav className="flex items-center justify-between gap-4 px-6 pb-6">
+      <nav className="flex items-center justify-between gap-4 px-6 pb-6 short:pb-2">
         {state.pageIndex === 0 ? (
           // A spacer, not a disabled button: page one has nothing before it, and
           // a greyed-out arrow is a thing to keep tapping.
@@ -367,6 +377,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
           <IconControl
             label={t("reader.previous")}
             tone="primary"
+            hasOwnSound
             onPress={() => act({ type: "BACK" })}
           >
             <ArrowLeft aria-hidden="true" className="size-9" />
@@ -378,6 +389,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         ) : (
           <IconControl
             label={t("reader.replay")}
+            hasOwnSound
             onPress={() => {
               // Not `act`: hearing the page again is not leaving it, so the
               // pending advance is cancelled and then re-armed by the clip's own
@@ -394,6 +406,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
           label={t(isLastPage ? "reader.finishStory" : "reader.next")}
           tone="primary"
           size="primary"
+          hasOwnSound
           onPress={() => act({ type: "NEXT" })}
         >
           <ArrowRight aria-hidden="true" className="size-9" />

@@ -36,7 +36,7 @@ import { usePuzzleState } from "./use-puzzle-state";
 const pieceVariants = cva(
   // `touch-action: manipulation`, not `none`: the touch sensor activates on a 100ms hold, so scroll
   // gestures stay with the browser (the tray scrolls).
-  "relative size-20 shrink-0 cursor-grab rounded-md touch-manipulation focus-ring",
+  "relative size-16 shrink-0 cursor-grab sm:size-20 short:size-16 roomy:size-24 rounded-md touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -190,12 +190,12 @@ export function PuzzleActivity({
 
         <div
           data-complete={isComplete}
-          // Capped on both axes: a tall grid would otherwise overflow, and the board must be
-          // visible whole (design.md §6).
-          className="relative max-h-[60dvh] w-full max-w-sm shrink-0 overflow-hidden rounded-lg landscape:max-w-[min(24rem,50vw)]"
+          className="relative max-w-sm shrink-0 overflow-hidden rounded-lg roomy:max-w-md landscape:max-w-[min(28rem,50vw)]"
           // Shaped by the grid, not the artwork: square cells make a square crop, and the payload
-          // has no intrinsic dimensions.
+          // has no intrinsic dimensions. The height is capped through the width, so the board stays
+          // visible whole (design.md §6) without squashing the picture.
           style={{
+            width: `min(100%, calc(60dvh * ${definition.grid.cols / definition.grid.rows}))`,
             aspectRatio: `${definition.grid.cols} / ${definition.grid.rows}`,
           }}
         >
@@ -258,8 +258,9 @@ export function PuzzleActivity({
 
         <ul
           aria-label={t("activity.puzzle.tray")}
-          // Scrolls on its own axis: nine 80px pieces are 720px, longer than any phone.
-          className="flex max-w-full shrink-0 gap-3 overflow-x-auto p-2 landscape:max-h-full landscape:max-w-24 landscape:flex-col landscape:flex-wrap landscape:overflow-y-auto"
+          // Wraps rather than scrolling sideways, which hid pieces past the edge. Past two rows it
+          // scrolls, with the next row showing.
+          className="flex max-h-44 max-w-full shrink-0 flex-wrap justify-center gap-1 overflow-y-auto py-2 sm:gap-2 sm:px-2 landscape:max-h-[60dvh] landscape:max-w-52 short:max-w-44 portrait:roomy:max-h-none portrait:roomy:max-w-lg landscape:roomy:max-w-60"
         >
           {trayPieces.map((slot) => (
             <li key={slot.index} className="flex">
@@ -293,7 +294,7 @@ export function PuzzleActivity({
         {draggingSlot === undefined ? null : (
           <div
             aria-hidden="true"
-            className="size-20 rounded-md shadow-pop ring-4 ring-primary"
+            className="size-16 rounded-md shadow-pop sm:size-20 short:size-16 roomy:size-24 ring-4 ring-primary"
             style={cropStyle(
               definition.image.url,
               definition.grid,

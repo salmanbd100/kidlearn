@@ -1,15 +1,20 @@
-# Activity and reward feedback placeholders
+# Activity and reward feedback sounds
 
 Every activity answers a child with a sound (FR-ACT-05) — see
 `apps/web/features/activities/use-activity-feedback.ts`, which resolves most of
 the filenames below. The two reward clips are resolved in
 `apps/web/features/lesson/steps/RewardStep.tsx` (FR-LSN-05).
 
-The files here are **one second of silence**, not recordings, exactly as in
-`../ui`. Real audio comes from the voice pipeline in implementation file 36;
-these exist so a wrong drop is not a 404 on every attempt in the meantime.
+The files here are **wordless sounds drawn by
+`apps/web/scripts/generate-sound-effects.py`** — original notes, nothing to license. Change a
+sound there and run the script; do not edit an mp3 by hand.
 
-Replacing one is a data change: drop in a real clip under the same name.
+The per-locale files are wordless too for now, the same in `en` and `bn`. Once a native speaker
+has recorded the lines below, drop each one in under the same name and take it out of the script,
+so the next run does not overwrite it.
+
+Short effects that play *over* narration (taps, page turns, stars) live in `../sfx` and go through
+`shared/components/SoundEffects.tsx`.
 
 | File | Played when | What to record |
 | --- | --- | --- |

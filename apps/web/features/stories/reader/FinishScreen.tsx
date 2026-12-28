@@ -3,11 +3,13 @@
 import { LESSON_NAMESPACE, STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import type { StoryCompletionResponse } from "@kidlearn/types";
 import { BookOpen, Coins, RotateCcw, Star } from "lucide-react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
 import { BadgeReveal } from "@/shared/components/kid/BadgeReveal";
 import { BigButton } from "@/shared/components/kid/BigButton";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
+import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { unlockNames } from "@/shared/lib/unlock-names";
 
 /** Narrower than `StoryCompletionResponse`: `streak` and `totals` are server running figures the reader has no honest value for on an unposted replay (`REPLAY_COMPLETION`). */
@@ -35,6 +37,9 @@ export function FinishScreen({
   // The unlock copy is the lesson celebration's, reused: a badge from reading and one from a lesson are the same event to a child.
   const { t: tLesson } = useTranslation(LESSON_NAMESPACE);
   const isReadAloud = useReadAloud();
+  const playEffect = useSoundEffect();
+
+  useEffect(() => playEffect("celebrate"), [playEffect]);
 
   const granted = completion?.granted ?? null;
   /** Nothing true to say about the reward yet. */
@@ -43,6 +48,11 @@ export function FinishScreen({
   // A story can unlock a badge or character itself ("Reading Star"), so celebrate it here rather than at the next lesson.
   const newBadges = completion?.newBadges ?? [];
   const newCharacters = completion?.newCharacters ?? [];
+  const hasUnlocks = newBadges.length > 0 || newCharacters.length > 0;
+  useEffect(() => {
+    if (hasUnlocks) playEffect("unlock");
+  }, [hasUnlocks, playEffect]);
+
   const unlockSentences = [
     newBadges.length === 0
       ? null
@@ -70,7 +80,7 @@ export function FinishScreen({
   return (
     <section
       data-testid="story-finish"
-      className="flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center"
+      className="flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center short:gap-4 short:p-4"
     >
       {/* One announcement for the whole screen, in reading order. */}
       <span role="status" className="sr-only">
@@ -124,7 +134,7 @@ export function FinishScreen({
       )}
 
       {/* `aria-hidden` as above: the live region already named every one. */}
-      {newBadges.length === 0 && newCharacters.length === 0 ? null : (
+      {!hasUnlocks ? null : (
         <div
           aria-hidden="true"
           data-testid="story-unlocks"

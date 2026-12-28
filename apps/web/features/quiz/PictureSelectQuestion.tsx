@@ -25,7 +25,7 @@ export function PictureSelectQuestion({
   return (
     <ul
       data-testid="quiz-picture-select"
-      className="grid w-full max-w-lg grid-cols-2 gap-4 landscape:max-w-md"
+      className="grid w-full max-w-lg grid-cols-2 gap-4 landscape:max-w-md short:max-w-2xl short:auto-cols-[minmax(0,9rem)] short:grid-flow-col short:grid-cols-none short:justify-center"
     >
       {definition.options.map((option, index) => (
         <li key={option.id} className="flex">

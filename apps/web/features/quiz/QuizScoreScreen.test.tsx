@@ -13,6 +13,12 @@ const audio = vi.hoisted(() => ({
   setMuted: vi.fn(),
 }));
 
+const effects = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@/shared/components/SoundEffects", async (importActual) => ({
+  ...(await importActual<typeof import("@/shared/components/SoundEffects")>()),
+  useSoundEffect: () => effects.play,
+}));
+
 vi.mock("@/shared/components/AudioProvider", async () => {
   const actual = await vi.importActual<
     typeof import("@/shared/components/AudioProvider")
@@ -85,10 +91,7 @@ describe("QuizScoreScreen", () => {
   it("plays praise however it went", () => {
     renderScreen([record("q1", false)]);
 
-    expect(audio.play).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/audio\/feedback\/cheer-\d\.mp3$/),
-      expect.objectContaining({ interrupt: true }),
-    );
+    expect(effects.play).toHaveBeenCalledWith("win");
   });
 
   it("shows no number, percentage or grade anywhere", () => {

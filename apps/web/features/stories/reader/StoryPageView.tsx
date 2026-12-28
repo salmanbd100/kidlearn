@@ -35,7 +35,7 @@ export function StoryPageView({ page, elapsedMs }: StoryPageViewProps) {
           width={ILLUSTRATION_PX}
           height={ILLUSTRATION_PX}
           priority
-          className="mx-auto h-auto max-h-[45dvh] w-auto max-w-full rounded-xl object-contain landscape:max-h-[70dvh]"
+          className="mx-auto h-auto max-h-[45dvh] w-auto max-w-full rounded-xl object-contain landscape:max-h-[70dvh] short:max-h-[55dvh]"
         />
       )}
 

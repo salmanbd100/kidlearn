@@ -45,32 +45,35 @@ export function IntroStep({ lesson, onComplete }: LessonStepProps) {
   return (
     <section
       data-step="intro"
-      className="flex flex-1 flex-col items-center justify-between gap-6 py-4 text-center"
+      className="flex flex-1 flex-col items-center justify-between gap-6 py-4 text-center short:flex-row short:py-0"
     >
       <MascotGreeting url={lesson.world.mascot?.url} name={lesson.world.name} />
 
-      {lesson.introScript === null ? null : (
-        <p className="max-w-prose font-display text-2xl text-foreground sm:text-3xl">
-          {lesson.introScript}
-        </p>
-      )}
+      {/* Beside the mascot on a sideways phone, where stacked it pushed the button off the screen. */}
+      <div className="flex w-full flex-col items-center gap-6 short:flex-1 short:gap-4">
+        {lesson.introScript === null ? null : (
+          <p className="max-w-prose font-display text-2xl text-foreground sm:text-3xl">
+            {lesson.introScript}
+          </p>
+        )}
 
-      <div className="flex w-full items-center justify-center gap-4">
-        <ReadAloudButton
-          key={lesson.id}
-          url={introAudioUrl ?? undefined}
-          label={t("readAloud.play")}
-          isAutoPlay={isReadAloud}
-          onFinished={handleNarrationFinished}
-        />
+        <div className="flex w-full items-center justify-center gap-4">
+          <ReadAloudButton
+            key={lesson.id}
+            url={introAudioUrl ?? undefined}
+            label={t("readAloud.play")}
+            isAutoPlay={isReadAloud}
+            onFinished={handleNarrationFinished}
+          />
 
-        <BigButton
-          size="lg"
-          isPulsing={hasNarrationFinished}
-          onPress={onComplete}
-        >
-          {t("intro.letsGo")}
-        </BigButton>
+          <BigButton
+            size="lg"
+            isPulsing={hasNarrationFinished}
+            onPress={onComplete}
+          >
+            {t("intro.letsGo")}
+          </BigButton>
+        </div>
       </div>
     </section>
   );
@@ -99,7 +102,7 @@ function MascotGreeting({ url, name }: { url?: string; name: string }) {
         width={MASCOT_PX}
         height={MASCOT_PX}
         priority
-        className="h-auto max-h-[40dvh] w-auto max-w-full"
+        className="h-auto max-h-[40dvh] w-auto short:max-h-[60dvh] max-w-full"
       />
     </motion.div>
   );

@@ -258,6 +258,22 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   loop, and render settled under reduced motion. The tracing picture may also animate an SVG stroke's
   `pathLength`, a one-off draw-in on a small path. Covers `features/site/home/` only.
 
+### 5.3 Sound (Student Portal only)
+
+Sound makes the child's surface playful (FR-ACT-05). It always accompanies something visible and never
+carries meaning alone.
+
+- **Two layers.** `AudioProvider` is one voice: narration, cheers and encouragement, each replacing the
+  last. `SoundEffects` plays short wordless effects over it — a tap, a page turn, a star landing, a
+  fanfare — so an effect never cuts off a sentence.
+- **A wrong answer is a soft wooden note, never a buzzer.** There is no fail state to announce.
+- **Taps are automatic.** `TapSounds` in the `(student)` layout pops on every button. A control with a
+  sound of its own (`ReadAloudButton`, a page arrow) passes `hasOwnSound`.
+- **Always silenceable.** `SoundToggle` on home and in the lesson header mutes both layers, and the
+  choice is remembered on the device.
+- The clips come from `apps/web/scripts/generate-sound-effects.py`; tuned ones share C major because
+  they may overlap.
+
 ---
 
 ## 6. Layout & responsiveness
@@ -308,6 +324,9 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   > Recorded after the fact: `ParentTopBar` shipped before this paragraph was written, against this
   > document's own "fix this file first" rule. The order was wrong; the decision stands.
 - No horizontal scroll except intentional carousels.
+- **Two extra variants for kid screens** (`apps/web/app/globals.css`), because width alone cannot tell a
+  sideways phone from a tablet: `short:` is a landscape phone (height ≤ 500px), where the main action must
+  still fit without scrolling, and `roomy:` is a tablet either way up, where game pieces grow.
 
 ---
 

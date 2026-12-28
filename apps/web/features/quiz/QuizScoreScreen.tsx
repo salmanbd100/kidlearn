@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { BigButton } from "@/shared/components/kid/BigButton";
-import { randomCheerAudioUrl } from "@/shared/components/kid/feedback-audio";
+import { useSoundEffect } from "@/shared/components/SoundEffects";
 import type { QuizAnswerRecord } from "./types";
 
 const STAR_STAGGER_S = 0.08;
@@ -22,12 +22,15 @@ export function QuizScoreScreen({
   onDone: () => void;
 }) {
   const { t } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
+  const { stop } = useAudio();
+  const playEffect = useSoundEffect();
   const isMotionReduced = useIsMotionReduced();
 
   useEffect(() => {
-    void play(randomCheerAudioUrl(), { interrupt: true });
-  }, [play]);
+    // Ends the last question's narration or cheer, so the fanfare has the screen to itself.
+    stop();
+    playEffect("win");
+  }, [stop, playEffect]);
 
   return (
     <div

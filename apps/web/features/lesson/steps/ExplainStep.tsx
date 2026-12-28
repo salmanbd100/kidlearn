@@ -13,6 +13,7 @@ import { useAudio } from "@/shared/components/AudioProvider";
 import { BigButton } from "@/shared/components/kid/BigButton";
 import { IconControl } from "@/shared/components/kid/IconControl";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
+import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { ExplainerCard } from "../explainer/ExplainerCard";
 import type { LessonStepProps } from "./lesson-step-props";
@@ -80,6 +81,7 @@ function CardPager({
   );
   const titleRef = useFocusWhenDropped<HTMLHeadingElement>(card?.id);
   const swipeStart = useRef<number | undefined>(undefined);
+  const playEffect = useSoundEffect();
 
   // A card's voice ends with the card, as a story page's does: leaving it, or the step, stops the clip.
   const { stop } = useAudio();
@@ -92,6 +94,7 @@ function CardPager({
   const goTo = (next: number) => {
     if (next < 0 || next >= cards.length) return;
     setPosition({ index: next, direction: next > index ? 1 : -1 });
+    playEffect("page");
   };
   const handleNext = () => (isLast ? onComplete() : goTo(index + 1));
 
@@ -112,7 +115,7 @@ function CardPager({
   return (
     <section
       data-step="explain"
-      className="flex flex-1 flex-col items-center justify-between gap-4 py-2"
+      className="flex flex-1 flex-col items-center justify-between gap-4 py-2 short:gap-2 short:py-0"
     >
       <div
         className="flex w-full max-w-3xl flex-1 touch-pan-y items-center"
@@ -162,7 +165,7 @@ function CardPager({
         ))}
       </ol>
 
-      <div className="flex w-full max-w-3xl items-center justify-between gap-4">
+      <div className="flex w-full max-w-3xl items-center justify-center gap-4">
         {index === 0 ? (
           <span className="size-12" aria-hidden="true" />
         ) : (

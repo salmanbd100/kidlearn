@@ -10,9 +10,10 @@ const bigButtonVariants = cva("gap-3", {
   variants: {
     size: {
       md: "min-h-16 min-w-16",
-      lg: "min-h-20 w-full",
+      /** Capped so a tablet gets a button, not a bar across the screen. */
+      lg: "min-h-20 w-full max-w-md text-xl short:min-h-16",
       /** 96px: the sole action on a screen with no way back, sized to be found without looking. */
-      xl: "min-h-24 w-full text-2xl",
+      xl: "min-h-24 w-full max-w-md text-2xl short:min-h-16",
     },
     /** "Your turn now" cue. `motion-safe:` only: the CSS keyframe is already neutralised under reduced motion. */
     isPulsing: {
