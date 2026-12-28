@@ -175,7 +175,7 @@ flowchart TD
   - **World cards** — large gradient cards with the world's mascot and name: 🌴 **Jungle** (Bangla, English, Bangladesh & Global Studies), 🌊 **Ocean** (Mathematics) and 🚀 **Space** (Primary Science, promoted to MVP — FR-WORLD-02..04). Tapping one opens that world's lessons; 🎈 the world name *plays aloud* on tap, so a Class 1 child still navigating by ear can find their way.
   - **Story time card** — opens the story library (§4.8).
   - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
-- **World (`/world/[worldId]`)** — the world's lessons as big picture tiles with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). One tap opens the lesson; 🎈 names play aloud.
+- **World (`/world/[worldId]`)** — opens on a banner with the world's name and mascot in its own colours, then the world's lessons as big picture tiles with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). One tap opens the lesson; a finished lesson wears a star and can be played again; 🎈 names play aloud.
 - **Orientation:** portrait stacks cards vertically (lessons 2-up); landscape places them side-by-side (lessons 3–4-up). Never any horizontal scrolling.
 
 ### 4.3 The 5-step lesson adventure

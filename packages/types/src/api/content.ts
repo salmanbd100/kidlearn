@@ -147,16 +147,27 @@ export const LessonDetailSchema = z
   })
   .strict();
 
+/** A lesson as the world screen lists it. */
+export const WorldLessonSchema = LessonListItemSchema.extend({
+  /** Whether this child has ever finished it; a replay in progress does not take it back. */
+  completed: z.boolean(),
+}).strict();
+
 /** One topic heading and the lessons of the requested world under it. */
 export const WorldTopicLessonsSchema = TopicSummarySchema.extend({
-  lessons: z.array(LessonListItemSchema),
+  lessons: z.array(WorldLessonSchema),
 }).strict();
 
 export const WorldListResponseSchema = ok(
   z.object({ worlds: z.array(WorldSummarySchema) }).strict(),
 );
 export const WorldLessonsResponseSchema = ok(
-  z.object({ topics: z.array(WorldTopicLessonsSchema) }).strict(),
+  z
+    .object({
+      world: WorldSummarySchema,
+      topics: z.array(WorldTopicLessonsSchema),
+    })
+    .strict(),
 );
 export const SubjectListResponseSchema = ok(
   z.object({ subjects: z.array(SubjectSummarySchema) }).strict(),
@@ -174,6 +185,7 @@ export const LessonDetailResponseSchema = ok(
 export type WorldSummaryResponse = z.infer<typeof WorldSummarySchema>;
 export type TopicSummaryResponse = z.infer<typeof TopicSummarySchema>;
 export type LessonListItemResponse = z.infer<typeof LessonListItemSchema>;
+export type WorldLessonResponse = z.infer<typeof WorldLessonSchema>;
 export type WorldTopicLessonsResponse = z.infer<typeof WorldTopicLessonsSchema>;
 export type LessonAssetFallbacks = z.infer<typeof LessonAssetFallbacksSchema>;
 /** What the lesson player is handed, and what each of its five steps receives. */

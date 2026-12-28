@@ -42,8 +42,8 @@ async function reach({ world, topic, lesson }: Curriculum) {
     () => false,
   );
   const inWorld = await listWorldLessonsForChild(child, world.id).then(
-    (groups) =>
-      groups.some((group) => group.lessons.some(({ id }) => id === lesson.id)),
+    ({ topics }) =>
+      topics.some((group) => group.lessons.some(({ id }) => id === lesson.id)),
     () => false,
   );
   return { detail, inTopic, inWorld };
@@ -107,6 +107,53 @@ describe("the student visibility gate against Postgres", () => {
 
     expect(ids).toContain(live.subject.id);
     expect(ids).not.toContain(dead.subject.id);
+  });
+});
+
+describe("finished marks on the world screen", () => {
+  async function isMarked({ world }: Curriculum) {
+    const { topics } = await listWorldLessonsForChild(child, world.id);
+    return topics[0].lessons[0].completed;
+  }
+
+  it("marks a lesson this child finished, and keeps the mark through a replay", async () => {
+    const curriculum = await createCurriculum();
+    expect(await isMarked(curriculum)).toBe(false);
+
+    await prisma.lessonProgress.create({
+      data: {
+        childId: child.id,
+        lessonId: curriculum.lesson.id,
+        currentStep: "intro",
+        completedAt: new Date(),
+      },
+    });
+
+    expect(await isMarked(curriculum)).toBe(true);
+  });
+
+  it("ignores a lesson only started, and one a sibling finished", async () => {
+    const curriculum = await createCurriculum();
+    const sibling = await createChild(child.parentId, {
+      gradeLevel: "CLASS_1",
+    });
+    await prisma.lessonProgress.createMany({
+      data: [
+        {
+          childId: child.id,
+          lessonId: curriculum.lesson.id,
+          currentStep: "quiz",
+        },
+        {
+          childId: sibling.id,
+          lessonId: curriculum.lesson.id,
+          currentStep: "reward",
+          completedAt: new Date(),
+        },
+      ],
+    });
+
+    expect(await isMarked(curriculum)).toBe(false);
   });
 });
 

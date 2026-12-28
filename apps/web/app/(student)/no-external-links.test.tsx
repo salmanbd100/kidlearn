@@ -89,6 +89,7 @@ const TOPICS: WorldTopicLessonsResponse[] = [
         durationEstimateSec: null,
         nameAudioUrl: null,
         progress: null,
+        completed: true,
       },
     ],
   },
@@ -153,7 +154,7 @@ describe("no external links anywhere in the Student Portal", () => {
     });
     content.listWorldLessons.mockResolvedValue({
       ok: true,
-      data: { topics: TOPICS },
+      data: { world: WORLDS[0], topics: TOPICS },
     });
   });
 

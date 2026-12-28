@@ -1,4 +1,4 @@
-import type { LessonListItemResponse } from "@kidlearn/types";
+import type { WorldLessonResponse } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,8 +15,8 @@ vi.mock("@/shared/components/AudioProvider", () => ({
 const { LessonTile } = await import("./LessonTile");
 
 function lesson(
-  overrides: Partial<LessonListItemResponse> = {},
-): LessonListItemResponse {
+  overrides: Partial<WorldLessonResponse> = {},
+): WorldLessonResponse {
   return {
     id: "lesson_1",
     slug: "letter-a-sounds",
@@ -27,11 +27,12 @@ function lesson(
     durationEstimateSec: null,
     nameAudioUrl: null,
     progress: null,
+    completed: false,
     ...overrides,
   };
 }
 
-function renderTile(item: LessonListItemResponse) {
+function renderTile(item: WorldLessonResponse) {
   const onOpen = vi.fn();
   render(
     <Providers locale="en">
@@ -76,5 +77,26 @@ describe("LessonTile", () => {
     renderTile(lesson());
 
     expect(screen.getByText("The Letter A")).toBeInTheDocument();
+  });
+
+  it("marks a finished lesson with a star, says so, and still opens it", () => {
+    const { onOpen } = renderTile(lesson({ completed: true }));
+
+    expect(screen.getByTestId("lesson-finished")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Play The Letter A again — you finished this one",
+      }),
+    );
+    expect(onOpen).toHaveBeenCalledWith("lesson_1");
+  });
+
+  it("leaves an unfinished lesson unmarked", () => {
+    renderTile(lesson());
+
+    expect(screen.queryByTestId("lesson-finished")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Play The Letter A" }),
+    ).toBeInTheDocument();
   });
 });

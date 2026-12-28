@@ -80,7 +80,11 @@ export type LessonListItem = {
   progress: null;
 };
 
-export type WorldTopicLessons = TopicSummary & { lessons: LessonListItem[] };
+export type WorldLesson = LessonListItem & { completed: boolean };
+
+export type WorldTopicLessons = TopicSummary & { lessons: WorldLesson[] };
+
+export type WorldLessons = { world: WorldSummary; topics: WorldTopicLessons[] };
 
 export type LessonDetail = {
   id: string;
@@ -302,11 +306,11 @@ export async function listLessonsForChild(
 export async function listWorldLessonsForChild(
   child: ChildProfile,
   worldId: string,
-): Promise<WorldTopicLessons[]> {
+): Promise<WorldLessons> {
   // Resolved separately so an unknown *or* unpublished world 404s, as in `listTopicsForChild`.
   const world = await prisma.world.findFirst({
     where: { id: worldId, ...publishedOnly },
-    select: { id: true },
+    include: { mascotAsset: true, translations: true },
   });
   if (!world) {
     throw ApiError.notFound("World not found");
@@ -323,6 +327,10 @@ export async function listWorldLessonsForChild(
     include: {
       topic: { include: { translations: true } },
       translations: { select: { language: true, title: true } },
+      progress: {
+        where: { childId: child.id, completedAt: { not: null } },
+        select: { id: true },
+      },
     },
   });
 
@@ -338,10 +346,16 @@ export async function listWorldLessonsForChild(
       };
       byTopic.set(lesson.topicId, group);
     }
-    group.lessons.push(toLessonListItem(lesson, child.preferredLanguage));
+    group.lessons.push({
+      ...toLessonListItem(lesson, child.preferredLanguage),
+      completed: lesson.progress.length > 0,
+    });
   }
 
-  return [...byTopic.values()];
+  return {
+    world: toWorldSummary(world, child.preferredLanguage),
+    topics: [...byTopic.values()],
+  };
 }
 
 export async function getLessonForChild(
