@@ -8,6 +8,7 @@ import {
   quizGenerationQuestionSchema,
 } from "@kidlearn/types";
 import { type CallScope, router } from "./providers/router.js";
+import { buildRetryFeedback, flatten } from "./run-generation-job.js";
 import type { GenerationStopReason, TokenUsage } from "./types.js";
 
 export interface PlannedQuestion {
@@ -39,18 +40,30 @@ export function planQuestionPool(
   }));
 }
 
+/** What a job's attempts share, so a retry asks again only for the questions that failed. Keyed by plan index. */
+export interface QuestionProgress {
+  valid: Map<number, unknown>;
+  feedback: Map<number, string>;
+}
+
+export function newQuestionProgress(): QuestionProgress {
+  return { valid: new Map(), feedback: new Map() };
+}
+
 export interface GenerateQuestionsOptions {
   system: string;
   plan: readonly PlannedQuestion[];
   /** `position` is 1-based: it is what the prompt calls the question. */
   buildPrompt: (slot: PlannedQuestion, position: number) => string;
   promptVersion: string;
-  retryFeedback?: string;
+  progress?: QuestionProgress;
   scope?: CallScope;
 }
 
 export interface GenerateQuestionsResult {
   questions: unknown[];
+  /** The prompts this call sent, by 1-based position. */
+  prompts: Record<string, string>;
   usage: TokenUsage;
   stopReason: GenerationStopReason | null;
   refusal?: string;
@@ -59,20 +72,28 @@ export interface GenerateQuestionsResult {
 export async function generateQuestions(
   options: GenerateQuestionsOptions,
 ): Promise<GenerateQuestionsResult> {
+  const progress = options.progress ?? newQuestionProgress();
   const questions: unknown[] = [];
+  const prompts: Record<string, string> = {};
   const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
 
   for (const [index, slot] of options.plan.entries()) {
+    if (progress.valid.has(index)) {
+      questions.push(progress.valid.get(index));
+      continue;
+    }
+
     const prompt = options.buildPrompt(slot, index + 1);
+    prompts[`question ${index + 1}`] = prompt;
+    const schema = quizGenerationQuestionSchema(slot.format, slot.difficulty);
+    const feedback = progress.feedback.get(index);
     const generated = await router.text(
       "quiz",
       {
         system: options.system,
         user: prompt,
-        schema: quizGenerationQuestionSchema(slot.format, slot.difficulty),
-        ...(options.retryFeedback === undefined
-          ? {}
-          : { feedback: options.retryFeedback }),
+        schema,
+        ...(feedback === undefined ? {} : { feedback }),
       },
       {
         promptVersion: options.promptVersion,
@@ -91,6 +112,7 @@ export async function generateQuestions(
     ) {
       return {
         questions,
+        prompts,
         usage,
         stopReason: generated.stopReason,
         ...(generated.refusal === undefined
@@ -100,7 +122,12 @@ export async function generateQuestions(
     }
 
     questions.push(generated.raw);
+    const checked = schema.safeParse(generated.raw);
+    if (checked.success) progress.valid.set(index, generated.raw);
+    else {
+      progress.feedback.set(index, buildRetryFeedback(flatten(checked.error)));
+    }
   }
 
-  return { questions, usage, stopReason: "stop" };
+  return { questions, prompts, usage, stopReason: "stop" };
 }

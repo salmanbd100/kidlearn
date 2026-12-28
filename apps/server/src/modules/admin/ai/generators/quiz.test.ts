@@ -60,7 +60,18 @@ vi.mock("../../../../config/prisma.js", async () => {
             : (store.quizzes.find((one) => one.id === quizId) ?? null);
         return {
           ...row,
-          quiz: quiz === null ? null : { id: quiz.id, status: quiz.status },
+          quiz:
+            quiz === null
+              ? null
+              : {
+                  id: quiz.id,
+                  status: quiz.status,
+                  _count: {
+                    questions: store.questions.filter(
+                      (one) => one.quizId === quiz.id,
+                    ).length,
+                  },
+                },
         };
       },
     },
@@ -170,17 +181,19 @@ function withFirst(question: object): unknown[] {
 }
 
 function mockGeneration(round: (attempt: number) => unknown[]) {
-  // Counted from the first real call: a round that publishes the quiz mid-generation must not run before the job starts.
-  let perAttempt: number | undefined;
-  let call = 0;
-  ai.generateStructured.mockImplementation(async () => {
-    const questions = round(
-      perAttempt === undefined ? 0 : Math.floor(call / perAttempt),
+  // Attempts are counted per question: a retry asks again only for the ones that failed.
+  const asked = new Map<number, number>();
+  ai.generateStructured.mockImplementation(async (call) => {
+    const position = Number(
+      /^Write question (\d+) of/.exec(call.messages[0].content)?.[1],
     );
-    perAttempt ??= questions.length;
-    const raw = questions[call % perAttempt];
-    call += 1;
-    return { raw, usage: USAGE, stopReason: "stop" };
+    const attempt = asked.get(position) ?? 0;
+    asked.set(position, attempt + 1);
+    return {
+      raw: round(attempt)[position - 1],
+      usage: USAGE,
+      stopReason: "stop",
+    };
   });
 }
 
@@ -349,6 +362,54 @@ describe("the quiz the questions are attached to", () => {
     expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
       3, 4, 5, 6, 7, 8, 9, 10,
     ]);
+  });
+});
+
+describe("a quiz holds at most twelve questions", () => {
+  function seedQuestions(count: number) {
+    store.quizzes = [{ id: "quiz-existing", status: "draft" }];
+    store.lessons[0].quizId = "quiz-existing";
+    store.questions = Array.from({ length: count }, (_, index) => ({
+      id: `hand-${index + 1}`,
+      quizId: "quiz-existing",
+      sortOrder: index + 1,
+    }));
+  }
+
+  it("writes only as many as there is room for", async () => {
+    seedQuestions(7);
+    mockGeneration(() => validQuestions(5));
+
+    await generateQuiz(request());
+
+    expect(creates("quizQuestion")).toHaveLength(5);
+  });
+
+  it.each([
+    ["a quiz that already holds a pool", 8, {}],
+    ["a count that does not fit", 6, { count: 7 }],
+  ])("refuses %s before a token is spent", async (_name, held, overrides) => {
+    seedQuestions(held);
+
+    await expect(generateQuiz(request(overrides))).rejects.toMatchObject({
+      statusCode: 409,
+      details: { code: "QUIZ_POOL_FULL", existing: held, max: 12 },
+    });
+    expect(store.jobs).toHaveLength(0);
+    expect(ai.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("refuses the write when the quiz filled up mid-generation", async () => {
+    seedQuestions(0);
+    mockGeneration(() => {
+      seedQuestions(6);
+      return validQuestions();
+    });
+
+    const result = await generateQuiz(request());
+
+    expect(result.status).toBe("failed");
+    expect(creates("quizQuestion")).toHaveLength(0);
   });
 });
 
@@ -533,15 +594,15 @@ describe("when the model gets it wrong", () => {
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(ai.generateStructured).toHaveBeenCalledTimes(2 * POOL_SIZE);
+    expect(ai.generateStructured).toHaveBeenCalledTimes(POOL_SIZE + 1);
 
-    // The first call of the second attempt.
+    // The second attempt asks for the one bad question.
     const retry = ai.generateStructured.mock.calls[POOL_SIZE][0] as {
       messages: Array<{ content: string }>;
     };
     expect(retry.messages).toHaveLength(2);
     expect(retry.messages[1].content).toContain("failed schema validation");
-    expect(retry.messages[1].content).toContain("questions");
+    expect(retry.messages[1].content).toContain("options");
     expect(store.questions).toHaveLength(POOL_SIZE);
   });
 
@@ -562,7 +623,7 @@ describe("when the model gets it wrong", () => {
       messages: Array<{ content: string }>;
     };
     expect(retry.messages[1]?.content).toContain(
-      "questions.0.hints.0: a hint must not contain the answer",
+      "hints.0: a hint must not contain the answer",
     );
   });
 

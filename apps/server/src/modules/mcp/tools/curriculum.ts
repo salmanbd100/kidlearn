@@ -84,7 +84,7 @@ export function registerCurriculumTools(
     {
       title: "Read one lesson",
       description:
-        "A lesson's title and spoken intro in each language, its grade levels, what it taught (the narration, when it was AI-written), its quiz's status and the questions it already has. Read it before writing quiz questions for it.",
+        "A lesson's title and spoken intro in each language, its grade levels, what it taught (its objectives and explainer cards, where it has them), its quiz's status and the questions it already has. Read it before writing quiz questions for it.",
       inputSchema: toToolInputSchema(LessonIdArgsSchema),
       annotations: READ_ONLY,
     },

@@ -2,6 +2,7 @@ import type { GradeLevel, Prisma } from "@kidlearn/db";
 import {
   type Locale,
   lowestGrade,
+  QUIZ_POOL_BOUNDS,
   QUIZ_POOL_BY_CLASS,
   safeParseQuizQuestion,
 } from "@kidlearn/types";
@@ -9,6 +10,7 @@ import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import {
   generateQuestions,
+  newQuestionProgress,
   type PlannedQuestion,
   planQuestionPool,
 } from "../generate-questions.js";
@@ -61,7 +63,13 @@ export async function prepareQuiz(
       gradeLevels: true,
       aiJobId: true,
       explainer: true,
-      quiz: { select: { id: true, status: true } },
+      quiz: {
+        select: {
+          id: true,
+          status: true,
+          _count: { select: { questions: true } },
+        },
+      },
       translations: {
         select: { language: true, title: true, introScript: true },
       },
@@ -73,9 +81,16 @@ export async function prepareQuiz(
     throw quizPublishedConflict();
   }
 
+  const existing = lesson.quiz?._count.questions ?? 0;
+  const room = QUIZ_POOL_BOUNDS.max - existing;
   const count =
     input.count ??
-    QUIZ_POOL_BY_CLASS[lowestGrade(lesson.gradeLevels, "CLASS_1")];
+    Math.min(
+      QUIZ_POOL_BY_CLASS[lowestGrade(lesson.gradeLevels, "CLASS_1")],
+      // Never below what one submission may hold: less room than that is refused as full.
+      Math.max(room, QUIZ_POOL_BOUNDS.min),
+    );
+  if (count > room) throw quizPoolFullConflict(existing, count);
   const lessonContext = await buildLessonContext(lesson);
 
   return {
@@ -105,6 +120,13 @@ export function quizPublishedConflict(
   });
 }
 
+function quizPoolFullConflict(existing: number, adding: number): ApiError {
+  return ApiError.conflict(
+    `This lesson's quiz already holds ${existing} questions and a quiz holds at most ${QUIZ_POOL_BOUNDS.max}, so ${adding} more do not fit. Delete some in the quiz editor first.`,
+    { code: "QUIZ_POOL_FULL", existing, max: QUIZ_POOL_BOUNDS.max },
+  );
+}
+
 /** Thrown inside the write transaction; each caller maps it, because an in-app job has already been billed and an MCP one has not. */
 export class QuizPublishedDuringWriteError extends Error {
   constructor() {
@@ -127,6 +149,7 @@ export async function generateQuiz(
     count,
   );
   const schema = buildQuizPoolOutputSchema(plan);
+  const progress = newQuestionProgress();
   const buildPrompt = (slot: PlannedQuestion, position: number) =>
     buildQuizUserPrompt({
       lessonTitle: prepared.lessonTitle,
@@ -154,14 +177,14 @@ export async function generateQuiz(
       userPrompts: plan.map((slot, index) => buildPrompt(slot, index + 1)),
     },
     schema,
-    // One call per question; retry feedback rides along as a second user turn (see generators/lesson.ts).
-    generate: async (retryFeedback, scope) => {
+    // One call per question; the retry asks again only for the ones that failed, each with its own errors.
+    generate: async (_retryFeedback, scope) => {
       const quiz = await generateQuestions({
         system: KIDLEARN_SYSTEM_PROMPT,
         plan,
         buildPrompt,
         promptVersion: QUIZ_PROMPT_VERSION,
-        ...(retryFeedback === undefined ? {} : { retryFeedback }),
+        progress,
         scope,
       });
       return {
@@ -205,11 +228,23 @@ export async function persistQuiz({
   // a second MCP submission) may have created or published it since, and a stale "no quiz" would orphan one.
   const lesson = await tx.lesson.findUnique({
     where: { id: prepared.lessonId },
-    select: { quiz: { select: { id: true, status: true } } },
+    select: {
+      quiz: {
+        select: {
+          id: true,
+          status: true,
+          _count: { select: { questions: true } },
+        },
+      },
+    },
   });
   if (!lesson) throw ApiError.notFound("No such lesson");
   if (lesson.quiz?.status === "published") {
     throw new QuizPublishedDuringWriteError();
+  }
+  const existing = lesson.quiz?._count.questions ?? 0;
+  if (existing + parsed.questions.length > QUIZ_POOL_BOUNDS.max) {
+    throw quizPoolFullConflict(existing, parsed.questions.length);
   }
 
   return persistQuestions({

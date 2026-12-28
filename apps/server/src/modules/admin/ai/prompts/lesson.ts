@@ -39,7 +39,8 @@ export interface LessonPromptInput {
   languages: readonly Locale[];
 }
 
-export function buildLessonUserPrompt(input: LessonPromptInput): string {
+/** The brief alone; over MCP the whole lesson is written in one submission. */
+export function buildLessonBrief(input: LessonPromptInput): string {
   const languages = input.languages
     .map((language) => LOCALE_LABELS[language])
     .join(", ");
@@ -58,7 +59,11 @@ Produce:
    one for the language it is in; do not translate the English one word for word.
 2. learningObjectives — 2 to 4 short objectives (English only; internal, not child-facing).
 3. introScript — 2 to 3 spoken sentences where a friendly mascot greets the child and says
-   what they will learn today, per language. (FR-LSN-01)
+   what they will learn today, per language. (FR-LSN-01)`;
+}
+
+export function buildLessonUserPrompt(input: LessonPromptInput): string {
+  return `${buildLessonBrief(input)}
 
 The explainer cards and the quiz are asked for separately.`;
 }

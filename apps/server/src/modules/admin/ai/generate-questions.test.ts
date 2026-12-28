@@ -7,6 +7,7 @@ import {
   validMcq,
 } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { generatedQuestion } from "../../../shared/testing/generation-fixtures.js";
 
 const ai = vi.hoisted(() => ({ generateStructured: vi.fn() }));
 
@@ -22,9 +23,8 @@ vi.mock("../../../config/prisma.js", async () => {
   return { prisma: { aIProviderCall: providerCallLedgerStub() } };
 });
 
-const { generateQuestions, planQuestionPool } = await import(
-  "./generate-questions.js"
-);
+const { generateQuestions, newQuestionProgress, planQuestionPool } =
+  await import("./generate-questions.js");
 
 const USAGE = { inputTokens: 10, outputTokens: 20 };
 
@@ -139,13 +139,30 @@ describe("generateQuestions", () => {
     expect(result.usage).toEqual({ inputTokens: 30, outputTokens: 60 });
   });
 
-  it("appends the retry feedback to every call as a second user message", async () => {
-    await run({ plan: slots("mcq"), retryFeedback: "that was wrong" });
+  it("asks a second time only for the question that failed, with its own errors", async () => {
+    const plan = slots("mcq", "match_pair");
+    const [mcq, matchPair] = plan.map(generatedQuestion);
+    const progress = newQuestionProgress();
+    const answer = (raw: unknown) => ({
+      raw,
+      usage: USAGE,
+      stopReason: "stop",
+    });
+    ai.generateStructured
+      .mockResolvedValueOnce(answer({ ...mcq, hints: [] }))
+      .mockResolvedValueOnce(answer(matchPair))
+      .mockResolvedValueOnce(answer(mcq));
 
-    expect(ai.generateStructured.mock.calls[0][0].messages).toEqual([
-      { role: "user", content: "write question 1 as mcq" },
-      { role: "user", content: "that was wrong" },
-    ]);
+    await run({ plan, progress });
+    const second = await run({ plan, progress });
+
+    expect(second.questions).toEqual([mcq, matchPair]);
+    expect(second.usage).toEqual(USAGE);
+    expect(second.prompts).toEqual({ "question 1": "write question 1 as mcq" });
+    expect(ai.generateStructured).toHaveBeenCalledTimes(3);
+    const { messages } = ai.generateStructured.mock.calls[2][0];
+    expect(messages[0].content).toBe("write question 1 as mcq");
+    expect(messages[1].content).toContain("- hints: ");
   });
 
   it("reports a plain stop when every call stopped cleanly", async () => {

@@ -40,6 +40,8 @@ export interface RunGenerationJobOptions<TParsed> {
     usage: TokenUsage;
     stopReason?: GenerationStopReason | null;
     refusal?: string;
+    /** Prompts built from earlier answers, which `input` cannot hold because it is written before the first call. */
+    prompts?: Record<string, string>;
   }>;
   /** Input is `unknown`: it is JSON the model wrote, and some schemas build their keys per request. */
   schema: z.ZodType<TParsed, z.ZodTypeDef, unknown>;
@@ -55,6 +57,7 @@ type Attempt = {
   raw: Prisma.InputJsonValue;
   usage: TokenUsage;
   issues?: string;
+  prompts?: Record<string, string>;
   stopReason?: GenerationStopReason | null;
   calls: Answer[];
 };
@@ -137,6 +140,9 @@ export async function runGenerationJob<TParsed>(
       raw: toJson(generated.raw),
       usage: generated.usage,
       calls: [...scope.answers],
+      ...(generated.prompts === undefined
+        ? {}
+        : { prompts: generated.prompts }),
       ...(generated.stopReason === undefined
         ? {}
         : { stopReason: generated.stopReason }),
@@ -204,11 +210,18 @@ function pinToPreviousAnswers(scope: CallScope): void {
   }
 }
 
-/** The job's `provider`/`model`: the first call of the accepted attempt — the lesson body ahead of its questions. */
+/**
+ * The job's `provider`/`model`: whoever last answered the job's leading task — the lesson body ahead of its questions.
+ * Not simply the last attempt's first call: a retry may ask again for one question and keep the body.
+ */
 function acceptedAuthor(
   attempts: Attempt[],
 ): { provider: Answer["provider"]; model: string } | Record<string, never> {
-  const first = attempts[attempts.length - 1]?.calls[0];
+  const leadingTask = attempts[0]?.calls[0]?.task;
+  const first = [...attempts]
+    .reverse()
+    .flatMap((attempt) => attempt.calls)
+    .find((call) => call.task === leadingTask);
   return first === undefined
     ? {}
     : { provider: first.provider, model: first.model };
@@ -246,6 +259,7 @@ function auditRecord(
         ? {}
         : { stopReason: one.stopReason }),
       ...(one.issues === undefined ? {} : { issues: one.issues }),
+      ...(one.prompts === undefined ? {} : { prompts: one.prompts }),
       // Which provider answered each call, and whether it stood in for one that failed (FR-AI-14).
       calls: one.calls.map((call) => ({
         task: call.task,

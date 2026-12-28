@@ -10,6 +10,7 @@ import { ApiError } from "../../../../shared/errors/errors.js";
 import { slugify } from "../../../../shared/utils/slug.js";
 import {
   generateQuestions,
+  newQuestionProgress,
   type PlannedQuestion,
   planQuestionPool,
 } from "../generate-questions.js";
@@ -144,6 +145,12 @@ export async function generateLesson(
       cardText,
     });
 
+  // What attempt one got right, so attempt two pays only for what failed. Each step is written from the one before it,
+  // so asking for a step again discards everything after it.
+  let keptBody: unknown;
+  let keptExplainer: unknown;
+  let questionProgress = newQuestionProgress();
+
   return runGenerationJob<LessonGenerationOutput>({
     type: "lesson",
     promptVersion: [
@@ -160,7 +167,7 @@ export async function generateLesson(
       ...prepared.jobInput,
       systemPrompt: KIDLEARN_SYSTEM_PROMPT,
       userPrompt,
-      // The explainer and question prompts quote the text written before them, which only the calls know.
+      // The explainer and question prompts quote the text written before them, so each attempt records its own.
       questionPlan: plan.map(({ format, difficulty }) => ({
         format,
         difficulty,
@@ -170,49 +177,68 @@ export async function generateLesson(
     generate: async (retryFeedback, scope) => {
       const feedback =
         retryFeedback === undefined ? {} : { feedback: retryFeedback };
-      const body = await router.text(
-        "lesson",
-        {
-          system: KIDLEARN_SYSTEM_PROMPT,
-          user: userPrompt,
-          schema: bodySchema,
-          ...feedback,
-        },
-        { scope, promptVersion: LESSON_PROMPT_VERSION },
-      );
+      const prompts: Record<string, string> = {};
+      let usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
 
-      // A short body means the cards would be written for objectives that do not exist.
-      if (isUnfinished(body)) return body;
+      let body = keptBody;
+      if (body === undefined) {
+        const answer = await router.text(
+          "lesson",
+          {
+            system: KIDLEARN_SYSTEM_PROMPT,
+            user: userPrompt,
+            schema: bodySchema,
+            ...feedback,
+          },
+          { scope, promptVersion: LESSON_PROMPT_VERSION },
+        );
+        // A short body means the cards would be written for objectives that do not exist.
+        if (isUnfinished(answer)) return answer;
+        usage = addUsage(usage, answer.usage);
+        body = answer.raw;
+        if (bodySchema.safeParse(body).success) keptBody = body;
+        keptExplainer = undefined;
+      }
 
-      const explainer = await router.text(
-        "explainer",
-        {
-          system: KIDLEARN_SYSTEM_PROMPT,
-          user: buildExplainerUserPrompt({
-            ...promptInput,
-            learningObjectives: readObjectives(body.raw),
-          }),
-          schema: explainerSchema,
-          ...feedback,
-        },
-        { scope, promptVersion: EXPLAINER_PROMPT_VERSION },
-      );
-      const usage = addUsage(body.usage, explainer.usage);
-      if (isUnfinished(explainer)) return { ...explainer, usage };
+      let explainer = keptExplainer;
+      if (explainer === undefined) {
+        prompts.explainer = buildExplainerUserPrompt({
+          ...promptInput,
+          learningObjectives: readObjectives(body),
+        });
+        const answer = await router.text(
+          "explainer",
+          {
+            system: KIDLEARN_SYSTEM_PROMPT,
+            user: prompts.explainer,
+            schema: explainerSchema,
+            ...feedback,
+          },
+          { scope, promptVersion: EXPLAINER_PROMPT_VERSION },
+        );
+        usage = addUsage(usage, answer.usage);
+        if (isUnfinished(answer)) return { ...answer, usage, prompts };
+        explainer = answer.raw;
+        if (explainerSchema.safeParse(explainer).success) {
+          keptExplainer = explainer;
+        }
+        questionProgress = newQuestionProgress();
+      }
 
-      const cardText = describeCards(explainer.raw);
+      const cardText = describeCards(explainer);
       const quiz = await generateQuestions({
         system: KIDLEARN_SYSTEM_PROMPT,
         plan,
         buildPrompt: (slot, position) =>
           questionPrompt(slot, position, cardText),
         promptVersion: QUIZ_PROMPT_VERSION,
-        ...(retryFeedback === undefined ? {} : { retryFeedback }),
+        progress: questionProgress,
         scope,
       });
 
       return {
-        raw: assemble(body.raw, explainer.raw, quiz.questions),
+        raw: assemble(body, explainer, quiz.questions),
+        prompts: { ...prompts, ...quiz.prompts },
         usage: addUsage(usage, quiz.usage),
         stopReason: quiz.stopReason,
         ...(quiz.refusal === undefined ? {} : { refusal: quiz.refusal }),

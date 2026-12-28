@@ -7,6 +7,7 @@ import {
   type QuizQuestionType,
   quizGenerationQuestionSchema,
 } from "@kidlearn/types";
+import type { ZodTypeAny } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { PLACEHOLDER_ASSET_HOST } from "../placeholder-assets.js";
 import { CLASS_RULES, describeClassRules } from "./class-rules.js";
@@ -20,7 +21,7 @@ export const HINT_MAX_WORDS = 20;
 /** Shared with the MCP guide in file 46's second phase. */
 export const HINT_RULES = `Write 1 or 2 hints, shown only after a wrong answer. Each hint nudges towards the method, is at most ${HINT_MAX_WORDS} words, is given in both English and Bangla, never contains the answer's text and never names the correct option or its id.`;
 
-function toPromptJson(schema: Parameters<typeof zodToJsonSchema>[0]): string {
+function toPromptJson(schema: ZodTypeAny): string {
   return JSON.stringify(
     zodToJsonSchema(schema, { target: "jsonSchema7", $refStrategy: "none" }),
     null,
@@ -105,5 +106,5 @@ Rules:
   screen reader both work from.
 - The question must conform exactly to this JSON Schema (also enforced by the tool):
 
-${toPromptJson(quizGenerationQuestionSchema(slot.format, slot.difficulty) as Parameters<typeof zodToJsonSchema>[0])}`;
+${toPromptJson(quizGenerationQuestionSchema(slot.format, slot.difficulty))}`;
 }

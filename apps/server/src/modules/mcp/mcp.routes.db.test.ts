@@ -262,6 +262,30 @@ describe("clientRequestId", () => {
   });
 });
 
+describe("the write_lesson brief", () => {
+  const brief = async (languages: string) =>
+    (await connect()).getPrompt({
+      name: "write_lesson",
+      arguments: {
+        topicId: curriculum.topic.id,
+        gradeLevel: "CLASS_1",
+        lessonFocus: "Counting",
+        languages,
+      },
+    });
+
+  it("asks for the quiz in the same submission, and never says it comes separately", async () => {
+    const text = JSON.stringify(await brief("en,bn"));
+
+    expect(text).toContain("in the same submission");
+    expect(text).not.toContain("asked for separately");
+  });
+
+  it("refuses one language, as submit_lesson_draft would", async () => {
+    await expect(brief("en")).rejects.toThrow("send en and bn");
+  });
+});
+
 describe("stories and quizzes", () => {
   it.each([
     ["four", 4],

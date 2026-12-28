@@ -466,8 +466,9 @@ Gemini and becomes literally true again for the Anthropic adapter (§5.6).
 The user prompt is built per request from the admin's form (`buildLessonUserPrompt`): class,
 subject, NCTB topic, focus, languages, and exactly which fields to produce.
 
-**The resolved prompts are saved on the job** (`input.systemPrompt`, `input.userPrompt`,
-`input.questionPrompts`). Prompt builders change over time; a reviewer reading a job from last
+**The resolved prompts are saved on the job** (`input.systemPrompt`, `input.userPrompt`, or
+`input.userPrompts` for a quiz). A lesson's card and question prompts quote the text written just
+before them, so they are saved per attempt instead, in `rawOutput.attempts[].prompts`. Prompt builders change over time; a reviewer reading a job from last
 month needs to see what *that* job was actually asked.
 
 ### 5.5 Prompt versioning
@@ -572,7 +573,7 @@ stateDiagram-v2
     generating --> awaiting_review: valid JSON + AI review report (spec 47)<br/>+ draft rows saved
     awaiting_review --> approved: human approves
     awaiting_review --> rejected: human rejects (with reason)
-    pending --> failed: stuck > 15 min (process died)
+    pending --> failed: stuck past the stale limit (process died)
     approved --> [*]
     rejected --> [*]
     failed --> [*]
@@ -618,7 +619,7 @@ wrong"; fallback answers "the provider did not answer". The rules:
 | **Safety refusal** — text `stopReason: "refusal"`, or `ContentRefusedError` from an image or audio call | **Fail the job. Never fall back.** | A refusal is a signal about the content. Shopping it around until some model agrees would defeat the point of having filters |
 | `max_tokens` | Fail | The same request would overflow anywhere; the brief needs to be smaller |
 | Other `4xx` (bad request, schema rejected) | Fail | It is our bug; another provider would hide it |
-| Zod failure | Retry once **on the same provider** with the errors | The feedback is about that model's answer |
+| Zod failure | Retry once **on the same provider** with the errors, asking again only for the parts that failed (a single question, or a step and what was written from it) | The feedback is about that model's answer, and the valid parts are already paid for |
 
 This table is `walk` in `providers/router.ts`. A fallback call's row records `fallbackFrom`, the
 provider it stood in for. When the chain runs out, the router throws an `ApiError`:
@@ -843,7 +844,7 @@ row nor the log line carries prompt or output text (NFR-SAFE-08):
 | --- | --- |
 | `task` | `quiz` |
 | `provider`, `model` | `gemini`, the configured model id |
-| `promptVersion` | `unversioned` until spec 46 versions the prompts (`quiz.v3`) |
+| `promptVersion` | the step's own version, `quiz.v1`; `unversioned` on image, speech and moderation calls |
 | `jobId` | the job it served — null for the parent note and evals |
 | `attempt`, `fallbackFrom` | `1`, `null` — or the provider it replaced |
 | `inputTokens`, `outputTokens` | from the provider's usage report; characters for TTS, images for image calls |
@@ -1080,12 +1081,12 @@ Nothing is cached between requests: revoke a token and the very next call fails.
 | `request_narration` | starts generation | Server-side TTS for one of the caller's own drafts |
 | `request_illustrations` | starts generation | Server-side images for one of the caller's own drafts |
 
-**Spec 46 moves Door 2 to the new content model.** Today the tools, the authoring guide and the
-three MCP **prompts** (`write_lesson`, `write_story`, `write_quiz`) still describe Nursery–KG-2
-lessons with a narration script. Spec 46 rewrites them for Class 1–5 and NCTB: the lesson shape
-carries explainer cards (with `DiagramSpec`s) instead of a video script, quiz questions carry
-`difficulty` and `hints`, and the per-class rules table the guide prints is the same constant the
-Door 1 prompt reads. The prompts still hand the assistant the very same brief Door 1 sends its
+**Spec 46 moves Door 2 to the new content model in two phases.** Since Phase A the tools, the
+authoring guide and the three MCP **prompts** (`write_lesson`, `write_story`, `write_quiz`) are
+written for Class 1–5 and NCTB, a lesson has no narration script and must be sent in both languages,
+and the per-class rules the guide prints are the same constant the Door 1 prompt reads. Phase B adds
+explainer cards (with `DiagramSpec`s) to `submit_lesson_draft`; until then an admin adds the cards in
+the lesson editor. The prompts still hand the assistant the very same brief Door 1 sends its
 provider, filled in for one topic.
 
 **Tools that can approve, publish, edit or delete do not exist.** That is the scope boundary,
@@ -1264,7 +1265,7 @@ forgets about AI still cannot publish unreviewed AI content.
 | Judge and moderation counted like any other call | router *(spec 47)* | The review step quietly doubling spend |
 | `--max-cost-usd` on eval runs | `evals/run-evals.ts` *(spec 47)* | A golden-set run burning a week's quota |
 | Estimated cost on every call; AI usage card | `AIProviderCall` (`providers/pricing.ts`); `/admin/analytics` *(spec 49)* | Spend nobody looks at |
-| Stale-job reaper (15 min) | `stale-jobs.ts` | Jobs stranded in `generating` by a killed process |
+| Stale-job reaper (limit derived from the longest job) | `stale-jobs.ts` | Jobs stranded in `generating` by a killed process |
 
 A few subtleties worth understanding:
 
@@ -1415,7 +1416,7 @@ erDiagram
         string task "lesson|explainer|story|quiz|hints|parentNote|review|moderation|image|tts"
         enum provider "anthropic|gemini|google_tts|openai"
         string model
-        string promptVersion "unversioned until spec 46"
+        string promptVersion
         int attempt
         enum fallbackFrom "nullable — the provider this call stood in for"
         int inputTokens

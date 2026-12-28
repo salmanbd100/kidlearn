@@ -142,7 +142,7 @@ const PROVIDER_NOT_CONFIGURED_RESPONSE = errorResponse(
 );
 
 const GENERATE_LESSON_DESCRIPTION = [
-  "Writes a complete draft lesson — a per-locale title, objectives, intro script, narration script and a schema-valid quiz — from a grade, a topic and a one-line focus (FR-AI-01).",
+  "Writes a complete draft lesson — a per-locale title, objectives, intro script, explainer cards and a schema-valid quiz pool — from a grade, a topic and a one-line focus (FR-AI-01).",
   "",
   "**Nothing this endpoint creates is visible to a child, and that is structural rather than a policy.** Every row it writes takes the `draft` default on its `status` column and carries the creating job's id; the student API filters `status = published`, so a generated lesson answers `404` to a learner until an administrator has moved it through review (FR-AI-07). No code path behind this operation can write any other status.",
   "",
@@ -187,6 +187,8 @@ const GENERATE_QUIZ_DESCRIPTION = [
   '**A published quiz is refused with `409` `CONFLICT` (`details.code = "QUIZ_PUBLISHED"`), and no job row is created.** A `QuizQuestion` has no `status` of its own — its visibility is entirely its parent `Quiz`\'s — so appending a generated question to a published quiz would put unreviewed content in front of a child the instant the row landed, with no draft state to hold it and no transition for a reviewer to refuse (FR-AI-07). Withdraw the quiz to `draft` first (`POST /api/admin/content/quizzes/{id}/transition`). The check runs before the generation, so a refused request bills nothing.',
   "",
   "**The same check runs again inside the write transaction**, because generation is awaited inline and takes tens of seconds — long enough for somebody else to publish the quiz meanwhile. Then the questions are not written, the job is failed with the reason in its audit record, and the `409` carries `details.jobId` so what the model produced can still be read.",
+  "",
+  `**A quiz holds at most ${QUIZ_POOL_BOUNDS.max} questions.** With \`count\` omitted, the pool shrinks to the room left. A request that does not fit, or a quiz with room for fewer than ${QUIZ_POOL_BOUNDS.min}, is a \`409\` (\`details.code = "QUIZ_POOL_FULL"\`) before any job row exists. Rejecting a draft leaves its questions in the quiz, so delete them there first.`,
   "",
   "**A lesson with no quiz gets one**, created as a draft in the same transaction and wired to the lesson. Questions are appended after the current maximum `sortOrder` rather than numbered from one, so hand-written questions keep their place and `@@unique([quizId, sortOrder])` cannot collide.",
   "",
@@ -337,7 +339,7 @@ export const ADMIN_AI_ROUTES: RouteDoc[] = [
         "403": ADMIN_FORBIDDEN_RESPONSE,
         "404": errorResponse("No such lesson.", ["NOT_FOUND"]),
         "409": errorResponse(
-          "The lesson's quiz is `published`, so a generated question would be live the moment it was written. `details.code` is `QUIZ_PUBLISHED`; withdraw the quiz to `draft` and try again. Refused before the generation, so no job row is created — unless the quiz was published *during* it, in which case the write is refused instead, nothing is appended, and `details.jobId` names the failed job holding what the model wrote.",
+          "The lesson's quiz is `published`, so a generated question would be live the moment it was written. `details.code` is `QUIZ_PUBLISHED`; withdraw the quiz to `draft` and try again. Refused before the generation, so no job row is created — unless the quiz was published *during* it, in which case the write is refused instead, nothing is appended, and `details.jobId` names the failed job holding what the model wrote. Or the quiz has no room for the questions: `details.code` is `QUIZ_POOL_FULL`.",
           ["CONFLICT"],
         ),
         "429": RATE_LIMITED_RESPONSE,

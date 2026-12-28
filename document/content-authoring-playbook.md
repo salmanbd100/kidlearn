@@ -10,9 +10,9 @@ The MVP is Class 1–3; Class 4–5 follow in phase 2 with the same prompts and 
 > **Status (2026-12-16).** This playbook describes the v2 content model: lesson step 2 is
 > **3–6 explainer cards** (text plus a picture or a diagram), not a narrated video, and every quiz
 > question carries a **difficulty tag** and **hints**. The MCP tools and authoring guide learn
-> that shape in **spec 46** (on top of the types from specs 44 and 48). Until spec 46 ships,
-> `submit_lesson_draft` still expects the old Nursery–KG-2 shape with a narration script — use
-> this file's previous version from git history for anything you submit before then.
+> that shape in **spec 46** (on top of the types from specs 44 and 48). Phase A is in: a lesson has
+> no narration script and is sent in both languages. Until Phase B ships, `submit_lesson_draft`
+> refuses explainer cards, so add them in the lesson editor before the draft is approved.
 
 **Who it is for:** an admin who writes content. An engineer changing the AI or MCP code wants
 [`ai-integration-guide.md`](./ai-integration-guide.md) instead. Two terms used throughout:

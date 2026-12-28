@@ -220,21 +220,26 @@ function mockGeneration(
     explainer?: unknown;
   },
 ) {
-  let call = 0;
-  ai.generateStructured.mockImplementation(async () => {
-    const {
-      body,
-      questions,
-      explainer = generatedExplainer,
-    } = round(Math.floor(call / CALLS_PER_ATTEMPT));
-    const index = call % CALLS_PER_ATTEMPT;
-    call += 1;
+  // Attempts are counted per step: a retry asks again only for the steps that failed.
+  const asked = new Map<number, number>();
+  ai.generateStructured.mockImplementation(async (call) => {
+    const step = stepOf(call.messages[0].content);
+    const attempt = asked.get(step) ?? 0;
+    asked.set(step, attempt + 1);
+    const { body, questions, explainer = generatedExplainer } = round(attempt);
     return {
-      raw: [body, explainer, ...questions][index],
+      raw: [body, explainer, ...questions][step],
       usage: USAGE,
       stopReason: "stop",
     };
   });
+}
+
+/** 0 for the body, 1 for the cards, then one per question. */
+function stepOf(prompt: string): number {
+  const question = /^Write question (\d+) of/.exec(prompt);
+  if (question) return 1 + Number(question[1]);
+  return prompt.startsWith("Write this lesson's explainer cards") ? 1 : 0;
 }
 
 function request(overrides: Record<string, unknown> = {}) {
@@ -396,6 +401,14 @@ describe("what a successful generation writes", () => {
       questionPlan: unknown[];
     };
     expect(questionPlan).toEqual(planQuestionPool("CLASS_1"));
+
+    // Written from earlier answers, so they are kept with the attempt rather than on `input` (FR-AI-08).
+    const { attempts } = store.jobs[0].rawOutput as {
+      attempts: Array<{ prompts: Record<string, string> }>;
+    };
+    expect(attempts[0].prompts.explainer).toContain("Recognise the letter A");
+    expect(attempts[0].prompts["question 2"]).toContain("match_pair");
+    expect(Object.keys(attempts[0].prompts)).toHaveLength(1 + POOL_SIZE);
   });
 });
 
@@ -526,11 +539,13 @@ describe("when the model gets it wrong", () => {
 
     expect(result.status).toBe("failed");
     expect(creates("quizQuestion")).toHaveLength(0);
+    // The valid body, cards and other questions are kept, so the retry is one call.
+    expect(ai.generateStructured).toHaveBeenCalledTimes(CALLS_PER_ATTEMPT + 1);
     const retry = ai.generateStructured.mock.calls[CALLS_PER_ATTEMPT][0] as {
       messages: Array<{ content: string }>;
     };
     expect(retry.messages[1]?.content).toContain(
-      "quizQuestions.0.hints.0: a hint must not contain the answer",
+      "hints.0: a hint must not contain the answer",
     );
   });
 
@@ -551,7 +566,28 @@ describe("when the model gets it wrong", () => {
     const result = await generateLesson(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(ai.generateStructured).toHaveBeenCalledTimes(CALLS_PER_ATTEMPT * 2);
+    expect(ai.generateStructured).toHaveBeenCalledTimes(
+      CALLS_PER_ATTEMPT * 2 - 1,
+    );
+  });
+
+  it("keeps the body when one question is asked for again, and still credits the body's author", async () => {
+    mockGeneration((attempt) => ({
+      body: attempt === 0 ? validBody() : { title: "asked for twice" },
+      questions: [
+        attempt === 0 ? { ...mcq("q1"), hints: [] } : mcq("q1"),
+        ...validQuestions().slice(1),
+      ],
+    }));
+
+    const result = await generateLesson(request());
+
+    expect(result.status).toBe("awaiting_review");
+    expect(store.questions).toHaveLength(POOL_SIZE);
+    expect(calls.map((call) => call.task).slice(CALLS_PER_ATTEMPT)).toEqual([
+      "quiz",
+    ]);
+    expect(store.jobs[0].model).toBe(calls[0].model);
   });
 
   it("fails the job and writes nothing after two invalid responses", async () => {
