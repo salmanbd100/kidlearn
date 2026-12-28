@@ -513,9 +513,11 @@ export const WEEKLY_REPORT_LIST_EXAMPLE = {
         metrics: {
           activeDays: 5,
           learningMinutes: 96,
-          newLetters: ["ক", "খ"],
-          newWords: ["cat", "sun"],
-          newNumbers: ["4", "5"],
+          // From the explainer cards of the lessons completed this week, both locales.
+          keyTerms: [
+            { en: "sum", bn: "যোগফল" },
+            { en: "number line", bn: "সংখ্যারেখা" },
+          ],
           lessonsCompleted: 7,
           storiesCompleted: 2,
           // Null when no quizzes were answered that week; distinct from `0`.
@@ -528,8 +530,103 @@ export const WEEKLY_REPORT_LIST_EXAMPLE = {
           noteParams: { days: 5, lessons: 7 },
         },
         note: "A strong week — 5 active days and 7 lessons finished.",
+        // Written by a model from the figures only; the child's first name is filled in by the server.
+        aiNote: {
+          en: "Mina learned on 5 days and finished 7 lessons — a lovely steady week.",
+          bn: "Mina এই সপ্তাহে ৫ দিন শিখেছে আর ৭টি পাঠ শেষ করেছে — খুব সুন্দর একটা সপ্তাহ।",
+        },
         createdAt: "2026-09-07T02:00:11.507Z",
       },
+      {
+        weekStart: "2026-08-24T00:00:00.000Z",
+        weekEnd: "2026-08-30T23:59:59.999Z",
+        metrics: {
+          activeDays: 0,
+          learningMinutes: 0,
+          keyTerms: [],
+          lessonsCompleted: 0,
+          storiesCompleted: 0,
+          quizAccuracy: null,
+          quizFirstAttempts: 0,
+          quizFirstAttemptsCorrect: 0,
+          badgesEarned: [],
+          noteKey: "quietWeek",
+          noteParams: {},
+        },
+        note: "A quiet week — no learning time recorded. A short story together is a gentle way back in.",
+        // No AI note: render `metrics.noteKey` instead.
+        aiNote: null,
+        createdAt: "2026-08-31T02:00:09.114Z",
+      },
     ],
+  },
+};
+
+export const AI_USAGE_EXAMPLE = {
+  data: {
+    window: {
+      days: 7,
+      from: "2026-12-21T18:00:00.000Z",
+      to: "2026-12-28T18:00:00.000Z",
+    },
+    byProvider: [
+      {
+        provider: "gemini",
+        calls: 412,
+        inputTokens: 318_204,
+        outputTokens: 96_118,
+        // Null: no Gemini price in providers/pricing.ts yet, so the cost is unknown rather than 0.
+        estimatedCostUsd: null,
+        failureRate: 0.031,
+        fallbackRate: 0,
+      },
+      {
+        provider: "anthropic",
+        calls: 38,
+        inputTokens: 61_420,
+        outputTokens: 40_912,
+        estimatedCostUsd: 0.532,
+        failureRate: 0.053,
+        fallbackRate: 0.026,
+      },
+    ],
+    byTask: [
+      {
+        task: "lesson",
+        provider: "anthropic",
+        calls: 38,
+        estimatedCostUsd: 0.532,
+        p50LatencyMs: 14_210,
+        p95LatencyMs: 31_877,
+      },
+      {
+        task: "quiz",
+        provider: "gemini",
+        calls: 212,
+        estimatedCostUsd: null,
+        p50LatencyMs: 3_104,
+        p95LatencyMs: 7_950,
+      },
+      {
+        task: "parentNote",
+        provider: "gemini",
+        calls: 200,
+        estimatedCostUsd: null,
+        p50LatencyMs: 1_288,
+        p95LatencyMs: 2_604,
+      },
+    ],
+    capsToday: [
+      { provider: "anthropic", bucket: "text", used: 6, cap: 40 },
+      { provider: "gemini", bucket: "text", used: 31, cap: 200 },
+      { provider: "openai", bucket: "text", used: 0, cap: 100 },
+      { provider: "gemini", bucket: "image", used: 4, cap: 15 },
+      { provider: "openai", bucket: "image", used: 0, cap: 10 },
+      { provider: "google_tts", bucket: "audio", used: 22, cap: 100 },
+      { provider: "openai", bucket: "audio", used: 0, cap: 50 },
+    ],
+    parentNotesToday: { used: 0, cap: 200 },
+    unpricedModels: ["gemini:gemini-3.6-flash"],
+    generatedAt: "2026-12-28T05:41:09.204Z",
   },
 };

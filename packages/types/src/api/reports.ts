@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LocalizedTextSchema } from "../primitives.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
 
 /** `/api/children/{id}/reports` and `/api/admin/jobs/weekly-reports` — the weekly progress report (FR-DASH-05..06). */
@@ -33,6 +34,8 @@ export const WeeklyReportBadgeSchema = z
 
 export type WeeklyReportBadge = z.infer<typeof WeeklyReportBadgeSchema>;
 
+export const WEEKLY_KEY_TERMS_MAX = 30;
+
 /** Everything FR-DASH-05 asks a week to report, as stored in `WeeklyReport.metrics`. */
 export const WeeklyReportMetricsSchema = z
   .object({
@@ -40,9 +43,8 @@ export const WeeklyReportMetricsSchema = z
     activeDays: z.number().int().min(0).max(7),
     /** From the same density rule the dashboard uses. */
     learningMinutes: z.number().int().min(0),
-    newLetters: z.array(z.string()),
-    newWords: z.array(z.string()),
-    newNumbers: z.array(z.string()),
+    /** The `keyTerm`s of the explainer cards in the lessons completed this week, deduplicated by their English text. */
+    keyTerms: z.array(LocalizedTextSchema).max(WEEKLY_KEY_TERMS_MAX),
     lessonsCompleted: z.number().int().min(0),
     storiesCompleted: z.number().int().min(0),
     /** First-attempt accuracy as a whole percent; `null` when nothing was answered. */
@@ -60,6 +62,44 @@ export const WeeklyReportMetricsSchema = z
 
 export type WeeklyReportMetrics = z.infer<typeof WeeklyReportMetricsSchema>;
 
+/** The pre-spec-49 shape: concept tokens split by kind instead of key terms. */
+const LegacyConceptsSchema = z.object({
+  newLetters: z.array(z.string()),
+  newWords: z.array(z.string()),
+  newNumbers: z.array(z.string()),
+});
+
+/**
+ * Reads a *stored* `WeeklyReport.metrics`. The strict schema is for writes; a week stored before spec 49 carries
+ * `newLetters`/`newWords`/`newNumbers`, and each becomes a key term with the same text in both locales.
+ */
+export function readWeeklyMetrics(
+  json: unknown,
+): ReturnType<typeof WeeklyReportMetricsSchema.safeParse> {
+  if (typeof json === "object" && json !== null && !("keyTerms" in json)) {
+    const legacy = LegacyConceptsSchema.safeParse(json);
+    if (legacy.success) {
+      const { newLetters, newWords, newNumbers, ...rest } = {
+        ...json,
+        ...legacy.data,
+      };
+      const keyTerms = [...newLetters, ...newWords, ...newNumbers]
+        .filter((text) => text !== "")
+        .slice(0, WEEKLY_KEY_TERMS_MAX)
+        .map((text) => ({ en: text, bn: text }));
+      return WeeklyReportMetricsSchema.safeParse({ ...rest, keyTerms });
+    }
+  }
+  return WeeklyReportMetricsSchema.safeParse(json);
+}
+
+/** An AI-written parent note as the screen reads it: the child's first name already filled in by the server. */
+export const WeeklyReportAiNoteSchema = z
+  .object({ en: z.string().min(1), bn: z.string().min(1) })
+  .strict();
+
+export type WeeklyReportAiNote = z.infer<typeof WeeklyReportAiNoteSchema>;
+
 /** One week's report as the parent screen reads it. */
 export const WeeklyReportSchema = z
   .object({
@@ -68,6 +108,8 @@ export const WeeklyReportSchema = z
     weekEnd: IsoDateTimeSchema,
     metrics: WeeklyReportMetricsSchema,
     note: z.string().nullable(),
+    /** Written by a model from the week's aggregate figures (FR-AI-15); `null` falls back to `metrics.noteKey`. */
+    aiNote: WeeklyReportAiNoteSchema.nullable(),
     createdAt: IsoDateTimeSchema,
   })
   .strict();

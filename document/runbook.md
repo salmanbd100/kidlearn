@@ -928,6 +928,27 @@ docker logs prod-api --since 24h 2>&1 | grep -i "weekly report"
 The API log has **no** `Weekly reports failed for N of M children` line — that
 `error`-level line is the only place a partial failure shows.
 
+### The AI parent note (spec 49)
+
+The run now calls a model: for each child's newest week it asks the
+`parentNote` route (`AI_ROUTE_PARENT_NOTE`, default Gemini → Anthropic →
+OpenAI) for a short note written from that week's aggregate figures only. The
+child's first name is never sent; the server fills it in when the parent reads
+the report. Any failure — no key, cap spent, refusal, a note that fails the
+server's checks — keeps the rule-based note, so no report is ever without one.
+
+- **Cap:** `AI_PARENT_NOTES_PER_DAY` calls a day across every provider,
+  counted on `AIProviderCall` rows with task `parentNote` and kept out of the
+  per-provider text caps lesson generation uses. Size it at or above the
+  number of children, or the children past it get the rule-based note.
+- **Turn it off:** set `AI_PARENT_NOTES_PER_DAY=0` and restart the API. The
+  default is `0` until the consent text that names the AI-drafted note
+  (spec 42 Phase C) is live; raise it only after that ships.
+- **Why a note fell back:** `docker logs prod-api --since 24h 2>&1 | grep "AI parent note"`
+  — each line carries the reason (`schema_invalid`, `refusal`,
+  `unknown_number (bn)`, …), never the note's text. The admin Analytics
+  screen's AI usage card shows the same calls with their failure rate.
+
 **Dev runs no scheduled jobs.** Trigger it by hand there when testing.
 
 ---

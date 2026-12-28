@@ -99,6 +99,9 @@ export async function assertWithinDailyCap(
   }
 }
 
+/** Tasks counted against a per-provider cap; the parent note has its own daily cap instead (spec 49 D5). */
+export type ProviderCappedTask = Exclude<AiTask, "parentNote">;
+
 /** Which provider cap a task's calls count against; the judge and moderation spend their provider's text quota. */
 export const BUCKET_BY_TASK = {
   lesson: "text",
@@ -108,16 +111,37 @@ export const BUCKET_BY_TASK = {
   hints: "text",
   review: "text",
   moderation: "text",
-  parentNote: "text",
   image: "image",
   tts: "audio",
-} as const satisfies Record<AiTask, CostBucket>;
+} as const satisfies Record<ProviderCappedTask, CostBucket>;
 
-function tasksIn(bucket: CostBucket): AiTask[] {
+function tasksIn(bucket: CostBucket): ProviderCappedTask[] {
   return Object.entries(BUCKET_BY_TASK).flatMap(([task, taskBucket]) =>
-    // Object.entries widens the key to string; BUCKET_BY_TASK is exhaustive over AiTask via `satisfies`.
-    taskBucket === bucket ? [task as AiTask] : [],
+    // Object.entries widens the key to string; BUCKET_BY_TASK is exhaustive over ProviderCappedTask via `satisfies`.
+    taskBucket === bucket ? [task as ProviderCappedTask] : [],
   );
+}
+
+export interface ParentNoteBudget {
+  cap: number;
+  used: number;
+  remaining: number;
+}
+
+/**
+ * Parent-note calls today across every provider (spec 49 D5). Kept out of the text bucket so the Monday run for every
+ * child neither starves lesson generation's small free-tier caps nor is starved by them. `AI_PARENT_NOTES_PER_DAY=0`
+ * turns the AI note off.
+ */
+export async function readParentNoteBudget(
+  now?: Date,
+  client: ProviderBudgetReader = prisma,
+): Promise<ParentNoteBudget> {
+  const cap = env.AI_PARENT_NOTES_PER_DAY;
+  const used = await client.aIProviderCall.count({
+    where: { task: "parentNote", createdAt: { gte: startOfTodayInAppTz(now) } },
+  });
+  return { cap, used, remaining: Math.max(cap - used, 0) };
 }
 
 /** `undefined` where the provider offers nothing in that bucket, so no cap applies. */
@@ -148,6 +172,17 @@ function providerCapFor(
           : undefined;
   }
 }
+
+/** Every provider and bucket with a cap of its own; what the admin AI usage card reads today's use for. */
+export const CAPPED_PROVIDER_BUCKETS = [
+  { provider: "anthropic", bucket: "text" },
+  { provider: "gemini", bucket: "text" },
+  { provider: "openai", bucket: "text" },
+  { provider: "gemini", bucket: "image" },
+  { provider: "openai", bucket: "image" },
+  { provider: "google_tts", bucket: "audio" },
+  { provider: "openai", bucket: "audio" },
+] as const satisfies readonly { provider: ProviderId; bucket: CostBucket }[];
 
 export interface ProviderBudget {
   provider: ProviderId;

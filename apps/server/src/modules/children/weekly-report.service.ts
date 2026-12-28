@@ -1,6 +1,6 @@
-import type { Prisma } from "@kidlearn/db";
+import { Prisma } from "@kidlearn/db";
 import type {
-  ConceptPrefix,
+  LocalizedText,
   ReportNoteKey,
   WeeklyReport,
   WeeklyReportBadge,
@@ -8,7 +8,11 @@ import type {
   WeeklyReportList,
   WeeklyReportMetrics,
 } from "@kidlearn/types";
-import { isConceptPrefix, WeeklyReportMetricsSchema } from "@kidlearn/types";
+import {
+  readExplainer,
+  readWeeklyMetrics,
+  WEEKLY_KEY_TERMS_MAX,
+} from "@kidlearn/types";
 import { env } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
 import { prisma } from "../../config/prisma.js";
@@ -26,9 +30,18 @@ import {
   publishedOnly,
   publishedRelation,
 } from "../../shared/utils/published-for-child.js";
+import { readParentNoteBudget } from "../admin/ai/rate-guard.js";
 import { computeLearningMinutes } from "../progress/learning-time.service.js";
 import { sessionEventRetentionCutoff } from "../progress/session-event-retention.service.js";
 import { STORY_COMPLETION } from "../rewards/reward.service.js";
+import {
+  buildParentNoteInput,
+  fillName,
+  readStoredAiNote,
+  type StoredAiNote,
+  type SubjectAccuracy,
+  writeParentNote,
+} from "./weekly-note.js";
 
 // Below this many first attempts, accuracy describes the sample, not the child.
 export const QUIZ_STAR_MIN_ATTEMPTS = 10;
@@ -39,7 +52,8 @@ export interface WeeklyMetricsInput {
   eventTimestamps: readonly Date[];
   completedLessons: readonly {
     completedAt: Date;
-    conceptsIntroduced: readonly string[];
+    /** The stored `Lesson.explainer` JSON, read here with `readExplainer`. */
+    explainer: unknown;
   }[];
   storyCompletions: readonly Date[];
   quizResponses: readonly {
@@ -80,8 +94,11 @@ export function computeWeeklyMetrics(
     eventTimestamps.map((at) => localDateIn(timeZone, at)),
   ).size;
 
-  const concepts = collectConcepts(
-    completedLessons.flatMap((lesson) => [...lesson.conceptsIntroduced]),
+  // Oldest first, so the list reads in the order the child met the terms.
+  const keyTerms = collectKeyTerms(
+    [...completedLessons]
+      .sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime())
+      .map((lesson) => lesson.explainer),
   );
 
   const { quizAccuracy, quizFirstAttempts, quizFirstAttemptsCorrect } =
@@ -94,9 +111,7 @@ export function computeWeeklyMetrics(
       weekStart,
       weekEnd,
     ),
-    newLetters: concepts.letter,
-    newWords: concepts.word,
-    newNumbers: concepts.number,
+    keyTerms,
     lessonsCompleted: completedLessons.length,
     storiesCompleted: storyCompletions.length,
     quizAccuracy,
@@ -110,32 +125,26 @@ export function computeWeeklyMetrics(
   return { ...metrics, ...selectNote(metrics) };
 }
 
-// An unrecognised prefix or a token with no `:` is ignored, never fatal
-// (admin-authored free text). Splits on the first colon so a value may contain one.
-function collectConcepts(
-  tokens: readonly string[],
-): Record<ConceptPrefix, string[]> {
-  const buckets: Record<ConceptPrefix, Set<string>> = {
-    letter: new Set(),
-    word: new Set(),
-    number: new Set(),
-  };
+// A lesson with no explainer, or one that no longer reads, contributes nothing rather than failing the week:
+// the explainer is admin-edited content and the report is the parent's, not the editor's, problem.
+export function collectKeyTerms(
+  explainers: readonly unknown[],
+): LocalizedText[] {
+  const byEnglish = new Map<string, LocalizedText>();
 
-  for (const token of tokens) {
-    const separator = token.indexOf(":");
-    if (separator <= 0) continue;
-    const prefix = token.slice(0, separator);
-    const value = token.slice(separator + 1);
-    if (value === "") continue;
-    if (!isConceptPrefix(prefix)) continue;
-    buckets[prefix].add(value);
+  for (const stored of explainers) {
+    if (stored === null || stored === undefined) continue;
+    const parsed = readExplainer(stored);
+    if (!parsed.success) continue;
+    for (const card of parsed.data.cards) {
+      if (card.keyTerm === undefined) continue;
+      const key = card.keyTerm.en.trim().toLocaleLowerCase("en");
+      if (key === "" || byEnglish.has(key)) continue;
+      byEnglish.set(key, { en: card.keyTerm.en, bn: card.keyTerm.bn });
+    }
   }
 
-  return {
-    letter: [...buckets.letter].sort(),
-    word: [...buckets.word].sort(),
-    number: [...buckets.number].sort(),
-  };
+  return [...byEnglish.values()].slice(0, WEEKLY_KEY_TERMS_MAX);
 }
 
 // Accuracy over the *first* answer to each question: a quiz has no fail state
@@ -317,9 +326,18 @@ export function lastCompletedWeekStart(now: Date, timeZone: string): Date {
   return localDateToUtcMidnight(addLocalDays(thisMonday, -DAYS_PER_WEEK));
 }
 
+export interface GenerateWeeklyReportOptions {
+  /**
+   * Ask a model for the parent note (spec 49). Only the cron run's newest week does: a parent's read must not wait on a
+   * provider, and a backfilled week is history nobody is told about.
+   */
+  withAiNote?: boolean;
+}
+
 export async function generateWeeklyReport(
   childId: string,
   weekStart: Date,
+  options: GenerateWeeklyReportOptions = {},
 ): Promise<void> {
   const { from, to } = weekBounds(weekStart, env.APP_TIMEZONE);
 
@@ -343,7 +361,7 @@ export async function generateWeeklyReport(
       },
       select: {
         completedAt: true,
-        lesson: { select: { conceptsIntroduced: true } },
+        lesson: { select: { explainer: true } },
       },
     }),
 
@@ -393,7 +411,7 @@ export async function generateWeeklyReport(
         : [
             {
               completedAt: row.completedAt,
-              conceptsIntroduced: row.lesson.conceptsIntroduced,
+              explainer: row.lesson.explainer,
             },
           ],
     ),
@@ -424,10 +442,138 @@ export async function generateWeeklyReport(
   // `InputJsonValue` cannot infer from a named interface.
   const stored = metrics as unknown as Prisma.InputJsonObject;
 
+  // Left untouched when not asked for, so a lazy fill never clears a note the cron run wrote.
+  const aiNoteField =
+    options.withAiNote === true
+      ? { aiNote: toJsonColumn(await draftAiNote(childId, metrics, from, to)) }
+      : {};
+
   await prisma.weeklyReport.upsert({
     where: { childId_weekStart: { childId, weekStart } },
-    create: { childId, weekStart, metrics: stored, note },
-    update: { metrics: stored, note },
+    create: { childId, weekStart, metrics: stored, note, ...aiNoteField },
+    update: { metrics: stored, note, ...aiNoteField },
+  });
+}
+
+function toJsonColumn(
+  note: StoredAiNote | undefined,
+): Prisma.InputJsonObject | typeof Prisma.DbNull {
+  return note === undefined ? Prisma.DbNull : { ...note };
+}
+
+// Any failure — cap spent, no provider, refusal, a note that fails its checks — is `undefined`, and the report keeps
+// its rule-based note: a parent always gets one.
+async function draftAiNote(
+  childId: string,
+  metrics: WeeklyReportMetrics,
+  from: Date,
+  to: Date,
+): Promise<StoredAiNote | undefined> {
+  try {
+    if ((await readParentNoteBudget()).remaining <= 0) return undefined;
+
+    const [subjects, streak] = await Promise.all([
+      loadSubjectAccuracy(childId, from, to),
+      prisma.streak.findUnique({
+        where: { childId },
+        select: { current: true },
+      }),
+    ]);
+
+    return await writeParentNote(
+      buildParentNoteInput(metrics, subjects, streak?.current ?? 0),
+    );
+  } catch (error) {
+    logger.warn(
+      { err: error, childId },
+      "AI parent note skipped; rule-based note kept",
+    );
+    return undefined;
+  }
+}
+
+// First-attempt accuracy per subject, by the same rule as `quizAccuracy`. A question whose lesson, topic or subject is
+// not published is left out, as the week's other aggregates leave out unreviewed content.
+async function loadSubjectAccuracy(
+  childId: string,
+  from: Date,
+  to: Date,
+): Promise<SubjectAccuracy[]> {
+  const rows = await prisma.quizResponse.findMany({
+    where: {
+      childId,
+      answeredAt: { gte: from, lt: to },
+      question: { is: { quiz: publishedRelation } },
+    },
+    select: {
+      questionId: true,
+      isCorrect: true,
+      answeredAt: true,
+      question: {
+        select: {
+          quiz: {
+            select: {
+              lesson: {
+                select: {
+                  status: true,
+                  topic: {
+                    select: {
+                      status: true,
+                      subject: {
+                        select: {
+                          id: true,
+                          name: true,
+                          status: true,
+                          translations: {
+                            where: { language: "bn" },
+                            select: { name: true },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const bySubject = new Map<
+    string,
+    { subject: LocalizedText; responses: typeof rows }
+  >();
+  for (const row of rows) {
+    const lesson = row.question.quiz.lesson;
+    const subject = lesson?.topic.subject;
+    if (
+      lesson === null ||
+      lesson === undefined ||
+      subject === undefined ||
+      lesson.status !== "published" ||
+      lesson.topic.status !== "published" ||
+      subject.status !== "published"
+    ) {
+      continue;
+    }
+    const entry = bySubject.get(subject.id) ?? {
+      subject: {
+        en: subject.name,
+        bn: subject.translations[0]?.name ?? subject.name,
+      },
+      responses: [],
+    };
+    entry.responses.push(row);
+    bySubject.set(subject.id, entry);
+  }
+
+  return [...bySubject.values()].flatMap(({ subject, responses }) => {
+    const { quizAccuracy, quizFirstAttempts } = firstAttemptAccuracy(responses);
+    return quizAccuracy === null
+      ? []
+      : [{ subject, accuracy: quizAccuracy, questions: quizFirstAttempts }];
   });
 }
 
@@ -481,6 +627,7 @@ export const WEEKLY_REPORT_CHILD_BATCH_SIZE = 200;
 // Newest first, generating last week's if missing (FR-DASH-06); the lazy fill is one week only.
 export async function getWeeklyReports(child: {
   id: string;
+  firstName: string;
   createdAt: Date;
 }): Promise<WeeklyReportList> {
   const weekStart = lastCompletedWeekStart(new Date(), env.APP_TIMEZONE);
@@ -503,21 +650,33 @@ export async function getWeeklyReports(child: {
     where: { childId: child.id },
     orderBy: { weekStart: "desc" },
     take: WEEKLY_REPORT_HISTORY_LIMIT,
-    select: { weekStart: true, metrics: true, note: true, createdAt: true },
+    select: {
+      weekStart: true,
+      metrics: true,
+      note: true,
+      aiNote: true,
+      createdAt: true,
+    },
   });
 
-  return { reports: rows.flatMap((row) => toWeeklyReport(row) ?? []) };
+  return {
+    reports: rows.flatMap((row) => toWeeklyReport(row, child.firstName) ?? []),
+  };
 }
 
 // `metrics` is a `Json` column: a shape change shipped without migrating stored
 // blobs would reach a parent's screen as `undefined` percentages.
-function toWeeklyReport(row: {
-  weekStart: Date;
-  metrics: Prisma.JsonValue;
-  note: string | null;
-  createdAt: Date;
-}): WeeklyReport | undefined {
-  const parsed = WeeklyReportMetricsSchema.safeParse(row.metrics);
+function toWeeklyReport(
+  row: {
+    weekStart: Date;
+    metrics: Prisma.JsonValue;
+    note: string | null;
+    aiNote: Prisma.JsonValue;
+    createdAt: Date;
+  },
+  firstName: string,
+): WeeklyReport | undefined {
+  const parsed = readWeeklyMetrics(row.metrics);
   if (!parsed.success) {
     logger.warn(
       { weekStart: row.weekStart.toISOString(), issues: parsed.error.issues },
@@ -532,8 +691,17 @@ function toWeeklyReport(row: {
     weekEnd: localWeekEndInclusive(monday).toISOString(),
     metrics: parsed.data,
     note: row.note,
+    aiNote: aiNoteFor(row.aiNote, firstName) ?? null,
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+function aiNoteFor(
+  stored: Prisma.JsonValue,
+  firstName: string,
+): WeeklyReport["aiNote"] | undefined {
+  const note = readStoredAiNote(stored);
+  return note === undefined ? undefined : fillName(note, firstName);
 }
 
 // `lastWeek` is excluded: the caller regenerates it unconditionally, so offering
@@ -597,7 +765,7 @@ export async function generateLastCompletedWeekForAllChildren(): Promise<
           weeksGenerated += 1;
         }
 
-        await generateWeeklyReport(child.id, lastWeek);
+        await generateWeeklyReport(child.id, lastWeek, { withAiNote: true });
         weeksGenerated += 1;
       } catch (error) {
         childrenFailed += 1;

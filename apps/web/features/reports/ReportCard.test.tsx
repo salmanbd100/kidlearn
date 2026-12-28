@@ -11,9 +11,10 @@ function metrics(
   return {
     activeDays: 4,
     learningMinutes: 95,
-    newLetters: ["A", "B"],
-    newWords: ["apple"],
-    newNumbers: [],
+    keyTerms: [
+      { en: "sum", bn: "যোগফল" },
+      { en: "number line", bn: "সংখ্যারেখা" },
+    ],
     lessonsCompleted: 6,
     storiesCompleted: 2,
     quizAccuracy: 80,
@@ -32,6 +33,7 @@ function report(overrides: Partial<WeeklyReport> = {}): WeeklyReport {
     weekEnd: "2026-08-23T00:00:00.000Z",
     metrics: metrics(),
     note: "6 lessons finished this week. Every one of them counts.",
+    aiNote: null,
     createdAt: "2026-08-24T02:00:00.000Z",
     ...overrides,
   };
@@ -125,35 +127,29 @@ describe("ReportCard — the figures", () => {
   });
 });
 
-describe("ReportCard — new concepts", () => {
-  it("lists the tokens themselves, not just how many", () => {
+describe("ReportCard — key terms", () => {
+  it("lists the terms themselves, not just how many", () => {
     renderCard(report());
 
-    // "2 new letters" is a number a parent can do nothing with; "A, B" is something to ask the child about.
-    expect(screen.getByText("A")).toBeInTheDocument();
-    expect(screen.getByText("B")).toBeInTheDocument();
-    expect(screen.getByText("apple")).toBeInTheDocument();
-    expect(screen.getByText("Letters · 2 new")).toBeInTheDocument();
-  });
-
-  it("omits a kind with nothing in it rather than showing zero", () => {
-    renderCard(report());
-
-    // `newNumbers` is empty in the fixture. Three "0 new" rows would be a report
-    // about what a child did not do.
-    expect(screen.queryByText(/^Numbers ·/)).not.toBeInTheDocument();
-  });
-
-  it("explains a week of practice with no new ground", () => {
-    renderCard(
-      report({
-        metrics: metrics({ newLetters: [], newWords: [], newNumbers: [] }),
-      }),
-    );
-
+    // "2 key terms" is a number a parent can do nothing with; "sum" is something to ask the child about.
     expect(
-      screen.getByText(/No new letters, words or numbers this week/),
+      screen.getByRole("heading", { name: "Key terms this week" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("sum")).toBeInTheDocument();
+    expect(screen.getByText("number line")).toBeInTheDocument();
+  });
+
+  it("shows each term in the parent's language", () => {
+    renderCard(report(), "bn");
+
+    expect(screen.getByText("যোগফল")).toBeInTheDocument();
+    expect(screen.queryByText("sum")).not.toBeInTheDocument();
+  });
+
+  it("explains a week with no new key terms", () => {
+    renderCard(report({ metrics: metrics({ keyTerms: [] }) }));
+
+    expect(screen.getByText(/No new key terms this week/)).toBeInTheDocument();
   });
 });
 
@@ -226,9 +222,7 @@ describe("ReportCard — the encouraging note", () => {
         metrics: metrics({
           activeDays: 0,
           learningMinutes: 0,
-          newLetters: [],
-          newWords: [],
-          newNumbers: [],
+          keyTerms: [],
           lessonsCompleted: 0,
           storiesCompleted: 0,
           quizAccuracy: null,
@@ -251,5 +245,34 @@ describe("ReportCard — the encouraging note", () => {
 
     const note = screen.getByRole("complementary");
     expect(note.textContent ?? "").not.toContain("{{");
+  });
+});
+
+describe("ReportCard — the AI note", () => {
+  const AI_NOTE = {
+    en: "Mina learned on 4 days this week — a lovely rhythm.",
+    bn: "Mina এই সপ্তাহে ৪ দিন শিখেছে — খুব সুন্দর ছন্দ।",
+  };
+
+  it("shows the AI note in place of the rule-based one when the week has one", () => {
+    renderCard(report({ aiNote: AI_NOTE }));
+
+    const note = screen.getByRole("complementary");
+    expect(note).toHaveTextContent(AI_NOTE.en);
+    expect(note).not.toHaveTextContent(/Every one of them counts/);
+  });
+
+  it("shows the AI note in Bangla for a Bangla-reading parent", () => {
+    renderCard(report({ aiNote: AI_NOTE }), "bn");
+
+    expect(screen.getByRole("complementary")).toHaveTextContent(AI_NOTE.bn);
+  });
+
+  it("falls back to the rule-based note when there is none", () => {
+    renderCard(report({ aiNote: null }));
+
+    expect(screen.getByRole("complementary")).toHaveTextContent(
+      "6 lessons finished this week. Every one of them counts.",
+    );
   });
 });
