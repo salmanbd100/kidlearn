@@ -22,6 +22,7 @@ function asJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
+/** Creates missing names only, so a name corrected in the CMS survives a re-seed; `overwrite` is for a one-off upgrade. */
 async function seedNames(
   rows: {
     world?: string;
@@ -30,28 +31,30 @@ async function seedNames(
     en: string;
     bn: string;
   }[],
+  { overwrite = false }: { overwrite?: boolean } = {},
 ): Promise<void> {
   for (const row of rows) {
     for (const language of ["en", "bn"] as const) {
       const name = row[language];
+      const update = overwrite ? { name } : {};
       if (row.world !== undefined) {
         await prisma.worldTranslation.upsert({
           where: { worldId_language: { worldId: row.world, language } },
-          update: { name },
+          update,
           create: { worldId: row.world, language, name },
         });
       }
       if (row.subject !== undefined) {
         await prisma.subjectTranslation.upsert({
           where: { subjectId_language: { subjectId: row.subject, language } },
-          update: { name },
+          update,
           create: { subjectId: row.subject, language, name },
         });
       }
       if (row.topic !== undefined) {
         await prisma.topicTranslation.upsert({
           where: { topicId_language: { topicId: row.topic, language } },
-          update: { name },
+          update,
           create: { topicId: row.topic, language, name },
         });
       }
@@ -60,19 +63,30 @@ async function seedNames(
 }
 
 async function seedCurriculum(): Promise<void> {
+  // `mathematics` and `science` predate Class 1–5 and carry the old name and class range. They are upgraded once, while
+  // a retired subject is still live; after that they belong to the CMS and a re-seed leaves them alone.
+  const isPreNctb =
+    (await prisma.subject.count({
+      where: {
+        slug: { in: RETIRED_SUBJECT_SLUGS },
+        status: { not: "archived" },
+      },
+    })) > 0;
+
   for (const [index, subject] of SUBJECTS.entries()) {
-    // Owned on update: `mathematics` and `science` predate Class 1–5 and still carry the old name and class range.
-    const owned = {
+    const fields = {
       name: subject.en,
       sortOrder: index + 1,
       gradeLevels: subject.gradeLevels,
     };
     const { id: subjectId } = await prisma.subject.upsert({
       where: { slug: subject.slug },
-      update: owned,
-      create: { slug: subject.slug, status: "published", ...owned },
+      update: isPreNctb ? fields : {},
+      create: { slug: subject.slug, status: "published", ...fields },
     });
-    await seedNames([{ subject: subjectId, en: subject.en, bn: subject.bn }]);
+    await seedNames([{ subject: subjectId, en: subject.en, bn: subject.bn }], {
+      overwrite: isPreNctb,
+    });
 
     for (const [topicIndex, topic] of subject.topics.entries()) {
       const { id: topicId } = await prisma.topic.upsert({
@@ -91,6 +105,7 @@ async function seedCurriculum(): Promise<void> {
     }
   }
 
+  // Last, because it ends the upgrade above: a run that fails earlier is upgraded again by the next one.
   // `updateMany`, not an upsert: a fresh database has nothing to retire and should not gain archived rows.
   await prisma.subject.updateMany({
     where: { slug: { in: RETIRED_SUBJECT_SLUGS } },
@@ -286,12 +301,17 @@ async function adoptPreNctbLessons(): Promise<void> {
   for (const { fromSubject, from, to, lesson } of MOVES) {
     const target = await prisma.topic.findFirstOrThrow({
       where: { slug: to },
-      select: { id: true },
+      select: { id: true, lessons: { select: { slug: true } } },
     });
+    // A pre-spec-42 branch's seed recreates `letter-a` in the old topic; moving that copy would break `(topicId, slug)`.
+    const taken = target.lessons.map((existing) => existing.slug);
     await prisma.lesson.updateMany({
       where: {
         topic: { slug: from, subject: { slug: fromSubject } },
-        ...(lesson === undefined ? {} : { slug: lesson }),
+        slug: {
+          notIn: taken,
+          ...(lesson === undefined ? {} : { equals: lesson }),
+        },
       },
       data: { topicId: target.id },
     });

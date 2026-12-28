@@ -410,9 +410,20 @@ are normal.
 > **Never run plain `db:seed` here either**, for the same reason as [Step 8d](04-database-and-services.md): its
 > sample lessons point at files that exist only on a developer's Mac.
 
-It is safe to run again: it creates only the rows that are missing and leaves
-existing ones alone. Run it after every wipe in 33a too. A restore from
-production (33b) does not need it — the backup already holds these rows.
+It is safe to run again: names, order and classes you edited in the CMS are kept.
+It does reset the rule and description of the seven starter badges and the unlock
+rules of the unlockable characters. Do not bring the retired subjects below back:
+the next run archives them again and resets the name, order and classes of all five
+current subjects. Run it after every wipe in 33a too. A restore from production
+(33b) does not need it — the backup already holds these rows, unless it was seeded
+before Class 1–5.
+
+> **The first run on a database seeded before Class 1–5 changes existing rows.**
+> It archives the `language` and `social-skills` subjects, which **hides every
+> lesson in them**, and the `alphabet-hero` and `animal-expert` badges. It also
+> resets the name, order and classes of Mathematics and Science; Science becomes
+> Class 3–5, so its Class 1–2 lessons disappear for children. Move real lessons
+> to their new subject in the CMS **before** you run it.
 
 ✅ **Check** — 🖥️ on the server (`ssh kidlearn`, then `sudo su -`):
 
