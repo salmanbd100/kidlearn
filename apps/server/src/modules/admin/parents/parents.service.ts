@@ -1,17 +1,12 @@
 import type { Prisma } from "@kidlearn/db";
-import {
-  type AdminParentPage,
-  CONSENT_VERSION,
-  hasCurrentConsent,
-} from "@kidlearn/types";
+import { type AdminParentPage, hasCurrentConsent } from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
-import type { ParentListQuery } from "./parents.schema.js";
-
-/** `hasCurrentConsent` as a filter. Consent to an older text was given on the promise that only the parent sees the child. */
-const consentedParent = {
-  consentGivenAt: { not: null },
-  consentVersion: CONSENT_VERSION,
-} as const satisfies Prisma.ParentWhereInput;
+import { consentedParent } from "../consented-parent.js";
+import {
+  encodeParentCursor,
+  type ParentCursor,
+  type ParentListQuery,
+} from "./parents.schema.js";
 
 function matching(q: string | undefined): Prisma.ParentWhereInput {
   if (!q) return {};
@@ -26,6 +21,16 @@ function matching(q: string | undefined): Prisma.ParentWhereInput {
   };
 }
 
+/** By position, not Prisma's row `cursor`: that returns nothing once the row it names is deleted, which ends the list early. */
+function joinedBefore(cursor: ParentCursor): Prisma.ParentWhereInput {
+  return {
+    OR: [
+      { createdAt: { lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+    ],
+  };
+}
+
 export async function listParents(
   query: ParentListQuery,
 ): Promise<AdminParentPage> {
@@ -34,11 +39,12 @@ export async function listParents(
   const [total, rows] = await Promise.all([
     prisma.parent.count({ where }),
     prisma.parent.findMany({
-      where,
+      where: query.before
+        ? { AND: [where, joinedBefore(query.before)] }
+        : where,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       // One extra row says whether there is a next page.
       take: query.limit + 1,
-      ...(query.before ? { cursor: { id: query.before }, skip: 1 } : {}),
       select: {
         id: true,
         name: true,
@@ -57,6 +63,7 @@ export async function listParents(
   ]);
 
   const page = rows.slice(0, query.limit);
+  const last = page.at(-1);
 
   return {
     parents: page.map((parent) => ({
@@ -69,6 +76,7 @@ export async function listParents(
       children: parent.children,
     })),
     total,
-    nextCursor: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
+    nextCursor:
+      rows.length > query.limit && last ? encodeParentCursor(last) : null,
   };
 }

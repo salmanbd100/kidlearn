@@ -31,7 +31,8 @@ Consent is enforced server-side by `requireConsent`
 current `CONSENT_VERSION` — bumping the version stops data collection until the parent accepts
 the new text. The admin parents list applies the same rule to reading: it withholds a child whose
 parent has not accepted the current text, because versions before `2026-12-v3` did not say that
-administrators can see them (`modules/admin/parents/parents.service.ts`). It is mounted on `POST /api/children` (file 11), so **no child record can exist
+administrators can see them (`modules/admin/parents/parents.service.ts`). Class totals leave the same
+children out (`modules/admin/class-progress.service.ts`). `requireConsent` is mounted on `POST /api/children` (file 11), so **no child record can exist
 before consent**, and on every `/api/progress` and `/api/events` route, so a child's record
 cannot grow without it either. `/api/content` and `/api/me` stay ungated: they only read. A
 checkbox the frontend could skip would not be verifiable consent; the guard is.

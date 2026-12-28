@@ -42,7 +42,7 @@ typing a child's name cannot confirm that a withheld child exists.
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/admin/parents?q=&limit=&before=` | `{ parents, total, nextCursor }`. A parent is `id`, `name`, `email`, `joinedAt`, `hasCurrentConsent`, `childCount` and `children` (`id`, `firstName`, `gradeLevel`). Newest first |
-| `GET /api/admin/analytics/progress` | `{ classes, generatedAt }`. All five classes, each with its number of children, `isWithheld` and, per subject, `lessons`, `childrenStarted`, `lessonsCompleted`, `percent` and `averageScore` |
+| `GET /api/admin/analytics/progress` | `{ classes, generatedAt }`. All five classes, each with its number of children, `isWithheld` and, per subject, `lessons`, `isWithheld`, `childrenStarted`, `lessonsCompleted`, `percent`, `averageScore` and `isAverageScoreWithheld` |
 
 - A class counts children by their **current** class, and lessons by the same visibility rule the child's own
   screens use (`visibleLessonWhere`), so the figures agree with the parent dashboard.
@@ -53,3 +53,12 @@ typing a child's name cannot confirm that a withheld child exists.
 - **A class with one to four children is withheld** (`isWithheld: true`, no subjects). Totals over so few would
   describe a particular child, and the consent text says the team never sees how a child is doing. Chosen by the
   owner over a softer promise. The threshold is `MIN_CHILDREN_FOR_CLASS_PROGRESS` in `@kidlearn/types`.
+- **The same limit applies to each subject.** When one to four children have started it, its figures are `null`
+  and its own `isWithheld` is `true`: in a class of thirty, one starter's average is still that child's score.
+  When enough have started but one to four have a quiz score, only the average is withheld
+  (`isAverageScoreWithheld`).
+- **Only children whose parent has accepted the current text are counted**, as in the parents list, because
+  earlier texts said progress was visible only to the parent. Just after release the totals start near zero and
+  fill in as parents agree.
+- `nextCursor` is a position (joining date and id), not a row, so a parent deleting their account between two
+  pages does not end the list early.

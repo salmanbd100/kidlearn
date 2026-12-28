@@ -84,11 +84,13 @@ export const ADMIN_ROUTES: RouteDoc[] = [
         "",
         "**Totals only.** Nothing here names a child or carries a child's id (NFR-SAFE-02).",
         "",
-        "**A class with one to four children is withheld**: `isWithheld` is `true` and `subjects` is empty, because totals over so few would describe a particular child.",
+        "**A class with one to four children is withheld**: `isWithheld` is `true` and `subjects` is empty, because totals over so few would describe a particular child. The same limit applies to each subject: when one to four children have started it, its own `isWithheld` is `true` and its figures are `null`, and when one to four have a quiz score, `averageScore` is `null` and `isAverageScoreWithheld` is `true`.",
+        "",
+        "**Only children whose parent has accepted the current consent text are counted**, in `children` and in every figure.",
         "",
         "Children are counted by their **current** class, and lessons by the visibility rule the student screens use, so unpublishing a lesson removes it from both sides of `percent` and the figures agree with the parent dashboard.",
         "",
-        "`percent` is completions divided by children × lessons, and is `null` for a class with no children: nobody has failed to progress there. `averageScore` is the mean of each child's best score per lesson, and is `null` before any quiz.",
+        "`percent` is completions divided by children × lessons, and is also `null` for a class with no children: nobody has failed to progress there. `averageScore` is the mean of each child's best score per lesson, and is also `null` before any quiz.",
       ].join("\n"),
       responses: {
         "200": jsonResponse(
@@ -140,8 +142,9 @@ export const ADMIN_ROUTES: RouteDoc[] = [
           name: "before",
           in: "query",
           required: false,
-          description: "The previous page's `nextCursor`.",
-          schema: { type: "string", format: "uuid" },
+          description:
+            "The previous page's `nextCursor`, passed back unchanged.",
+          schema: { type: "string" },
         },
       ],
       responses: {

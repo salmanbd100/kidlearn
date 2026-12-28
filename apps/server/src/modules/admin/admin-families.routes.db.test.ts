@@ -168,20 +168,37 @@ describe("GET /api/admin/parents", () => {
     expect(new Set(seen)).toEqual(new Set(ids));
   });
 
-  it.each([{ limit: 0 }, { limit: 101 }, { before: "x" }, { parentId: "x" }])(
-    "rejects %o",
-    async (query) => {
-      const res = await request(app).get(PARENTS_PATH).query(query);
+  it("carries on when the last parent of a page has since been deleted", async () => {
+    for (let i = 0; i < 4; i += 1) await createParent();
+    const first = await list({ limit: 2 });
+    await prisma.parent.delete({ where: { id: first.parents[1].id } });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error.code).toBe("VALIDATION_FAILED");
-    },
-  );
+    const next = await list({ limit: 2, before: first.nextCursor });
+
+    expect(next.parents).toHaveLength(2);
+    expect(next.nextCursor).toBeNull();
+  });
+
+  it.each([
+    { limit: 0 },
+    { limit: 101 },
+    { before: "x" },
+    { before: "2026-12-01T00:00:00.000Z_x" },
+    { parentId: "x" },
+  ])("rejects %o", async (query) => {
+    const res = await request(app).get(PARENTS_PATH).query(query);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_FAILED");
+  });
 });
 
 describe("GET /api/admin/analytics/progress", () => {
-  async function createClass(size = MIN_CHILDREN_FOR_CLASS_PROGRESS) {
-    const parent = await createParent();
+  async function createClass(
+    size = MIN_CHILDREN_FOR_CLASS_PROGRESS,
+    consent: Parameters<typeof createParent>[0] = CONSENTED,
+  ) {
+    const parent = await createParent(consent);
     const children = [];
     for (let i = 0; i < size; i += 1) {
       children.push(await createChild(parent.id));
@@ -227,7 +244,7 @@ describe("GET /api/admin/analytics/progress", () => {
         status: "published",
       },
     });
-    const [a, b] = await createClass();
+    const [a, b, c, d, e] = await createClass();
     // Moved up a class: their Class 1 record belongs to neither class's figures.
     const older = await createChild(a.parentId, {
       gradeLevel: "CLASS_2",
@@ -237,7 +254,10 @@ describe("GET /api/admin/analytics/progress", () => {
       data: [
         { childId: a.id, lessonId: lesson.id, completedAt, score: 100 },
         { childId: a.id, lessonId: second.id, completedAt, score: 50 },
-        { childId: b.id, lessonId: lesson.id },
+        { childId: b.id, lessonId: lesson.id, score: 60 },
+        { childId: c.id, lessonId: lesson.id, score: 60 },
+        { childId: d.id, lessonId: lesson.id, score: 60 },
+        { childId: e.id, lessonId: lesson.id, score: 60 },
         { childId: older.id, lessonId: lesson.id, completedAt, score: 0 },
       ],
     });
@@ -254,10 +274,12 @@ describe("GET /api/admin/analytics/progress", () => {
           slug: subject.slug,
           name: { en: "Test Subject", bn: null },
           lessons: 2,
-          childrenStarted: 2,
+          isWithheld: false,
+          childrenStarted: 5,
           lessonsCompleted: 2,
           percent: 20,
-          averageScore: 75,
+          averageScore: 65,
+          isAverageScoreWithheld: false,
         },
       ],
     });
@@ -286,7 +308,85 @@ describe("GET /api/admin/analytics/progress", () => {
 
     const [class1] = (await report()).classes;
     expect(class1.isWithheld).toBe(false);
-    expect(class1.subjects[0]).toMatchObject({ lessonsCompleted: 1 });
+    expect(class1.subjects).toHaveLength(1);
+  });
+
+  it("withholds a subject until enough of the class has started it", async () => {
+    const { lesson } = await createCurriculum();
+    const children = await createClass(MIN_CHILDREN_FOR_CLASS_PROGRESS + 1);
+    const completedAt = new Date();
+    const finish = (some: typeof children) =>
+      prisma.lessonProgress.createMany({
+        data: some.map((child) => ({
+          childId: child.id,
+          lessonId: lesson.id,
+          completedAt,
+          score: 40,
+        })),
+      });
+
+    await finish(children.slice(0, MIN_CHILDREN_FOR_CLASS_PROGRESS - 1));
+
+    expect((await report()).classes[0].subjects[0]).toMatchObject({
+      isWithheld: true,
+      childrenStarted: null,
+      lessonsCompleted: null,
+      percent: null,
+      averageScore: null,
+      isAverageScoreWithheld: true,
+    });
+
+    await finish(
+      children.slice(MIN_CHILDREN_FOR_CLASS_PROGRESS - 1).slice(0, 1),
+    );
+
+    expect((await report()).classes[0].subjects[0]).toMatchObject({
+      isWithheld: false,
+      childrenStarted: MIN_CHILDREN_FOR_CLASS_PROGRESS,
+      averageScore: 40,
+      isAverageScoreWithheld: false,
+    });
+  });
+
+  it("withholds an average that only a few children's scores make up", async () => {
+    const { lesson } = await createCurriculum();
+    const children = await createClass();
+    await prisma.lessonProgress.createMany({
+      data: children.map((child, index) => ({
+        childId: child.id,
+        lessonId: lesson.id,
+        score: index === 0 ? 40 : null,
+      })),
+    });
+
+    expect((await report()).classes[0].subjects[0]).toMatchObject({
+      isWithheld: false,
+      childrenStarted: MIN_CHILDREN_FOR_CLASS_PROGRESS,
+      averageScore: null,
+      isAverageScoreWithheld: true,
+    });
+  });
+
+  it("leaves out children whose parent has not accepted the current text", async () => {
+    const { lesson } = await createCurriculum();
+    const counted = await createClass();
+    const uncounted = await createClass(MIN_CHILDREN_FOR_CLASS_PROGRESS, {
+      ...CONSENTED,
+      consentVersion: "2026-12-v2",
+    });
+    await prisma.lessonProgress.createMany({
+      data: [
+        ...counted.map((child) => ({ childId: child.id, score: 80 })),
+        ...uncounted.map((child) => ({ childId: child.id, score: 0 })),
+      ].map((row) => ({ ...row, lessonId: lesson.id })),
+    });
+
+    const [class1] = (await report()).classes;
+    expect(class1.children).toBe(MIN_CHILDREN_FOR_CLASS_PROGRESS);
+    expect(class1.subjects[0]).toMatchObject({
+      childrenStarted: MIN_CHILDREN_FOR_CLASS_PROGRESS,
+      averageScore: 80,
+    });
   });
 
   it("says nothing about percent where a class has no children", async () => {

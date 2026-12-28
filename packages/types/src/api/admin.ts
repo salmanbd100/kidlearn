@@ -40,7 +40,7 @@ export type PlatformOverviewResponse = z.infer<
   typeof PlatformOverviewResponseSchema
 >;
 
-/** Below this, a class's totals say too much about one child, and parents are told the team never sees that (NFR-SAFE-02). */
+/** Below this many children, in a class or behind one subject's figures, totals say too much about one child, and parents are told the team never sees that (NFR-SAFE-02). */
 export const MIN_CHILDREN_FOR_CLASS_PROGRESS = 5;
 
 /** One subject within one class, as totals over every child in it: no child is named (NFR-SAFE-02). */
@@ -51,12 +51,16 @@ export const ClassSubjectProgressSchema = z
     name: LocalizedLabelSchema,
     /** Lessons a child in this class can open. */
     lessons: z.number().int().positive(),
-    childrenStarted: z.number().int().min(0),
-    lessonsCompleted: z.number().int().min(0),
-    /** Completions ÷ (children × lessons); `null` when the class has no children. */
+    /** `true` when some children have started but too few to total; every figure below is then `null`. */
+    isWithheld: z.boolean(),
+    childrenStarted: z.number().int().min(0).nullable(),
+    lessonsCompleted: z.number().int().min(0).nullable(),
+    /** Completions ÷ (children × lessons); `null` when withheld or the class has no children. */
     percent: z.number().int().min(0).max(100).nullable(),
-    /** Mean of each child's best score per lesson; `null` before any quiz. */
+    /** Mean of each child's best score per lesson; `null` when withheld or before any quiz. */
     averageScore: z.number().int().min(0).max(100).nullable(),
+    /** `true` when some children have a score but too few to average. */
+    isAverageScoreWithheld: z.boolean(),
   })
   .strict();
 
@@ -65,6 +69,7 @@ export type ClassSubjectProgress = z.infer<typeof ClassSubjectProgressSchema>;
 export const ClassProgressSchema = z
   .object({
     gradeLevel: GradeLevelSchema,
+    /** Only children whose parent has accepted the current consent text. */
     children: z.number().int().min(0),
     /** `true` for a class with children but too few to total; `subjects` is then empty. */
     isWithheld: z.boolean(),

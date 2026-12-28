@@ -1,5 +1,5 @@
 import type { AdminParent } from "@kidlearn/types";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ fetchParents: vi.fn() }));
@@ -131,11 +131,10 @@ describe("ParentsScreen", () => {
     searchFor("karim");
     await screen.findByText("karim@example.test");
 
-    answerFirst(page([NADIA]));
+    await act(async () => answerFirst(page([NADIA])));
 
-    await waitFor(() =>
-      expect(screen.queryByText("nadia@example.test")).not.toBeInTheDocument(),
-    );
+    expect(screen.queryByText("nadia@example.test")).not.toBeInTheDocument();
+    expect(screen.getByText("karim@example.test")).toBeInTheDocument();
   });
 
   it("offers a retry when the list fails, and an empty state when nobody has joined", async () => {

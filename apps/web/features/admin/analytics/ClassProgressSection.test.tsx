@@ -12,6 +12,8 @@ const SUBJECT = {
   slug: "bangla",
   name: { en: "Bangla", bn: "বাংলা" },
   lessons: 4,
+  isWithheld: false,
+  isAverageScoreWithheld: false,
 };
 const REPORT: ClassProgressReport = {
   generatedAt: "2026-12-29T06:00:00.000Z",
@@ -23,10 +25,33 @@ const REPORT: ClassProgressReport = {
       subjects: [
         {
           ...SUBJECT,
-          childrenStarted: 2,
+          childrenStarted: 6,
           lessonsCompleted: 6,
           percent: 25,
           averageScore: 80,
+        },
+        {
+          ...SUBJECT,
+          subjectId: "english",
+          slug: "english",
+          name: { en: "English", bn: null },
+          isWithheld: true,
+          childrenStarted: null,
+          lessonsCompleted: null,
+          percent: null,
+          averageScore: null,
+          isAverageScoreWithheld: true,
+        },
+        {
+          ...SUBJECT,
+          subjectId: "maths",
+          slug: "maths",
+          name: { en: "Maths", bn: null },
+          childrenStarted: 5,
+          lessonsCompleted: 3,
+          percent: 13,
+          averageScore: null,
+          isAverageScoreWithheld: true,
         },
       ],
     },
@@ -60,7 +85,7 @@ describe("ClassProgressSection", () => {
 
     const card = await screen.findByRole("article", { name: "Class 1" });
     expect(within(card).getByText("6 children")).toBeInTheDocument();
-    expect(within(card).getByText("2 of 6")).toBeInTheDocument();
+    expect(within(card).getByText("6 of 6")).toBeInTheDocument();
     expect(within(card).getByText("6 of 24")).toBeInTheDocument();
     expect(within(card).getByText("80%")).toBeInTheDocument();
     expect(
@@ -94,6 +119,22 @@ describe("ClassProgressSection", () => {
     expect(
       within(card).getByText(/^Too few children to show progress/),
     ).toBeInTheDocument();
+  });
+
+  it("says why a subject few children have started has no figures", async () => {
+    render(<ClassProgressSection refreshes={0} />);
+
+    const row = await screen.findByRole("row", { name: /^English/ });
+    expect(row).toHaveTextContent("It appears once 5 have started.");
+    expect(within(row).queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("tells too few scores apart from no quizzes", async () => {
+    render(<ClassProgressSection refreshes={0} />);
+
+    const row = await screen.findByRole("row", { name: /^Maths/ });
+    expect(row).toHaveTextContent("5 of 6");
+    expect(row).toHaveTextContent("Too few scores to show");
   });
 
   it("offers a retry on failure and re-reads when the page is refreshed", async () => {

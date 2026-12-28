@@ -1,4 +1,4 @@
-import type { GradeLevel } from "@kidlearn/db";
+import type { GradeLevel, Prisma } from "@kidlearn/db";
 import {
   type ClassProgress,
   type ClassProgressReport,
@@ -9,13 +9,16 @@ import {
 } from "@kidlearn/types";
 import { prisma } from "../../config/prisma.js";
 import { visibleLessonWhere } from "../../shared/utils/published-for-child.js";
+import { consentedParent } from "./consented-parent.js";
 
-/** Progress per class and subject (FR-CMS-07). Totals only: no child id leaves this service (NFR-SAFE-02). */
+/** Progress per class and subject (FR-CMS-07). Totals only: no child id leaves this service (NFR-SAFE-02). Only children
+ * whose parent accepted the current text are counted; earlier texts said nobody but the parent saw any progress. */
 export async function getClassProgressReport(
   now = new Date(),
 ): Promise<ClassProgressReport> {
   const counts = await prisma.childProfile.groupBy({
     by: ["gradeLevel"],
+    where: { parent: { is: consentedParent } },
     _count: { _all: true },
   });
   const childrenIn = new Map(
@@ -31,16 +34,25 @@ export async function getClassProgressReport(
   return { classes, generatedAt: now.toISOString() };
 }
 
+/** Few enough that a figure would describe a particular child. Zero is safe: it describes nobody. */
+function isTooFew(children: number): boolean {
+  return children > 0 && children < MIN_CHILDREN_FOR_CLASS_PROGRESS;
+}
+
 async function getClassProgress(
   gradeLevel: GradeLevel,
   children: number,
 ): Promise<ClassProgress> {
   // An empty class has nobody to protect, and still shows which subjects it would have.
-  if (children > 0 && children < MIN_CHILDREN_FOR_CLASS_PROGRESS) {
+  if (isTooFew(children)) {
     return { gradeLevel, children, isWithheld: true, subjects: [] };
   }
 
   const visibleLesson = visibleLessonWhere({ gradeLevel });
+  const countedChild = {
+    gradeLevel,
+    parent: { is: consentedParent },
+  } satisfies Prisma.ChildProfileWhereInput;
 
   const [lessons, progress] = await Promise.all([
     prisma.lesson.findMany({
@@ -65,7 +77,7 @@ async function getClassProgress(
     // Grouped by lesson, so the rows are bounded by the curriculum and not by the number of children.
     prisma.lessonProgress.groupBy({
       by: ["lessonId"],
-      where: { child: { is: { gradeLevel } }, lesson: { is: visibleLesson } },
+      where: { child: { is: countedChild }, lesson: { is: visibleLesson } },
       _count: { completedAt: true, score: true },
       _sum: { score: true },
     }),
@@ -109,33 +121,60 @@ async function getClassProgress(
     ordered.map(async (tally): Promise<ClassSubjectProgress> => {
       const { subject } = tally;
       const name = toLocaleMap(subject.translations, (row) => row.name);
-      return {
+      const inSubject = {
+        lesson: {
+          is: { AND: [visibleLesson, { topic: { subjectId: subject.id } }] },
+        },
+      } satisfies Prisma.LessonProgressWhereInput;
+
+      // Distinct children cannot be summed from the per-lesson rows: one child starts many lessons.
+      const [childrenStarted, childrenScored] = await Promise.all([
+        prisma.childProfile.count({
+          where: { ...countedChild, lessonProgress: { some: inSubject } },
+        }),
+        prisma.childProfile.count({
+          where: {
+            ...countedChild,
+            lessonProgress: { some: { ...inSubject, score: { not: null } } },
+          },
+        }),
+      ]);
+
+      const labels = {
         subjectId: subject.id,
         slug: subject.slug,
         name: { en: name.en ?? subject.name, bn: name.bn ?? null },
         lessons: tally.lessons,
-        // Distinct children cannot be summed from the per-lesson rows: one child starts many lessons.
-        childrenStarted: await prisma.childProfile.count({
-          where: {
-            gradeLevel,
-            lessonProgress: {
-              some: {
-                lesson: {
-                  is: {
-                    AND: [visibleLesson, { topic: { subjectId: subject.id } }],
-                  },
-                },
-              },
-            },
-          },
-        }),
+      };
+
+      // A big class is no cover for the few who have started: their totals are still only theirs.
+      if (isTooFew(childrenStarted)) {
+        return {
+          ...labels,
+          isWithheld: true,
+          childrenStarted: null,
+          lessonsCompleted: null,
+          percent: null,
+          averageScore: null,
+          isAverageScoreWithheld: true,
+        };
+      }
+
+      const isAverageScoreWithheld = isTooFew(childrenScored);
+      return {
+        ...labels,
+        isWithheld: false,
+        childrenStarted,
         lessonsCompleted: tally.completed,
         percent:
           children === 0
             ? null
             : Math.round((100 * tally.completed) / (children * tally.lessons)),
         averageScore:
-          tally.scored === 0 ? null : Math.round(tally.scoreSum / tally.scored),
+          tally.scored === 0 || isAverageScoreWithheld
+            ? null
+            : Math.round(tally.scoreSum / tally.scored),
+        isAverageScoreWithheld,
       };
     }),
   );

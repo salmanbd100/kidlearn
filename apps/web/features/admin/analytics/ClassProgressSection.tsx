@@ -3,6 +3,7 @@
 import {
   type ClassProgress,
   type ClassProgressReport,
+  type ClassSubjectProgress,
   MIN_CHILDREN_FOR_CLASS_PROGRESS,
 } from "@kidlearn/types";
 import { Button } from "@kidlearn/ui";
@@ -57,8 +58,9 @@ export function ClassProgressSection({ refreshes }: { refreshes: number }) {
           Progress by class and subject
         </h2>
         <p className="max-w-prose text-muted-foreground text-sm">
-          Totals for every child now in the class, over the lessons they can
-          open today.
+          Totals for the children now in each class, over the lessons they can
+          open today. A child is counted once their parent has accepted the
+          current permission text.
         </p>
       </div>
 
@@ -151,23 +153,7 @@ function ClassCard({ progress }: { progress: ClassProgress }) {
                   >
                     {subject.name.en}
                   </th>
-                  <td className={CELL}>
-                    {subject.childrenStarted} of {children}
-                  </td>
-                  <td className={CELL}>
-                    {subject.lessonsCompleted} of {children * subject.lessons}
-                  </td>
-                  <td className={CELL}>
-                    <Percent
-                      value={subject.percent}
-                      label={`${GRADE_LABELS[gradeLevel]} ${subject.name.en}`}
-                    />
-                  </td>
-                  <td className={CELL}>
-                    {subject.averageScore === null
-                      ? "No quizzes yet"
-                      : `${subject.averageScore}%`}
-                  </td>
+                  <SubjectFigures progress={progress} subject={subject} />
                 </tr>
               ))}
             </tbody>
@@ -176,6 +162,45 @@ function ClassCard({ progress }: { progress: ClassProgress }) {
       )}
     </article>
   );
+}
+
+function SubjectFigures({
+  progress: { gradeLevel, children },
+  subject,
+}: {
+  progress: ClassProgress;
+  subject: ClassSubjectProgress;
+}) {
+  if (subject.isWithheld) {
+    return (
+      <td colSpan={4} className="px-4 py-3 text-muted-foreground">
+        {`Too few children to show progress. It appears once ${MIN_CHILDREN_FOR_CLASS_PROGRESS} have started.`}
+      </td>
+    );
+  }
+  return (
+    <>
+      <td className={CELL}>
+        {subject.childrenStarted} of {children}
+      </td>
+      <td className={CELL}>
+        {subject.lessonsCompleted} of {children * subject.lessons}
+      </td>
+      <td className={CELL}>
+        <Percent
+          value={subject.percent}
+          label={`${GRADE_LABELS[gradeLevel]} ${subject.name.en}`}
+        />
+      </td>
+      <td className={CELL}>{averageScoreText(subject)}</td>
+    </>
+  );
+}
+
+function averageScoreText(subject: ClassSubjectProgress): string {
+  if (subject.isAverageScoreWithheld) return "Too few scores to show";
+  if (subject.averageScore === null) return "No quizzes yet";
+  return `${subject.averageScore}%`;
 }
 
 function Percent({ value, label }: { value: number | null; label: string }) {
