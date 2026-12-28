@@ -73,6 +73,16 @@ render mascot-ocean-dolphin 512 512 "#B3E5FC" <<'EOF'
 <path d="M40 420 Q 130 385 220 420 Q 310 455 470 415" stroke="#4FC3F7" stroke-width="16" fill="none" stroke-linecap="round"/>
 EOF
 
+render mascot-space-rocket 512 512 "#D1C4E9" <<'EOF'
+<circle cx="90" cy="110" r="9" fill="#FFFFFF"/><circle cx="420" cy="90" r="11" fill="#FFFFFF"/><circle cx="440" cy="330" r="8" fill="#FFFFFF"/><circle cx="70" cy="350" r="10" fill="#FFFFFF"/>
+<path d="M190 300 L 130 390 L 200 370 Z" fill="#FF7043"/><path d="M322 300 L 382 390 L 312 370 Z" fill="#FF7043"/>
+<path d="M226 380 Q 256 480 286 380 Z" fill="#FFD54F"/>
+<path d="M256 70 Q 350 170 322 380 L 190 380 Q 162 170 256 70 Z" fill="#4527A0"/>
+<circle cx="256" cy="225" r="56" fill="#E1F5FE"/>
+<circle cx="238" cy="218" r="8" fill="#311B92"/><circle cx="274" cy="218" r="8" fill="#311B92"/>
+<path d="M236 242 Q 256 262 276 242" stroke="#311B92" stroke-width="7" fill="none" stroke-linecap="round"/>
+EOF
+
 echo "story covers"
 
 render story-sharing-monkey 512 512 "#E8F5E9" <<'EOF'

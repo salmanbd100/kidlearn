@@ -259,16 +259,6 @@ export function ActivityEditor({
               {draft.rows * draft.cols} pieces. The slots are generated from the
               grid — there is nothing to author about which cell is which.
             </p>
-
-            <Field
-              id="activity-pre-placed"
-              label="Pre-placed pieces"
-              value={draft.prePlaced}
-              error={issues.under(["prePlaced"])}
-              isDisabled={isBusy}
-              hint="Slot indexes that start already filled, comma separated — how a 3×3 is made gentle enough for Nursery. At least one must be left for the child."
-              onChange={(prePlaced) => update({ prePlaced })}
-            />
           </Fieldset>
         ) : null}
 

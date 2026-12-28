@@ -296,5 +296,9 @@ function describeRule(badge: AdminBadge): string {
       ? `${many} quiz questions right in ${rule.topicSlug}`
       : `${many} lesson${many === 1 ? "" : "s"} in ${rule.topicSlug}`;
   }
+  if ("subjectSlug" in rule) {
+    const many = rule.count === "all" ? "every" : rule.count;
+    return `${many} lesson${many === 1 ? "" : "s"} in ${rule.subjectSlug}, in the child's class`;
+  }
   return `${rule.count} stories finished`;
 }

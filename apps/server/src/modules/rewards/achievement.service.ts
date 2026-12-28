@@ -9,6 +9,7 @@ import { logger } from "../../config/logger.js";
 import { prisma } from "../../config/prisma.js";
 import {
   type BadgeFacts,
+  badgeRuleSubjectSlug,
   badgeRuleTopicSlug,
   evaluateBadgeRule,
 } from "../../shared/utils/badge-rules.js";
@@ -68,11 +69,62 @@ export function meetsUnlockCriteria(
   );
 }
 
+async function loadSubjectLessonCounts(
+  tx: AchievementClient,
+  child: ChildProfile,
+  subjectSlugs: readonly string[],
+): Promise<Map<string, { completed: number; totalPublished: number }>> {
+  const counts = new Map<
+    string,
+    { completed: number; totalPublished: number }
+  >();
+  if (subjectSlugs.length === 0) return counts;
+
+  const visible = visibleLessonWhere(child);
+  const lessons = await tx.lesson.findMany({
+    where: {
+      ...visible,
+      topic: {
+        is: {
+          ...visible.topic.is,
+          subject: {
+            is: {
+              ...visible.topic.is.subject.is,
+              slug: { in: [...subjectSlugs] },
+            },
+          },
+        },
+      },
+    },
+    select: {
+      topic: { select: { subject: { select: { slug: true } } } },
+      progress: {
+        where: { childId: child.id, completedAt: { not: null } },
+        select: { id: true },
+      },
+    },
+  });
+
+  for (const lesson of lessons) {
+    const { slug } = lesson.topic.subject;
+    const { completed, totalPublished } = counts.get(slug) ?? {
+      completed: 0,
+      totalPublished: 0,
+    };
+    counts.set(slug, {
+      completed: completed + (lesson.progress.length > 0 ? 1 : 0),
+      totalPublished: totalPublished + 1,
+    });
+  }
+  return counts;
+}
+
 async function loadBadgeFacts(
   tx: AchievementClient,
   child: ChildProfile,
   streakCurrent: number,
   topicSlugs: readonly string[],
+  subjectSlugs: readonly string[],
 ): Promise<BadgeFacts> {
   const childId = child.id;
   const visible = visibleLessonWhere(child);
@@ -153,6 +205,12 @@ async function loadBadgeFacts(
     correctPerTopic.set(slug, (correctPerTopic.get(slug) ?? 0) + 1);
   }
 
+  const lessonsPerSubject = await loadSubjectLessonCounts(
+    tx,
+    child,
+    subjectSlugs,
+  );
+
   // Counted from the ledger, not a `Story` join: the story player calls the same completion-reward service with the story as `sourceId`.
   const storyGrants = await tx.rewardLedger.findMany({
     where: { childId, sourceType: "story_completion" },
@@ -164,6 +222,8 @@ async function loadBadgeFacts(
       completed: completedPerTopic.get(slug) ?? 0,
       totalPublished: publishedPerTopic.get(slug) ?? 0,
     }),
+    lessonsInSubject: (slug) =>
+      lessonsPerSubject.get(slug) ?? { completed: 0, totalPublished: 0 },
     storiesCompleted: new Set(storyGrants.map((row) => row.sourceId)).size,
     streakCurrent,
     correctQuestionsInTopic: (slug) => correctPerTopic.get(slug) ?? 0,
@@ -197,15 +257,21 @@ export async function findNewlyEarnedBadges(
   const candidates = badges.filter((badge) => !earnedIds.has(badge.id));
   if (candidates.length === 0) return [];
 
-  const topicSlugs = [
+  const scopeSlugs = (read: (rule: unknown) => string | undefined) => [
     ...new Set(
       candidates
-        .map((badge) => badgeRuleTopicSlug(badge.rule))
+        .map((badge) => read(badge.rule))
         .filter((slug): slug is string => slug !== undefined),
     ),
   ];
 
-  const facts = await loadBadgeFacts(tx, child, streakCurrent, topicSlugs);
+  const facts = await loadBadgeFacts(
+    tx,
+    child,
+    streakCurrent,
+    scopeSlugs(badgeRuleTopicSlug),
+    scopeSlugs(badgeRuleSubjectSlug),
+  );
 
   return candidates
     .filter((badge) => evaluateBadgeRule(badge.ruleType, badge.rule, facts))

@@ -35,11 +35,7 @@ export function usePuzzleState(
   feedback: ActivityFeedback,
   onActivityComplete: () => void,
 ): PuzzleState {
-  const [filled, setFilled] = useState<ReadonlySet<number>>(
-    // Lazily from the payload: `prePlaced` starts a Nursery puzzle part-built and never covers the
-    // whole board.
-    () => new Set(definition.prePlaced ?? []),
-  );
+  const [filled, setFilled] = useState<ReadonlySet<number>>(new Set());
   const [isComplete, setIsComplete] = useState(false);
   const { wiggle, requestWiggle } = useWiggle();
 

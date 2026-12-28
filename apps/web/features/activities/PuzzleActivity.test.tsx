@@ -1,5 +1,5 @@
 import type { DragEndEvent } from "@dnd-kit/core";
-import { validPuzzle, validPuzzlePrePlaced } from "@kidlearn/types";
+import { validPuzzle } from "@kidlearn/types";
 import {
   act,
   fireEvent,
@@ -74,14 +74,6 @@ describe("usePuzzleState", () => {
 
     expect([...result.current.filled]).toEqual([]);
     expect(result.current.isComplete).toBe(false);
-  });
-
-  it("starts with the prePlaced slots already filled", () => {
-    const { result } = renderHook(() =>
-      usePuzzleState(validPuzzlePrePlaced, feedbackSpy(), vi.fn()),
-    );
-
-    expect([...result.current.filled].sort()).toEqual([0, 1, 2]);
   });
 
   it("fills the slot a piece belongs to and cheers", () => {
@@ -242,25 +234,6 @@ describe("usePuzzleState", () => {
     expect(onActivityComplete).not.toHaveBeenCalled();
   });
 
-  it("counts the prePlaced slots towards completion", () => {
-    vi.useFakeTimers();
-    const onActivityComplete = vi.fn();
-    const { result } = renderHook(() =>
-      usePuzzleState(validPuzzlePrePlaced, feedbackSpy(), onActivityComplete),
-    );
-
-    for (const slot of validPuzzlePrePlaced.slots.slice(3)) {
-      act(() =>
-        result.current.handleDragEnd(dropPiece(slot.index, slot.index)),
-      );
-    }
-    act(() => {
-      vi.advanceTimersByTime(SHINE_MS);
-    });
-
-    expect(onActivityComplete).toHaveBeenCalledTimes(1);
-  });
-
   it("reports completion exactly once, however often it re-renders", () => {
     vi.useFakeTimers();
     const onActivityComplete = vi.fn();
@@ -326,17 +299,6 @@ describe("PuzzleActivity", () => {
         "empty",
       );
     }
-  });
-
-  it("keeps a prePlaced piece out of the tray and its slot filled", () => {
-    renderActivity(validPuzzlePrePlaced);
-
-    expect(screen.getByTestId("puzzle-slot-0")).toHaveAttribute(
-      "data-state",
-      "filled",
-    );
-    expect(screen.queryByTestId("puzzle-piece-0")).not.toBeInTheDocument();
-    expect(screen.getByTestId("puzzle-piece-3")).toBeInTheDocument();
   });
 
   it("crops each piece to its own cell of the one shared image", () => {

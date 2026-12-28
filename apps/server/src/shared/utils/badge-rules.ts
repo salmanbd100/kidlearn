@@ -1,6 +1,7 @@
 import {
   BADGE_RULE_SCHEMAS,
   type BadgeRuleType,
+  LessonsCompletedInSubjectRuleSchema,
   LessonsCompletedInTopicRuleSchema,
   QuizCorrectInTopicRuleSchema,
   StoriesCompletedRuleSchema,
@@ -12,11 +13,14 @@ import { logger } from "../../config/logger.js";
 // Badges are data, not code (FR-GAM-04). A malformed or unknown rule warns and counts as unmet, never throws,
 // so a bad admin row cannot break a lesson completion.
 
+interface LessonCounts {
+  completed: number;
+  totalPublished: number;
+}
+
 export interface BadgeFacts {
-  lessonsInTopic: (topicSlug: string) => {
-    completed: number;
-    totalPublished: number;
-  };
+  lessonsInTopic: (topicSlug: string) => LessonCounts;
+  lessonsInSubject: (subjectSlug: string) => LessonCounts;
   storiesCompleted: number;
   streakCurrent: number;
   correctQuestionsInTopic: (topicSlug: string) => number;
@@ -41,6 +45,15 @@ function parsed<TRule>(
   return evaluate(result.data);
 }
 
+/** `"all"` of nothing is not "all done"; otherwise an empty topic or subject gives its badge to everyone. */
+function meetsLessonCount(
+  { completed, totalPublished }: LessonCounts,
+  count: number | "all",
+): boolean {
+  if (count === "all") return totalPublished > 0 && completed >= totalPublished;
+  return completed >= count;
+}
+
 /** Keyed by the shared union, so a rule type added without an evaluator fails `pnpm typecheck`. */
 export const BADGE_RULE_EVALUATORS: Record<BadgeRuleType, Evaluator> = {
   lessons_completed_in_topic: (rule, facts) =>
@@ -48,14 +61,17 @@ export const BADGE_RULE_EVALUATORS: Record<BadgeRuleType, Evaluator> = {
       LessonsCompletedInTopicRuleSchema,
       "lessons_completed_in_topic",
       rule,
-      ({ topicSlug, count }) => {
-        const { completed, totalPublished } = facts.lessonsInTopic(topicSlug);
-        // A topic with nothing published is not "all done"; otherwise its badge goes to everyone.
-        if (count === "all") {
-          return totalPublished > 0 && completed >= totalPublished;
-        }
-        return completed >= count;
-      },
+      ({ topicSlug, count }) =>
+        meetsLessonCount(facts.lessonsInTopic(topicSlug), count),
+    ),
+
+  lessons_completed_in_subject: (rule, facts) =>
+    parsed(
+      LessonsCompletedInSubjectRuleSchema,
+      "lessons_completed_in_subject",
+      rule,
+      ({ subjectSlug, count }) =>
+        meetsLessonCount(facts.lessonsInSubject(subjectSlug), count),
     ),
 
   stories_completed: (rule, facts) =>
@@ -112,4 +128,11 @@ const TopicScopedRuleSchema = z.object({ topicSlug: z.string().min(1) });
 export function badgeRuleTopicSlug(rule: unknown): string | undefined {
   const result = TopicScopedRuleSchema.safeParse(rule);
   return result.success ? result.data.topicSlug : undefined;
+}
+
+const SubjectScopedRuleSchema = z.object({ subjectSlug: z.string().min(1) });
+
+export function badgeRuleSubjectSlug(rule: unknown): string | undefined {
+  const result = SubjectScopedRuleSchema.safeParse(rule);
+  return result.success ? result.data.subjectSlug : undefined;
 }

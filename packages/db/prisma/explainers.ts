@@ -231,6 +231,75 @@ const DECKS: Record<string, Explainer> = {
       },
     ],
   },
+  // Class 3: five cards, a term at a time (`content-authoring-playbook.md` §4).
+  "living-or-not": {
+    schemaVersion: 1,
+    cards: [
+      {
+        id: "living-look-around",
+        layout: "image-top",
+        title: { en: "Look around you", bn: "চারপাশে তাকাও" },
+        body: {
+          en: "You can see trees, birds, stones and chairs. Some of them are living things. Some are not. How can we tell?",
+          bn: "তুমি গাছ, পাখি, পাথর আর চেয়ার দেখতে পাও। কিছু জিনিস জীব, কিছু জীব নয়। কীভাবে বুঝব?",
+        },
+        image: picture("tree + stone", "4527A0", {
+          en: "A tree beside a large stone",
+          bn: "একটি বড় পাথরের পাশে একটি গাছ",
+        }),
+      },
+      {
+        id: "living-signs",
+        layout: "image-left",
+        title: { en: "Living things grow", bn: "জীব বেড়ে ওঠে" },
+        body: {
+          en: "A living thing grows, breathes and needs food and water. It can also have young ones.",
+          bn: "জীব বেড়ে ওঠে, শ্বাস নেয় এবং তার খাদ্য ও পানি লাগে। জীব থেকে নতুন জীবের জন্ম হয়।",
+        },
+        image: picture("seedling", "2E7D32", {
+          en: "A small seedling with two leaves",
+          bn: "দুটি পাতাসহ একটি ছোট চারা",
+        }),
+        keyTerm: { en: "living thing", bn: "জীব" },
+      },
+      {
+        id: "living-non-living",
+        layout: "image-left",
+        title: { en: "Non-living things", bn: "জড় বস্তু" },
+        body: {
+          en: "A stone does not eat, breathe or grow. A chair does not either. They are non-living.",
+          bn: "পাথর খায় না, শ্বাস নেয় না, বাড়েও না। চেয়ারও তাই। এগুলো জড়।",
+        },
+        image: picture("stone", "616161", {
+          en: "A grey stone",
+          bn: "একটি ধূসর পাথর",
+        }),
+        keyTerm: { en: "non-living thing", bn: "জড়" },
+      },
+      {
+        id: "living-plants",
+        layout: "image-left",
+        title: { en: "Plants are living too", bn: "উদ্ভিদও জীব" },
+        body: {
+          en: "A plant cannot walk like a cow. But it grows, breathes and needs water, so it is living.",
+          bn: "উদ্ভিদ গরুর মতো হাঁটতে পারে না। কিন্তু এটি বাড়ে, শ্বাস নেয় এবং এর পানি লাগে, তাই এটি জীব।",
+        },
+        image: picture("mango tree", "558B2F", {
+          en: "A mango tree full of fruit",
+          bn: "ফলে ভরা একটি আম গাছ",
+        }),
+      },
+      {
+        id: "living-detective",
+        layout: "example",
+        title: { en: "Be a detective", bn: "গোয়েন্দা হও" },
+        body: {
+          en: "A toy car moves. Does it eat? No. Does it grow? No. So a toy car is non-living!",
+          bn: "খেলনা গাড়ি চলে। এটি কি খায়? না। বাড়ে? না। তাই খেলনা গাড়ি জড়!",
+        },
+      },
+    ],
+  },
 };
 
 /** The lesson's deck as JSON for Prisma, parsed first so a broken fixture fails the seed rather than the player. */

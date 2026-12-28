@@ -20,19 +20,29 @@ import { optionValue } from "@/features/admin/ui/select-option";
 
 const RULE_LABELS: Record<BadgeRuleType, string> = {
   lessons_completed_in_topic: "Finish lessons in a topic",
+  lessons_completed_in_subject: "Finish lessons in a subject",
   stories_completed: "Finish stories",
   streak_days: "Keep a learning streak",
   quiz_correct_in_topic: "Answer quiz questions correctly in a topic",
 };
 
+/** The lesson-counting rules also take `all`; what that covers differs, so each names its own scope. */
+const ALL_COUNT_HINTS: Partial<Record<BadgeRuleType, string>> = {
+  lessons_completed_in_topic: "every published lesson in the topic",
+  lessons_completed_in_subject:
+    "every published lesson in the subject for the child's class",
+};
+
 const PARAMETER_LABELS = {
   topicSlug: "Topic slug",
+  subjectSlug: "Subject slug",
   count: "How many",
   days: "How many days",
 } as const;
 
 type RuleDraft = {
   topicSlug: string;
+  subjectSlug: string;
   count: string;
   days: string;
 };
@@ -65,6 +75,7 @@ export function BadgeForm({
 
   const isEditing = existing !== undefined;
   const parameters = BADGE_RULE_PARAMETERS[ruleType];
+  const allCountHint = ALL_COUNT_HINTS[ruleType];
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -172,10 +183,13 @@ export function BadgeForm({
               value={rule[parameter]}
               required
               disabled={isBusy}
-              inputMode={parameter === "topicSlug" ? "text" : "numeric"}
+              inputMode={
+                parameter === "topicSlug" || parameter === "subjectSlug"
+                  ? "text"
+                  : "numeric"
+              }
               aria-describedby={
-                parameter === "count" &&
-                ruleType === "lessons_completed_in_topic"
+                parameter === "count" && allCountHint !== undefined
                   ? "badge-rule-count-hint"
                   : undefined
               }
@@ -186,14 +200,12 @@ export function BadgeForm({
                 }))
               }
             />
-            {parameter === "count" &&
-            ruleType === "lessons_completed_in_topic" ? (
+            {parameter === "count" && allCountHint !== undefined ? (
               <p
                 id="badge-rule-count-hint"
                 className="text-muted-foreground text-xs"
               >
-                A number, or <code>all</code> for every published lesson in the
-                topic.
+                A number, or <code>all</code> for {allCountHint}.
               </p>
             ) : null}
           </div>
@@ -219,12 +231,18 @@ export function BadgeForm({
 }
 
 function ruleDraftFrom(existing: AdminBadge | undefined): RuleDraft {
-  const blank: RuleDraft = { topicSlug: "", count: "", days: "" };
+  const blank: RuleDraft = {
+    topicSlug: "",
+    subjectSlug: "",
+    count: "",
+    days: "",
+  };
   if (existing === undefined) return blank;
 
   const rule = existing.rule;
   return {
     topicSlug: "topicSlug" in rule ? rule.topicSlug : "",
+    subjectSlug: "subjectSlug" in rule ? rule.subjectSlug : "",
     count: "count" in rule ? String(rule.count) : "",
     days: "days" in rule ? String(rule.days) : "",
   };
@@ -236,6 +254,9 @@ function compileRule(ruleType: BadgeRuleType, rule: RuleDraft): unknown {
 
   if (ruleType === "streak_days") return { days: toNumber(rule.days) };
   if (ruleType === "stories_completed") return { count };
+  if (ruleType === "lessons_completed_in_subject") {
+    return { subjectSlug: rule.subjectSlug, count };
+  }
   return { topicSlug: rule.topicSlug, count };
 }
 
