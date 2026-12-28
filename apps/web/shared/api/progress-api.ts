@@ -4,7 +4,7 @@ import type {
   LessonProgressResponse,
   LessonStep,
   LessonStepReport,
-  QuizResponseRecord,
+  QuizResponseRecordBody,
   QuizScoreResponse,
   RewardSummaryResponse,
   SessionEventRecordResponse,
@@ -85,7 +85,7 @@ export function sendSessionEvent(
 
 export function submitQuizResponses(
   quizId: string,
-  responses: readonly QuizResponseRecord[],
+  responses: readonly QuizResponseRecordBody[],
 ): Promise<ApiResult<QuizScoreResponse>> {
   return apiFetch(`/api/progress/quizzes/${quizId}/responses`, {
     method: "POST",

@@ -1,7 +1,7 @@
 "use client";
 
 import { LESSON_NAMESPACE } from "@kidlearn/i18n";
-import type { QuizResponseRecord } from "@kidlearn/types";
+import type { QuizResponseRecordBody } from "@kidlearn/types";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityUnavailable } from "@/features/activities/ActivityUnavailable";
@@ -42,11 +42,13 @@ export function QuizStep({
 
       // `isFirstAttemptCorrect` is dropped: the server derives it from `attempts` (`backend.md
       // §8`). The two derivations must agree, via the shared `evaluateAnswer`.
-      const wire: QuizResponseRecord[] = records.map(
-        ({ questionId, answer, attempts }) => ({
+      const wire: QuizResponseRecordBody[] = records.map(
+        ({ questionId, answer, attempts, hintsUsed }) => ({
           questionId,
           answer,
           attempts,
+          // Left out at 0: the web can deploy minutes before the API, whose old schema refuses the field.
+          ...(hintsUsed > 0 && { hintsUsed }),
         }),
       );
 

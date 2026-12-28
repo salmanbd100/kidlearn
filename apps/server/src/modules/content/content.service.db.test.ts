@@ -354,7 +354,14 @@ describe("the served mix (spec 48)", () => {
         child,
         quiz.id,
         {
-          responses: [{ questionId: unserved.id, answer: "ball", attempts: 1 }],
+          responses: [
+            {
+              questionId: unserved.id,
+              answer: "ball",
+              attempts: 1,
+              hintsUsed: 0,
+            },
+          ],
         },
         log,
       ),
@@ -369,6 +376,7 @@ describe("the served mix (spec 48)", () => {
           questionId,
           answer: index === 0 ? "ball" : "run",
           attempts: 1,
+          hintsUsed: 0,
         })),
       },
       log,

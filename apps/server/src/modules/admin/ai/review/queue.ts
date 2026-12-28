@@ -18,6 +18,7 @@ import {
   readClient,
   readGradeLevels,
   readLanguages,
+  readQuizzesQuestions,
   toEntity,
   UNTITLED_QUIZ,
 } from "./job.js";
@@ -185,6 +186,10 @@ export async function buildDetail(
 ): Promise<AiJobDetailDto> {
   const linked = await linkedContentRows(row.id, tx);
   const assets = await readJobAssets(row, tx);
+  const questions = await readQuizzesQuestions(
+    linked.filter((one) => one.resource === "quizzes").map((one) => one.id),
+    tx,
+  );
 
   return {
     ...toSummary(row, entityLabel(row, linked)),
@@ -193,7 +198,11 @@ export async function buildDetail(
     reviewerId: row.reviewerId,
     reviewNote: row.reviewNote,
     updatedAt: row.updatedAt,
-    entities: linked.map(toEntity),
+    entities: linked.map((one) =>
+      one.resource === "quizzes"
+        ? { ...toEntity(one), questions: questions.get(one.id) ?? [] }
+        : toEntity(one),
+    ),
     assets,
     blockers: await readBlockers(row, linked, tx),
   };

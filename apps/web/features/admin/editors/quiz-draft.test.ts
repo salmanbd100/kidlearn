@@ -4,6 +4,7 @@ import {
   validDragAnswer,
   validMatchPair,
   validMcq,
+  validMcqWithHints,
   validMcqWithoutAudio,
   validPictureSelect,
 } from "@kidlearn/types";
@@ -151,10 +152,43 @@ describe("compileQuestion", () => {
   });
 });
 
+describe("difficulty and hints (FR-QUIZ-09..10)", () => {
+  it("tags a new question medium and leaves blank hints out", () => {
+    expect(compileQuestion(filledMcqDraft())).toMatchObject({
+      difficulty: "medium",
+    });
+    expect(compileQuestion(filledMcqDraft())).not.toHaveProperty("hints");
+  });
+
+  it("reports the missing locale of a half-written hint on its own field", () => {
+    const draft = filledMcqDraft();
+    draft.hints[0].en = "Think of fruit.";
+
+    const parsed = QUIZ_QUESTION_SCHEMAS.mcq.safeParse(compileQuestion(draft));
+
+    expect(parsed.error?.issues.map((one) => one.path.join("."))).toEqual([
+      "hints.0.bn",
+    ]);
+  });
+
+  it("reports a blank first hint rather than moving the second into its place", () => {
+    const draft = filledMcqDraft();
+    draft.hints[1] = { en: "Think of fruit.", bn: "ফলের কথা ভাবো।" };
+
+    const parsed = QUIZ_QUESTION_SCHEMAS.mcq.safeParse(compileQuestion(draft));
+
+    expect(parsed.error?.issues.map((one) => one.path.join("."))).toEqual([
+      "hints.0.en",
+      "hints.0.bn",
+    ]);
+  });
+});
+
 describe("draftFromDefinition", () => {
   it.each([
     ["mcq", validMcq],
     ["mcq without narration", validMcqWithoutAudio],
+    ["mcq with a tier and hints", validMcqWithHints],
     ["picture_select", validPictureSelect],
     ["match_pair", validMatchPair],
     ["drag_answer", validDragAnswer],

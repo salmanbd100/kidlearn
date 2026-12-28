@@ -170,6 +170,8 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         "One quiz and every question it holds, in `sortOrder` — the question editor's only read.",
         "",
         "Each `definition` is the stored JSONB, whatever its status: this is the authoring view, and a draft question is precisely what an author has opened the page to fix.",
+        "",
+        "`gradeLevels` are the classes of the lesson that uses this quiz, empty when none does. The editor sizes the pool from the lowest of them: how many questions a child is served, and how many of each difficulty the pool should hold.",
       ].join("\n"),
       parameters: [quizId],
       responses: {

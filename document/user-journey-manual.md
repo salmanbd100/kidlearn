@@ -325,7 +325,7 @@ flowchart TD
 
 **What's earned (server-computed):**
 - **+2 stars** for completing the lesson, **+1 star** for attempting the quiz.
-- **+2 coins** per correct quiz answer (fewer when a hint was used — FR-QUIZ-09, spec 48).
+- **+2 coins** for a quiz answer right first time, **+1** for one right on the second try without a hint, and none after that or once a hint was opened (FR-QUIZ-09, spec 48).
 - **+5 coins** once per day for the first activity completed.
 
 🎈 **Resilience:** even if the network hiccups and the server can't confirm, **the celebration still plays warmly** — the child never sees an error or blank screen. And on a *replay*, the celebration is identical even though no new rewards are granted — the child never feels "this counted for nothing."

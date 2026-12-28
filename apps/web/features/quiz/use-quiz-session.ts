@@ -1,5 +1,6 @@
 "use client";
 
+import { QUIZ_HINTS_MAX } from "@kidlearn/types";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import type { QuizAnswerRecord, QuizAnswerValue } from "./types";
 
@@ -8,19 +9,32 @@ export interface QuizSessionState {
   currentIndex: number;
   attempts: number;
   isFirstAttemptCorrect: boolean;
+  /** A wrong attempt has been made on the question on screen: what offers its hints (FR-QUIZ-09). */
+  hasMissed: boolean;
+  /** The last attempt was right, so the question is only waiting out its cheer. */
+  isSolved: boolean;
+  hintsUsed: number;
   records: readonly QuizAnswerRecord[];
 }
 
 export type QuizSessionEvent =
   | { type: "ATTEMPT"; isCorrect: boolean }
+  | { type: "HINT" }
   | { type: "COMMIT"; questionId: string; answer: QuizAnswerValue };
+
+const FRESH_QUESTION = {
+  attempts: 0,
+  isFirstAttemptCorrect: false,
+  hasMissed: false,
+  isSolved: false,
+  hintsUsed: 0,
+} as const;
 
 export function initialQuizSession(questionCount: number): QuizSessionState {
   return {
     questionCount,
     currentIndex: 0,
-    attempts: 0,
-    isFirstAttemptCorrect: false,
+    ...FRESH_QUESTION,
     records: [],
   };
 }
@@ -42,14 +56,23 @@ export function quizSessionReducer(
         attempts: state.attempts + 1,
         isFirstAttemptCorrect:
           state.attempts === 0 ? event.isCorrect : state.isFirstAttemptCorrect,
+        hasMissed: state.hasMissed || !event.isCorrect,
+        isSolved: event.isCorrect,
+      };
+
+    case "HINT":
+      // A hint tapped during the cheer would cost a coin the child has already earned.
+      if (!state.hasMissed || state.isSolved) return state;
+      return {
+        ...state,
+        hintsUsed: Math.min(state.hintsUsed + 1, QUIZ_HINTS_MAX),
       };
 
     case "COMMIT":
       return {
         ...state,
         currentIndex: state.currentIndex + 1,
-        attempts: 0,
-        isFirstAttemptCorrect: false,
+        ...FRESH_QUESTION,
         records: [
           ...state.records,
           {
@@ -59,6 +82,7 @@ export function quizSessionReducer(
             // A commit always follows its attempt, so this floor never binds in the app; it stops
             // `attempts: 0` reaching a parent's report.
             attempts: Math.max(state.attempts, 1),
+            hintsUsed: state.hintsUsed,
           },
         ],
       };
@@ -68,9 +92,12 @@ export function quizSessionReducer(
 export interface QuizSession {
   currentIndex: number;
   attempts: number;
+  hasMissed: boolean;
+  hintsUsed: number;
   records: readonly QuizAnswerRecord[];
   isFinished: boolean;
   attempt: (isCorrect: boolean) => void;
+  openHint: () => void;
   commit: (questionId: string, answer: QuizAnswerValue) => void;
 }
 
@@ -93,6 +120,8 @@ export function useQuizSession(
     [],
   );
 
+  const openHint = useCallback(() => dispatch({ type: "HINT" }), []);
+
   const commit = useCallback(
     (questionId: string, answer: QuizAnswerValue) =>
       dispatch({ type: "COMMIT", questionId, answer }),
@@ -113,11 +142,14 @@ export function useQuizSession(
     () => ({
       currentIndex: state.currentIndex,
       attempts: state.attempts,
+      hasMissed: state.hasMissed,
+      hintsUsed: state.hintsUsed,
       records: state.records,
       isFinished,
       attempt,
+      openHint,
       commit,
     }),
-    [state, isFinished, attempt, commit],
+    [state, isFinished, attempt, openHint, commit],
   );
 }

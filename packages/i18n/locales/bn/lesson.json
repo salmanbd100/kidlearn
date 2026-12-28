@@ -80,6 +80,9 @@
     "optionTried": "আগে চেষ্টা করা হয়েছে",
     "optionCorrect": "এটাই ঠিক!",
     "optionPicture": "{{number}} নম্বর ছবি",
+    "hint": "সূত্র",
+    "hintMore": "আরেকটি সূত্র",
+    "hintLabel": "সূত্র {{number}}:",
     "match": {
       "firstSet": "প্রথম দল",
       "secondSet": "দ্বিতীয় দল",

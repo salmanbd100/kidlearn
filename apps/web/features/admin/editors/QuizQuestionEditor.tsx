@@ -2,7 +2,9 @@
 
 import type { Locale, QuizQuestionType } from "@kidlearn/types";
 import {
+  DEFAULT_QUIZ_DIFFICULTY,
   LOCALES,
+  QUIZ_DIFFICULTIES,
   QUIZ_QUESTION_SCHEMAS,
   QUIZ_QUESTION_TYPES,
 } from "@kidlearn/types";
@@ -18,7 +20,10 @@ import {
 } from "@kidlearn/ui";
 import { useMemo, useState } from "react";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
-import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import {
+  DIFFICULTY_LABELS,
+  LOCALE_LABELS,
+} from "@/features/admin/ui/admin-labels";
 import { optionValue } from "@/features/admin/ui/select-option";
 import { QuizEngine } from "@/features/quiz/QuizEngine";
 import { MediaPicker } from "../media/MediaPicker";
@@ -122,6 +127,32 @@ export function QuizQuestionEditor({
               {QUIZ_QUESTION_TYPES.map((format) => (
                 <SelectMenuItem key={format} value={format}>
                   {FORMAT_LABELS[format]}
+                </SelectMenuItem>
+              ))}
+            </SelectMenuContent>
+          </SelectMenu>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="question-difficulty">Difficulty</Label>
+          <SelectMenu
+            value={draft.difficulty ?? DEFAULT_QUIZ_DIFFICULTY}
+            disabled={isBusy}
+            onValueChange={(value) =>
+              update({
+                difficulty: optionValue(
+                  QUIZ_DIFFICULTIES,
+                  value,
+                  DEFAULT_QUIZ_DIFFICULTY,
+                ),
+              })
+            }
+          >
+            <SelectMenuTrigger id="question-difficulty" size="sm" />
+            <SelectMenuContent>
+              {QUIZ_DIFFICULTIES.map((difficulty) => (
+                <SelectMenuItem key={difficulty} value={difficulty}>
+                  {DIFFICULTY_LABELS[difficulty]}
                 </SelectMenuItem>
               ))}
             </SelectMenuContent>
@@ -288,6 +319,43 @@ export function QuizQuestionEditor({
             </div>
           </>
         )}
+
+        <Fieldset
+          legend="Hints (optional)"
+          hint="Shown one at a time, only after a wrong answer. Say what to look at, never the answer."
+          error={issues.at(["hints"])}
+        >
+          {draft.hints.map((hint, index) => (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: a fixed pair of slots, never reordered.
+              key={index}
+              className="flex flex-col gap-3 rounded-(--radius) bg-muted/40 p-3"
+            >
+              {LOCALES.map((locale) => (
+                <Field
+                  key={locale}
+                  id={`hint-${index}-${locale}`}
+                  label={`Hint ${index + 1} (${LOCALE_LABELS[locale]})`}
+                  value={hint[locale]}
+                  error={issues.at(["hints", index, locale])}
+                  isDisabled={isBusy}
+                  onChange={(value) =>
+                    update({
+                      hints: draft.hints.map((one, position) =>
+                        position === index ? { ...one, [locale]: value } : one,
+                      ),
+                    })
+                  }
+                />
+              ))}
+              {issues.at(["hints", index]) ? (
+                <p role="alert" className="text-destructive text-xs">
+                  {issues.at(["hints", index])}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </Fieldset>
 
         {issues.unplaced.length > 0 ? (
           <div

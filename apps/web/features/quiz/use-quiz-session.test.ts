@@ -47,6 +47,7 @@ describe("quizSessionReducer", () => {
         answer: "apple",
         isFirstAttemptCorrect: true,
         attempts: 1,
+        hintsUsed: 0,
       },
     ]);
   });
@@ -65,6 +66,7 @@ describe("quizSessionReducer", () => {
         answer: "apple",
         isFirstAttemptCorrect: false,
         attempts: 2,
+        hintsUsed: 0,
       },
     ]);
   });
@@ -80,6 +82,36 @@ describe("quizSessionReducer", () => {
 
     expect(state.records[0]?.isFirstAttemptCorrect).toBe(true);
     expect(state.records[0]?.attempts).toBe(3);
+  });
+
+  it("counts the hints opened after a wrong attempt, up to two", () => {
+    const state = run(
+      initialQuizSession(2),
+      { type: "ATTEMPT", isCorrect: false },
+      { type: "HINT" },
+      { type: "HINT" },
+      { type: "HINT" },
+      { type: "ATTEMPT", isCorrect: true },
+      { type: "COMMIT", questionId: "q1", answer: "apple" },
+    );
+
+    expect(state.records[0]?.hintsUsed).toBe(2);
+    expect(state.hintsUsed).toBe(0);
+    expect(state.hasMissed).toBe(false);
+  });
+
+  it("ignores a hint before a wrong attempt, and one tapped during the cheer", () => {
+    const early = run(initialQuizSession(1), { type: "HINT" });
+    const late = run(
+      initialQuizSession(1),
+      { type: "ATTEMPT", isCorrect: false },
+      { type: "ATTEMPT", isCorrect: true },
+      { type: "HINT" },
+    );
+
+    expect(early.hintsUsed).toBe(0);
+    // The unaided second attempt has already earned its coin.
+    expect(late.hintsUsed).toBe(0);
   });
 
   it("moves to the next question on commit and starts its count fresh", () => {
@@ -110,12 +142,14 @@ describe("quizSessionReducer", () => {
         answer: "apple",
         isFirstAttemptCorrect: true,
         attempts: 1,
+        hintsUsed: 0,
       },
       {
         questionId: "q2",
         answer: "triangle",
         isFirstAttemptCorrect: false,
         attempts: 2,
+        hintsUsed: 0,
       },
     ]);
   });
@@ -176,12 +210,14 @@ describe("useQuizSession", () => {
         answer: "apple",
         isFirstAttemptCorrect: true,
         attempts: 1,
+        hintsUsed: 0,
       },
       {
         questionId: "q2",
         answer: "triangle",
         isFirstAttemptCorrect: false,
         attempts: 2,
+        hintsUsed: 0,
       },
     ]);
   });

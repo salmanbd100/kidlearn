@@ -16,6 +16,7 @@ import {
   SessionEventResponseSchema,
   StoryCompletionResponseSchema,
   validMcq,
+  validMcqWithHints,
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../openapi/assert-contract.js";
@@ -59,6 +60,7 @@ type QuizResponseRow = {
   answer: unknown;
   isCorrect: boolean;
   attempts: number;
+  hintsUsed: number;
   answeredAt: Date;
 };
 
@@ -444,11 +446,11 @@ beforeEach(() => {
   db.quizResponseCreateMany.mockImplementation(
     async ({ data }: { data: unknown }) => {
       const rows = (data as Omit<QuizResponseRow, "answeredAt">[]).map(
-        (row, index) => ({
+        (row) => ({
           ...row,
-          // Column default. Ordered so a replay's rows sort after the first run's, which "latest response per question" relies on.
+          // One stamp per submission, as the service writes, but spaced out: two runs in one test can share a real millisecond.
           answeredAt: new Date(
-            Date.UTC(2026, 7, 10, 9, 0, store.quizResponses.length + index),
+            Date.UTC(2026, 7, 10, 9, 0, store.quizResponses.length),
           ),
         }),
       );
@@ -972,7 +974,8 @@ describe("POST /api/progress/lessons/:id/complete", () => {
         responses: QUESTION_IDS.map((questionId, index) => ({
           questionId,
           answer: "apple",
-          attempts: index < correct ? 1 : 2,
+          // Three goes, not two: an unaided second attempt earns a coin of its own.
+          attempts: index < correct ? 1 : 3,
         })),
       });
   }
@@ -1113,6 +1116,35 @@ describe("POST /api/progress/lessons/:id/complete", () => {
     // 2 + 1 stars; 6 coins for three correct answers, plus 5 for the day.
     expect(res.body.data).toMatchObject({ starsEarned: 3, coinsEarned: 11 });
     expect(res.body.data.totals).toEqual({ stars: 3, coins: 11 });
+  });
+
+  it("pays one coin for an unaided second attempt and none for a hinted one (FR-QUIZ-09)", async () => {
+    signInAs(childProfile());
+    const definition = validMcqWithHints;
+    db.lessonFindFirst.mockResolvedValue({
+      id: LESSON_ID,
+      quiz: { questions: QUESTION_IDS.map((id) => ({ id, definition })) },
+    });
+    db.lessonFindUnique.mockResolvedValue({
+      quiz: {
+        status: "published",
+        questions: QUESTION_IDS.map((id) => ({ id, definition })),
+      },
+    });
+    const answer = definition.correctOptionId;
+    await request(app)
+      .post(`/api/progress/quizzes/${QUIZ_ID}/responses`)
+      .send({
+        responses: [
+          { questionId: "q_1", answer, attempts: 1, hintsUsed: 0 },
+          { questionId: "q_2", answer, attempts: 2, hintsUsed: 0 },
+          { questionId: "q_3", answer, attempts: 2, hintsUsed: 1 },
+        ],
+      });
+
+    const res = await complete();
+
+    expect(res.body.data.coinsEarned).toBe(2 + 1 + 0 + 5);
   });
 
   it("counts correct answers from the stored responses, not from the request", async () => {
@@ -1922,6 +1954,73 @@ describe("POST /api/progress/quizzes/:quizId/responses", () => {
       expect.objectContaining({ questionId: "q_1", attempts: 1 }),
       expect.objectContaining({ questionId: "q_2", attempts: 3 }),
     ]);
+  });
+
+  describe("hintsUsed (FR-QUIZ-09)", () => {
+    function quizOf(definition: unknown) {
+      db.lessonFindFirst.mockResolvedValue({
+        id: LESSON_ID,
+        quiz: { questions: QUESTION_IDS.map((id) => ({ id, definition })) },
+      });
+    }
+
+    it("stores the hints opened without changing the verdict", async () => {
+      signInAs(childProfile());
+      quizOf(validMcqWithHints);
+
+      const res = await submit([
+        {
+          questionId: "q_1",
+          answer: validMcqWithHints.correctOptionId,
+          attempts: 2,
+          hintsUsed: 2,
+        },
+      ]);
+
+      expect(res.status).toBe(200);
+      assertContract(
+        QuizResponsesResponseSchema,
+        res.body,
+        "POST /api/progress/quizzes/{quizId}/responses",
+      );
+      expect(storedResponses()[0]).toMatchObject({
+        hintsUsed: 2,
+        isCorrect: false,
+      });
+    });
+
+    it("clamps to the hints the question has", async () => {
+      signInAs(childProfile());
+      quizOf(validMcq);
+
+      await submit([
+        { questionId: "q_1", answer: "apple", attempts: 2, hintsUsed: 2 },
+      ]);
+
+      expect(storedResponses()[0].hintsUsed).toBe(0);
+    });
+
+    it("reads an older client's submission as no hints opened", async () => {
+      signInAs(childProfile());
+
+      const res = await submit([
+        { questionId: "q_1", answer: "apple", attempts: 2 },
+      ]);
+
+      expect(res.status).toBe(200);
+      expect(storedResponses()[0].hintsUsed).toBe(0);
+    });
+
+    it.each([-1, 3, 1.5])("rejects hintsUsed %s", async (hintsUsed) => {
+      signInAs(childProfile());
+
+      const res = await submit([
+        { questionId: "q_1", answer: "apple", attempts: 2, hintsUsed },
+      ]);
+
+      expect(res.status).toBe(400);
+      expect(store.quizResponses).toHaveLength(0);
+    });
   });
 
   it("grades the answer itself — a wrong option scores zero however few attempts it claims", async () => {

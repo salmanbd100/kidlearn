@@ -1,5 +1,10 @@
 import type { AiJobDetail } from "@kidlearn/types";
-import { validExplainerWithoutMedia } from "@kidlearn/types";
+import {
+  validExplainerWithoutMedia,
+  validMatchPair,
+  validMcqWithHints,
+  validPictureSelect,
+} from "@kidlearn/types";
 import {
   fireEvent,
   render,
@@ -102,6 +107,47 @@ describe("AiJobDetailScreen", () => {
 
     fireEvent.click(within(preview).getByRole("button", { name: "Bangla" }));
     expect(within(preview).getByText("রেখা ধরে লাফ দাও")).toBeInTheDocument();
+  });
+
+  it("shows each question's tier and hints in both languages, and names one that would not play", async () => {
+    const [lesson, quiz] = JOB.entities;
+    if (!lesson || !quiz) throw new Error("fixture entities missing");
+    api.fetchAiJob.mockResolvedValue({
+      ok: true,
+      data: withJob({
+        entities: [
+          lesson,
+          {
+            ...quiz,
+            questions: [
+              { id: "q1", definition: validMcqWithHints },
+              { id: "q2", definition: null },
+              { id: "q3", definition: validMatchPair },
+              { id: "q4", definition: validPictureSelect },
+            ],
+          },
+        ],
+      }),
+    });
+    render(<AiJobDetailScreen jobId={JOB_ID} />);
+
+    const preview = await screen.findByRole("region", {
+      name: "Quiz questions for The letter A",
+    });
+    expect(within(preview).getByText("Easy")).toBeInTheDocument();
+    for (const hint of validMcqWithHints.hints ?? []) {
+      expect(within(preview).getByText(hint.en)).toBeInTheDocument();
+      expect(within(preview).getByText(hint.bn)).toBeInTheDocument();
+    }
+    expect(within(preview).getByText(/would not play/)).toBeInTheDocument();
+    for (const answer of [
+      "ball",
+      "Dog → Woof, Cat → Meow",
+      "A triangle",
+      "একটি ত্রিভুজ",
+    ]) {
+      expect(within(preview).getByText(answer)).toBeInTheDocument();
+    }
   });
 
   it("shows no explainer section for a lesson without cards", async () => {

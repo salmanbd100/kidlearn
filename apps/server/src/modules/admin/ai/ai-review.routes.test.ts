@@ -18,6 +18,7 @@ import {
   explainerWithNestedMedia,
   explainerWithNestedMediaUrls,
   validExplainerWithoutMedia,
+  validMcqWithHints,
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../../openapi/assert-contract.js";
@@ -541,6 +542,37 @@ describe("GET /api/admin/ai/jobs/:id", () => {
       attempts: [{ attempt: 1 }],
     });
     expect(res.body.data.blockers).toEqual([]);
+  });
+
+  it("carries every question of the quiz, whichever job wrote it, for its tier and hints", async () => {
+    seedLessonJob();
+    store.questions = [
+      {
+        id: "question-1",
+        quizId: "quiz-1",
+        sortOrder: 0,
+        aiJobId: LESSON_JOB_ID,
+        definition: validMcqWithHints,
+      },
+      {
+        id: "question-2",
+        quizId: "quiz-1",
+        sortOrder: 1,
+        aiJobId: null,
+        definition: { type: "mcq" },
+      },
+    ];
+
+    const res = await request(app).get(`${BASE}/${LESSON_JOB_ID}`);
+
+    expect(res.status).toBe(200);
+    assertContract(AiJobDetailResponseSchema, res.body, OPERATION);
+    expect(res.body.data.entities[1].questions).toEqual([
+      { id: "question-1", definition: validMcqWithHints },
+      // Would not play: shown as a gap, not dropped.
+      { id: "question-2", definition: null },
+    ]);
+    expect(res.body.data.entities[0]).not.toHaveProperty("questions");
   });
 
   it("returns the unattached asset for a media job", async () => {

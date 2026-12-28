@@ -205,16 +205,16 @@ model QuizServing {
 ## Acceptance Criteria
 
 - [ ] `pnpm verify` green and `gates` green on both PRs; both target `dev`.
-- [ ] Existing quiz payloads parse unchanged; new ones carry `difficulty` and up to two hints; a hint
+- [x] Existing quiz payloads parse unchanged; new ones carry `difficulty` and up to two hints; a hint
       containing the answer is rejected on write.
-- [ ] A child is served the class's serve size from a larger pool, by the band their recent subject
+- [x] A child is served the class's serve size from a larger pool, by the band their recent subject
       accuracy puts them in; a reload serves the same set; the score is out of the served count.
-- [ ] Answers to unserved questions are refused; a replay after submission gets a fresh mix.
-- [ ] The admin preview shows the whole pool.
-- [ ] After a wrong attempt the child can reveal up to two hints; progress is never blocked.
-- [ ] Coins: 2 first try, 1 unaided second try, 0 otherwise; `isCorrect` and every report unchanged.
-- [ ] The editor edits difficulty and hints; the CMS shows tier counts.
-- [ ] `database-design.md` says "payload, optional within v1, no column" for difficulty and hints, and
+- [x] Answers to unserved questions are refused; a replay after submission gets a fresh mix.
+- [x] The admin preview shows the whole pool.
+- [x] After a wrong attempt the child can reveal up to two hints; progress is never blocked.
+- [x] Coins: 2 first try, 1 unaided second try, 0 otherwise; `isCorrect` and every report unchanged.
+- [x] The editor edits difficulty and hints; the CMS shows tier counts.
+- [x] `database-design.md` says "payload, optional within v1, no column" for difficulty and hints, and
       lists `QuizServing` and `QuizResponse.hintsUsed`.
 
 ## Testing

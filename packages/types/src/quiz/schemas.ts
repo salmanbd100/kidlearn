@@ -14,7 +14,11 @@ import {
   addSingleBlankTokenIssues,
   hintRevealsAnswer,
 } from "../refinements.js";
-import { type QuizDifficulty, QuizDifficultySchema } from "./pool.js";
+import {
+  QUIZ_HINTS_MAX,
+  type QuizDifficulty,
+  QuizDifficultySchema,
+} from "./pool.js";
 
 /** `satisfies` makes an entry no union member declares a compile error; the reverse is covered in `./schemas.test.ts`. */
 export const QUIZ_QUESTION_TYPES = [
@@ -45,7 +49,6 @@ export type PictureQuizOption = z.infer<typeof PictureQuizOptionSchema>;
 
 /** Hint text a Class 1 child can hear in one breath; both locales, like every child-facing string. */
 export const QUIZ_HINT_MAX_CHARS = 140;
-export const QUIZ_HINTS_MAX = 2;
 
 export const QuizHintSchema = z
   .object({

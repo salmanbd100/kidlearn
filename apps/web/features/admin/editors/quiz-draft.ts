@@ -1,9 +1,14 @@
 import type {
   Locale,
+  QuizDifficulty,
   QuizQuestionDefinition,
   QuizQuestionType,
 } from "@kidlearn/types";
-import { LOCALES } from "@kidlearn/types";
+import {
+  DEFAULT_QUIZ_DIFFICULTY,
+  LOCALES,
+  QUIZ_HINTS_MAX,
+} from "@kidlearn/types";
 
 export type LocalizedDraft = Record<Locale, string>;
 
@@ -19,6 +24,10 @@ export interface QuestionDraft {
   format: QuizQuestionType;
   prompt: LocalizedDraft;
   promptAudio: LocalizedDraft;
+  /** `undefined` for a stored question that carries none, so opening and saving it does not write a tag nobody chose. */
+  difficulty: QuizDifficulty | undefined;
+  /** Always `QUIZ_HINTS_MAX` entries; blank ones are left out on compile. */
+  hints: LocalizedDraft[];
   /** `drag_answer` only — carries exactly one `{blank}` token per locale. */
   sentence: LocalizedDraft;
   options: OptionDraft[];
@@ -66,12 +75,29 @@ export const MAXIMUM_OPTIONS: Record<QuizQuestionType, number> = {
   match_pair: 6,
 };
 
+function hintDrafts(stored: readonly LocalizedDraft[]): LocalizedDraft[] {
+  return Array.from({ length: QUIZ_HINTS_MAX }, (_unused, index) => ({
+    en: stored[index]?.en ?? "",
+    bn: stored[index]?.bn ?? "",
+  }));
+}
+
+/** Only trailing blanks go: a blank first hint before a written second one must report on its own fields. */
+function compileHints(hints: readonly LocalizedDraft[]) {
+  const isWritten = (hint: LocalizedDraft) =>
+    LOCALES.some((locale) => hint[locale] !== "");
+  const written = hints.slice(0, hints.findLastIndex(isWritten) + 1);
+  return written.length === 0 ? undefined : written.map(omitEmpty);
+}
+
 export function emptyQuestionDraft(format: QuizQuestionType): QuestionDraft {
   const count = MINIMUM_OPTIONS[format];
   return {
     format,
     prompt: emptyLocalized(),
     promptAudio: emptyLocalized(),
+    difficulty: DEFAULT_QUIZ_DIFFICULTY,
+    hints: hintDrafts([]),
     sentence: emptyLocalized(),
     options: Array.from({ length: count }, (_unused, index) =>
       emptyOption(index),
@@ -136,6 +162,7 @@ function compileOption(option: OptionDraft, isImageRequired: boolean) {
 }
 
 export function compileQuestion(draft: QuestionDraft): unknown {
+  const hints = compileHints(draft.hints);
   const shared = {
     schemaVersion: 1,
     type: draft.format,
@@ -145,6 +172,8 @@ export function compileQuestion(draft: QuestionDraft): unknown {
     ...(localizedAudio(draft.promptAudio) === undefined
       ? {}
       : { promptAudio: localizedAudio(draft.promptAudio) }),
+    ...(draft.difficulty === undefined ? {} : { difficulty: draft.difficulty }),
+    ...(hints === undefined ? {} : { hints }),
   };
 
   if (draft.format === "match_pair") {
@@ -210,6 +239,12 @@ export function knownQuestionPaths(draft: QuestionDraft): string[] {
       `promptAudio.${locale}`,
       `promptAudio.${locale}.url`,
     ]),
+    "difficulty",
+    "hints",
+    ...draft.hints.flatMap((_hint, index) => [
+      `hints.${index}`,
+      ...LOCALES.map((locale) => `hints.${index}.${locale}`),
+    ]),
   ];
 
   if (draft.format === "match_pair") {
@@ -240,6 +275,8 @@ export function draftFromDefinition(
       en: definition.promptAudio?.en.url ?? "",
       bn: definition.promptAudio?.bn.url ?? "",
     },
+    difficulty: definition.difficulty,
+    hints: hintDrafts(definition.hints ?? []),
   };
 
   if (definition.type === "match_pair") {

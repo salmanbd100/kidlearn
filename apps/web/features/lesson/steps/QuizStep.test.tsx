@@ -1,8 +1,11 @@
 import type { LessonDetailResponse } from "@kidlearn/types";
-import { validMcq } from "@kidlearn/types";
+import { validMcq, validMcqWithHints } from "@kidlearn/types";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CORRECT_HOLD_MS } from "@/features/quiz/use-question-feedback";
+import {
+  CORRECT_HOLD_MS,
+  RETRY_HOLD_MS,
+} from "@/features/quiz/use-question-feedback";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 
@@ -127,6 +130,27 @@ describe("QuizStep", () => {
     // first-time success off `attempts` (`backend.md §8`).
     expect(progress.submitQuizResponses).toHaveBeenCalledWith(QUIZ_ID, [
       { questionId: "q_1", answer: "apple", attempts: 1 },
+    ]);
+  });
+
+  it("posts the hints a child opened (FR-QUIZ-09)", () => {
+    vi.useFakeTimers();
+    renderStep({
+      ...ONE_QUESTION,
+      questions: ONE_QUESTION.questions.map((question) => ({
+        ...question,
+        definition: validMcqWithHints,
+      })),
+    });
+
+    fireEvent.click(screen.getByTestId("quiz-option-run"));
+    act(() => vi.advanceTimersByTime(RETRY_HOLD_MS));
+    fireEvent.click(screen.getByRole("button", { name: "Hint" }));
+    fireEvent.click(screen.getByTestId("quiz-option-ball"));
+    act(() => vi.advanceTimersByTime(CORRECT_HOLD_MS));
+
+    expect(progress.submitQuizResponses).toHaveBeenCalledWith(QUIZ_ID, [
+      { questionId: "q_1", answer: "ball", attempts: 2, hintsUsed: 1 },
     ]);
   });
 
