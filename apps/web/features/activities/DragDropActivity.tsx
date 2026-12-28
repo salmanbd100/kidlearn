@@ -33,7 +33,7 @@ import { usePlacementState } from "./use-placement-state";
 const itemCardVariants = cva(
   // `touch-action: manipulation`, not `none`: the touch sensor activates on a 100ms hold, so scroll
   // gestures stay with the browser.
-  "relative flex size-24 shrink-0 cursor-grab flex-col items-center justify-center gap-1 rounded-lg border-2 bg-card p-2 text-card-foreground touch-manipulation focus-ring",
+  "relative flex size-24 shrink-0 roomy:size-32 cursor-grab flex-col items-center justify-center gap-1 rounded-lg border-2 bg-card p-2 text-card-foreground touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -47,7 +47,7 @@ const itemCardVariants = cva(
 );
 
 const dropTargetVariants = cva(
-  "flex min-h-28 min-w-28 flex-col items-center justify-center gap-2 rounded-xl border-4 p-3 text-center transition-colors touch-manipulation focus-ring",
+  "flex min-h-28 min-w-28 flex-col roomy:min-h-44 roomy:min-w-44 items-center justify-center gap-2 rounded-xl border-4 p-3 text-center transition-colors touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -181,7 +181,7 @@ export function DragDropActivity({
         */}
         <ul
           aria-label={t("activity.tray")}
-          className="flex flex-wrap items-center justify-center gap-4 landscape:max-w-56"
+          className="flex flex-wrap items-center justify-center gap-4 landscape:max-w-56 roomy:max-w-80"
         >
           {trayItems.map((item) => (
             <li key={item.id} className="flex">
@@ -252,8 +252,12 @@ function DraggableItem({
           wiggle !== undefined && "motion-safe:animate-wiggle",
         )}
       >
-        <ItemArt image={item.image} locale={locale} className="size-10" />
-        <span className="font-display text-lg leading-tight">
+        <ItemArt
+          image={item.image}
+          locale={locale}
+          className="size-10 roomy:size-14"
+        />
+        <span className="font-display text-lg leading-tight roomy:text-xl">
           {item.label[locale]}
         </span>
       </span>
@@ -288,8 +292,12 @@ function DropZone({
       className={cn(dropTargetVariants({ state }))}
       onClick={(event) => onTap(centreOfElement(event.currentTarget))}
     >
-      <ItemArt image={target.image} locale={locale} className="size-12" />
-      <span className="font-display text-lg leading-tight text-foreground">
+      <ItemArt
+        image={target.image}
+        locale={locale}
+        className="size-12 roomy:size-20"
+      />
+      <span className="font-display text-lg leading-tight text-foreground roomy:text-2xl">
         {target.label[locale]}
       </span>
 

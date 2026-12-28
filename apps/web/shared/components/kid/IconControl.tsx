@@ -27,6 +27,8 @@ export interface IconControlProps
   extends VariantProps<typeof iconControlVariants> {
   label: string;
   isPressed?: boolean;
+  /** For a control that makes a sound of its own, such as a speaker or a page turn. */
+  hasOwnSound?: boolean;
   onPress: () => void;
   children: ReactNode;
 }
@@ -36,6 +38,7 @@ export function IconControl({
   tone,
   size,
   isPressed,
+  hasOwnSound = false,
   onPress,
   children,
 }: IconControlProps) {
@@ -44,6 +47,7 @@ export function IconControl({
       type="button"
       aria-label={label}
       aria-pressed={isPressed}
+      data-tap-sound={hasOwnSound ? "off" : undefined}
       className={cn(iconControlVariants({ tone, size }))}
       onClick={onPress}
     >

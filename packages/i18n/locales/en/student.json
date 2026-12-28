@@ -43,6 +43,7 @@
   "world": {
     "back": "Back",
     "open": "Play {{title}}",
+    "openCompleted": "Play {{title}} again — you finished this one",
     "empty": "Nothing here yet!",
     "notFound": "That world is closed."
   },

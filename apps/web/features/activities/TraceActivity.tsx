@@ -129,7 +129,7 @@ export function TraceActivity({
         The svg is the pointer surface. `touch-none` is load-bearing: otherwise the browser claims
         the drag as a scroll. `role="application"`, not `img`: the board is operable and `img`
         swallows the arrow/space keys (NFR-A11Y-06). `max-h`/`w-auto` keep the glyph in the step
-        in landscape.
+        in landscape. `overflow-visible`: the start dot is wider than the frame's padding.
       */}
       <svg
         ref={svgRef}
@@ -139,7 +139,7 @@ export function TraceActivity({
         role="application"
         aria-label={t("activity.trace.label", { glyph: definition.glyph })}
         aria-describedby={instructionsId}
-        className="h-full max-h-[70dvh] w-auto max-w-full touch-none select-none focus-ring"
+        className="h-full max-h-[70dvh] w-auto max-w-[85%] touch-none overflow-visible select-none focus-ring"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

@@ -3,12 +3,28 @@
 import { useIsMotionReduced } from "@kidlearn/ui";
 import { Star } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect } from "react";
+import { useSoundEffect } from "@/shared/components/SoundEffects";
 
 /** Long enough that each star is its own event, per `design.md §5.1`. */
 export const STAR_STAGGER_MS = 400;
 
+const STAR_NOTES = ["star1", "star2", "star3"] as const;
+
 export function StarBurst({ count }: { count: number }) {
   const isMotionReduced = useIsMotionReduced();
+  const playEffect = useSoundEffect();
+
+  // One rising note as each star lands.
+  useEffect(() => {
+    const timers = Array.from({ length: count }, (_, index) =>
+      window.setTimeout(
+        () => playEffect(STAR_NOTES[index % STAR_NOTES.length]),
+        index * STAR_STAGGER_MS,
+      ),
+    );
+    return () => timers.forEach(window.clearTimeout);
+  }, [count, playEffect]);
 
   return (
     <ol
@@ -38,7 +54,7 @@ export function StarBurst({ count }: { count: number }) {
             delay: isMotionReduced ? 0 : (index * STAR_STAGGER_MS) / 1000,
           }}
         >
-          <Star className="size-20 fill-accent text-accent sm:size-24" />
+          <Star className="size-20 fill-accent text-accent sm:size-24 short:size-14" />
         </motion.li>
       ))}
     </ol>

@@ -116,7 +116,7 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
   return (
     <div
       data-testid="quiz-engine"
-      className="flex min-h-0 flex-1 flex-col items-center gap-4"
+      className="flex min-h-0 flex-1 flex-col items-center gap-4 short:gap-2"
     >
       {/*
         The one thing that changed, in words: which question this is. The fruit strip is hidden from
@@ -129,40 +129,45 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         })}
       </span>
 
-      <ProgressFruit
-        questionIds={questionIds}
-        currentIndex={session.currentIndex}
-      />
+      {/* One row on a sideways phone, so the answers keep the height. */}
+      <div className="flex w-full shrink-0 flex-col items-center gap-4 short:flex-row short:justify-center">
+        <ProgressFruit
+          questionIds={questionIds}
+          currentIndex={session.currentIndex}
+        />
 
-      {/*
+        {/*
         Question and speaker side by side: a sideways phone has ~240px and a stacked control costs a
         fifth of it (design.md §6). A question with no clip for this locale shows no speaker (FR-QUIZ-05).
       */}
-      <div className="flex w-full max-w-2xl shrink-0 items-center justify-center gap-4">
-        <p
-          ref={promptRef}
-          // Where focus lands when the answered question's cards go away.
-          tabIndex={-1}
-          className="font-display text-2xl text-foreground outline-none sm:text-3xl"
-        >
-          {current.definition.prompt[locale]}
-        </p>
-        <ReadAloudButton
-          // Keyed on the question, not its clip: two questions may share one and must each speak on arrival.
-          key={current.id}
-          url={current.definition.promptAudio?.[locale].url}
-          label={t("readAloud.play")}
-          isAutoPlay={isReadAloud}
-        />
-        {/* Only after a wrong attempt, and never in the way of the next one (FR-QUIZ-09). */}
-        {hasHintsToOffer && openedHints.length < hints.length ? (
-          <IconControl
-            label={t(openedHints.length === 0 ? "quiz.hint" : "quiz.hintMore")}
-            onPress={session.openHint}
+        <div className="flex w-full max-w-2xl shrink-0 items-center short:w-auto short:shrink justify-center gap-4">
+          <p
+            ref={promptRef}
+            // Where focus lands when the answered question's cards go away.
+            tabIndex={-1}
+            className="font-display text-2xl text-foreground outline-none sm:text-3xl"
           >
-            <Lightbulb aria-hidden="true" className="size-8" />
-          </IconControl>
-        ) : null}
+            {current.definition.prompt[locale]}
+          </p>
+          <ReadAloudButton
+            // Keyed on the question, not its clip: two questions may share one and must each speak on arrival.
+            key={current.id}
+            url={current.definition.promptAudio?.[locale].url}
+            label={t("readAloud.play")}
+            isAutoPlay={isReadAloud}
+          />
+          {/* Only after a wrong attempt, and never in the way of the next one (FR-QUIZ-09). */}
+          {hasHintsToOffer && openedHints.length < hints.length ? (
+            <IconControl
+              label={t(
+                openedHints.length === 0 ? "quiz.hint" : "quiz.hintMore",
+              )}
+              onPress={session.openHint}
+            >
+              <Lightbulb aria-hidden="true" className="size-8" />
+            </IconControl>
+          ) : null}
+        </div>
       </div>
 
       {/* Hints beside the answers on a sideways phone: stacked, they push the answers off the screen. */}

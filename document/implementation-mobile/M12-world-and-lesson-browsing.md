@@ -13,7 +13,7 @@ Let a child walk into a world and pick a lesson: the world screen showing its to
 
 - The read API is complete and already filters for the child. All of these sit behind `requireParent` + `requireActiveChild` (mounted in `apps/server/src/modules/index.ts`) and none is consent-gated; without an active child they answer `403 FORBIDDEN` "No active child profile":
   - `GET /api/content/worlds` — the list (M11 consumes it).
-  - `GET /api/content/worlds/:id/lessons` — `WorldLessonsResponseSchema`: `{ topics: WorldTopicLessonsSchema[] }`, each topic (`id`, `slug`, `name`, …) carrying its `lessons: LessonListItem[]`. This is the world screen's single call.
+  - `GET /api/content/worlds/:id/lessons` — `WorldLessonsResponseSchema`: `{ world: WorldSummarySchema, topics: WorldTopicLessonsSchema[] }`, each topic (`id`, `slug`, `name`, …) carrying its `lessons: WorldLesson[]` (a `LessonListItem` plus `completed`). This is the world screen's single call.
   - `GET /api/content/subjects`, `…/subjects/:id/topics` and `…/topics/:id/lessons` exist for the subject-first path, but **web has no screen on them** — they are not used here.
   - `GET /api/content/lessons/:id` — `LessonDetailResponseSchema`: `{ lesson: LessonDetail }`.
   - `GET /api/content/stories` and `/stories/:id` — M22.

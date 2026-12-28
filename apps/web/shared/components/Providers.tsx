@@ -5,6 +5,7 @@ import { I18nextProvider } from "react-i18next";
 import { getI18n } from "@/shared/lib/i18n";
 import type { Locale } from "@/shared/lib/locale";
 import { AudioProvider } from "./AudioProvider";
+import { SoundEffectsProvider } from "./SoundEffects";
 
 export function Providers({
   locale,
@@ -28,7 +29,9 @@ export function Providers({
 
   return (
     <I18nextProvider i18n={i18n}>
-      <AudioProvider>{children}</AudioProvider>
+      <AudioProvider>
+        <SoundEffectsProvider>{children}</SoundEffectsProvider>
+      </AudioProvider>
     </I18nextProvider>
   );
 }

@@ -23,7 +23,7 @@ import type { QuestionProps, QuizAnswerValue } from "./types";
 const matchCardVariants = cva(
   // 96px square, as in the match activity: half again the 64px of a child's primary action, as two are tapped in
   // sequence.
-  "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-2 text-card-foreground transition-transform touch-manipulation focus-ring",
+  "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 roomy:size-32 text-card-foreground transition-transform touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -175,7 +175,7 @@ export function MatchPairQuestion({
         Two columns upright, two rows sideways, so a pair is always adjacent across the short axis
         (design.md §6).
       */}
-      <div className="flex gap-8 p-2 landscape:flex-col landscape:gap-6">
+      <div className="flex gap-8 p-2 landscape:flex-col landscape:gap-6 short:gap-3">
         {columns.map((column) => (
           <ul
             key={column.side}
@@ -265,7 +265,9 @@ function MatchCard({
           fallbackLabel={fallbackLabel}
         />
         {label === undefined ? null : (
-          <span className="font-display text-lg leading-tight">{label}</span>
+          <span className="font-display text-lg leading-tight roomy:text-xl">
+            {label}
+          </span>
         )}
       </span>
 
@@ -308,7 +310,7 @@ function CardArt({
       title={hasLabel ? image.alt?.[locale] : undefined}
       width={IMAGE_PX}
       height={IMAGE_PX}
-      className="size-10 w-auto object-contain"
+      className="size-8 w-auto object-contain roomy:size-14"
     />
   );
 }

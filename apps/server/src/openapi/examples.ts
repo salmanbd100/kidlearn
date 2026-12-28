@@ -329,6 +329,21 @@ export const AUTH_ME_EXAMPLE = {
 
 export const WORLD_LESSONS_EXAMPLE = {
   data: {
+    world: {
+      id: WORLD_ID,
+      slug: "jungle",
+      name: "Jungle",
+      palette: {
+        primary: "#2F8F5B",
+        secondary: "#F2C14E",
+        background: "#EAF7EF",
+      },
+      mascot: {
+        id: "clx8k2p9a0005qz7f7j9k2l4m",
+        url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/worlds/jungle-mascot.png",
+        kind: "image",
+      },
+    },
     topics: [
       {
         id: TOPIC_ID,
@@ -347,8 +362,9 @@ export const WORLD_LESSONS_EXAMPLE = {
             durationEstimateSec: 240,
             nameAudioUrl:
               "https://res.cloudinary.com/kidlearn/video/upload/v1770000000/lessons/count-to-five-name-en.mp3",
-            // Always `null` on browse reads; per-child progress comes from `GET /api/progress/lessons/{id}`.
+            // Always `null` on browse reads; the resume point comes from `GET /api/progress/lessons/{id}`.
             progress: null,
+            completed: true,
           },
           {
             id: "clx8k2p9a0018qz7f2c4e6g1h",
@@ -361,6 +377,7 @@ export const WORLD_LESSONS_EXAMPLE = {
             durationEstimateSec: null,
             nameAudioUrl: null,
             progress: null,
+            completed: false,
           },
         ],
       },

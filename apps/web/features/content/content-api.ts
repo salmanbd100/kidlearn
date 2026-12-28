@@ -26,14 +26,18 @@ export function listWorlds(
   });
 }
 
+export interface WorldLessons {
+  world: WorldSummaryResponse;
+  topics: WorldTopicLessonsResponse[];
+}
+
 export function listWorldLessons(
   worldId: string,
   options: ContentFetchOptions = {},
-): Promise<ApiResult<{ topics: WorldTopicLessonsResponse[] }>> {
-  return apiFetch<{ topics: WorldTopicLessonsResponse[] }>(
-    `/api/content/worlds/${worldId}/lessons`,
-    { onColdStart: options.onColdStart },
-  );
+): Promise<ApiResult<WorldLessons>> {
+  return apiFetch<WorldLessons>(`/api/content/worlds/${worldId}/lessons`, {
+    onColdStart: options.onColdStart,
+  });
 }
 
 export function getLesson(

@@ -28,6 +28,12 @@ vi.mock("@/shared/components/AudioProvider", async () => {
   return { ...actual, useAudio: () => audio };
 });
 
+const effects = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@/shared/components/SoundEffects", async (importActual) => ({
+  ...(await importActual<typeof import("@/shared/components/SoundEffects")>()),
+  useSoundEffect: () => effects.play,
+}));
+
 // jsdom has no canvas 2d context, so the real library throws on first burst.
 const readAloud = vi.hoisted(() => ({ isOn: true }));
 vi.mock("@/features/children/active-child", async () => {
@@ -60,6 +66,7 @@ describe("ActivityEngine", () => {
     readAloud.isOn = true;
     resetI18nForTests();
     audio.play.mockClear();
+    effects.play.mockClear();
   });
 
   afterEach(() => {
@@ -216,6 +223,19 @@ describe("ActivityEngine", () => {
       });
 
       expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it("plays the win a beat after the last answer's own cheer", () => {
+      vi.useFakeTimers();
+      renderEngine(validMatch);
+
+      matchEveryPair();
+      expect(effects.play).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(CELEBRATION_MS - 1);
+      });
+      expect(effects.play.mock.calls).toEqual([["win"]]);
     });
 
     it("lets an impatient child tap through the celebration", () => {

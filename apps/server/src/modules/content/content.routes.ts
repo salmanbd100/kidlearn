@@ -14,8 +14,8 @@ import {
   listWorlds,
   type SubjectSummary,
   type TopicSummary,
+  type WorldLessons,
   type WorldSummary,
-  type WorldTopicLessons,
 } from "./content.service.js";
 import { storiesRouter } from "./stories.routes.js";
 
@@ -47,12 +47,8 @@ contentRouter.get(
   validate({ params: ContentIdParamsSchema }),
   async (req, res, next) => {
     try {
-      const topics = await listWorldLessonsForChild(
-        activeChild(req),
-        idParam(req),
-      );
-      const body: SuccessEnvelope<{ topics: WorldTopicLessons[] }> = {
-        data: { topics },
+      const body: SuccessEnvelope<WorldLessons> = {
+        data: await listWorldLessonsForChild(activeChild(req), idParam(req)),
       };
       res.json(body);
     } catch (error) {

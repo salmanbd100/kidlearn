@@ -81,11 +81,13 @@ export const CONTENT_ROUTES: RouteDoc[] = [
         "Three status and grade gates apply, not one: the lesson's own, its topic's, and its subject's. A lesson tagged for this child can still sit under a topic tagged for another grade or a subject still in draft, and in both cases its curriculum position says it is not for this child.",
         "",
         "Topics are ordered by `sortOrder`, lessons by `sortOrder` within each. A topic with no visible lesson in this world is absent entirely — there are no empty sections.",
+        "",
+        "`world` is the same summary `/worlds` returns, so the screen can show its name and mascot when opened directly. `completed` is true once this child has finished the lesson, and stays true through a replay; `progress` remains reserved, because the resume point is still read from `GET /api/progress/lessons/{id}`.",
       ].join("\n"),
       parameters: [CONTENT_ID_PARAM("world")],
       responses: {
         "200": jsonResponse(
-          "Topic sections, each with its lessons. Empty when the world is published but holds nothing for this child's grade.",
+          "The world, and its topic sections each with their lessons. `topics` is empty when the world is published but holds nothing for this child's grade.",
           "WorldLessonsResponse",
           WORLD_LESSONS_EXAMPLE,
         ),

@@ -261,7 +261,7 @@ beforeEach(() => {
   db.subjectFindMany.mockResolvedValue([]);
   db.topicFindMany.mockResolvedValue([]);
   db.lessonFindMany.mockResolvedValue([]);
-  db.worldFindFirst.mockResolvedValue({ id: JUNGLE_WORLD.id });
+  db.worldFindFirst.mockResolvedValue(JUNGLE_WORLD);
   db.subjectFindFirst.mockResolvedValue({ id: SUBJECT_ID });
   db.topicFindFirst.mockResolvedValue({ id: TOPIC_ID });
   db.lessonFindFirst.mockResolvedValue(null);
@@ -372,7 +372,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
       sortOrder: 2,
     });
     db.lessonFindMany.mockResolvedValue([
-      { ...lessonRow(), topic: letters },
+      { ...lessonRow(), topic: letters, progress: [{ id: "progress_1" }] },
       {
         ...lessonRow({
           id: "lesson_2",
@@ -382,6 +382,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
           translations: [{ language: "en", title: "The Letter B" }],
         }),
         topic: letters,
+        progress: [],
       },
       {
         ...lessonRow({
@@ -393,6 +394,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
           sortOrder: 1,
         }),
         topic: numbers,
+        progress: [],
       },
     ]);
 
@@ -406,6 +408,11 @@ describe("GET /api/content/worlds/:id/lessons", () => {
       res.body,
       "GET /api/content/worlds/{id}/lessons",
     );
+    expect(res.body.data.world).toMatchObject({
+      id: JUNGLE_WORLD.id,
+      name: "Jungle World",
+      mascot: { url: JUNGLE_MASCOT.url },
+    });
     expect(res.body.data.topics).toEqual([
       {
         id: TOPIC_ID,
@@ -413,8 +420,16 @@ describe("GET /api/content/worlds/:id/lessons", () => {
         name: "Letters",
         sortOrder: 1,
         lessons: [
-          expect.objectContaining({ id: LESSON_ID, title: "The Letter A" }),
-          expect.objectContaining({ id: "lesson_2", title: "The Letter B" }),
+          expect.objectContaining({
+            id: LESSON_ID,
+            title: "The Letter A",
+            completed: true,
+          }),
+          expect.objectContaining({
+            id: "lesson_2",
+            title: "The Letter B",
+            completed: false,
+          }),
         ],
       },
       {
@@ -462,6 +477,10 @@ describe("GET /api/content/worlds/:id/lessons", () => {
       include: {
         topic: { include: { translations: true } },
         translations: { select: { language: true, title: true } },
+        progress: {
+          where: { childId: "child_1", completedAt: { not: null } },
+          select: { id: true },
+        },
       },
     });
   });
@@ -473,7 +492,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
 
     expect(db.worldFindFirst).toHaveBeenCalledWith({
       where: { id: WORLD_ID, status: "published" },
-      select: { id: true },
+      include: { mascotAsset: true, translations: true },
     });
   });
 

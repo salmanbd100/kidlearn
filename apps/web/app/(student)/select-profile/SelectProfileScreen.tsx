@@ -76,7 +76,8 @@ export function SelectProfileScreen() {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
+    // Top padding clears the parent chip, which a centred title ran under on a small phone.
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6 pt-16 short:gap-4 short:pb-4">
       <h1 className="text-center font-display text-3xl text-foreground sm:text-4xl">
         {t("selectProfile.title")}
       </h1>
@@ -101,7 +102,7 @@ export function SelectProfileScreen() {
           {profiles.map((child) => (
             <li
               key={child.id}
-              className="w-[calc(50%-0.75rem)] sm:w-[calc((100%-3rem)/3)]"
+              className="w-[calc(50%-0.75rem)] sm:w-[calc((100%-3rem)/3)] short:w-[calc((100%-4.5rem)/4)]"
             >
               <ProfileCard
                 child={child}

@@ -70,6 +70,7 @@ export function ReadAloudButton({
     <IconControl
       label={label}
       isPressed={isPressed}
+      hasOwnSound
       onPress={() => {
         if (isPressed) {
           stop();

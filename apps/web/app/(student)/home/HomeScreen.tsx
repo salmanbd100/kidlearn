@@ -18,6 +18,7 @@ import { STUDENT_ROUTES } from "@/features/student/student-routes";
 import { getRewardsSummary } from "@/shared/api/progress-api";
 import { BigButton } from "@/shared/components/kid/BigButton";
 import { Retryable } from "@/shared/components/kid/Retryable";
+import { SoundToggle } from "@/shared/components/kid/SoundToggle";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 import { useScreenNarration } from "@/shared/hooks/use-screen-narration";
 
@@ -97,7 +98,10 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
             {t("home.switchProfile")}
           </BigButton>
         </div>
-        <RewardStrip stats={stats} />
+        <div className="flex items-start justify-between gap-3">
+          <RewardStrip stats={stats} />
+          <SoundToggle />
+        </div>
       </header>
 
       {/* Outside every status branch: the story library is not part of any lesson flow, so a failed

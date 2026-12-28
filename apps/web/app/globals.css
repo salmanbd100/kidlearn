@@ -6,6 +6,17 @@
 /* Tailwind v4 does not scan node_modules; register the workspace UI package's source explicitly. */
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 
+/* A phone held sideways: ~375px tall, where a stacked layout pushes the main button off the screen. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
+/* A small phone held upright, where the reward screen would push its button off the bottom. */
+@custom-variant compact (
+  @media (orientation: portrait) and (max-height: 36rem)
+);
+
+/* A tablet, either way up: wide and tall enough for bigger game pieces. A sideways phone passes `md` on width alone. */
+@custom-variant roomy (@media (min-width: 48rem) and (min-height: 40rem));
+
 /* The visible focus ring design.md §7 requires on every interactive element, defined once. */
 @utility focus-ring {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;

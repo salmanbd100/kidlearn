@@ -30,7 +30,7 @@ import {
 const optionCardVariants = cva(
   // `touch-action: manipulation`, not `none`: the touch sensor activates on a 100ms hold, so scroll
   // gestures stay with the browser.
-  "flex min-h-24 min-w-24 cursor-grab flex-col items-center justify-center gap-1 rounded-lg border-4 bg-card p-3 text-card-foreground transition-opacity touch-manipulation focus-ring",
+  "flex min-h-24 min-w-24 cursor-grab short:min-h-16 flex-col items-center justify-center gap-1 rounded-lg border-4 bg-card p-3 text-card-foreground transition-opacity touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -48,7 +48,7 @@ const optionCardVariants = cva(
 const blankVariants = cva(
   // 96px drop target in a line of 30px text: the gap is all a child must hit, so it is sized like a
   // button (design.md §7).
-  "mx-2 inline-flex min-h-24 min-w-24 items-center justify-center rounded-2xl border-4 border-dashed p-2 align-middle transition-colors touch-manipulation focus-ring",
+  "mx-2 inline-flex min-h-24 min-w-24 short:min-h-16 items-center justify-center rounded-2xl border-4 border-dashed p-2 align-middle transition-colors touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -136,7 +136,7 @@ export function DragAnswerQuestion({
     >
       <div
         data-testid="quiz-drag-answer"
-        className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-8 overflow-auto"
+        className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-8 overflow-auto p-2 short:gap-4"
       >
         <span role="status" className="sr-only">
           {selectedOption === undefined

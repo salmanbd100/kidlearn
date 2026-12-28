@@ -8,12 +8,13 @@ import type { ReactNode } from "react";
 import { useAudio } from "@/shared/components/AudioProvider";
 
 const iconTileVariants = cva(
-  "group inline-flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 bg-card p-4 text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring disabled:pointer-events-none disabled:opacity-50",
+  "group relative inline-flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 bg-card p-4 text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       size: {
         md: "min-h-24 min-w-24",
-        lg: "min-h-32 min-w-32",
+        // No `min-h`: it would switch off the automatic minimum that lets a three-line title grow the tile.
+        lg: "min-w-32",
       },
       isSelected: {
         true: "border-primary shadow-pop",
@@ -37,6 +38,10 @@ const iconTileLabelVariants = cva(
 
 export interface IconTileProps extends VariantProps<typeof iconTileVariants> {
   label: string;
+  /** Replaces `label` for a screen reader, for a tile whose `badge` says something the label does not. */
+  accessibleLabel?: string;
+  /** Decorative corner mark. */
+  badge?: ReactNode;
   icon?: ReactNode;
   imageSrc?: string;
   audioSrc?: string;
@@ -48,6 +53,8 @@ const IMAGE_PX = 96;
 
 export function IconTile({
   label,
+  accessibleLabel,
+  badge,
   icon,
   imageSrc,
   audioSrc,
@@ -64,6 +71,7 @@ export function IconTile({
       type="button"
       disabled={isDisabled}
       aria-pressed={isSelected ?? false}
+      aria-label={accessibleLabel}
       className={cn(iconTileVariants({ size, isSelected }))}
       whileTap={isMotionReduced ? undefined : { scale: 0.95 }}
       transition={{ type: "spring", stiffness: 400, damping: 15 }}
@@ -72,6 +80,7 @@ export function IconTile({
         onPress?.();
       }}
     >
+      {badge}
       <span className="flex flex-1 items-center justify-center [&_svg]:size-12">
         {imageSrc === undefined ? (
           icon

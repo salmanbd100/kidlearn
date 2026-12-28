@@ -29,6 +29,8 @@ const audio = vi.hoisted(() => ({
   play: vi.fn(),
   stop: vi.fn(),
   isPlaying: false,
+  muted: false,
+  setMuted: vi.fn(),
   finishCurrentClip: (_outcome: "ended" | "unplayed" = "ended") => {},
 }));
 
@@ -42,6 +44,12 @@ vi.mock("@/features/children/active-child", () => ({
 vi.mock("@/shared/components/AudioProvider", () => ({
   useAudio: () => audio,
   AudioProvider: ({ children }: { children: ReactNode }) => children,
+}));
+
+const effects = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@/shared/components/SoundEffects", async (importActual) => ({
+  ...(await importActual<typeof import("@/shared/components/SoundEffects")>()),
+  useSoundEffect: () => effects.play,
 }));
 
 const { StoryReader } = await import("./StoryReader");
@@ -77,15 +85,22 @@ function story(
 }
 
 async function renderReader() {
-  render(
+  const ui = () => (
     <Providers locale="en">
       <StoryReader storyId={STORY_ID} />
-    </Providers>,
+    </Providers>
   );
+  const { rerender } = render(ui());
   await screen.findByTestId("story-reader");
   // The surface can be found in the render before its effects have run, and the
   // narration is one of those effects — flush them before asserting on playback.
   await act(async () => {});
+  return {
+    setMuted: (muted: boolean) => {
+      audio.muted = muted;
+      rerender(ui());
+    },
+  };
 }
 
 function currentPage(): string | null {
@@ -107,6 +122,9 @@ beforeEach(() => {
   readAloud.isOn = true;
   router.push.mockReset();
   audio.stop.mockReset();
+  audio.muted = false;
+  audio.setMuted.mockReset();
+  effects.play.mockReset();
   audio.play.mockReset().mockImplementation(async (_url, opts) => {
     audio.finishCurrentClip = (outcome = "ended") =>
       opts?.onFinished?.(outcome);
@@ -235,6 +253,52 @@ describe("reading a story", () => {
     expect(
       screen.queryByRole("button", { name: /page before/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("sound", () => {
+  it("can be turned off and on without leaving the story", async () => {
+    const { setMuted } = await renderReader();
+
+    fireEvent.click(screen.getByRole("button", { name: "Turn sounds off" }));
+    expect(audio.setMuted).toHaveBeenLastCalledWith(true);
+
+    setMuted(true);
+    fireEvent.click(screen.getByRole("button", { name: "Turn sounds on" }));
+    expect(audio.setMuted).toHaveBeenLastCalledWith(false);
+  });
+
+  it("picks hands-free reading up again when the sound returns", async () => {
+    const { setMuted } = await renderReader();
+    setMuted(true);
+    audio.play.mockClear();
+
+    setMuted(false);
+
+    expect(audio.play).toHaveBeenCalledExactlyOnceWith(
+      "/dev/sharing-monkey-1.en.mp3",
+      expect.objectContaining({ interrupt: true }),
+    );
+  });
+
+  it("stays quiet when the sound returns to a child turning the pages", async () => {
+    readAloud.isOn = false;
+    const { setMuted } = await renderReader();
+
+    setMuted(true);
+    setMuted(false);
+
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  it("rustles once for each page turned, and not on arrival", async () => {
+    await renderReader();
+    expect(effects.play).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+    await waitFor(() => expect(currentPage()).toBe("2"));
+
+    expect(effects.play.mock.calls).toEqual([["page"]]);
   });
 });
 
@@ -425,6 +489,33 @@ describe("finishing", () => {
       expect(screen.getByTestId("story-reward")).toHaveTextContent("1"),
     );
     expect(screen.getByTestId("story-reward")).toHaveTextContent("5");
+  });
+
+  it("celebrates the ending, with no unlock sound when nothing was unlocked", async () => {
+    await readToTheEnd();
+    await screen.findByTestId("story-reward");
+
+    expect(effects.play).toHaveBeenCalledWith("celebrate");
+    expect(effects.play).not.toHaveBeenCalledWith("unlock");
+  });
+
+  it("plays the unlock sound for a badge the story earned", async () => {
+    progress.completeStory.mockResolvedValue({
+      ok: true,
+      data: {
+        alreadyCompleted: false,
+        granted: { stars: 1, coins: 5 },
+        newBadges: [
+          { id: "badge_1", slug: "reader", name: "Reader", iconUrl: null },
+        ],
+        newCharacters: [],
+      },
+    });
+
+    await readToTheEnd();
+    await screen.findByTestId("story-unlocks");
+
+    expect(effects.play).toHaveBeenCalledWith("unlock");
   });
 
   it("silences the page's narration on the way to the ending", async () => {

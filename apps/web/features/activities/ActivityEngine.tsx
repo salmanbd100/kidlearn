@@ -13,12 +13,14 @@ import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
 import { oopsAudioUrl } from "@/shared/components/kid/feedback-audio";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
+import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { ActivityUnavailable } from "./ActivityUnavailable";
 import { FeedbackLayer } from "./FeedbackLayer";
 import { renderActivity } from "./registry";
 import { useActivityFeedback } from "./use-activity-feedback";
 
 export const CELEBRATION_MS = 1500;
+const WIN_DELAY_MS = 300;
 
 export interface ActivityEngineProps {
   definition: unknown;
@@ -139,6 +141,13 @@ function PlayableActivity({
 function Celebration({ onSkip }: { onSkip: () => void }) {
   const { t } = useTranslation(LESSON_NAMESPACE);
   const isMotionReduced = useIsMotionReduced();
+  const playEffect = useSoundEffect();
+
+  // A beat behind, so the last answer's own cheer is heard first.
+  useEffect(() => {
+    const timer = window.setTimeout(() => playEffect("win"), WIN_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [playEffect]);
 
   return (
     <motion.button
