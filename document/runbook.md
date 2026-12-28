@@ -1028,13 +1028,52 @@ Content is written on the owner's computer and pushed with `pnpm content:push`; 
 
 ### Removing the AI tables (file 50)
 
-The migration `20261229010000_remove_ai_authoring` stops if a lesson, quiz, story or picture still waits for a decision
-in the AI Queue, so that unreviewed content cannot slip through as an ordinary draft. If it stops: decide those items on
-the version that still has the AI Queue, then mark the attempt as rolled back with
-`prisma migrate resolve --rolled-back 20261229010000_remove_ai_authoring` and deploy again.
+Once, for the first production release that has file 50. The order matters.
 
-Leftover `GEMINI_*`, `GOOGLE_TTS_*`, `ANTHROPIC_*`, `OPENAI_*`, `AI_*` and `MCP_*` parameters in SSM are ignored. Delete them,
-and revoke the keys in each provider's console.
+**1. Before the release: empty the AI Queue.** The migration `20261229010000_remove_ai_authoring` stops if a lesson,
+quiz, story or picture still waits for a decision there, so that unreviewed content cannot slip through as an ordinary
+draft. 🌐 Supabase → the production project → **SQL Editor** lists what waits; it only reads:
+
+```sql
+SELECT job."id", job."type", job."status", job."createdAt"
+FROM "AIGenerationJob" job
+WHERE job."status" IN ('pending', 'generating', 'awaiting_review')
+  AND job."id" IN (
+    SELECT "aiJobId" FROM "Lesson"
+    UNION SELECT "aiJobId" FROM "Quiz"
+    UNION SELECT "aiJobId" FROM "QuizQuestion"
+    UNION SELECT "aiJobId" FROM "Activity"
+    UNION SELECT "aiJobId" FROM "Story"
+    UNION SELECT "aiJobId" FROM "MediaAsset"
+  )
+ORDER BY job."createdAt";
+```
+
+✅ No rows: go on. Otherwise read each one at `https://kidlearn.net/admin/ai-queue` and approve or reject it, then run the
+query again.
+
+**2. Release** as usual (§3). If the migration still stops: decide the remaining items on the version that still has the
+AI Queue, mark the attempt as rolled back with
+`prisma migrate resolve --rolled-back 20261229010000_remove_ai_authoring`, and deploy again.
+
+**3. After the release is healthy: delete the old parameters.** Not before: the previous release does not start without
+`GOOGLE_TTS_API_KEY`. The new one ignores them all. 💻 On your Mac, list the names (no values are shown):
+
+```bash
+aws ssm describe-parameters --region ap-south-1 --query 'Parameters[].Name' --output text | tr '\t' '\n' | grep -E '^/kidlearn/(prod|dev)/(AI|MCP|GEMINI|GOOGLE_TTS|ANTHROPIC|OPENAI)_'
+```
+
+Read the list, then delete exactly those. **This cannot be undone:**
+
+```bash
+aws ssm describe-parameters --region ap-south-1 --query 'Parameters[].Name' --output text | tr '\t' '\n' | grep -E '^/kidlearn/(prod|dev)/(AI|MCP|GEMINI|GOOGLE_TTS|ANTHROPIC|OPENAI)_' | xargs -n 10 aws ssm delete-parameters --region ap-south-1 --names
+```
+
+✅ The first command now prints nothing. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are the parents' sign-in and stay.
+
+**4. Revoke the keys** where they were made; deleting a parameter does not. 🌐 Google AI Studio (Gemini), Google Cloud →
+**APIs & Services → Credentials** (the text-to-speech **API key**, not the OAuth clients), and the Anthropic and OpenAI
+consoles if you made keys there.
 
 ---
 
