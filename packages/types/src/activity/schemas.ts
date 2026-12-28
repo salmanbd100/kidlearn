@@ -219,8 +219,8 @@ export const PuzzleActivitySchema = z
       .strict(),
     slots: z.array(PuzzleSlotSchema),
     /**
-     * Slot indexes that start filled and locked (e.g. two pieces of a 3×3 for Nursery).
-     * Optional so older payloads keep parsing (NFR-SCALE-02).
+     * Deprecated 2026-12 (spec 42 D7): no editor writes it and the renderer ignores it. Kept optional so stored
+     * payloads still validate on write-back (NFR-SCALE-02).
      */
     prePlaced: z.array(z.number().int().nonnegative()).optional(),
   })

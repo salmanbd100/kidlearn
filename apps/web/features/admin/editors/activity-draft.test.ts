@@ -4,6 +4,7 @@ import {
   validDragDropTextOnly,
   validMatch,
   validPuzzle,
+  validPuzzlePrePlaced,
   validTrace,
 } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
@@ -61,6 +62,16 @@ describe("compileActivity", () => {
       { index: 4, row: 1, col: 1 },
       { index: 5, row: 1, col: 2 },
     ]);
+  });
+
+  it("drops a stored prePlaced on save, and the payload still validates", () => {
+    const parsed = safeParseActivityDefinition(
+      compileActivity(draftFromActivity(validPuzzlePrePlaced)),
+    );
+
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data).not.toHaveProperty("prePlaced");
   });
 
   it("builds drag-drop mappings from the per-item choices", () => {

@@ -111,7 +111,11 @@ Lessons and stories come later, through the admin CMS.
 > broken images and hear nothing.
 
 ✅ **Check:** it finishes with no red error. In Supabase → **Table Editor**,
-`World` has 2 rows, `Badge` has 6, and `Lesson` is empty.
+`World` has 3 rows, `Badge` has 7, and `Lesson` is empty.
+
+> **Re-running it on a database seeded before Class 1–5?** Read the warning in
+> [`11-dev-environment.md`](11-dev-environment.md), step 32, first: it hides the
+> retired subjects and the lessons in them.
 
 > **Free Supabase projects pause after 7 days with no use.** Until you launch,
 > open the Supabase dashboard once a week. If the site breaks later, check

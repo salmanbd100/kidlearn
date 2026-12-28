@@ -259,7 +259,7 @@ export const validPuzzle: PuzzleActivity = {
   ],
 };
 
-/** The Nursery shape: a 3×3 picture with the top row already built. */
+/** A stored payload from before spec 42: `prePlaced` is deprecated but must keep parsing. */
 export const validPuzzlePrePlaced: PuzzleActivity = {
   schemaVersion: 1,
   type: "puzzle",

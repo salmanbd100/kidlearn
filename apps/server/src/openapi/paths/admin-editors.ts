@@ -497,6 +497,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         "| `ruleType` | `rule` |",
         "|---|---|",
         '| `lessons_completed_in_topic` | `{ topicSlug, count }` — `count` is a positive integer or the literal `"all"`, which means every *published* lesson in the topic, so the badge needs no re-authoring when the twenty-seventh letter lesson ships |',
+        '| `lessons_completed_in_subject` | `{ subjectSlug, count }` — the same `count`, over the lessons in the subject **the child can see**: published and tagged to their class. `"all"` of no visible lessons is not earned, so a Class 1 child cannot collect a Science badge |',
         "| `stories_completed` | `{ count }` |",
         "| `streak_days` | `{ days }` — consecutive local days with at least one completion, in the deployment's `APP_TIMEZONE` |",
         "| `quiz_correct_in_topic` | `{ topicSlug, count }` — questions in the topic whose *latest* response was correct |",

@@ -39,8 +39,6 @@ export interface ActivityDraft {
   imageAlt: LocalizedDraft;
   rows: number;
   cols: number;
-  /** Slot indexes that start already filled, as a comma-separated list. */
-  prePlaced: string;
 }
 
 const emptyLocalized = (): LocalizedDraft => ({ en: "", bn: "" });
@@ -79,7 +77,6 @@ export function emptyActivityDraft(type: ActivityType): ActivityDraft {
     imageAlt: emptyLocalized(),
     rows: 2,
     cols: 2,
-    prePlaced: "",
   };
 }
 
@@ -168,7 +165,6 @@ export function compileActivity(draft: ActivityDraft): unknown {
 
   if (draft.type === "puzzle") {
     const alt = localizedText(draft.imageAlt);
-    const prePlaced = numberList(draft.prePlaced);
     return {
       ...shared,
       image: {
@@ -178,7 +174,6 @@ export function compileActivity(draft: ActivityDraft): unknown {
       },
       grid: { rows: draft.rows, cols: draft.cols },
       slots: puzzleSlots(draft.rows, draft.cols),
-      ...(prePlaced === undefined ? {} : { prePlaced }),
     };
   }
 
@@ -261,7 +256,6 @@ export function knownActivityPaths(draft: ActivityDraft): string[] {
       "grid",
       "grid.rows",
       "grid.cols",
-      "prePlaced",
     ];
   }
   if (draft.type === "match") {
@@ -315,7 +309,6 @@ export function draftFromActivity(
       },
       rows: definition.grid.rows,
       cols: definition.grid.cols,
-      prePlaced: definition.prePlaced?.join(", ") ?? "",
     };
   }
 

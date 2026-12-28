@@ -184,14 +184,14 @@ content type from what you saw, not from impressions.
 
 ## 3. Curriculum to create in the CMS first
 
-MCP tools only *read* subjects and topics, they never create them. The seed (spec 42) creates
-the five NCTB subjects for Class 1–5 and a starter set of topics; create any topic below that is
-missing in CMS → Curriculum before writing content for it, each with its Bangla name and its
-classes.
+MCP tools only *read* subjects and topics, they never create them. The seed (spec 42)
+creates the five NCTB subjects for Class 1–5 and every topic below, published, from
+`packages/db/prisma/curriculum.ts` — change a row here and there together. Create any further
+topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes.
 
-**Topics are NCTB chapters.** The table is the phase 1 plan; before you create a topic, check its
-name and class against the current edition of that class's NCTB textbook, and use the book's own
-chapter name in Bangla.
+**Topics are NCTB chapters.** The table is the phase 1 plan and groups chapters; before you
+publish lessons under a topic, check its name and class against the current edition of that
+class's NCTB textbook, and use the book's own chapter name in Bangla.
 
 | Subject | World | Topic (en) | Topic (bn) | Slug | Classes |
 | --- | --- | --- | --- | --- | --- |

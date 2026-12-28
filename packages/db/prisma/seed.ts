@@ -1,5 +1,10 @@
 import { validDragDrop, validMcq, validPictureSelect } from "@kidlearn/types";
 import { type Prisma, PrismaClient } from "@prisma/client";
+import {
+  RETIRED_BADGE_SLUGS,
+  RETIRED_SUBJECT_SLUGS,
+  SUBJECTS,
+} from "./curriculum.js";
 import { explainerFor } from "./explainers.js";
 import { seedJourney } from "./journey.js";
 import { seedStories } from "./seed-stories.js";
@@ -17,6 +22,7 @@ function asJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
+/** Creates missing names only, so a name corrected in the CMS survives a re-seed; `overwrite` is for a one-off upgrade. */
 async function seedNames(
   rows: {
     world?: string;
@@ -25,33 +31,86 @@ async function seedNames(
     en: string;
     bn: string;
   }[],
+  { overwrite = false }: { overwrite?: boolean } = {},
 ): Promise<void> {
   for (const row of rows) {
     for (const language of ["en", "bn"] as const) {
       const name = row[language];
+      const update = overwrite ? { name } : {};
       if (row.world !== undefined) {
         await prisma.worldTranslation.upsert({
           where: { worldId_language: { worldId: row.world, language } },
-          update: { name },
+          update,
           create: { worldId: row.world, language, name },
         });
       }
       if (row.subject !== undefined) {
         await prisma.subjectTranslation.upsert({
           where: { subjectId_language: { subjectId: row.subject, language } },
-          update: { name },
+          update,
           create: { subjectId: row.subject, language, name },
         });
       }
       if (row.topic !== undefined) {
         await prisma.topicTranslation.upsert({
           where: { topicId_language: { topicId: row.topic, language } },
-          update: { name },
+          update,
           create: { topicId: row.topic, language, name },
         });
       }
     }
   }
+}
+
+async function seedCurriculum(): Promise<void> {
+  // `mathematics` and `science` predate Class 1–5 and carry the old name and class range. They are upgraded once, while
+  // a retired subject is still live; after that they belong to the CMS and a re-seed leaves them alone.
+  const isPreNctb =
+    (await prisma.subject.count({
+      where: {
+        slug: { in: RETIRED_SUBJECT_SLUGS },
+        status: { not: "archived" },
+      },
+    })) > 0;
+
+  for (const [index, subject] of SUBJECTS.entries()) {
+    const fields = {
+      name: subject.en,
+      sortOrder: index + 1,
+      gradeLevels: subject.gradeLevels,
+    };
+    const { id: subjectId } = await prisma.subject.upsert({
+      where: { slug: subject.slug },
+      update: isPreNctb ? fields : {},
+      create: { slug: subject.slug, status: "published", ...fields },
+    });
+    await seedNames([{ subject: subjectId, en: subject.en, bn: subject.bn }], {
+      overwrite: isPreNctb,
+    });
+
+    for (const [topicIndex, topic] of subject.topics.entries()) {
+      const { id: topicId } = await prisma.topic.upsert({
+        where: { subjectId_slug: { subjectId, slug: topic.slug } },
+        update: {},
+        create: {
+          subjectId,
+          slug: topic.slug,
+          name: topic.en,
+          sortOrder: topicIndex + 1,
+          gradeLevels: topic.gradeLevels,
+          status: "published",
+        },
+      });
+      await seedNames([{ topic: topicId, en: topic.en, bn: topic.bn }]);
+    }
+  }
+
+  // Last, because it ends the upgrade above: a run that fails earlier is upgraded again by the next one.
+  // `updateMany`, not an upsert: a fresh database has nothing to retire and should not gain archived rows.
+  await prisma.subject.updateMany({
+    where: { slug: { in: RETIRED_SUBJECT_SLUGS } },
+    data: { status: "archived" },
+  });
 }
 
 /** Structure a production database needs before the admin CMS can add lessons: worlds, subjects, characters, badges. */
@@ -78,76 +137,24 @@ async function seedReference() {
     },
   });
 
-  const language = await prisma.subject.upsert({
-    where: { slug: "language" },
+  const space = await prisma.world.upsert({
+    where: { slug: "space" },
     update: {},
     create: {
-      slug: "language",
-      name: "Language",
-      sortOrder: 1,
-      gradeLevels: ["CLASS_1"],
+      slug: "space",
+      name: "Space World",
       status: "published",
-    },
-  });
-
-  const mathematics = await prisma.subject.upsert({
-    where: { slug: "mathematics" },
-    update: {},
-    create: {
-      slug: "mathematics",
-      name: "Mathematics",
-      sortOrder: 2,
-      gradeLevels: ["CLASS_1"],
-      status: "published",
-    },
-  });
-
-  const science = await prisma.subject.upsert({
-    where: { slug: "science" },
-    update: {},
-    create: {
-      slug: "science",
-      name: "Science",
-      sortOrder: 3,
-      gradeLevels: ["CLASS_1"],
-      status: "published",
-    },
-  });
-
-  const socialSkills = await prisma.subject.upsert({
-    where: { slug: "social-skills" },
-    update: {},
-    create: {
-      slug: "social-skills",
-      name: "Social Skills",
-      sortOrder: 4,
-      gradeLevels: ["CLASS_1"],
-      status: "published",
-    },
-  });
-
-  const alphabet = await prisma.topic.upsert({
-    where: { subjectId_slug: { subjectId: language.id, slug: "alphabet" } },
-    update: {},
-    create: {
-      slug: "alphabet",
-      name: "Alphabet",
-      sortOrder: 1,
-      gradeLevels: ["CLASS_1"],
-      status: "published",
-      subjectId: language.id,
+      palette: { primary: "#4527A0", secondary: "#FFD54F", bg: "#EDE7F6" },
     },
   });
 
   await seedNames([
     { world: jungle.id, en: "Jungle World", bn: "জঙ্গল জগৎ" },
     { world: ocean.id, en: "Ocean World", bn: "সমুদ্র জগৎ" },
-    { subject: language.id, en: "Language", bn: "ভাষা" },
-    { subject: mathematics.id, en: "Mathematics", bn: "গণিত" },
-    { subject: science.id, en: "Science", bn: "বিজ্ঞান" },
-    { subject: socialSkills.id, en: "Social Skills", bn: "সামাজিক দক্ষতা" },
-    { topic: alphabet.id, en: "Alphabet", bn: "বর্ণমালা" },
+    { world: space.id, en: "Space World", bn: "মহাকাশ জগৎ" },
   ]);
+
+  await seedCurriculum();
 
   const characterLion = await prisma.character.upsert({
     where: { slug: "leo-the-lion" },
@@ -211,37 +218,28 @@ async function seedReference() {
     });
   }
 
-  /** `ruleType` and `rule` are owned on update, unlike most upserts here. */
+  const SUBJECT_BADGES = [
+    { slug: "bangla-reader", name: "Bangla Reader", subject: "bangla" },
+    { slug: "english-explorer", name: "English Explorer", subject: "english" },
+    { slug: "math-champion", name: "Math Champion", subject: "mathematics" },
+    { slug: "science-star", name: "Science Star", subject: "science" },
+  ].map(({ slug, name, subject }) => ({
+    slug,
+    name,
+    description: `Complete every ${SUBJECTS.find((one) => one.slug === subject)?.en} lesson in your class`,
+    ruleType: "lessons_completed_in_subject",
+    rule: { subjectSlug: subject, count: "all" },
+  }));
+
+  /** The FR-GAM-04 set. The rule, and the description that states it, are owned on update, unlike most upserts here. */
   const MVP_BADGES = [
-    {
-      slug: "alphabet-hero",
-      name: "Alphabet Hero",
-      description: "Complete all letters in the Alphabet topic",
-      ruleType: "lessons_completed_in_topic",
-      // `"all"`, not 26: a twenty-seventh letter lesson must move the goalposts without re-authoring this row.
-      rule: { topicSlug: "alphabet", count: "all" },
-    },
-    {
-      slug: "math-champion",
-      name: "Math Champion",
-      description: "Complete every lesson in the Numbers topic",
-      ruleType: "lessons_completed_in_topic",
-      rule: { topicSlug: "numbers", count: "all" },
-    },
+    ...SUBJECT_BADGES,
     {
       slug: "reading-star",
       name: "Reading Star",
       description: "Finish 10 stories",
       ruleType: "stories_completed",
       rule: { count: 10 },
-    },
-    {
-      slug: "animal-expert",
-      name: "Animal Expert",
-      // 20 questions answered right, not 20 lessons opened.
-      description: "Identify 20 animals correctly",
-      ruleType: "quiz_correct_in_topic",
-      rule: { topicSlug: "animals", count: 20 },
     },
     {
       slug: "streak-starter",
@@ -262,20 +260,81 @@ async function seedReference() {
   for (const badge of MVP_BADGES) {
     await prisma.badge.upsert({
       where: { slug: badge.slug },
-      update: { ruleType: badge.ruleType, rule: badge.rule },
+      update: {
+        description: badge.description,
+        ruleType: badge.ruleType,
+        rule: badge.rule,
+      },
       create: { ...badge, status: "published" },
     });
   }
 
-  return { jungle, alphabet, characterLion };
+  await prisma.badge.updateMany({
+    where: { slug: { in: RETIRED_BADGE_SLUGS } },
+    data: { status: "archived" },
+  });
+
+  return { jungle, characterLion };
+}
+
+/**
+ * Moves dev lessons seeded before spec 42 under their NCTB topic. Creating them afresh would fail (`Lesson.quizId` is
+ * unique and the old row holds the quiz), and moving the row keeps the progress recorded on it.
+ */
+async function adoptPreNctbLessons(): Promise<void> {
+  const MOVES = [
+    { fromSubject: "language", from: "alphabet", to: "english-letters-sounds" },
+    {
+      fromSubject: "science",
+      from: "ocean-life",
+      to: "math-numbers",
+      lesson: "count-the-fish",
+    },
+    {
+      fromSubject: "science",
+      from: "ocean-life",
+      to: "math-shapes-measure",
+      lesson: "meet-the-dolphin",
+    },
+  ];
+
+  for (const { fromSubject, from, to, lesson } of MOVES) {
+    const target = await prisma.topic.findFirstOrThrow({
+      where: { slug: to },
+      select: { id: true, lessons: { select: { slug: true } } },
+    });
+    // A pre-spec-42 branch's seed recreates `letter-a` in the old topic; moving that copy would break `(topicId, slug)`.
+    const taken = target.lessons.map((existing) => existing.slug);
+    await prisma.lesson.updateMany({
+      where: {
+        topic: { slug: from, subject: { slug: fromSubject } },
+        slug: {
+          notIn: taken,
+          ...(lesson === undefined ? {} : { equals: lesson }),
+        },
+      },
+      data: { topicId: target.id },
+    });
+  }
+
+  // Emptied by the moves above, and `science` is still published, so its old topic would linger in the CMS.
+  await prisma.topic.updateMany({
+    where: { slug: "ocean-life", subject: { slug: "science" } },
+    data: { status: "archived" },
+  });
 }
 
 /** Dev parent, sample lessons and stories. Their media lives in the gitignored `apps/web/public/dev` and on placeholder hosts, so none of it may reach a deployed database. */
 async function seedDevFixtures({
   jungle,
-  alphabet,
   characterLion,
 }: Awaited<ReturnType<typeof seedReference>>) {
+  await adoptPreNctbLessons();
+  const lettersTopic = await prisma.topic.findFirstOrThrow({
+    where: { slug: "english-letters-sounds", subject: { slug: "english" } },
+    select: { id: true },
+  });
+
   // No `account` row on purpose, so this parent cannot sign in; it only satisfies the FK for local fixtures.
   const devUser = await prisma.user.upsert({
     where: { id: DEV_PARENT_USER_ID },
@@ -317,7 +376,7 @@ async function seedDevFixtures({
 
   /** Owned on update too: the `weekly_report_concepts` backfill leaves an empty array, so `update: {}` would leave demo lessons teaching nothing. */
   const lessonA = await prisma.lesson.upsert({
-    where: { topicId_slug: { topicId: alphabet.id, slug: "letter-a" } },
+    where: { topicId_slug: { topicId: lettersTopic.id, slug: "letter-a" } },
     update: { conceptsIntroduced: ["letter:A", "word:apple", "word:ant"] },
     create: {
       slug: "letter-a",
@@ -325,7 +384,7 @@ async function seedDevFixtures({
       sortOrder: 1,
       gradeLevels: ["CLASS_1"],
       status: "draft",
-      topicId: alphabet.id,
+      topicId: lettersTopic.id,
       worldId: jungle.id,
       conceptsIntroduced: ["letter:A", "word:apple", "word:ant"],
     },
@@ -561,7 +620,9 @@ async function seedDevFixtures({
   }
 
   const letterASounds = await prisma.lesson.upsert({
-    where: { topicId_slug: { topicId: alphabet.id, slug: "letter-a-sounds" } },
+    where: {
+      topicId_slug: { topicId: lettersTopic.id, slug: "letter-a-sounds" },
+    },
     // Shares `letter:A` with the draft lesson on purpose: the report's dedupe stops a child who finished both being credited twice.
     update: {
       conceptsIntroduced: ["letter:A", "word:apple", "word:alligator"],
@@ -574,7 +635,7 @@ async function seedDevFixtures({
       sortOrder: 2,
       gradeLevels: ["CLASS_1"],
       status: "published",
-      topicId: alphabet.id,
+      topicId: lettersTopic.id,
       worldId: jungle.id,
       activityId: dragTheAnimalHome.id,
       quizId: letterASoundsQuiz.id,
@@ -615,7 +676,7 @@ async function seedDevFixtures({
 
   const letterAPractice = await prisma.lesson.upsert({
     where: {
-      topicId_slug: { topicId: alphabet.id, slug: "letter-a-practice" },
+      topicId_slug: { topicId: lettersTopic.id, slug: "letter-a-practice" },
     },
     // Practice, not new ground: revisits `letter:A`, so an empty array is the honest value.
     update: {
@@ -629,7 +690,7 @@ async function seedDevFixtures({
       sortOrder: 3,
       gradeLevels: ["CLASS_1"],
       status: "published",
-      topicId: alphabet.id,
+      topicId: lettersTopic.id,
       worldId: jungle.id,
       activityId: dragTheAnimalHome.id,
       conceptsIntroduced: [],
@@ -651,7 +712,7 @@ async function seedDevFixtures({
 
   // Awaiting human review; must never reach a child.
   await prisma.lesson.upsert({
-    where: { topicId_slug: { topicId: alphabet.id, slug: "letter-c" } },
+    where: { topicId_slug: { topicId: lettersTopic.id, slug: "letter-c" } },
     update: { conceptsIntroduced: ["letter:C", "word:cat"] },
     create: {
       slug: "letter-c",
@@ -659,7 +720,7 @@ async function seedDevFixtures({
       sortOrder: 5,
       gradeLevels: ["CLASS_1"],
       status: "in_review",
-      topicId: alphabet.id,
+      topicId: lettersTopic.id,
       worldId: jungle.id,
       conceptsIntroduced: ["letter:C", "word:cat"],
     },
@@ -668,7 +729,7 @@ async function seedDevFixtures({
   // Published with no explainer, as every lesson was before spec 44: its Explain step completes at once.
   await prisma.lesson.upsert({
     where: {
-      topicId_slug: { topicId: alphabet.id, slug: "letter-z-advanced" },
+      topicId_slug: { topicId: lettersTopic.id, slug: "letter-z-advanced" },
     },
     update: { conceptsIntroduced: ["letter:Z", "word:zebra"] },
     create: {
@@ -677,7 +738,7 @@ async function seedDevFixtures({
       sortOrder: 6,
       gradeLevels: ["CLASS_2"],
       status: "published",
-      topicId: alphabet.id,
+      topicId: lettersTopic.id,
       worldId: jungle.id,
       conceptsIntroduced: ["letter:Z", "word:zebra"],
     },

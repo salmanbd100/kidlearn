@@ -1,9 +1,13 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { GradeLevel, Prisma, PrismaClient } from "@prisma/client";
 import { explainerFor } from "./explainers.js";
+import {
+  LIVING_THINGS_QUESTIONS,
+  SORT_LIVING_THINGS,
+} from "./living-things.js";
 
 /**
- * Lessons that make the whole child journey walkable in development: one per activity type (`trace`, `match`, `puzzle`),
- * each with a quiz, narration and explainer cards (`explainers.ts`), plus the lessons Ocean World was published without.
+ * Lessons that make the whole child journey walkable in development: one per activity type (`trace`, `match`, `puzzle`,
+ * `drag_drop`), each with a quiz and explainer cards (`explainers.ts`), spread so all three worlds hold a lesson.
  *
  * `MediaAsset.url` takes a relative `/dev/...` path served from `apps/web/public`; payload-embedded assets must parse as
  * `https://` (`ImageAssetRefSchema`), so images use `placehold.co` (list it in `MEDIA_ASSET_HOSTS`) and payload audio stays on
@@ -48,6 +52,11 @@ const MEDIA = {
   oceanMascot: {
     id: id("000000000501"),
     url: "/dev/mascot-ocean-dolphin.png",
+    kind: "image",
+  },
+  spaceMascot: {
+    id: id("000000000502"),
+    url: "/dev/mascot-space-rocket.png",
     kind: "image",
   },
   traceIntroEn: {
@@ -119,7 +128,7 @@ const TRACE_LETTER_A: Prisma.InputJsonValue = {
     { x: 145, y: 110 },
   ],
   strokeOrder: [0, 1, 2],
-  // Generous for a three-year-old finger.
+  // Generous for a small finger on a touchscreen.
   tolerance: 18,
 };
 
@@ -186,8 +195,6 @@ const PUZZLE_DOLPHIN: Prisma.InputJsonValue = {
     { index: 2, row: 1, col: 0 },
     { index: 3, row: 1, col: 1 },
   ],
-  // One corner is pre-placed, so a 2×2 is three moves (the Nursery shape `prePlaced` exists for).
-  prePlaced: [0],
 };
 
 interface QuestionFixture {
@@ -539,6 +546,16 @@ const PRACTICE_QUIZ: QuizFixture = {
   ],
 };
 
+const LIVING_THINGS_QUIZ: QuizFixture = {
+  id: id("000000000750"),
+  title: "Living and Non-living Things Quiz",
+  questions: LIVING_THINGS_QUESTIONS.map((definition, index) => ({
+    id: id(`00000000075${index + 1}`),
+    format: definition.type,
+    definition,
+  })),
+};
+
 async function upsertQuiz(
   prisma: PrismaClient,
   fixture: QuizFixture,
@@ -570,18 +587,19 @@ interface LessonFixture {
   slug: string;
   title: string;
   sortOrder: number;
-  worldSlug: "jungle" | "ocean";
+  worldSlug: "jungle" | "ocean" | "space";
   topicSlug: string;
+  gradeLevels: GradeLevel[];
   conceptsIntroduced: string[];
   activity: {
     id: string;
-    type: "trace" | "match" | "puzzle";
+    type: "trace" | "match" | "puzzle" | "drag_drop";
     definition: Prisma.InputJsonValue;
   };
   quiz: QuizFixture;
   intro: {
-    en: { script: string; audio: MediaFixture };
-    bn: { title: string; script: string; audio: MediaFixture };
+    en: { script: string; audio?: MediaFixture };
+    bn: { title: string; script: string; audio?: MediaFixture };
   };
   titleTranslations: LocalizedText;
 }
@@ -592,7 +610,8 @@ const LESSONS: LessonFixture[] = [
     title: "Trace the Letter A",
     sortOrder: 4,
     worldSlug: "jungle",
-    topicSlug: "alphabet",
+    topicSlug: "english-letters-sounds",
+    gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["letter:A"],
     activity: {
       id: id("000000000120"),
@@ -619,7 +638,8 @@ const LESSONS: LessonFixture[] = [
     title: "Count the Fish",
     sortOrder: 1,
     worldSlug: "ocean",
-    topicSlug: "ocean-life",
+    topicSlug: "math-numbers",
+    gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["number:1", "number:2", "number:3"],
     activity: {
       id: id("000000000121"),
@@ -643,9 +663,10 @@ const LESSONS: LessonFixture[] = [
   {
     slug: "meet-the-dolphin",
     title: "Meet the Dolphin",
-    sortOrder: 2,
+    sortOrder: 1,
     worldSlug: "ocean",
-    topicSlug: "ocean-life",
+    topicSlug: "math-shapes-measure",
+    gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["animal:dolphin"],
     activity: {
       id: id("000000000122"),
@@ -667,7 +688,41 @@ const LESSONS: LessonFixture[] = [
     },
     titleTranslations: { en: "Meet the Dolphin", bn: "ডলফিনের সাথে দেখা" },
   },
+  {
+    slug: "living-or-not",
+    title: "Living or Not?",
+    sortOrder: 1,
+    worldSlug: "space",
+    topicSlug: "science-living-things",
+    gradeLevels: ["CLASS_3"],
+    conceptsIntroduced: ["word:living", "word:non-living"],
+    activity: {
+      id: id("000000000123"),
+      type: "drag_drop",
+      definition: SORT_LIVING_THINGS,
+    },
+    quiz: LIVING_THINGS_QUIZ,
+    // No narration: a Class 3 child reads by default, and the player hides the speaker when there is no clip.
+    intro: {
+      en: {
+        script:
+          "Our rocket has landed! Let's find out what makes something living.",
+      },
+      bn: {
+        title: "জীব না জড়?",
+        script: "আমাদের রকেট নেমেছে! চলো জানি, কোন জিনিস জীব আর কেন।",
+      },
+    },
+    titleTranslations: { en: "Living or Not?", bn: "জীব না জড়?" },
+  },
 ];
+
+async function upsertIntroAudio(
+  prisma: PrismaClient,
+  audio: MediaFixture | undefined,
+): Promise<string | null> {
+  return audio === undefined ? null : upsertAsset(prisma, audio);
+}
 
 export async function seedJourney(prisma: PrismaClient): Promise<void> {
   const worlds = new Map(
@@ -675,65 +730,34 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
       (world) => [world.slug, world.id],
     ),
   );
-  const jungle = worlds.get("jungle");
-  const ocean = worlds.get("ocean");
-  if (jungle === undefined || ocean === undefined) {
-    throw new Error("Worlds are missing — run `pnpm db:seed` first.");
-  }
+  const topics = new Map(
+    (
+      await prisma.topic.findMany({
+        where: { slug: { in: LESSONS.map((lesson) => lesson.topicSlug) } },
+        select: { id: true, slug: true },
+      })
+    ).map((topic) => [topic.slug, topic.id]),
+  );
 
-  // Ocean World was published without its mascot, so its home tile rendered empty.
-  await prisma.world.update({
-    where: { id: ocean },
-    data: { mascotAssetId: await upsertAsset(prisma, MEDIA.oceanMascot) },
-  });
-
-  // Its topic hangs off published `science`; `mathematics` is draft and a draft subject hides every topic under it.
-  const science = await prisma.subject.findUnique({
-    where: { slug: "science" },
-    select: { id: true },
-  });
-  if (science === null) {
-    throw new Error("Subject `science` is missing — run `pnpm db:seed` first.");
-  }
-
-  const oceanLife = await prisma.topic.upsert({
-    where: { subjectId_slug: { subjectId: science.id, slug: "ocean-life" } },
-    update: { status: "published" },
-    create: {
-      slug: "ocean-life",
-      name: "Ocean Life",
-      sortOrder: 1,
-      gradeLevels: ["CLASS_1"],
-      status: "published",
-      subjectId: science.id,
-    },
-  });
-
-  for (const language of ["en", "bn"] as const) {
-    await prisma.topicTranslation.upsert({
-      where: { topicId_language: { topicId: oceanLife.id, language } },
-      update: {},
-      create: {
-        topicId: oceanLife.id,
-        language,
-        name: language === "en" ? "Ocean Life" : "সমুদ্রের প্রাণী",
-      },
+  // Without a mascot a world's home tile renders empty; Jungle World's is set in `seed.ts`.
+  for (const [slug, mascot] of [
+    ["ocean", MEDIA.oceanMascot],
+    ["space", MEDIA.spaceMascot],
+  ] as const) {
+    await prisma.world.update({
+      where: { slug },
+      data: { mascotAssetId: await upsertAsset(prisma, mascot) },
     });
   }
 
-  const topics = new Map<string, string>([["ocean-life", oceanLife.id]]);
-  const alphabet = await prisma.topic.findFirst({
-    where: { slug: "alphabet" },
-    select: { id: true },
-  });
-  if (alphabet === null) {
-    throw new Error("Topic `alphabet` is missing — run `pnpm db:seed` first.");
-  }
-  topics.set("alphabet", alphabet.id);
-
   for (const lesson of LESSONS) {
     const topicId = topics.get(lesson.topicSlug);
-    if (topicId === undefined) continue;
+    const worldId = worlds.get(lesson.worldSlug);
+    if (topicId === undefined || worldId === undefined) {
+      throw new Error(
+        `Topic "${lesson.topicSlug}" or world "${lesson.worldSlug}" is missing — run \`pnpm db:seed\` first.`,
+      );
+    }
 
     const [activityId, quizId, introEnId, introBnId] = await Promise.all([
       prisma.activity
@@ -753,16 +777,16 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
         })
         .then((activity) => activity.id),
       upsertQuiz(prisma, lesson.quiz),
-      upsertAsset(prisma, lesson.intro.en.audio),
-      upsertAsset(prisma, lesson.intro.bn.audio),
+      upsertIntroAudio(prisma, lesson.intro.en.audio),
+      upsertIntroAudio(prisma, lesson.intro.bn.audio),
     ]);
 
     const row = {
       title: lesson.title,
       sortOrder: lesson.sortOrder,
-      gradeLevels: ["CLASS_1"] as const,
+      gradeLevels: lesson.gradeLevels,
       status: "published" as const,
-      worldId: lesson.worldSlug === "jungle" ? jungle : ocean,
+      worldId,
       activityId,
       quizId,
       conceptsIntroduced: lesson.conceptsIntroduced,
@@ -771,13 +795,8 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
 
     const created = await prisma.lesson.upsert({
       where: { topicId_slug: { topicId, slug: lesson.slug } },
-      update: { ...row, gradeLevels: [...row.gradeLevels] },
-      create: {
-        slug: lesson.slug,
-        topicId,
-        ...row,
-        gradeLevels: [...row.gradeLevels],
-      },
+      update: row,
+      create: { slug: lesson.slug, topicId, ...row },
     });
 
     const en = {
