@@ -103,6 +103,12 @@ const PROBLEMS: Problem[] = [
     fix: "Upload the pictures in Media and attach them to the story by hand.",
   },
   {
+    symptom: "“Cloudinary refused the upload (403)”",
+    meaning:
+      "The server's Cloudinary API key is not allowed to create files. Narration fails for the same reason.",
+    fix: "Ask whoever runs the deployment to give that key upload permission in the Cloudinary console. Cards that use a diagram need no upload.",
+  },
+  {
     symptom: "Published, but a child cannot see it",
     meaning: "One of the four visibility conditions is not met.",
     fix: "Check the world, topic and subject are published, and the child's grade is ticked on all three levels.",

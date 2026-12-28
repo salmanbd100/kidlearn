@@ -35,7 +35,7 @@ const BUTTONS: { name: string; where: string; makes: string }[] = [
     name: "Generate questions with AI",
     where: "Selected lesson",
     makes:
-      "Four quiz questions in both languages, creating the quiz if needed.",
+      "A pool of 8–12 questions sized for the class, in both languages, creating the quiz if needed.",
   },
   {
     name: "Generate narration",

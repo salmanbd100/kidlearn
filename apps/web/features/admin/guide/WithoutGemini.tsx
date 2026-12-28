@@ -54,7 +54,10 @@ const PROMPT = `Write a lesson for children aged 6 (Class 1) teaching: <the lett
 Give me, in both English and Bangla:
 - A child-facing title, at most 5 words.
 - An intro script the mascot says: 2–4 short sentences, at most 8 words each.
-Then 4 quiz questions. For each: the prompt, 3 answer options, and which is correct.
+- 3 or 4 explainer cards. For each: a short title, at most 20 words of text, and the picture to draw.
+- One activity: 3 things to match, or to drag to the right place.
+Then 8 quiz questions: 3 easy, 3 medium, 2 hard. For each: the prompt, 3 answer options,
+which is correct, and one hint that does not give the answer away.
 Use only words a 6-year-old knows. No idioms. Bangla must be natural, not word-for-word.
 Finally list the concepts introduced as letter:X, word:Y, number:Z.`;
 

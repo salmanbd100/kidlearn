@@ -5,6 +5,7 @@ export interface GuideSectionEntry {
 
 /** The contents list and the section ids, in reading order. */
 export const GUIDE_SECTIONS = [
+  { id: "first-lesson", title: "Create your first lesson" },
   { id: "mental-model", title: "How content fits together" },
   { id: "the-screen", title: "The Curriculum screen" },
   { id: "status-workflow", title: "Status workflow" },

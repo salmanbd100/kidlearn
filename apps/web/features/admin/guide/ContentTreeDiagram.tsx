@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_QUIZ_LENGTH } from "@kidlearn/types";
+import { QUIZ_POOL_BY_CLASS } from "@kidlearn/types";
 import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import {
@@ -30,7 +30,7 @@ interface TreeNode {
 const NODES: Record<NodeId, TreeNode> = {
   subject: {
     label: "Subject",
-    example: "Letters and sounds",
+    example: "English",
     icon: Library,
     tag: "Grade-tagged",
     where: "Subjects column → New",
@@ -41,7 +41,7 @@ const NODES: Record<NodeId, TreeNode> = {
   },
   topic: {
     label: "Topic",
-    example: "Vowels",
+    example: "Letters and sounds",
     icon: Layers,
     tag: "Grade-tagged",
     where: "Select a subject → Topics column → New",
@@ -57,7 +57,7 @@ const NODES: Record<NodeId, TreeNode> = {
     tag: "Grade-tagged · one world",
     where: "Select a topic → Lessons column → New",
     points: [
-      "What a child actually plays: a mascot intro, 3–6 explainer cards, then an optional activity and quiz.",
+      "What a child actually plays: a mascot intro, 3–6 explainer cards, one activity, a quiz and a reward.",
       "Usually one grade — the writing is pitched at a reading age.",
       "Every child-facing field is written in English and Bangla.",
     ],
@@ -66,7 +66,7 @@ const NODES: Record<NodeId, TreeNode> = {
     label: "Activity",
     example: "Drag the apple to A",
     icon: Puzzle,
-    tag: "Optional · own status",
+    tag: "One per lesson · own status",
     where: "Selected lesson → New activity",
     points: [
       "Drag-drop, trace, match or puzzle.",
@@ -75,12 +75,12 @@ const NODES: Record<NodeId, TreeNode> = {
   },
   quiz: {
     label: "Quiz",
-    example: `${DEFAULT_QUIZ_LENGTH} questions`,
+    example: `${QUIZ_POOL_BY_CLASS.CLASS_1} questions`,
     icon: ListChecks,
-    tag: "Optional · own status",
+    tag: "One per lesson · own status",
     where: "Selected lesson → Create quiz",
     points: [
-      "A few questions after the lesson. Create quiz makes one and links it for you.",
+      "A pool of questions; the server picks which ones each child is asked. Create quiz makes it and links it for you.",
       "Has its own status — publish it from its own page.",
     ],
   },

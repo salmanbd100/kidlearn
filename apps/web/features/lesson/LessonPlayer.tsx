@@ -240,7 +240,7 @@ function PreviewBanner() {
     <p
       role="status"
       data-theme="parent"
-      className="fixed inset-x-0 top-0 z-50 bg-foreground px-3 py-1.5 text-center font-ui font-semibold text-background text-xs uppercase tracking-wide"
+      className="sticky top-0 z-50 bg-foreground px-3 py-1.5 text-center font-ui font-semibold text-background text-xs uppercase tracking-wide"
     >
       {t("preview.banner")}
     </p>
