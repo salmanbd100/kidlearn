@@ -1,20 +1,19 @@
 import { parseQuizQuestion, validMcq } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import { zodToJsonSchema } from "zod-to-json-schema";
-import { buildLessonGenerationOutputSchema } from "./lesson.js";
+import { buildSubmittedLessonSchema } from "./lesson.js";
 
 function output(overrides: Record<string, unknown> = {}) {
   return {
     title: { en: "The letter A", bn: "A বর্ণ" },
     learningObjectives: ["Recognise the letter A", "Say the /a/ sound"],
     introScript: { en: "Hello!", bn: "হ্যালো!" },
-    narrationScript: { en: "A is for apple.", bn: "A মানে আপেল।" },
     quizQuestions: Array.from({ length: 5 }, () => validMcq),
     ...overrides,
   };
 }
 
-const BOTH = buildLessonGenerationOutputSchema(["en", "bn"]);
+const BOTH = buildSubmittedLessonSchema(["en", "bn"]);
 
 describe("a well-formed generation", () => {
   it("parses", () => {
@@ -39,12 +38,11 @@ describe("locales", () => {
 
   it("rejects a locale nobody asked for", () => {
     // Strictly: Bangla generated for an English-only lesson has no translation row to hold it, and would be billed for.
-    const englishOnly = buildLessonGenerationOutputSchema(["en"]);
+    const englishOnly = buildSubmittedLessonSchema(["en"]);
 
     const result = englishOnly.safeParse(
       output({
         introScript: { en: "Hello!", bn: "হ্যালো!" },
-        narrationScript: { en: "A is for apple." },
       }),
     );
 
@@ -52,13 +50,12 @@ describe("locales", () => {
   });
 
   it("accepts a single-locale response when only one was requested", () => {
-    const englishOnly = buildLessonGenerationOutputSchema(["en"]);
+    const englishOnly = buildSubmittedLessonSchema(["en"]);
 
     const result = englishOnly.safeParse(
       output({
         title: { en: "The letter A" },
         introScript: { en: "Hello!" },
-        narrationScript: { en: "A is for apple." },
       }),
     );
 
@@ -145,7 +142,6 @@ describe("the response schema the model is given", () => {
     expect(json.required.sort()).toEqual([
       "introScript",
       "learningObjectives",
-      "narrationScript",
       "quizQuestions",
       "title",
     ]);

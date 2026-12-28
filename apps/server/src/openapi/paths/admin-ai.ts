@@ -11,7 +11,6 @@ import {
   type AiJobStatus,
   type AiJobType,
   type AiReviewDecision,
-  DEFAULT_QUIZ_LENGTH,
   GRADE_LEVELS,
   LOCALES,
   QUIZ_POOL_BOUNDS,
@@ -143,7 +142,7 @@ const PROVIDER_NOT_CONFIGURED_RESPONSE = errorResponse(
 );
 
 const GENERATE_LESSON_DESCRIPTION = [
-  "Writes a complete draft lesson — a per-locale title, objectives, intro script, narration script and a schema-valid quiz — from a grade, a topic and a one-line focus (FR-AI-01).",
+  "Writes a complete draft lesson — a per-locale title, objectives, intro script, explainer cards and a schema-valid quiz pool — from a grade, a topic and a one-line focus (FR-AI-01).",
   "",
   "**Nothing this endpoint creates is visible to a child, and that is structural rather than a policy.** Every row it writes takes the `draft` default on its `status` column and carries the creating job's id; the student API filters `status = published`, so a generated lesson answers `404` to a learner until an administrator has moved it through review (FR-AI-07). No code path behind this operation can write any other status.",
   "",
@@ -151,11 +150,13 @@ const GENERATE_LESSON_DESCRIPTION = [
   "",
   "`status` is `awaiting_review` when the drafts were written, or `failed` when the model could not produce schema-valid output twice running, when it declined the request or ran out of output tokens mid-answer (neither is retried — a second identical call ends the same way, so the job names the stop instead), when the provider errored, or when the write was refused. **A failed job is not an error response** — the row exists either way, holding both verbatim attempts and the tokens they cost, which is what makes a bad generation diagnosable (FR-AI-08). Expect `202` in both cases and branch on `status`.",
   "",
+  "**Three routed steps in one job** (spec 46): the lesson body, then the explainer cards (3–6, within the class's range), then a quiz pool one question at a time — sized by class, spread over `easy`/`medium`/`hard`, each with 1–2 hints. A hint containing the answer is retried and never stored. Card images are placeholders until they are drawn or picked, and approval is refused while one remains. The job records `promptVersion` (FR-AI-13).",
+  "",
   "**The lesson has two titles.** `Lesson.title` and the slug come from the focus line — the name this CMS lists. `LessonTranslation.title` is what a child reads on a lesson card and is generated per requested locale, because an English focus line copied into the Bangla row is untranslated child-facing text that looks filled in (FR-I18N-01).",
   "",
   "**One grade, not a set.** The prompt writes for a reading age, so asking for Class 1 and Class 3 at once is a request for two lessons. The created row still carries a `gradeLevels` array holding exactly the one grade asked for.",
   "",
-  "**`languages` decides the contract the model is held to.** The requested locales become required keys on `title`, `introScript` and `narrationScript`, and a response missing one is rejected and retried once with the validation errors fed back. Quiz questions are the exception: the stored payload schema requires *both* locales on every question regardless, because a question is content and that contract predates this endpoint (FR-I18N-01). Duplicates are a `400`; the rule is a Zod refinement and therefore invisible in the schema below.",
+  "**`languages` must be both `en` and `bn`** — a request that omits one is a `400`. The explainer cards and the quiz questions are payloads that require both locales (FR-I18N-01), so a lesson is never written in one. Duplicates are a `400` too; both rules are Zod refinements and therefore invisible in the schema below.",
   "",
   "**`worldId` is optional and inherited when omitted** — from the topic's first existing lesson, which is the normal case and not worth a second question. A topic with no lessons yet is a `409` rather than a default: a lesson themed into the wrong world is wrong on a child's home screen, and there is no safe guess.",
   "",
@@ -179,13 +180,15 @@ const GENERATE_STORY_DESCRIPTION = [
 ].join("\n");
 
 const GENERATE_QUIZ_DESCRIPTION = [
-  `Writes ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} draft quiz questions (${DEFAULT_QUIZ_LENGTH} when \`count\` is omitted) for an existing lesson, spread across at least three of the four formats and validated against the shared \`QuizQuestion\` payload contract (FR-AI-03).`,
+  `Writes a pool of ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} draft quiz questions for an existing lesson — the pool size of its youngest class when \`count\` is omitted — spread over the four formats and over \`easy\`/\`medium\`/\`hard\`, each with 1–2 hints, and validated against the shared \`QuizQuestion\` payload contract (FR-AI-03, FR-QUIZ-10).`,
   "",
-  "**The prompt is grounded in what the lesson taught, not in its title.** Where the lesson itself came from a generation, its learning objectives and narration script are read back out of that job's audit record — the actual teaching text. Otherwise the lesson's intro scripts are the only record of its content the schema holds, and the prompt says so, so the model does not invent material a child was never shown.",
+  "**The prompt is grounded in what the lesson taught, not in its title.** Where the lesson itself came from a generation, its learning objectives are read back out of that job's audit record and its explainer cards from the lesson itself — the actual teaching text. Otherwise the lesson's intro scripts are the only record of its content the schema holds, and the prompt says so, so the model does not invent material a child was never shown.",
   "",
   '**A published quiz is refused with `409` `CONFLICT` (`details.code = "QUIZ_PUBLISHED"`), and no job row is created.** A `QuizQuestion` has no `status` of its own — its visibility is entirely its parent `Quiz`\'s — so appending a generated question to a published quiz would put unreviewed content in front of a child the instant the row landed, with no draft state to hold it and no transition for a reviewer to refuse (FR-AI-07). Withdraw the quiz to `draft` first (`POST /api/admin/content/quizzes/{id}/transition`). The check runs before the generation, so a refused request bills nothing.',
   "",
   "**The same check runs again inside the write transaction**, because generation is awaited inline and takes tens of seconds — long enough for somebody else to publish the quiz meanwhile. Then the questions are not written, the job is failed with the reason in its audit record, and the `409` carries `details.jobId` so what the model produced can still be read.",
+  "",
+  `**A quiz holds at most ${QUIZ_POOL_BOUNDS.max} questions.** With \`count\` omitted, the pool shrinks to the room left. A request that does not fit, or a quiz with room for fewer than ${QUIZ_POOL_BOUNDS.min}, is a \`409\` (\`details.code = "QUIZ_POOL_FULL"\`) before any job row exists. Rejecting a draft leaves its questions in the quiz, so delete them there first.`,
   "",
   "**A lesson with no quiz gets one**, created as a draft in the same transaction and wired to the lesson. Questions are appended after the current maximum `sortOrder` rather than numbered from one, so hand-written questions keep their place and `@@unique([quizId, sortOrder])` cannot collide.",
   "",
@@ -193,7 +196,7 @@ const GENERATE_QUIZ_DESCRIPTION = [
   "",
   "**Every image and audio URL is a placeholder** on the reserved `https://placeholder.kidlearn.invalid` host — a text model can neither draw nor record, and the server rewrites whatever it produced onto that host before storing it, so a plausible-looking CDN address cannot reach a row. File 36 replaces them, and file 37 refuses to approve a question that still holds one.",
   "",
-  "**Exactly `count` questions using at least three distinct formats** — both Zod refinements, invisible below, retried once with the errors fed back.",
+  "**Exactly the planned number of questions, each in its planned format and tier** — checked after the model answers, invisible below, and retried once with the errors fed back.",
 ].join("\n");
 
 const GENERATE_NARRATION_DESCRIPTION = [
@@ -336,7 +339,7 @@ export const ADMIN_AI_ROUTES: RouteDoc[] = [
         "403": ADMIN_FORBIDDEN_RESPONSE,
         "404": errorResponse("No such lesson.", ["NOT_FOUND"]),
         "409": errorResponse(
-          "The lesson's quiz is `published`, so a generated question would be live the moment it was written. `details.code` is `QUIZ_PUBLISHED`; withdraw the quiz to `draft` and try again. Refused before the generation, so no job row is created — unless the quiz was published *during* it, in which case the write is refused instead, nothing is appended, and `details.jobId` names the failed job holding what the model wrote.",
+          "The lesson's quiz is `published`, so a generated question would be live the moment it was written. `details.code` is `QUIZ_PUBLISHED`; withdraw the quiz to `draft` and try again. Refused before the generation, so no job row is created — unless the quiz was published *during* it, in which case the write is refused instead, nothing is appended, and `details.jobId` names the failed job holding what the model wrote. Or the quiz has no room for the questions: `details.code` is `QUIZ_POOL_FULL`.",
           ["CONFLICT"],
         ),
         "429": RATE_LIMITED_RESPONSE,

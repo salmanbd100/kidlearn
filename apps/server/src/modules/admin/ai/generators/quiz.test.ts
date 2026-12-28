@@ -11,14 +11,15 @@
  */
 
 import {
-  DEFAULT_QUIZ_LENGTH,
   parseQuizQuestion,
-  validDragAnswer,
-  validMatchPair,
+  QUIZ_POOL_BY_CLASS,
   validMcq,
-  validPictureSelect,
 } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  generatedQuestion,
+  NEUTRAL_HINT,
+} from "../../../../shared/testing/generation-fixtures.js";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -59,7 +60,18 @@ vi.mock("../../../../config/prisma.js", async () => {
             : (store.quizzes.find((one) => one.id === quizId) ?? null);
         return {
           ...row,
-          quiz: quiz === null ? null : { id: quiz.id, status: quiz.status },
+          quiz:
+            quiz === null
+              ? null
+              : {
+                  id: quiz.id,
+                  status: quiz.status,
+                  _count: {
+                    questions: store.questions.filter(
+                      (one) => one.quizId === quiz.id,
+                    ).length,
+                  },
+                },
         };
       },
     },
@@ -143,44 +155,45 @@ vi.mock("../../../../config/prisma.js", async () => {
 });
 
 const { generateQuiz } = await import("./quiz.js");
+const { planQuestionPool } = await import("../generate-questions.js");
+const { prisma } = await import("../../../../config/prisma.js");
+// The stub's ledger: the per-provider cap counts its rows, so each test starts with an empty one.
+const calls = (
+  prisma.aIProviderCall as unknown as { rows: Record<string, unknown>[] }
+).rows;
+const POOL_SIZE = QUIZ_POOL_BY_CLASS.CLASS_1;
 const { PLACEHOLDER_ASSET_HOST } = await import("../placeholder-assets.js");
 
 const LESSON_ID = "11111111-1111-4111-8111-111111111111";
 const LESSON_JOB_ID = "job-lesson-1";
 const USAGE = { inputTokens: 800, outputTokens: 1600 };
 
-/** In the order `planQuestionFormats` asks for them: the four formats, then round again. */
-const FORMAT_ORDER = [
-  validMcq,
-  validMatchPair,
-  validDragAnswer,
-  validPictureSelect,
-];
-
-function validQuestions(): unknown[] {
-  return Array.from(
-    { length: DEFAULT_QUIZ_LENGTH },
-    (_, index) => FORMAT_ORDER[index % FORMAT_ORDER.length],
-  );
+function validQuestions(count?: number): unknown[] {
+  return planQuestionPool("CLASS_1", count).map(generatedQuestion);
 }
 
-/** A default-length set whose first question is replaced. */
-function withFirst(question: unknown): unknown[] {
-  return [question, ...validQuestions().slice(1)];
+/** A default-size pool whose first question, an easy mcq, is replaced. */
+function withFirst(question: object): unknown[] {
+  return [
+    { difficulty: "easy", hints: [NEUTRAL_HINT], ...question },
+    ...validQuestions().slice(1),
+  ];
 }
 
 function mockGeneration(round: (attempt: number) => unknown[]) {
-  // Counted from the first real call: a round that publishes the quiz mid-generation must not run before the job starts.
-  let perAttempt: number | undefined;
-  let call = 0;
-  ai.generateStructured.mockImplementation(async () => {
-    const questions = round(
-      perAttempt === undefined ? 0 : Math.floor(call / perAttempt),
+  // Attempts are counted per question: a retry asks again only for the ones that failed.
+  const asked = new Map<number, number>();
+  ai.generateStructured.mockImplementation(async (call) => {
+    const position = Number(
+      /^Write question (\d+) of/.exec(call.messages[0].content)?.[1],
     );
-    perAttempt ??= questions.length;
-    const raw = questions[call % perAttempt];
-    call += 1;
-    return { raw, usage: USAGE, stopReason: "stop" };
+    const attempt = asked.get(position) ?? 0;
+    asked.set(position, attempt + 1);
+    return {
+      raw: round(attempt)[position - 1],
+      usage: USAGE,
+      stopReason: "stop",
+    };
   });
 }
 
@@ -230,6 +243,7 @@ beforeEach(() => {
   store.questions = [];
   store.jobs = [];
   store.creates = [];
+  calls.length = 0;
   ai.generateStructured.mockReset();
   mockGeneration(() => validQuestions());
 });
@@ -239,7 +253,7 @@ describe("what a successful generation writes", () => {
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(store.questions).toHaveLength(DEFAULT_QUIZ_LENGTH);
+    expect(store.questions).toHaveLength(POOL_SIZE);
     expect(store.jobs[0].status).toBe("awaiting_review");
   });
 
@@ -284,6 +298,8 @@ describe("what a successful generation writes", () => {
       "picture_select",
       "mcq",
       "match_pair",
+      "drag_answer",
+      "picture_select",
     ]);
     for (const data of creates("quizQuestion")) {
       expect(data.schemaVersion).toBe(1);
@@ -291,18 +307,21 @@ describe("what a successful generation writes", () => {
   });
 
   it("honours the count the admin asked for", async () => {
-    mockGeneration(() => [...FORMAT_ORDER, ...FORMAT_ORDER]);
+    mockGeneration(() => validQuestions(10));
 
-    await generateQuiz(request({ count: 8 }));
+    await generateQuiz(request({ count: 10 }));
 
-    expect(store.questions).toHaveLength(8);
+    expect(store.questions).toHaveLength(10);
   });
 
-  it("writes six questions when no count is given (FR-LSN-04)", async () => {
+  it("writes the lesson's class pool when no count is given (FR-QUIZ-10)", async () => {
+    store.lessons[0].gradeLevels = ["CLASS_3"];
+    mockGeneration(() => planQuestionPool("CLASS_3").map(generatedQuestion));
+
     await generateQuiz(request());
 
-    expect(store.questions).toHaveLength(6);
-    expect(DEFAULT_QUIZ_LENGTH).toBe(6);
+    expect(store.questions).toHaveLength(QUIZ_POOL_BY_CLASS.CLASS_3);
+    expect(store.jobs[0].promptVersion).toBe("system.v1+quiz.v1");
   });
 });
 
@@ -313,7 +332,7 @@ describe("the quiz the questions are attached to", () => {
     expect(store.quizzes).toHaveLength(1);
     expect(store.lessons[0].quizId).toBe(store.quizzes[0].id);
     expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
-      1, 2, 3, 4, 5, 6,
+      1, 2, 3, 4, 5, 6, 7, 8,
     ]);
   });
 
@@ -341,8 +360,56 @@ describe("the quiz the questions are attached to", () => {
     await generateQuiz(request());
 
     expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual([
-      3, 4, 5, 6, 7, 8,
+      3, 4, 5, 6, 7, 8, 9, 10,
     ]);
+  });
+});
+
+describe("a quiz holds at most twelve questions", () => {
+  function seedQuestions(count: number) {
+    store.quizzes = [{ id: "quiz-existing", status: "draft" }];
+    store.lessons[0].quizId = "quiz-existing";
+    store.questions = Array.from({ length: count }, (_, index) => ({
+      id: `hand-${index + 1}`,
+      quizId: "quiz-existing",
+      sortOrder: index + 1,
+    }));
+  }
+
+  it("writes only as many as there is room for", async () => {
+    seedQuestions(7);
+    mockGeneration(() => validQuestions(5));
+
+    await generateQuiz(request());
+
+    expect(creates("quizQuestion")).toHaveLength(5);
+  });
+
+  it.each([
+    ["a quiz that already holds a pool", 8, {}],
+    ["a count that does not fit", 6, { count: 7 }],
+  ])("refuses %s before a token is spent", async (_name, held, overrides) => {
+    seedQuestions(held);
+
+    await expect(generateQuiz(request(overrides))).rejects.toMatchObject({
+      statusCode: 409,
+      details: { code: "QUIZ_POOL_FULL", existing: held, max: 12 },
+    });
+    expect(store.jobs).toHaveLength(0);
+    expect(ai.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("refuses the write when the quiz filled up mid-generation", async () => {
+    seedQuestions(0);
+    mockGeneration(() => {
+      seedQuestions(6);
+      return validQuestions();
+    });
+
+    const result = await generateQuiz(request());
+
+    expect(result.status).toBe("failed");
+    expect(creates("quizQuestion")).toHaveLength(0);
   });
 });
 
@@ -406,7 +473,7 @@ describe("the published-quiz refusal (FR-AI-07)", () => {
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(store.questions).toHaveLength(DEFAULT_QUIZ_LENGTH);
+    expect(store.questions).toHaveLength(POOL_SIZE);
   });
 });
 
@@ -468,7 +535,7 @@ describe("what the prompt is grounded in", () => {
 
     const asked = (store.jobs[0].input as { userPrompts: string[] })
       .userPrompts;
-    expect(asked).toHaveLength(DEFAULT_QUIZ_LENGTH);
+    expect(asked).toHaveLength(POOL_SIZE);
     expect(asked[0]).toContain("Format: mcq");
     expect(asked[0]).not.toContain('"picture_select"');
     expect(asked[3]).toContain("Format: picture_select");
@@ -527,34 +594,37 @@ describe("when the model gets it wrong", () => {
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    expect(ai.generateStructured).toHaveBeenCalledTimes(
-      2 * DEFAULT_QUIZ_LENGTH,
-    );
+    expect(ai.generateStructured).toHaveBeenCalledTimes(POOL_SIZE + 1);
 
-    // The first call of the second attempt.
-    const retry = ai.generateStructured.mock.calls[DEFAULT_QUIZ_LENGTH][0] as {
+    // The second attempt asks for the one bad question.
+    const retry = ai.generateStructured.mock.calls[POOL_SIZE][0] as {
       messages: Array<{ content: string }>;
     };
     expect(retry.messages).toHaveLength(2);
     expect(retry.messages[1].content).toContain("failed schema validation");
-    expect(retry.messages[1].content).toContain("questions");
-    expect(store.questions).toHaveLength(DEFAULT_QUIZ_LENGTH);
+    expect(retry.messages[1].content).toContain("options");
+    expect(store.questions).toHaveLength(POOL_SIZE);
   });
 
-  it("retries once when the set leans on a single format", async () => {
+  it("retries a hint that contains the answer, naming it", async () => {
     mockGeneration((attempt) =>
       attempt === 0
-        ? Array.from({ length: DEFAULT_QUIZ_LENGTH }, () => validMcq)
+        ? withFirst({
+            ...validMcq,
+            hints: [{ en: "It is the apple.", bn: "ভাবো।" }],
+          })
         : validQuestions(),
     );
 
     const result = await generateQuiz(request());
 
     expect(result.status).toBe("awaiting_review");
-    const retry = ai.generateStructured.mock.calls[DEFAULT_QUIZ_LENGTH][0] as {
+    const retry = ai.generateStructured.mock.calls[POOL_SIZE][0] as {
       messages: Array<{ content: string }>;
     };
-    expect(retry.messages[1].content).toContain("at least 3");
+    expect(retry.messages[1]?.content).toContain(
+      "hints.0: a hint must not contain the answer",
+    );
   });
 
   it("fails the job and writes nothing after two invalid responses", async () => {

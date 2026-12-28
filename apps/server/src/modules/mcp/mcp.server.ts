@@ -1,16 +1,21 @@
 import type { Prisma } from "@kidlearn/db";
-import { GradeLevelSchema, LocaleSchema } from "@kidlearn/types";
+import {
+  GenerateLessonSchema,
+  GradeLevelSchema,
+  LocaleSchema,
+  lowestGrade,
+} from "@kidlearn/types";
 import { McpServer } from "@modelcontextprotocol/server";
 import type { Logger } from "pino";
 import { z } from "zod";
-import { planQuestionFormats } from "../admin/ai/generate-questions.js";
+import { planQuestionPool } from "../admin/ai/generate-questions.js";
 import { prepareLesson } from "../admin/ai/generators/lesson.js";
 import { prepareQuiz } from "../admin/ai/generators/quiz.js";
 import {
   DEFAULT_PAGE_COUNT,
   prepareStory,
 } from "../admin/ai/generators/story.js";
-import { buildLessonUserPrompt } from "../admin/ai/prompts/lesson.js";
+import { buildLessonBrief } from "../admin/ai/prompts/lesson.js";
 import { MCP_SERVER_INSTRUCTIONS } from "../admin/ai/prompts/mcp.js";
 import { buildQuizUserPrompt } from "../admin/ai/prompts/quiz.js";
 import { buildStoryUserPrompt } from "../admin/ai/prompts/story.js";
@@ -55,7 +60,8 @@ const WriteLessonPromptSchema = z.object({
   topicId: z.string().uuid(),
   gradeLevel: GradeLevelSchema,
   lessonFocus: z.string().min(3),
-  languages: LanguageListSchema,
+  // The same rule submit_lesson_draft applies, so a brief is never written that it would refuse.
+  languages: LanguageListSchema.pipe(GenerateLessonSchema.shape.languages),
 });
 
 const WriteStoryPromptSchema = z.object({
@@ -80,7 +86,7 @@ function registerAuthoringPrompts(server: McpServer, caller: McpCaller): void {
     {
       title: "Write a KidLearn lesson",
       description:
-        "The brief KidLearn's own generator uses for a lesson, filled in for one topic. `languages` is comma-separated, e.g. en,bn.",
+        "The brief KidLearn's own generator uses for a lesson, filled in for one topic. `languages` is comma-separated and must be both: en,bn.",
       argsSchema: toPromptArgsSchema(
         WriteLessonPromptSchema.extend({ languages: z.string() }),
       ),
@@ -91,7 +97,7 @@ function registerAuthoringPrompts(server: McpServer, caller: McpCaller): void {
         const subjectId = await topicSubjectId(input.topicId);
         const prepared = await prepareLesson({ ...input, subjectId });
         return userMessage(
-          `${buildLessonUserPrompt({
+          `${buildLessonBrief({
             gradeLevel: input.gradeLevel,
             subjectName: prepared.subjectName,
             topicName: prepared.topicName,
@@ -146,17 +152,19 @@ function registerAuthoringPrompts(server: McpServer, caller: McpCaller): void {
       asPromptErrors(caller, "write_quiz", async () => {
         const input = WriteQuizPromptSchema.parse(args);
         const prepared = await prepareQuiz(input);
-        const briefs = planQuestionFormats(prepared.count).map(
-          (format, index) =>
-            buildQuizUserPrompt({
-              lessonTitle: prepared.lessonTitle,
-              gradeLevels: prepared.gradeLevels,
-              lessonContext: prepared.lessonContext,
-              languages: input.languages,
-              format,
-              position: index + 1,
-              total: prepared.count,
-            }),
+        const briefs = planQuestionPool(
+          lowestGrade(prepared.gradeLevels, "CLASS_1"),
+          prepared.count,
+        ).map((slot, index) =>
+          buildQuizUserPrompt({
+            lessonTitle: prepared.lessonTitle,
+            gradeLevels: prepared.gradeLevels,
+            lessonContext: prepared.lessonContext,
+            languages: input.languages,
+            ...slot,
+            position: index + 1,
+            total: prepared.count,
+          }),
         );
         return userMessage(
           `${briefs.join("\n\n---\n\n")}\n\nSubmit all ${prepared.count} together with submit_quiz_questions (lessonId ${prepared.lessonId}).`,

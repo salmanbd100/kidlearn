@@ -1,7 +1,13 @@
 // The Gemini client is mocked: external network boundaries are the one allowed mock (general.md §5).
 
-import { QUIZ_QUESTION_SCHEMAS, validMcq } from "@kidlearn/types";
+import {
+  QUIZ_POOL_BY_CLASS,
+  QUIZ_QUESTION_TYPES,
+  QUIZ_TIER_MINIMUM_BY_CLASS,
+  validMcq,
+} from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { generatedQuestion } from "../../../shared/testing/generation-fixtures.js";
 
 const ai = vi.hoisted(() => ({ generateStructured: vi.fn() }));
 
@@ -17,17 +23,21 @@ vi.mock("../../../config/prisma.js", async () => {
   return { prisma: { aIProviderCall: providerCallLedgerStub() } };
 });
 
-const { generateQuestions, planQuestionFormats } = await import(
-  "./generate-questions.js"
-);
+const { generateQuestions, newQuestionProgress, planQuestionPool } =
+  await import("./generate-questions.js");
 
 const USAGE = { inputTokens: 10, outputTokens: 20 };
+
+function slots(...formats: (typeof QUIZ_QUESTION_TYPES)[number][]) {
+  return formats.map((format) => ({ format, difficulty: "easy" as const }));
+}
 
 function run(overrides: Partial<Parameters<typeof generateQuestions>[0]> = {}) {
   return generateQuestions({
     system: "system prompt",
-    formats: ["mcq", "match_pair"],
-    buildPrompt: (format, position) =>
+    plan: slots("mcq", "match_pair"),
+    promptVersion: "quiz.v1",
+    buildPrompt: ({ format }, position) =>
       `write question ${position} as ${format}`,
     ...overrides,
   });
@@ -42,53 +52,58 @@ beforeEach(() => {
   });
 });
 
-describe("planQuestionFormats", () => {
-  it("rotates through the four formats so a quiz is a mix, not four of a kind", () => {
-    expect(planQuestionFormats(4)).toEqual([
+describe("planQuestionPool", () => {
+  it.each(
+    Object.keys(QUIZ_POOL_BY_CLASS) as (keyof typeof QUIZ_POOL_BY_CLASS)[],
+  )(
+    "sizes %s's pool from its class, with every tier at its minimum and no tier one format",
+    (grade) => {
+      const plan = planQuestionPool(grade);
+      expect(plan).toHaveLength(QUIZ_POOL_BY_CLASS[grade]);
+
+      for (const difficulty of ["easy", "medium", "hard"]) {
+        const tier = plan.filter((one) => one.difficulty === difficulty);
+        expect(tier.length).toBeGreaterThanOrEqual(
+          QUIZ_TIER_MINIMUM_BY_CLASS[grade],
+        );
+        expect(new Set(tier.map((one) => one.format)).size).toBeGreaterThan(1);
+      }
+    },
+  );
+
+  it("rotates through the four formats", () => {
+    expect(planQuestionPool("CLASS_1", 6).map((one) => one.format)).toEqual([
+      ...QUIZ_QUESTION_TYPES,
       "mcq",
       "match_pair",
-      "drag_answer",
-      "picture_select",
     ]);
   });
 
-  it("wraps round once it runs out of formats", () => {
-    expect(planQuestionFormats(6)).toEqual([
-      "mcq",
-      "match_pair",
-      "drag_answer",
-      "picture_select",
-      "mcq",
-      "match_pair",
-    ]);
-  });
-
-  it("still spans three formats at the smallest permitted count", () => {
-    expect(new Set(planQuestionFormats(3)).size).toBe(3);
+  it("splits an override across the tiers, medium taking the first spare", () => {
+    expect(planQuestionPool("CLASS_1", 5).map((one) => one.difficulty)).toEqual(
+      ["easy", "easy", "medium", "medium", "hard"],
+    );
   });
 });
 
 describe("generateQuestions", () => {
   it("makes one call per question", async () => {
-    await run({ formats: ["mcq", "drag_answer", "picture_select"] });
+    await run({ plan: slots("mcq", "drag_answer", "picture_select") });
 
     expect(ai.generateStructured).toHaveBeenCalledTimes(3);
   });
 
   it("asks each call for one format only, never the whole union", async () => {
-    await run({ formats: ["mcq", "match_pair"] });
+    await run({ plan: slots("mcq", "match_pair") });
 
-    const schemas = ai.generateStructured.mock.calls.map(
-      (call) => call[0].outputSchema,
+    const types = ai.generateStructured.mock.calls.map(
+      ([call]) => call.outputSchema.innerType().shape.type.value,
     );
-    expect(schemas).toEqual([
-      QUIZ_QUESTION_SCHEMAS.mcq,
-      QUIZ_QUESTION_SCHEMAS.match_pair,
-    ]);
+    expect(types).toEqual(["mcq", "match_pair"]);
   });
 
   it("numbers the prompts from one, so the model can vary what it asks", async () => {
-    await run({ formats: ["mcq", "match_pair"] });
+    await run({ plan: slots("mcq", "match_pair") });
 
     expect(
       ai.generateStructured.mock.calls.map((call) => call[0].messages[0]),
@@ -117,18 +132,37 @@ describe("generateQuestions", () => {
   });
 
   it("adds up what every call cost, because the job is billed for all of them", async () => {
-    const result = await run({ formats: ["mcq", "match_pair", "drag_answer"] });
+    const result = await run({
+      plan: slots("mcq", "match_pair", "drag_answer"),
+    });
 
     expect(result.usage).toEqual({ inputTokens: 30, outputTokens: 60 });
   });
 
-  it("appends the retry feedback to every call as a second user message", async () => {
-    await run({ formats: ["mcq"], retryFeedback: "that was wrong" });
+  it("asks a second time only for the question that failed, with its own errors", async () => {
+    const plan = slots("mcq", "match_pair");
+    const [mcq, matchPair] = plan.map(generatedQuestion);
+    const progress = newQuestionProgress();
+    const answer = (raw: unknown) => ({
+      raw,
+      usage: USAGE,
+      stopReason: "stop",
+    });
+    ai.generateStructured
+      .mockResolvedValueOnce(answer({ ...mcq, hints: [] }))
+      .mockResolvedValueOnce(answer(matchPair))
+      .mockResolvedValueOnce(answer(mcq));
 
-    expect(ai.generateStructured.mock.calls[0][0].messages).toEqual([
-      { role: "user", content: "write question 1 as mcq" },
-      { role: "user", content: "that was wrong" },
-    ]);
+    await run({ plan, progress });
+    const second = await run({ plan, progress });
+
+    expect(second.questions).toEqual([mcq, matchPair]);
+    expect(second.usage).toEqual(USAGE);
+    expect(second.prompts).toEqual({ "question 1": "write question 1 as mcq" });
+    expect(ai.generateStructured).toHaveBeenCalledTimes(3);
+    const { messages } = ai.generateStructured.mock.calls[2][0];
+    expect(messages[0].content).toBe("write question 1 as mcq");
+    expect(messages[1].content).toContain("- hints: ");
   });
 
   it("reports a plain stop when every call stopped cleanly", async () => {
@@ -167,7 +201,7 @@ describe("generateQuestions", () => {
       refusal: "finishReason: SAFETY",
     });
 
-    await run({ formats: ["mcq", "match_pair", "drag_answer"] });
+    await run({ plan: slots("mcq", "match_pair", "drag_answer") });
 
     expect(ai.generateStructured).toHaveBeenCalledTimes(1);
   });

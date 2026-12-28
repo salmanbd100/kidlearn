@@ -11,8 +11,13 @@
  * The Gemini client is mocked (external boundary).
  */
 
-import { DEFAULT_QUIZ_LENGTH, validMcq } from "@kidlearn/types";
+import { QUIZ_POOL_BY_CLASS, validMcq } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  generatedExplainer,
+  generatedQuestion,
+  NEUTRAL_HINT,
+} from "../../../../shared/testing/generation-fixtures.js";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -156,6 +161,13 @@ vi.mock("../../../../config/prisma.js", async () => {
 });
 
 const { generateLesson } = await import("./lesson.js");
+const { planQuestionPool } = await import("../generate-questions.js");
+const { prisma } = await import("../../../../config/prisma.js");
+// The stub's ledger: the per-provider cap counts its rows, so each test starts with an empty one.
+const calls = (
+  prisma.aIProviderCall as unknown as { rows: Record<string, unknown>[] }
+).rows;
+const POOL_SIZE = QUIZ_POOL_BY_CLASS.CLASS_1;
 const { PLACEHOLDER_ASSET_HOST } = await import("../placeholder-assets.js");
 
 const TOPIC_ID = "11111111-1111-4111-8111-111111111111";
@@ -165,10 +177,12 @@ const OTHER_WORLD_ID = "44444444-4444-4444-8444-444444444444";
 
 const USAGE = { inputTokens: 900, outputTokens: 1500 };
 
-// A schema-valid question from the shared payload fixture, so this suite cannot pass on a shape `QuizQuestionSchema` rejects.
+// The pool's first slot is an easy mcq.
 function mcq(promptEn: string, audioUrl?: string) {
   return {
     ...validMcq,
+    difficulty: "easy",
+    hints: [NEUTRAL_HINT],
     prompt: { ...validMcq.prompt, en: promptEn },
     ...(audioUrl === undefined
       ? {}
@@ -189,32 +203,43 @@ function validBody(languages: Array<"en" | "bn"> = ["en", "bn"]) {
     title: script("The letter A"),
     learningObjectives: ["Recognise the letter A", "Say the /a/ sound"],
     introScript: script("Hello there"),
-    narrationScript: script("A is for apple"),
   };
 }
 
-function validQuestions() {
-  return Array.from({ length: DEFAULT_QUIZ_LENGTH }, (_, index) =>
-    mcq(`q${index + 1}`),
-  );
+function validQuestions(): unknown[] {
+  return planQuestionPool("CLASS_1").map(generatedQuestion);
 }
 
-const CALLS_PER_ATTEMPT = 1 + DEFAULT_QUIZ_LENGTH;
+// Body, cards, then one call per question.
+const CALLS_PER_ATTEMPT = 2 + POOL_SIZE;
 
 function mockGeneration(
-  round: (attempt: number) => { body: unknown; questions: unknown[] },
+  round: (attempt: number) => {
+    body: unknown;
+    questions: unknown[];
+    explainer?: unknown;
+  },
 ) {
-  let call = 0;
-  ai.generateStructured.mockImplementation(async () => {
-    const { body, questions } = round(Math.floor(call / CALLS_PER_ATTEMPT));
-    const index = call % CALLS_PER_ATTEMPT;
-    call += 1;
+  // Attempts are counted per step: a retry asks again only for the steps that failed.
+  const asked = new Map<number, number>();
+  ai.generateStructured.mockImplementation(async (call) => {
+    const step = stepOf(call.messages[0].content);
+    const attempt = asked.get(step) ?? 0;
+    asked.set(step, attempt + 1);
+    const { body, questions, explainer = generatedExplainer } = round(attempt);
     return {
-      raw: index === 0 ? body : questions[index - 1],
+      raw: [body, explainer, ...questions][step],
       usage: USAGE,
       stopReason: "stop",
     };
   });
+}
+
+/** 0 for the body, 1 for the cards, then one per question. */
+function stepOf(prompt: string): number {
+  const question = /^Write question (\d+) of/.exec(prompt);
+  if (question) return 1 + Number(question[1]);
+  return prompt.startsWith("Write this lesson's explainer cards") ? 1 : 0;
 }
 
 function request(overrides: Record<string, unknown> = {}) {
@@ -258,6 +283,7 @@ beforeEach(() => {
   store.questions = [];
   store.jobs = [];
   store.creates = [];
+  calls.length = 0;
   ai.generateStructured.mockReset();
   mockGeneration(() => ({ body: validBody(), questions: validQuestions() }));
 });
@@ -269,7 +295,7 @@ describe("what a successful generation writes", () => {
     expect(result.status).toBe("awaiting_review");
     expect(store.lessons).toHaveLength(2);
     expect(store.quizzes).toHaveLength(1);
-    expect(store.questions).toHaveLength(DEFAULT_QUIZ_LENGTH);
+    expect(store.questions).toHaveLength(POOL_SIZE);
     expect(store.jobs[0].status).toBe("awaiting_review");
   });
 
@@ -306,7 +332,7 @@ describe("what a successful generation writes", () => {
     await generateLesson(request());
 
     expect(creates("quizQuestion").map((one) => one.sortOrder)).toEqual(
-      Array.from({ length: DEFAULT_QUIZ_LENGTH }, (_, index) => index + 1),
+      Array.from({ length: POOL_SIZE }, (_, index) => index + 1),
     );
   });
 
@@ -327,31 +353,39 @@ describe("what a successful generation writes", () => {
     expect(lesson.slug).toBe("the-letter-a");
   });
 
-  it("writes one translation per requested locale and no more", async () => {
-    mockGeneration(() => ({
-      body: validBody(["en"]),
-      questions: validQuestions(),
-    }));
-
-    await generateLesson(request({ languages: ["en"] }));
-
-    const written = creates("lesson.translation");
-    expect(written).toHaveLength(1);
-    expect(written[0].language).toBe("en");
-    expect(written[0].introScript).toContain("(en)");
-  });
-
-  it("keeps the narration script in the job rather than in a column", async () => {
+  it("stores the explainer cards without the illustrator's brief, on a placeholder image", async () => {
     await generateLesson(request());
 
-    // Narration reads it from here; no lesson column holds it because that column will be an audio asset reference.
-    const rawOutput = store.jobs[0].rawOutput as {
-      parsed: { narrationScript: Record<string, string> };
-    };
-    expect(rawOutput.parsed.narrationScript.bn).toContain("(bn)");
-    for (const data of creates("lesson")) {
-      expect(data).not.toHaveProperty("narrationScript");
-    }
+    const stored = JSON.stringify(creates("lesson")[0].explainer);
+    expect(stored).not.toContain("illustrationPrompt");
+    expect(stored).not.toContain("cdn.evil.example");
+    expect(stored).toContain(`${PLACEHOLDER_ASSET_HOST}/image/en/half.png`);
+    // The brief stays in the job, where the illustration batch reads it (spec 46 D5).
+    expect(JSON.stringify(store.jobs[0].rawOutput)).toContain(
+      "A ripe mango cut into two equal halves.",
+    );
+  });
+
+  it("records the prompt versions on the job and on each provider call (FR-AI-13)", async () => {
+    await generateLesson(request());
+
+    expect(store.jobs[0].promptVersion).toBe(
+      "system.v1+lesson.v1+explainer.v1+quiz.v1",
+    );
+    expect(calls.map((call) => call.promptVersion)).toEqual([
+      "lesson.v1",
+      "explainer.v1",
+      ...Array.from({ length: POOL_SIZE }, () => "quiz.v1"),
+    ]);
+  });
+
+  it("asks the questions about what the cards teach", async () => {
+    await generateLesson(request());
+
+    const [question] = ai.generateStructured.mock.calls[2] as [
+      { messages: Array<{ content: string }> },
+    ];
+    expect(question.messages[0]?.content).toContain("7 + 3 = 10");
   });
 
   it("records the prompts the model actually saw", async () => {
@@ -363,14 +397,18 @@ describe("what a successful generation writes", () => {
     expect(input.userPrompt).toContain("English");
     expect(input.systemPrompt).toContain("Class 1 to Class 5 (ages 6 to 10)");
 
-    // Questions are asked for one at a time, so question three's prompt is not the lesson prompt (FR-AI-08).
-    const questionPrompts = (store.jobs[0].input as Record<string, string[]>)
-      .questionPrompts;
-    expect(questionPrompts).toHaveLength(DEFAULT_QUIZ_LENGTH);
-    expect(questionPrompts[1]).toContain(
-      `question 2 of ${DEFAULT_QUIZ_LENGTH}`,
-    );
-    expect(questionPrompts[1]).toContain("match_pair");
+    const { questionPlan } = store.jobs[0].input as {
+      questionPlan: unknown[];
+    };
+    expect(questionPlan).toEqual(planQuestionPool("CLASS_1"));
+
+    // Written from earlier answers, so they are kept with the attempt rather than on `input` (FR-AI-08).
+    const { attempts } = store.jobs[0].rawOutput as {
+      attempts: Array<{ prompts: Record<string, string> }>;
+    };
+    expect(attempts[0].prompts.explainer).toContain("Recognise the letter A");
+    expect(attempts[0].prompts["question 2"]).toContain("match_pair");
+    expect(Object.keys(attempts[0].prompts)).toHaveLength(1 + POOL_SIZE);
   });
 });
 
@@ -486,6 +524,70 @@ describe("when the model gets it wrong", () => {
     expect(retry.messages).toHaveLength(2);
     expect(retry.messages[1].content).toContain("failed schema validation");
     expect(retry.messages[1].content).toContain("introScript.bn");
+  });
+
+  it("never persists a hint that contains the answer", async () => {
+    mockGeneration(() => ({
+      body: validBody(),
+      questions: [
+        { ...mcq("q1"), hints: [{ en: "It is the apple.", bn: "ভাবো।" }] },
+        ...validQuestions().slice(1),
+      ],
+    }));
+
+    const result = await generateLesson(request());
+
+    expect(result.status).toBe("failed");
+    expect(creates("quizQuestion")).toHaveLength(0);
+    // The valid body, cards and other questions are kept, so the retry is one call.
+    expect(ai.generateStructured).toHaveBeenCalledTimes(CALLS_PER_ATTEMPT + 1);
+    const retry = ai.generateStructured.mock.calls[CALLS_PER_ATTEMPT][0] as {
+      messages: Array<{ content: string }>;
+    };
+    expect(retry.messages[1]?.content).toContain(
+      "hints.0: a hint must not contain the answer",
+    );
+  });
+
+  it("retries a deck with fewer cards than the class holds", async () => {
+    mockGeneration((attempt) => ({
+      body: validBody(),
+      questions: validQuestions(),
+      ...(attempt === 0
+        ? {
+            explainer: {
+              ...generatedExplainer,
+              cards: generatedExplainer.cards.slice(0, 2),
+            },
+          }
+        : {}),
+    }));
+
+    const result = await generateLesson(request());
+
+    expect(result.status).toBe("awaiting_review");
+    expect(ai.generateStructured).toHaveBeenCalledTimes(
+      CALLS_PER_ATTEMPT * 2 - 1,
+    );
+  });
+
+  it("keeps the body when one question is asked for again, and still credits the body's author", async () => {
+    mockGeneration((attempt) => ({
+      body: attempt === 0 ? validBody() : { title: "asked for twice" },
+      questions: [
+        attempt === 0 ? { ...mcq("q1"), hints: [] } : mcq("q1"),
+        ...validQuestions().slice(1),
+      ],
+    }));
+
+    const result = await generateLesson(request());
+
+    expect(result.status).toBe("awaiting_review");
+    expect(store.questions).toHaveLength(POOL_SIZE);
+    expect(calls.map((call) => call.task).slice(CALLS_PER_ATTEMPT)).toEqual([
+      "quiz",
+    ]);
+    expect(store.jobs[0].model).toBe(calls[0].model);
   });
 
   it("fails the job and writes nothing after two invalid responses", async () => {

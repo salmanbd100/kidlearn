@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("what the button sends", () => {
-  it("asks for six questions, inside the 5–8 a lesson quiz holds, in both languages", async () => {
+  it("leaves the pool size to the server and asks in both languages", async () => {
     // Both locales always: a stored question requires both (FR-I18N-01).
     renderButton();
     click();
@@ -45,7 +45,6 @@ describe("what the button sends", () => {
     await waitFor(() => expect(generateQuiz).toHaveBeenCalledTimes(1));
     expect(generateQuiz).toHaveBeenCalledWith({
       lessonId: LESSON_ID,
-      count: 6,
       languages: ["en", "bn"],
     });
   });
@@ -73,12 +72,12 @@ describe("what the button sends", () => {
 });
 
 describe("what the button does with the answer", () => {
-  it("reports the draft questions and how many landed", async () => {
+  it("reports that a pool of draft questions landed", async () => {
     const { onGenerated, onError } = renderButton();
     click();
 
     await waitFor(() => expect(onGenerated).toHaveBeenCalledTimes(1));
-    expect(onGenerated.mock.calls[0][0]).toContain("6 draft questions");
+    expect(onGenerated.mock.calls[0][0]).toContain("pool of draft questions");
     expect(onGenerated.mock.calls[0][0]).toContain("review queue");
     expect(onError).not.toHaveBeenCalled();
   });

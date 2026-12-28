@@ -8,7 +8,7 @@ import type {
 import type { McpDraftStatus } from "@kidlearn/types";
 import { prisma } from "../../config/prisma.js";
 import { ApiError } from "../../shared/errors/errors.js";
-import { buildLessonContext } from "../admin/ai/generators/quiz.js";
+import { buildLessonContext } from "../admin/ai/lesson-context.js";
 import { linkedEntitiesByJob } from "../admin/ai/review/job.js";
 
 /**
@@ -113,6 +113,7 @@ export async function readLessonForAuthoring(
       status: true,
       gradeLevels: true,
       aiJobId: true,
+      explainer: true,
       topic: { select: { id: true, name: true } },
       translations: {
         select: { language: true, title: true, introScript: true },

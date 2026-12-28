@@ -3,8 +3,14 @@ import type { Locale } from "@kidlearn/types";
 import { prisma } from "../../../../config/prisma.js";
 import { ApiError } from "../../../../shared/errors/errors.js";
 import { slugify } from "../../../../shared/utils/slug.js";
-import { KIDLEARN_SYSTEM_PROMPT } from "../prompts/lesson.js";
-import { buildStoryUserPrompt } from "../prompts/story.js";
+import {
+  KIDLEARN_SYSTEM_PROMPT,
+  SYSTEM_PROMPT_VERSION,
+} from "../prompts/lesson.js";
+import {
+  buildStoryUserPrompt,
+  STORY_PROMPT_VERSION,
+} from "../prompts/story.js";
 import { router } from "../providers/router.js";
 import { runGenerationJob } from "../run-generation-job.js";
 import {
@@ -84,6 +90,7 @@ export async function generateStory(
 
   return runGenerationJob<StoryGenerationOutput>({
     type: "story",
+    promptVersion: `${SYSTEM_PROMPT_VERSION}+${STORY_PROMPT_VERSION}`,
     ...(context.requestedById === undefined
       ? {}
       : { requestedById: context.requestedById }),
@@ -103,7 +110,7 @@ export async function generateStory(
           schema,
           ...(retryFeedback === undefined ? {} : { feedback: retryFeedback }),
         },
-        { scope },
+        { scope, promptVersion: STORY_PROMPT_VERSION },
       ),
     persist: (parsed, jobId, tx) =>
       persistStory({ input, parsed, jobId, tx, worldId: prepared.worldId }),

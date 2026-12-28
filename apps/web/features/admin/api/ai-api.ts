@@ -29,55 +29,61 @@ export function fetchAiCapabilities(): Promise<ApiResult<AiCapabilities>> {
   return apiFetch<AiCapabilities>("/api/admin/ai/capabilities");
 }
 
+/** The server answers only once every model call is done, and a lesson makes up to 14 of them. */
+export const GENERATION_TIMEOUT_MS = 5 * 60_000;
+
 // Generation endpoints answer with a job to look up, never the content; `retries: 0` because a replay would spend a second generation.
+async function startGeneration<T>(
+  kind: string,
+  body: unknown,
+): Promise<ApiResult<T>> {
+  const result = await apiFetch<T>(`/api/admin/ai/generate/${kind}`, {
+    method: "POST",
+    retries: 0,
+    timeoutMs: GENERATION_TIMEOUT_MS,
+    body: JSON.stringify(body),
+  });
+  if (result.ok || result.error.code !== "NETWORK_ERROR") return result;
+
+  // No answer is not a failure: the job may still be running, and asking again would write a second draft.
+  return {
+    ok: false,
+    error: {
+      ...result.error,
+      message:
+        "No answer from the server yet. The draft may still be on its way, so check the AI Queue before generating again.",
+    },
+  };
+}
+
 export function generateLesson(
   body: GenerateLessonBody,
 ): Promise<ApiResult<GenerationJobRef>> {
-  return apiFetch<GenerationJobRef>("/api/admin/ai/generate/lesson", {
-    method: "POST",
-    retries: 0,
-    body: JSON.stringify(body),
-  });
+  return startGeneration<GenerationJobRef>("lesson", body);
 }
 
 export function generateStory(
   body: GenerateStoryBody,
 ): Promise<ApiResult<GenerationJobRef>> {
-  return apiFetch<GenerationJobRef>("/api/admin/ai/generate/story", {
-    method: "POST",
-    retries: 0,
-    body: JSON.stringify(body),
-  });
+  return startGeneration<GenerationJobRef>("story", body);
 }
 
 export function generateQuiz(
   body: GenerateQuizBody,
 ): Promise<ApiResult<GenerationJobRef>> {
-  return apiFetch<GenerationJobRef>("/api/admin/ai/generate/quiz", {
-    method: "POST",
-    retries: 0,
-    body: JSON.stringify(body),
-  });
+  return startGeneration<GenerationJobRef>("quiz", body);
 }
 
 export function generateNarration(
   body: GenerateNarrationBody,
 ): Promise<ApiResult<BatchGenerationRef>> {
-  return apiFetch<BatchGenerationRef>("/api/admin/ai/generate/narration", {
-    method: "POST",
-    retries: 0,
-    body: JSON.stringify(body),
-  });
+  return startGeneration<BatchGenerationRef>("narration", body);
 }
 
 export function generateIllustrations(
   storyId: string,
 ): Promise<ApiResult<BatchGenerationRef>> {
-  return apiFetch<BatchGenerationRef>("/api/admin/ai/generate/illustrations", {
-    method: "POST",
-    retries: 0,
-    body: JSON.stringify({ storyId }),
-  });
+  return startGeneration<BatchGenerationRef>("illustrations", { storyId });
 }
 
 const CHARACTER_SHEET_BASE = `${CONTENT_BASE}/character-sheets`;

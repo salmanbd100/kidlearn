@@ -658,7 +658,7 @@ erDiagram
         string clientRequestId "file 41 · idempotency key"
         AIProvider provider "spec 45 · wrote the accepted output"
         string model "spec 45 · nullable"
-        string promptVersion "spec 46"
+        string promptVersion
         json reviewReport "spec 47 · FR-AI-12"
         datetime createdAt
         datetime updatedAt
@@ -740,7 +740,7 @@ flowchart TD
 | clientRequestId | String? | UK `(requestedById, clientRequestId)` | 41 |
 | provider | AIProvider? | provider that wrote the accepted output, after any fallback; `NULL` for MCP jobs | 45 |
 | model | String? | model id the router requested from that provider (its configured model); `NULL` for MCP jobs | 45 |
-| promptVersion | String? | **(spec 46)** version id of the prompt template | 46 |
+| promptVersion | String? | versions of the prompts the job used, `system.v1+quiz.v1`; NULL for MCP and media jobs | 46 |
 | reviewReport | Json? | **(spec 47)** cross-provider review report (FR-AI-12), shown in the AI queue | 47 |
 | createdAt / updatedAt / reviewedAt | DateTime / DateTime? | | 06 |
 
@@ -753,7 +753,7 @@ flowchart TD
 | task | String | routing-table task key (`lesson`, `explainer`, `story`, `quiz`, `hints`, `image`, `tts`, `review`, `moderation`, `parentNote`) |
 | provider | AIProvider | indexed `(provider, createdAt)` |
 | model | String | |
-| promptVersion | String? | `unversioned` on every call until spec 46 versions the prompts |
+| promptVersion | String? | the step's own prompt version, `quiz.v1`; `unversioned` on image, speech and moderation calls |
 | attempt | Int | @default(1) |
 | fallbackFrom | AIProvider? | the provider this call stood in for, after it answered `rate_limited`, `server_error` or `timeout` |
 | inputTokens / outputTokens | Int? | as the provider reported them — characters for TTS, images for image calls; `NULL` where none |

@@ -7,11 +7,8 @@ import {
   createAdmin,
   createCurriculum,
 } from "../../../shared/testing/factories.js";
-import {
-  buildLessonContext,
-  persistQuiz,
-  prepareQuiz,
-} from "./generators/quiz.js";
+import { persistQuiz, prepareQuiz } from "./generators/quiz.js";
+import { buildLessonContext } from "./lesson-context.js";
 import { readDailyBudget } from "./rate-guard.js";
 import {
   type RecordSubmittedDraftOptions,

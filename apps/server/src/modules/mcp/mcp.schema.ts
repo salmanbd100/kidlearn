@@ -57,7 +57,6 @@ const LessonHint = z
     title: LocalizedHint,
     learningObjectives: z.array(z.string()),
     introScript: LocalizedHint,
-    narrationScript: LocalizedHint,
     quizQuestions: z.array(QuestionHint),
   })
   .partial()

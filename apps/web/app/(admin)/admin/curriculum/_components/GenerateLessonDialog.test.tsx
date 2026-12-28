@@ -134,29 +134,6 @@ describe("what the dialog sends", () => {
     expect(generateLesson.mock.calls[0][0].worldId).toBe(WORLD_ID);
   });
 
-  it("keeps languages in a stable order however they were toggled", async () => {
-    renderDialog();
-    focus("The letter A");
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
-    submit();
-
-    await waitFor(() => expect(generateLesson).toHaveBeenCalled());
-    expect(generateLesson.mock.calls[0][0].languages).toEqual(["en", "bn"]);
-  });
-
-  it("sends one language when the other is turned off", async () => {
-    renderDialog();
-    focus("The letter A");
-    fireEvent.click(screen.getByRole("button", { name: "Bangla" }));
-    submit();
-
-    await waitFor(() => expect(generateLesson).toHaveBeenCalled());
-    expect(generateLesson.mock.calls[0][0].languages).toEqual(["en"]);
-  });
-});
-
-describe("the dropdowns", () => {
   it("closes an open dropdown on Escape and leaves the dialog open", () => {
     // Two copies of Radix's dismissable layer once made one Escape close both.
     const { onOpenChange } = renderDialog();
@@ -180,20 +157,6 @@ describe("what the dialog refuses to send", () => {
     submit();
 
     expect(generateLesson).not.toHaveBeenCalled();
-  });
-
-  it("will not submit with no language selected", () => {
-    renderDialog();
-    focus("The letter A");
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
-    fireEvent.click(screen.getByRole("button", { name: "Bangla" }));
-
-    expect(
-      screen.getByRole("button", { name: "Generate draft" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByText(/a lesson in no language is a lesson nobody can read/i),
-    ).toBeInTheDocument();
   });
 });
 

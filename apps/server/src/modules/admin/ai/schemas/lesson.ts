@@ -1,10 +1,17 @@
+import type { GradeLevel } from "@kidlearn/db";
 import {
   type Locale,
   QUIZ_POOL_BOUNDS,
   QuizQuestionSchema,
 } from "@kidlearn/types";
 import { z } from "zod";
+import type { PlannedQuestion } from "../generate-questions.js";
+import {
+  buildExplainerGenerationSchema,
+  type GeneratedExplainer,
+} from "./explainer.js";
 import { localized } from "./localized.js";
+import { buildQuestionPoolSchema } from "./quiz.js";
 
 export const LEARNING_OBJECTIVE_BOUNDS = { min: 2, max: 4 } as const;
 
@@ -29,10 +36,6 @@ function bodyShape(languages: readonly Locale[]) {
       languages,
       "Two to three spoken sentences in which the mascot greets the child and says what they will learn.",
     ),
-    narrationScript: localized(
-      languages,
-      "Sixty to a hundred and twenty spoken words teaching the concept. This is the source text for the lesson video's narration.",
-    ),
   };
 }
 
@@ -43,10 +46,29 @@ export function buildLessonBodyOutputSchema(
   return z.object(bodyShape(languages)).strict();
 }
 
-// The assembled lesson; `runGenerationJob` validates against it, it is never sent to the model.
-export function buildLessonGenerationOutputSchema(
+/** The assembled in-app lesson; `runGenerationJob` validates against it, it is never sent to a model. */
+export function buildLessonGenerationOutputSchema({
+  languages,
+  grade,
+  plan,
+}: {
+  languages: readonly Locale[];
+  grade: GradeLevel;
+  plan: readonly PlannedQuestion[];
+}): z.ZodType<LessonGenerationOutput, z.ZodTypeDef, unknown> {
+  return z
+    .object({
+      ...bodyShape(languages),
+      explainer: buildExplainerGenerationSchema(grade),
+      quizQuestions: buildQuestionPoolSchema(plan),
+    })
+    .strict();
+}
+
+/** What `submit_lesson_draft` accepts until spec 46's second phase adds cards and the pool to the MCP door. */
+export function buildSubmittedLessonSchema(
   languages: readonly Locale[],
-): z.ZodType<LessonGenerationOutput, z.ZodTypeDef, unknown> {
+): z.ZodType<SubmittedLesson, z.ZodTypeDef, unknown> {
   return z
     .object({
       ...bodyShape(languages),
@@ -62,9 +84,12 @@ export interface LessonBodyOutput {
   title: Partial<Record<Locale, string>>;
   learningObjectives: string[];
   introScript: Partial<Record<Locale, string>>;
-  narrationScript: Partial<Record<Locale, string>>;
 }
 
-export interface LessonGenerationOutput extends LessonBodyOutput {
+export interface SubmittedLesson extends LessonBodyOutput {
   quizQuestions: z.infer<typeof QuizQuestionSchema>[];
+}
+
+export interface LessonGenerationOutput extends SubmittedLesson {
+  explainer: GeneratedExplainer;
 }

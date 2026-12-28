@@ -8,7 +8,7 @@ import { PLACEHOLDER_ASSET_HOST } from "../placeholder-assets.js";
 import { LEARNING_OBJECTIVE_BOUNDS } from "../schemas/lesson.js";
 import { CHARACTER_BOUNDS, STORY_PAGE_BOUNDS } from "../schemas/story.js";
 import { GRADE_LABELS, LOCALE_LABELS } from "./labels.js";
-import { KIDLEARN_SYSTEM_PROMPT } from "./lesson.js";
+import { KIDLEARN_SYSTEM_PROMPT, OUTPUT_RULE } from "./lesson.js";
 
 /**
  * What an external assistant is told over MCP (FR-AI-10). Kept beside the Gemini prompts and built from the
@@ -22,7 +22,7 @@ const PLACEHOLDER_RULE = `Every audio and image URL you write is a placeholder: 
 
 // The Gemini system prompt ends by telling the model to answer through "the provided tool"; over MCP that tool is a submit_* call.
 const HARD_RULES = KIDLEARN_SYSTEM_PROMPT.replace(
-  "Output ONLY by calling the provided tool with JSON conforming exactly to its schema.",
+  OUTPUT_RULE,
   "Submit content ONLY through the submit_* tools, as JSON conforming exactly to their schemas.",
 );
 
@@ -64,7 +64,7 @@ ${PLACEHOLDER_RULE}
 7. get_draft_status tells you where a draft is. A rejected draft carries the reviewer's reason — read it before writing the next attempt.
 
 ## Shapes
-- Lesson: title, learningObjectives (${LEARNING_OBJECTIVE_BOUNDS.min}–${LEARNING_OBJECTIVE_BOUNDS.max}, English, internal), introScript (2–3 spoken sentences), narrationScript (60–120 spoken words), quizQuestions (${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max}).
+- Lesson: title, learningObjectives (${LEARNING_OBJECTIVE_BOUNDS.min}–${LEARNING_OBJECTIVE_BOUNDS.max}, English, internal), introScript (2–3 spoken sentences), quizQuestions (${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max}).
 - Story: title, moral, characterDescriptions (${CHARACTER_BOUNDS.min}–${CHARACTER_BOUNDS.max}), pages (${STORY_PAGE_BOUNDS.min}–${STORY_PAGE_BOUNDS.max}, numbered from 1). Every illustrationPrompt names at least one declared character.
 - Quiz: ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} questions using at least three of the formats ${QUIZ_QUESTION_TYPES.join(", ")}.
 - Each quiz question's exact JSON Schema, with a valid example, comes from get_quiz_format_schema. Fetch the ones you use.`;
@@ -72,7 +72,7 @@ ${PLACEHOLDER_RULE}
 
 const SUBMIT_FOOTER = `Call get_authoring_guide first. ${PLACEHOLDER_RULE} ${REVIEW_NOTE} If the answer is an error listing fields, correct those fields and submit again.`;
 
-export const SUBMIT_LESSON_DESCRIPTION = `Submit a complete lesson — its child-facing title, objectives, spoken intro and narration, and ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} quiz questions — as a draft for human review. Every localised field needs every language in \`languages\`. ${SUBMIT_FOOTER}`;
+export const SUBMIT_LESSON_DESCRIPTION = `Submit a complete lesson — its child-facing title, objectives, spoken intro, and ${QUIZ_POOL_BOUNDS.min}–${QUIZ_POOL_BOUNDS.max} quiz questions — as a draft for human review. Every localised field needs every language in \`languages\`. ${SUBMIT_FOOTER}`;
 
 export const SUBMIT_STORY_DESCRIPTION = `Submit an illustrated story of ${STORY_PAGE_BOUNDS.min}–${STORY_PAGE_BOUNDS.max} pages set in one world, as a draft for human review. Pages are numbered 1..n with no gaps; each page's illustrationPrompt is English and names a declared character. ${SUBMIT_FOOTER}`;
 
