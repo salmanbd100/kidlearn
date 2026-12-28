@@ -292,7 +292,7 @@ export async function recordQuizResponses(
   const graded = submit.responses.map((response) => ({
     ...response,
     // `questions.has` was just checked for every response; this is a lost narrowing, not an unchecked claim.
-    isCorrect: gradeResponse(
+    ...gradeResponse(
       questions.get(response.questionId)?.definition,
       response,
       log,
@@ -349,24 +349,27 @@ type GradedResponse = QuizResponsesSubmit["responses"][number] & {
  * The server's verdict on one answer (FR-QUIZ-08, `backend.md §8`). `isCorrect` means right first time (`attempts === 1`), not right
  * eventually: a quiz has no fail state, so "ever correct" would be constant `true`, and rewards, badges and the report read the distinction.
  * A definition that no longer parses grades as incorrect and is logged, so a content bug never pays out.
+ * `hintsUsed` is clamped to the hints the question has, so the row never claims a hint that does not exist.
  */
 function gradeResponse(
   definition: Prisma.JsonValue | undefined,
   response: QuizResponsesSubmit["responses"][number],
   log: QuizLogger,
-): boolean {
+): Pick<GradedResponse, "isCorrect" | "hintsUsed"> {
   const parsed = readQuizQuestion(definition);
   if (!parsed.success) {
     log.error(
       { questionId: response.questionId, issues: parsed.error.issues },
       "corrupt published quiz question definition — grading the answer as incorrect",
     );
-    return false;
+    return { isCorrect: false, hintsUsed: 0 };
   }
 
-  return (
-    response.attempts === 1 && evaluateAnswer(parsed.data, response.answer)
-  );
+  return {
+    isCorrect:
+      response.attempts === 1 && evaluateAnswer(parsed.data, response.answer),
+    hintsUsed: Math.min(response.hintsUsed, parsed.data.hints?.length ?? 0),
+  };
 }
 
 function recordQuizResponsesOnce(
@@ -376,6 +379,8 @@ function recordQuizResponsesOnce(
   graded: readonly GradedResponse[],
   score: number,
 ): Promise<void> {
+  // One stamp per submission: the reward reads the newest one as a set (`readQuizOutcome`).
+  const answeredAt = new Date();
   return prisma.$transaction(
     async (tx) => {
       // Consumed with the responses it scored, so a replay is served a fresh mix; `deleteMany` keeps a retry a no-op.
@@ -391,6 +396,8 @@ function recordQuizResponsesOnce(
           // `gradeResponse`'s verdict, never the request's.
           isCorrect: response.isCorrect,
           attempts: response.attempts,
+          hintsUsed: response.hintsUsed,
+          answeredAt,
         })),
       });
 

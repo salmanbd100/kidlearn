@@ -26,6 +26,7 @@ function record(questionId: string, isCorrect: boolean): QuizAnswerRecord {
     answer: "apple",
     isFirstAttemptCorrect: isCorrect,
     attempts: isCorrect ? 1 : 2,
+    hintsUsed: 0,
   };
 }
 

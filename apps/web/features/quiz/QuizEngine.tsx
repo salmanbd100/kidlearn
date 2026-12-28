@@ -2,11 +2,14 @@
 
 import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import { readQuizQuestion } from "@kidlearn/types";
+import { Lightbulb } from "lucide-react";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
+import { IconControl } from "@/shared/components/kid/IconControl";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
+import { HintList } from "./HintList";
 import { ProgressFruit } from "./ProgressFruit";
 import { isPlayableQuestion, renderQuestion } from "./registry";
 import type {
@@ -106,6 +109,10 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
   // The quiz is over or had nothing askable; the session has already reported itself finished.
   if (current === undefined) return null;
 
+  const hints = current.definition.hints ?? [];
+  const openedHints = hints.slice(0, session.hintsUsed);
+  const hasHintsToOffer = session.hasMissed && hints.length > 0;
+
   return (
     <div
       data-testid="quiz-engine"
@@ -147,23 +154,39 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
           label={t("readAloud.play")}
           isAutoPlay={isReadAloud}
         />
+        {/* Only after a wrong attempt, and never in the way of the next one (FR-QUIZ-09). */}
+        {hasHintsToOffer && openedHints.length < hints.length ? (
+          <IconControl
+            label={t(openedHints.length === 0 ? "quiz.hint" : "quiz.hintMore")}
+            onPress={session.openHint}
+          >
+            <Lightbulb aria-hidden="true" className="size-8" />
+          </IconControl>
+        ) : null}
       </div>
 
-      {/*
-        Keyed on the question id so tried options do not carry over and fade out cards on the next
-        question.
-      */}
-      <div
-        key={current.id}
-        className="flex min-h-0 w-full flex-1 items-center justify-center overflow-auto"
-      >
-        {renderQuestion({
-          definition: current.definition,
-          locale,
-          feedback,
-          onAttempt: handleAttempt,
-          onCommit: handleCommit,
-        })}
+      {/* Hints beside the answers on a sideways phone: stacked, they push the answers off the screen. */}
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 landscape:flex-row">
+        {hasHintsToOffer ? (
+          <HintList hints={openedHints} locale={locale} />
+        ) : null}
+
+        {/*
+          Keyed on the question id so tried options do not carry over and fade out cards on the next
+          question.
+        */}
+        <div
+          key={current.id}
+          className="flex min-h-0 w-full min-w-0 flex-1 items-center justify-center overflow-auto landscape:self-stretch"
+        >
+          {renderQuestion({
+            definition: current.definition,
+            locale,
+            feedback,
+            onAttempt: handleAttempt,
+            onCommit: handleCommit,
+          })}
+        </div>
       </div>
     </div>
   );

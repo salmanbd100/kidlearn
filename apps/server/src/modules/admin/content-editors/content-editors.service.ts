@@ -1,6 +1,7 @@
 import {
   type ActivityType,
   type ContentStatus,
+  type GradeLevel,
   Prisma,
   type QuizQuestionFormat,
 } from "@kidlearn/db";
@@ -116,6 +117,7 @@ export type AdminQuizQuestionDto = {
 
 export type AdminQuizDetailDto = AdminQuizDto & {
   questions: AdminQuizQuestionDto[];
+  gradeLevels: GradeLevel[];
 };
 
 const quizSelect = {
@@ -187,7 +189,11 @@ export function listQuizzes(options: {
 export async function getQuiz(quizId: string): Promise<AdminQuizDetailDto> {
   const row = await prisma.quiz.findUnique({
     where: { id: quizId },
-    select: { ...quizSelect, questions: { select: questionSelect } },
+    select: {
+      ...quizSelect,
+      questions: { select: questionSelect },
+      lesson: { select: { gradeLevels: true } },
+    },
   });
   if (!row) throw ApiError.notFound("No such quiz");
 
@@ -195,7 +201,11 @@ export async function getQuiz(quizId: string): Promise<AdminQuizDetailDto> {
     .sort((left, right) => left.sortOrder - right.sortOrder)
     .map(toAdminQuestion);
 
-  return { ...toAdminQuiz(row), questions };
+  return {
+    ...toAdminQuiz(row),
+    questions,
+    gradeLevels: row.lesson?.gradeLevels ?? [],
+  };
 }
 
 export async function getQuizSummary(quizId: string): Promise<AdminQuizDto> {

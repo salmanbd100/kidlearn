@@ -548,6 +548,7 @@ model QuizResponse {
   answer     Json
   isCorrect  Boolean
   attempts   Int          @default(1)
+  hintsUsed  Int          @default(0)
   answeredAt DateTime     @default(now())
 
   @@index([childId, answeredAt])

@@ -80,6 +80,9 @@
     "optionTried": "already tried",
     "optionCorrect": "That's it!",
     "optionPicture": "Picture {{number}}",
+    "hint": "Hint",
+    "hintMore": "Another hint",
+    "hintLabel": "Hint {{number}}:",
     "match": {
       "firstSet": "First group",
       "secondSet": "Second group",

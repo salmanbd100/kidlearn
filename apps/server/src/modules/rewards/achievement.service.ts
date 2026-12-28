@@ -189,7 +189,8 @@ async function loadBadgeFacts(
           orderBy: { answeredAt: "desc" },
         });
 
-  // The latest response per question, as `rewardService` counts coins: with no fail state, "ever correct" would be constant `true`.
+  // The latest response per question: with no fail state, "ever correct" would be constant `true`. Unlike `readQuizOutcome`, which pays
+  // coins for the newest submission only, this spans every submission: a badge counts what the child has got right across the topic.
   const latestCorrect = new Map<string, boolean>();
   for (const response of responses) {
     if (!latestCorrect.has(response.questionId)) {

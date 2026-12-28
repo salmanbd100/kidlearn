@@ -4,10 +4,12 @@ import type {
   AiJobAsset,
   AiJobDetail,
   AiJobEntity,
+  AiJobQuestion,
   Explainer,
   Locale,
+  QuizQuestionDefinition,
 } from "@kidlearn/types";
-import { LOCALES } from "@kidlearn/types";
+import { DEFAULT_QUIZ_DIFFICULTY, LOCALES } from "@kidlearn/types";
 import { Button, cn, ThemeScope } from "@kidlearn/ui";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,7 +29,11 @@ import {
 import { RejectDialog } from "@/features/admin/review/RejectDialog";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
-import { GRADE_LABELS, LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import {
+  DIFFICULTY_LABELS,
+  GRADE_LABELS,
+  LOCALE_LABELS,
+} from "@/features/admin/ui/admin-labels";
 import { JsonInspector } from "@/features/admin/ui/JsonInspector";
 import { Chip, StatusChip } from "@/features/admin/ui/StatusChip";
 import { ExplainerCard } from "@/features/lesson/explainer/ExplainerCard";
@@ -229,6 +235,16 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
         ) : null,
       )}
 
+      {job.entities.map((entity) =>
+        entity.questions && entity.questions.length > 0 ? (
+          <QuestionsPreview
+            key={`questions:${entity.id}`}
+            label={entity.label}
+            questions={entity.questions}
+          />
+        ) : null,
+      )}
+
       {isBlocked ? (
         <section
           className="flex flex-col gap-1 rounded-(--radius) border border-warning/40 bg-warning/10 p-3"
@@ -337,6 +353,108 @@ function ExplainerPreview({
           <ExplainerCard key={card.id} card={card} locale={locale} />
         ))}
       </ThemeScope>
+    </section>
+  );
+}
+
+/** The correct answer in words; a picture-only option reads as its alt text. */
+function correctAnswerText(
+  definition: QuizQuestionDefinition,
+  locale: Locale,
+): string {
+  const options =
+    definition.type === "match_pair"
+      ? [...definition.leftColumn, ...definition.rightColumn]
+      : definition.options;
+  const textOf = (id: string) => {
+    const option = options.find((candidate) => candidate.id === id);
+    return option?.text?.[locale] ?? option?.image?.alt?.[locale] ?? id;
+  };
+
+  return definition.type === "match_pair"
+    ? definition.correctPairs
+        .map(({ leftId, rightId }) => `${textOf(leftId)} → ${textOf(rightId)}`)
+        .join(", ")
+    : textOf(definition.correctOptionId);
+}
+
+/** Each question's answer, tier and hints, both languages at once: the reviewer checks that the tag is honest and no hint gives the answer away. */
+function QuestionsPreview({
+  label,
+  questions,
+}: {
+  label: string;
+  questions: AiJobQuestion[];
+}) {
+  return (
+    <section
+      aria-label={`Quiz questions for ${label}`}
+      className="flex flex-col gap-2"
+    >
+      <h2 className="font-medium text-foreground text-sm">
+        Quiz questions — {label}
+      </h2>
+      <ol className="flex flex-col gap-2">
+        {questions.map(({ id, definition }, index) => (
+          <li
+            key={id}
+            className="flex flex-col gap-2 rounded-(--radius) border border-border bg-card p-3"
+          >
+            {definition === null ? (
+              <p className="text-destructive text-sm">
+                {index + 1}. This question would not play — open the quiz to fix
+                it.
+              </p>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="text-card-foreground text-sm">
+                    <p className="font-medium">
+                      {index + 1}. {definition.prompt.en}
+                    </p>
+                    <p lang="bn">{definition.prompt.bn}</p>
+                  </div>
+                  <Chip>
+                    {
+                      DIFFICULTY_LABELS[
+                        definition.difficulty ?? DEFAULT_QUIZ_DIFFICULTY
+                      ]
+                    }
+                  </Chip>
+                </div>
+                <div className="text-muted-foreground text-sm">
+                  <p className="font-medium text-foreground text-xs">Answer</p>
+                  {LOCALES.map((locale) => (
+                    <p key={locale} lang={locale}>
+                      {correctAnswerText(definition, locale)}
+                    </p>
+                  ))}
+                </div>
+                {definition.hints === undefined ? (
+                  <p className="text-muted-foreground text-xs">No hints.</p>
+                ) : (
+                  definition.hints.map((hint, position) => (
+                    <div
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list, and two hints may read the same.
+                      key={position}
+                      className="text-muted-foreground text-sm"
+                    >
+                      <p className="font-medium text-foreground text-xs">
+                        Hint {position + 1}
+                      </p>
+                      {LOCALES.map((locale) => (
+                        <p key={locale} lang={locale}>
+                          {hint[locale]}
+                        </p>
+                      ))}
+                    </div>
+                  ))
+                )}
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

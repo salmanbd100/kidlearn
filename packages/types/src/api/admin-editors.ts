@@ -6,6 +6,7 @@ import {
 import { BadgeRuleSchema, BadgeRuleTypeSchema } from "../domain/badges.js";
 import { QuizQuestionSchema, QuizQuestionTypeSchema } from "../quiz/schemas.js";
 import { ContentStatusSchema } from "./admin-content.js";
+import { GradeLevelSchema } from "./children.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
 
 /** `/api/admin/content/{quizzes,activities,badges}` — the guided editors (FR-CMS-03, FR-GAM-04). */
@@ -56,6 +57,8 @@ export type AdminQuizQuestion = z.infer<typeof AdminQuizQuestionSchema>;
 /** One quiz with its questions in order — what the editor page loads. */
 export const AdminQuizDetailSchema = AdminQuizSchema.extend({
   questions: z.array(AdminQuizQuestionSchema),
+  /** The classes of the lesson that uses this quiz — its serve size and tier minimums follow the lowest. Empty when no lesson does. */
+  gradeLevels: z.array(GradeLevelSchema),
 }).strict();
 
 export type AdminQuizDetail = z.infer<typeof AdminQuizDetailSchema>;

@@ -1,7 +1,7 @@
 "use client";
 
 import type { AdminQuizDetail, AdminQuizQuestion } from "@kidlearn/types";
-import { isContentEditable } from "@kidlearn/types";
+import { DEFAULT_QUIZ_DIFFICULTY, isContentEditable } from "@kidlearn/types";
 import {
   Button,
   Dialog,
@@ -20,6 +20,7 @@ import {
   transitionEditorContent,
 } from "@/features/admin/api/editors-api";
 import { GenerateNarrationButton } from "@/features/admin/editors/GenerateNarrationButton";
+import { QuizPoolSummary } from "@/features/admin/editors/QuizPoolSummary";
 import { QuizQuestionEditor } from "@/features/admin/editors/QuizQuestionEditor";
 import {
   draftFromDefinition,
@@ -28,8 +29,14 @@ import {
 } from "@/features/admin/editors/quiz-draft";
 import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
+import { DIFFICULTY_LABELS } from "@/features/admin/ui/admin-labels";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
+
+function hintCountLabel(count: number): string {
+  if (count === 0) return "no hints";
+  return count === 1 ? "1 hint" : `${count} hints`;
+}
 
 type DialogState =
   | { kind: "closed" }
@@ -117,8 +124,13 @@ export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
           </div>
           <p className="text-muted-foreground text-xs">
             {quiz.questionCount} question
-            {quiz.questionCount === 1 ? "" : "s"}, asked in this order.
+            {quiz.questionCount === 1 ? "" : "s"} in the pool.
           </p>
+          <QuizPoolSummary
+            questions={quiz.questions}
+            // Absent, whatever the type says, while the web is live ahead of an API from before spec 48 Phase B.
+            gradeLevels={quiz.gradeLevels ?? []}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +213,13 @@ export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
                   {index + 1}. {question.definition.prompt.en}
                 </span>
                 <span className="text-muted-foreground text-xs">
-                  {question.format}
+                  {question.format} ·{" "}
+                  {
+                    DIFFICULTY_LABELS[
+                      question.definition.difficulty ?? DEFAULT_QUIZ_DIFFICULTY
+                    ]
+                  }{" "}
+                  · {hintCountLabel(question.definition.hints?.length ?? 0)}
                 </span>
               </div>
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ExplainerSchema } from "../lesson/explainer.js";
 import { AssetKindSchema, LOCALES, LocaleSchema } from "../primitives.js";
 import { QUIZ_POOL_BOUNDS } from "../quiz/pool.js";
+import { QuizQuestionSchema } from "../quiz/schemas.js";
 import { ContentStatusSchema } from "./admin-content.js";
 import { GradeLevelSchema } from "./children.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
@@ -195,6 +196,15 @@ export const AI_ENTITY_RESOURCES = [
 ] as const;
 export type AiEntityResource = (typeof AI_ENTITY_RESOURCES)[number];
 
+export const AiJobQuestionSchema = z
+  .object({
+    id: z.string(),
+    /** `null` when the stored payload would not play, so the reviewer sees the gap rather than a shorter list. */
+    definition: QuizQuestionSchema.nullable(),
+  })
+  .strict();
+export type AiJobQuestion = z.infer<typeof AiJobQuestionSchema>;
+
 export const AiJobEntitySchema = z
   .object({
     resource: z.enum(AI_ENTITY_RESOURCES),
@@ -203,6 +213,8 @@ export const AiJobEntitySchema = z
     status: ContentStatusSchema,
     /** Lessons on the job detail only (spec 44): the cards to preview, `null` when it has none that would play. */
     explainer: ExplainerSchema.nullable().optional(),
+    /** Quizzes on the job detail only (spec 48): every question in order, for its tier and hints. */
+    questions: z.array(AiJobQuestionSchema).optional(),
   })
   .strict();
 

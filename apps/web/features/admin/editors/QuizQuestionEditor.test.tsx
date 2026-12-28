@@ -101,6 +101,57 @@ describe("QuizQuestionEditor", () => {
     ).toBeInTheDocument();
   });
 
+  it("saves a hint with the question", () => {
+    const { onSubmit } = renderEditor();
+
+    fireEvent.change(screen.getByLabelText("Hint 1 (English)"), {
+      target: { value: "Think of a fruit." },
+    });
+    fireEvent.change(screen.getByLabelText("Hint 1 (Bangla)"), {
+      target: { value: "একটি ফলের কথা ভাবো।" },
+    });
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      format: "mcq",
+      definition: {
+        ...validMcq,
+        hints: [{ en: "Think of a fruit.", bn: "একটি ফলের কথা ভাবো।" }],
+      },
+    });
+  });
+
+  it("refuses a hint that gives the answer away, and says so beside it", () => {
+    renderEditor();
+
+    fireEvent.change(screen.getByLabelText("Hint 1 (English)"), {
+      target: { value: "It is the apple." },
+    });
+    fireEvent.change(screen.getByLabelText("Hint 1 (Bangla)"), {
+      target: { value: "ভাবো।" },
+    });
+
+    expect(saveButton()).toBeDisabled();
+    expect(
+      screen.getAllByText("a hint must not contain the answer"),
+    ).toHaveLength(1);
+  });
+
+  it("changes the difficulty", async () => {
+    const { onSubmit } = renderEditor();
+
+    const trigger = screen.getByLabelText("Difficulty");
+    expect(trigger).toHaveTextContent("Medium");
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "Hard" }));
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      format: "mcq",
+      definition: { ...validMcq, difficulty: "hard" },
+    });
+  });
+
   it("withholds the preview while the question does not parse", () => {
     renderEditor();
 

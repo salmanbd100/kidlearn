@@ -5,13 +5,19 @@ import type {
   AiJobDetail,
   AiJobEntity,
   AiJobList,
+  AiJobQuestion,
   AiJobSummary,
   AiReviewResult,
   Explainer,
   GradeLevelValue,
   Locale,
 } from "@kidlearn/types";
-import { GRADE_LEVELS, LOCALES, readExplainer } from "@kidlearn/types";
+import {
+  GRADE_LEVELS,
+  LOCALES,
+  readExplainer,
+  readQuizQuestion,
+} from "@kidlearn/types";
 import type { prisma } from "../../../../config/prisma.js";
 import { asRecord, readString } from "../../../../shared/utils/json-record.js";
 import {
@@ -282,6 +288,31 @@ export function toEntity(row: LinkedRow): AiJobEntity {
     status: row.status,
     ...(row.explainer === undefined ? {} : { explainer: row.explainer }),
   };
+}
+
+/** Every question of each quiz, not only this job's: approving publishes the whole quiz. */
+export async function readQuizzesQuestions(
+  quizIds: string[],
+  tx: Pick<ReviewWriter, "quizQuestion">,
+): Promise<Map<string, AiJobQuestion[]>> {
+  const byQuiz = new Map<string, AiJobQuestion[]>(
+    quizIds.map((id) => [id, []]),
+  );
+  if (quizIds.length === 0) return byQuiz;
+
+  const rows = await tx.quizQuestion.findMany({
+    where: { quizId: { in: quizIds } },
+    select: { id: true, quizId: true, definition: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  for (const row of rows) {
+    const parsed = readQuizQuestion(row.definition);
+    byQuiz.get(row.quizId)?.push({
+      id: row.id,
+      definition: parsed.success ? parsed.data : null,
+    });
+  }
+  return byQuiz;
 }
 
 function readStoredExplainer(json: unknown): Explainer | null {

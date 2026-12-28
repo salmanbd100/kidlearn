@@ -1,5 +1,8 @@
+import { validMatchPair, validMcq } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import {
+  type AnsweredQuestion,
+  coinsForResponse,
   computeLessonGrants,
   type GrantInput,
   REWARD_RULES,
@@ -14,7 +17,7 @@ function input(overrides: Partial<GrantInput> = {}): GrantInput {
   return {
     lessonId: LESSON_ID,
     quizAttempted: false,
-    correctCount: 0,
+    quizCoins: 0,
     firstActivityOfDay: false,
     localDate: LOCAL_DATE,
     ...overrides,
@@ -45,9 +48,9 @@ describe("computeLessonGrants", () => {
     });
   });
 
-  it("grants two coins per correct answer in one row", () => {
+  it("grants the quiz's coins in one row", () => {
     const specs = computeLessonGrants(
-      input({ quizAttempted: true, correctCount: 3 }),
+      input({ quizAttempted: true, quizCoins: 6 }),
     );
 
     expect(specs).toContainEqual({
@@ -62,9 +65,9 @@ describe("computeLessonGrants", () => {
     ).toHaveLength(1);
   });
 
-  it("grants no coin row when nothing was answered correctly", () => {
+  it("grants no coin row when no answer earned a coin", () => {
     const specs = computeLessonGrants(
-      input({ quizAttempted: true, correctCount: 0 }),
+      input({ quizAttempted: true, quizCoins: 0 }),
     );
 
     // A zero-amount row would sit in the ledger claiming a grant happened, and
@@ -97,7 +100,7 @@ describe("computeLessonGrants", () => {
 
   it("grants everything at once on a full first run of the day", () => {
     const specs = computeLessonGrants(
-      input({ quizAttempted: true, correctCount: 4, firstActivityOfDay: true }),
+      input({ quizAttempted: true, quizCoins: 8, firstActivityOfDay: true }),
     );
 
     const stars = specs
@@ -115,7 +118,7 @@ describe("computeLessonGrants", () => {
     // Postgres treats NULL as distinct in a unique index, so a grant without one
     // would sit outside the idempotency guard and pay out on every replay.
     const specs = computeLessonGrants(
-      input({ quizAttempted: true, correctCount: 2, firstActivityOfDay: true }),
+      input({ quizAttempted: true, quizCoins: 4, firstActivityOfDay: true }),
     );
 
     for (const spec of specs) {
@@ -128,12 +131,61 @@ describe("computeLessonGrants", () => {
     // The unique index is what makes a replay free, and it can only do that if
     // this function is blind to how many times the lesson has been played.
     const first = computeLessonGrants(
-      input({ quizAttempted: true, correctCount: 2 }),
+      input({ quizAttempted: true, quizCoins: 4 }),
     );
     const second = computeLessonGrants(
-      input({ quizAttempted: true, correctCount: 2 }),
+      input({ quizAttempted: true, quizCoins: 4 }),
     );
 
     expect(second).toEqual(first);
+  });
+});
+
+describe("coinsForResponse (FR-QUIZ-09)", () => {
+  function response(
+    overrides: Partial<AnsweredQuestion> = {},
+  ): AnsweredQuestion {
+    return {
+      definition: validMcq,
+      answer: "apple",
+      isCorrect: false,
+      attempts: 2,
+      hintsUsed: 0,
+      ...overrides,
+    };
+  }
+
+  it("pays two coins for an answer right first time", () => {
+    expect(coinsForResponse(response({ isCorrect: true, attempts: 1 }))).toBe(
+      2,
+    );
+  });
+
+  it("pays one coin for an unaided second attempt", () => {
+    expect(coinsForResponse(response())).toBe(1);
+  });
+
+  it("pays a second attempt at a pairing question the same way", () => {
+    expect(
+      coinsForResponse(
+        response({
+          definition: validMatchPair,
+          answer: { pairs: validMatchPair.correctPairs },
+        }),
+      ),
+    ).toBe(1);
+  });
+
+  it.each([
+    ["a hint was opened", { hintsUsed: 1 }],
+    ["both hints were opened", { hintsUsed: 2 }],
+    ["it took three attempts", { attempts: 3 }],
+    ["the stored answer is wrong", { answer: "leaf" }],
+    // A client can send `attempts: 1` with a wrong answer; only a second attempt is worth a retry coin.
+    ["a first attempt was wrong", { attempts: 1, answer: "leaf" }],
+    ["the question no longer parses", { definition: { type: "mcq" } }],
+    ["the stored answer is not an answer", { answer: null }],
+  ])("pays nothing when %s", (_case, overrides) => {
+    expect(coinsForResponse(response(overrides))).toBe(0);
   });
 });

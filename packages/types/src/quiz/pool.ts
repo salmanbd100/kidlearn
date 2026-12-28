@@ -13,6 +13,9 @@ export type QuizDifficulty = z.infer<typeof QuizDifficultySchema>;
 /** What a question without a `difficulty` counts as — every payload written before spec 48. */
 export const DEFAULT_QUIZ_DIFFICULTY: QuizDifficulty = "medium";
 
+/** The most hints one question may carry, and so the most a child can open on it (FR-QUIZ-09). */
+export const QUIZ_HINTS_MAX = 2;
+
 /** How many questions a hand-authored or generated quiz may hold. */
 export const QUIZ_POOL_BOUNDS = { min: 5, max: 12 } as const;
 

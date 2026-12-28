@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { QUIZ_HINTS_MAX } from "../quiz/pool.js";
 
 /** The lesson-flow vocabulary, shared by the player and the server (FR-LSN-01..07). */
 export const LESSON_STEPS = [
@@ -88,8 +89,8 @@ export type QuizAnswerValue = z.infer<typeof QuizAnswerValueSchema>;
 /**
  * One question, as the child answered it. **No `isCorrect`**: the verdict is the server's
  * (`backend.md §8`) — `recordQuizResponses` evaluates `answer` against the stored definition, and a
- * client that could name its own verdict could name its own coin balance. `attempts` is the one
- * self-report (only the client sees a tap); it is a bounded integer and the row stays recomputable.
+ * client that could name its own verdict could name its own coin balance. `attempts` and `hintsUsed` are
+ * the self-reports (only the client sees a tap); both are bounded integers and the row stays recomputable.
  */
 export const QuizResponseRecordSchema = z
   .object({
@@ -97,10 +98,14 @@ export const QuizResponseRecordSchema = z
     /** The answer the child settled on — the one the engine committed. */
     answer: QuizAnswerValueSchema,
     attempts: z.number().int().min(1).max(50),
+    /** Hints the child opened (FR-QUIZ-09). Defaulted so a client from before spec 48 Phase B still submits. */
+    hintsUsed: z.number().int().min(0).max(QUIZ_HINTS_MAX).default(0),
   })
   .strict();
 
 export type QuizResponseRecord = z.infer<typeof QuizResponseRecordSchema>;
+/** What a client sends: `hintsUsed` may be left out. */
+export type QuizResponseRecordBody = z.input<typeof QuizResponseRecordSchema>;
 
 /** `POST /api/progress/quizzes/:quizId/responses` — the whole quiz, once. */
 export const QuizResponsesSubmitSchema = z

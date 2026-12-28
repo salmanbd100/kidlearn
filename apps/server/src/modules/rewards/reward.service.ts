@@ -1,9 +1,12 @@
 import { type ChildProfile, Prisma, type RewardType } from "@kidlearn/db";
-import type {
-  CompletionStreakResponse,
-  NewBadgeResponse,
-  NewCharacterResponse,
-  StoryCompletionResponse,
+import {
+  type CompletionStreakResponse,
+  evaluateAnswer,
+  type NewBadgeResponse,
+  type NewCharacterResponse,
+  QuizAnswerValueSchema,
+  readQuizQuestion,
+  type StoryCompletionResponse,
 } from "@kidlearn/types";
 import { env } from "../../config/env.js";
 import { prisma } from "../../config/prisma.js";
@@ -21,6 +24,8 @@ export const REWARD_RULES = {
   lessonCompletionStars: 2,
   quizCompletionStars: 1,
   coinsPerCorrectAnswer: 2,
+  /** Right on the second go with no hint opened — what using a hint costs (FR-QUIZ-09, spec 48 D5). */
+  coinsForUnaidedSecondAttempt: 1,
   firstActivityOfDayCoins: 5,
   /** Smaller than a lesson (FR-STORY-07): a reward that competes with a lesson would make page-turning the cheaper way to earn. */
   storyCompletionStars: 1,
@@ -51,8 +56,8 @@ export interface GrantInput {
   lessonId: string;
   /** The lesson's quiz has at least one response row for this child. */
   quizAttempted: boolean;
-  /** Questions whose *latest* response was right. Server-derived, never sent. */
-  correctCount: number;
+  /** `coinsForResponse` summed over each question's *latest* response. Server-derived, never sent. */
+  quizCoins: number;
   firstActivityOfDay: boolean;
   /** `yyyy-MM-dd` in `APP_TIMEZONE`. The daily grant's `sourceId`. */
   localDate: string;
@@ -80,10 +85,10 @@ export function computeLessonGrants(input: GrantInput): GrantSpec[] {
 
   // One row for the whole quiz so the grant has a stable `sourceId`. A better replay earns nothing extra:
   // paying the difference would make a balance reward repetition.
-  if (input.correctCount > 0) {
+  if (input.quizCoins > 0) {
     specs.push({
       rewardType: "coin",
-      amount: REWARD_RULES.coinsPerCorrectAnswer * input.correctCount,
+      amount: input.quizCoins,
       sourceType: "quiz_correct_answers",
       sourceId: input.lessonId,
     });
@@ -100,6 +105,32 @@ export function computeLessonGrants(input: GrantInput): GrantSpec[] {
   }
 
   return specs;
+}
+
+/** The stored facts one answer is paid on. */
+export interface AnsweredQuestion {
+  definition: unknown;
+  answer: unknown;
+  isCorrect: boolean;
+  attempts: number;
+  hintsUsed: number;
+}
+
+/**
+ * 2 right first time, 1 right second time unaided, else 0 (spec 48 D5). A third guess pays what a hinted answer does, so
+ * opening a hint is never worse than guessing. `isCorrect` only ever means "right first time", so a second go is evaluated here.
+ */
+export function coinsForResponse(response: AnsweredQuestion): number {
+  if (response.isCorrect) return REWARD_RULES.coinsPerCorrectAnswer;
+  if (response.attempts !== 2 || response.hintsUsed > 0) return 0;
+
+  const question = readQuizQuestion(response.definition);
+  const answer = QuizAnswerValueSchema.safeParse(response.answer);
+  return question.success &&
+    answer.success &&
+    evaluateAnswer(question.data, answer.data)
+    ? REWARD_RULES.coinsForUnaidedSecondAttempt
+    : 0;
 }
 
 export interface RewardTotals {
@@ -152,7 +183,7 @@ function grantLessonCompletionOnce(
   const childId = child.id;
   return prisma.$transaction(
     async (tx) => {
-      const { quizAttempted, correctCount } = await readQuizOutcome(
+      const { quizAttempted, quizCoins } = await readQuizOutcome(
         tx,
         childId,
         lessonId,
@@ -168,7 +199,7 @@ function grantLessonCompletionOnce(
       const specs = computeLessonGrants({
         lessonId,
         quizAttempted,
-        correctCount,
+        quizCoins,
         firstActivityOfDay: !granted.has(
           grantKey({
             rewardType: "coin",
@@ -331,17 +362,20 @@ type LedgerReader = {
   rewardLedger: { groupBy: typeof prisma.rewardLedger.groupBy };
 };
 
-/** Derived from the stored responses, not the request: a client that could report its own `correctCount` could report any number of coins. */
+/** Derived from the stored responses, not the request: a client that could report its own total could report any number of coins. */
 async function readQuizOutcome(
   tx: LedgerReader,
   childId: string,
   lessonId: string,
-): Promise<{ quizAttempted: boolean; correctCount: number }> {
+): Promise<{ quizAttempted: boolean; quizCoins: number }> {
   const lesson = await tx.lesson.findUnique({
     where: { id: lessonId },
     select: {
       quiz: {
-        select: { status: true, questions: { select: { id: true } } },
+        select: {
+          status: true,
+          questions: { select: { id: true, definition: true } },
+        },
       },
     },
   });
@@ -349,7 +383,7 @@ async function readQuizOutcome(
   // A lesson may have no quiz or one still in review (ordinary authoring states); an unpublished quiz pays no star, as it is not served.
   const quiz = lesson?.quiz;
   if (!quiz || !isPublished(quiz) || quiz.questions.length === 0) {
-    return { quizAttempted: false, correctCount: 0 };
+    return { quizAttempted: false, quizCoins: 0 };
   }
 
   const responses = await tx.quizResponse.findMany({
@@ -357,20 +391,39 @@ async function readQuizOutcome(
       childId,
       questionId: { in: quiz.questions.map((question) => question.id) },
     },
-    select: { questionId: true, isCorrect: true },
+    select: {
+      questionId: true,
+      answer: true,
+      isCorrect: true,
+      attempts: true,
+      hintsUsed: true,
+      answeredAt: true,
+    },
     orderBy: { answeredAt: "desc" },
   });
 
-  const latest = new Map<string, boolean>();
-  for (const response of responses) {
-    if (!latest.has(response.questionId)) {
-      latest.set(response.questionId, response.isCorrect);
-    }
-  }
+  // Only the newest submission, which shares one `answeredAt`: a reload before the reward step is served a fresh mix,
+  // and paying every question ever answered would add the two sets together.
+  const submittedAt = responses[0]?.answeredAt.getTime();
+  const submission = responses.filter(
+    (response) => response.answeredAt.getTime() === submittedAt,
+  );
+
+  const definitions = new Map(
+    quiz.questions.map((question) => [question.id, question.definition]),
+  );
 
   return {
-    quizAttempted: latest.size > 0,
-    correctCount: [...latest.values()].filter(Boolean).length,
+    quizAttempted: submission.length > 0,
+    quizCoins: submission.reduce(
+      (sum, { questionId, ...response }) =>
+        sum +
+        coinsForResponse({
+          definition: definitions.get(questionId),
+          ...response,
+        }),
+      0,
+    ),
   };
 }
 
