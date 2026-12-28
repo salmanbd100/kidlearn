@@ -3,38 +3,19 @@
 import { Button } from "@kidlearn/ui";
 import { LogOut } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
-import { fetchAiJobCount } from "@/features/admin/api/ai-api";
+import { type ReactNode, useState } from "react";
 import { AdminSidebar } from "@/features/admin/shell/AdminSidebar";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { SignOutDialog } from "@/features/admin/shell/SignOutDialog";
 import { useAdminSession } from "./context/admin-session";
 
-const BADGE_POLL_MS = 60_000;
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { admin, signOut } = useAdminSession();
-  const [awaitingReview, setAwaitingReview] = useState(0);
   const [isSignOutOpen, setIsSignOutOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [hasSignOutFailed, setHasSignOutFailed] = useState(false);
-
-  useEffect(() => {
-    let isCurrent = true;
-    const read = async () => {
-      const result = await fetchAiJobCount();
-      // A failure keeps the last count: a sleeping API is not an empty queue.
-      if (isCurrent && result.ok) setAwaitingReview(result.data.awaitingReview);
-    };
-
-    void read();
-    const timer = window.setInterval(() => void read(), BADGE_POLL_MS);
-    return () => {
-      isCurrent = false;
-      window.clearInterval(timer);
-    };
-  }, []);
 
   function handleSignOutOpenChange(open: boolean) {
     if (isSigningOut) return;
@@ -62,7 +43,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="flex flex-1 flex-col md:min-h-0 md:flex-row">
       <AdminSidebar
         pathname={pathname}
-        badges={{ [ADMIN_ROUTES.aiQueue]: awaitingReview }}
         footer={
           <div className="flex items-center gap-2.5">
             <span

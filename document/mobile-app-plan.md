@@ -12,8 +12,7 @@
 > with read-aloud on demand (requirements v2.0, §12 resolutions 9–11). The web/server work is planned as
 > specs 42–49 in [`implementation/`](./implementation/00-progress-tracker.md) and **not started** — every
 > mobile file that depends on one says so.
-> **Audience:** the app is for **children and their parents only**. The Admin CMS, the AI review
-> pipeline, MCP content authoring and the public `(site)` homepage and guides stay on the web, permanently.
+> **Audience:** the app is for **children and their parents only**. The Admin CMS and the public `(site)` homepage and guides stay on the web, permanently.
 > **Scope of this document:** the *high-level* plan only. Every phase below is later
 > expanded into numbered 3–4 hour implementation files under
 > `document/implementation-mobile/`, in the same format as `document/implementation/`.
@@ -88,7 +87,7 @@ Settled. Revisit only with a dated note appended to this section.
 | **React version** | **Per app, not per repo** | `apps/web` pins `react@19.3.1`; the Expo SDK dictates its own React/React Native pair. Metro resolves React from `apps/mobile` only, and the shared packages (`types`, `tokens`, `i18n`) stay React-free. Two copies *inside one app* broke every hook in the web suite once (`51eaae6`) — the rule is one copy per bundle. |
 | **Build & submit** | **EAS Build / EAS Submit / EAS Update** | One command per platform, credentials managed for you, OTA fixes for JS-only bugs without a store review. |
 | **Offline mode** | **Out of scope at MVP** | The web app has none; adding it here would break "same functionality as it is" in the other direction and needs a sync design of its own. §3.2. |
-| **Admin CMS, AI review, public site** | **Web only, permanently** | Admin is an internal desktop surface — the `/mcp` authoring endpoint and its admin access tokens included; the public site links to GitHub, which NFR-SAFE-07 keeps away from children. The app imports no admin contract and no `site` strings (§4.2). |
+| **Admin CMS, public site** | **Web only, permanently** | Admin is an internal desktop surface; the public site links to GitHub, which NFR-SAFE-07 keeps away from children. The app imports no admin contract and no `site` strings (§4.2). |
 
 **2026-12-16 — retarget to Class 1–5.** Three earlier choices change with the product, not with the
 mobile architecture: (1) **no `expo-video`** — the lesson's second step is explainer cards (FR-LSN-02),
@@ -96,8 +95,8 @@ rendered with `expo-image` and `react-native-svg`, so the video fullscreen/orien
 was going to settle is gone; (2) **kid sizes follow spec 43** — body text floor 18px and touch targets
 ≥48px (`BigButton` and quiz answer options stay 64px), replacing the ≥20px / ≥64px rules written for ages 3–6;
 (3) **read-aloud is on demand**, per child (FR-PROF-08), instead of narration that plays on every
-screen. Nothing AI-related moves to the app: hints, the difficulty mix and the weekly parent note
-all arrive from the server, pre-generated or computed (FR-AI-16).
+screen. The app runs no AI: hints, the difficulty mix and the weekly parent note
+all arrive from the server, stored or computed (FR-AI-16).
 
 ---
 
@@ -115,19 +114,18 @@ narrated story reader, EN/BN copy, and read-aloud on demand with the per-child d
 
 **Parent Dashboard** (`data-theme="parent"` equivalent): sign-in, COPPA consent (versioned),
 child profile CRUD (max 5, `MAX_CHILDREN_PER_PARENT`) with class and read-aloud setting, the
-per-child progress dashboard, weekly reports (with the AI-written note, FR-AI-15), sign-out (FR-AUTH-07), "back to kid mode",
+per-child progress dashboard, weekly reports (with the encouraging note), sign-out (FR-AUTH-07), "back to kid mode",
 and account deletion (`/parent/settings`).
 
 Requirement families covered: FR-AUTH (02, 03, 05, 06, 07 — 04 is retired), FR-PROF, FR-CURR,
-FR-WORLD, FR-LSN, FR-ACT, FR-QUIZ, FR-STORY, FR-GAM, FR-I18N, FR-DASH, FR-TIME-06, FR-AI-15 and
-FR-AI-16 (only as their output reaches a parent or child — the app runs no AI), plus NFR-A11Y,
+FR-WORLD, FR-LSN, FR-ACT, FR-QUIZ, FR-STORY, FR-GAM, FR-I18N, FR-DASH, FR-TIME-06 and
+FR-AI-16 (the app runs no AI), plus NFR-A11Y,
 NFR-SAFE (including NFR-SAFE-07, no external links from student screens) and NFR-PERF adapted to
 native devices.
 
 ### 3.2 Out of scope
 
-- **Anything admin.** The Admin CMS (FR-CMS), the AI generation pipeline and review queue (FR-AI),
-  MCP content authoring (`/mcp`, admin access tokens, the *AI assistants* page), admin password
+- **Anything admin.** The Admin CMS (FR-CMS), local content authoring (FR-AI-10), admin password
   sign-in, the admin lesson preview, and every `/api/admin/*` route. An admin who
   signs in to the app with Google or Apple is refused by the server and told to use the website.
 - **The public site** (FR-SITE-01..03): the homepage, the sign-in dialogs that live on it, and the
@@ -147,16 +145,14 @@ native devices.
 
 Web/server files 01–37a have shipped and their specs were retired (the code and the live `/docs` API
 reference are the contract); 39 (CI gates) is done and 40 (public site) is web-only. 41 (MCP content
-authoring) is admin-only and in progress: Phases A, B and D are merged, and Phase C adds
-`@better-auth/mcp`, `jwt()` and `cimd` to `config/auth.ts` — so M06's `expo()` may land beside other
-plugins rather than in an empty array. What remains outside `apps/mobile`:
+authoring) was removed by file 50, so `config/auth.ts` has no plugins and M06's `expo()` is the first. What remains outside `apps/mobile`:
 
 | Dependency | State | Effect on this plan |
 | --- | --- | --- |
 | **Web 38 · provisioning** | 🟨 In progress — the EC2 box is up (`document/deployment/` Steps 17–20c); Caddy/HTTPS (Step 21 on) and the dev environment (Steps 29–36) are not done, so neither `api.kidlearn.net` nor `api.dev.kidlearn.net` answers yet. `document/deployment/README.md` holds the current step | **Hard blocker for M31.** A store build cannot point at a LAN IP. Preview builds can use `https://api.dev.kidlearn.net` once deployment Steps 29–36 are done (until then, a LAN server); store builds need `https://api.kidlearn.net`, which waits on the rest of 38 · provisioning. 38a (API continuous deployment) is not a blocker. |
 | **Server changes for native auth** | ⬜ Owned by M06 | `expo()` plugin, `kidlearn://` trusted origin, Apple provider, Apple-aware parent provisioning. Nothing else on the server changes. |
 | **Public account-deletion URL** | ⬜ No web page | Both stores require one beside the in-app path (M08). It needs a requirement and a web file before M30. |
-| **Web/server specs 42–49** (Class 1–5 retarget) | ⬜ Planned 2026-12-16, not started | The contracts mobile renders change underneath it: 42 (`GradeLevel` CLASS_1..5, age 6–10, NCTB subjects, puzzle `prePlaced` removed) → M09, M10, M11, M12, M18; 43 (kid sizes, read-aloud setting) → M02, M05, M09, M14, M23, M28; 44 (`ExplainerCards` + `DiagramSpec`, `LessonStep.video` → `explain`) → M13, M15; 48 (hints, difficulty tags) → M19, M20, M21; 49 (AI parent note) → M27. Each mobile file names its spec in *Depends on*; build against the spec's types once it merges, never ahead of them. 45–47 are admin/server-only and change nothing the app reads. |
+| **Web/server specs 42–49** (Class 1–5 retarget) | ⬜ Planned 2026-12-16, not started | The contracts mobile renders change underneath it: 42 (`GradeLevel` CLASS_1..5, age 6–10, NCTB subjects, puzzle `prePlaced` removed) → M09, M10, M11, M12, M18; 43 (kid sizes, read-aloud setting) → M02, M05, M09, M14, M23, M28; 44 (`ExplainerCards` + `DiagramSpec`, `LessonStep.video` → `explain`) → M13, M15; 48 (hints, difficulty tags) → M19, M20, M21; 49 (key terms; its AI note was removed by 50) → M27. Each mobile file names its spec in *Depends on*; build against the spec's types once it merges, never ahead of them. 45–47 were removed by 50 and change nothing the app reads. |
 | **Pure logic still inside `apps/web`** | Lift on first use | The lesson machine, step-report serialisation, activity grading, duration formatting and the parent redirect resolver are platform-free but live in `apps/web/features/*`. §4.2 says when to lift each. |
 
 ---
@@ -197,7 +193,7 @@ packages/
 | Activity, quiz and explainer payload schemas (`packages/types/src/activity`, `/quiz`, `/lesson`) | **Yes** | The content-as-data contract. The mobile renderers are new; the schemas they render are not. `ExplainerCards` and `DiagramSpec` arrive with spec 44, as `Lesson.explainer` — one payload per lesson with `Localized` text, shared across languages, resolved on the client with `pickLocale` like activities and quizzes. |
 | Design tokens | **Yes**, via `packages/tokens` (shipped) | Values only. Web's `tokens.css` is generated from the package; mobile builds a TS theme from the same numbers and adds native-only scales (spacing, elevation props, phone/tablet font sizes) to the package in M02. |
 | Locale strings | **Yes**, via `packages/i18n` (shipped) | `apps/web/shared/lib/i18n.ts` already imports `resources` and the namespace constants from it; a parity test fails a key present in one locale only. Mobile adds the i18next instance and `expo-localization` detection (M03). The `site` namespace (`@kidlearn/i18n/site`) is never imported by mobile. |
-| Admin contracts (`packages/types/src/api/admin*`, `api/mcp.ts`) | **No** | Exported from the same barrel, so a path rule cannot catch them: M01's Biome override on `apps/mobile/**` restricts the admin export *names*, bans namespace imports, and a test keeps the name list in step with `api/admin*.ts` and `api/mcp.ts` — the MCP contract is admin-only but does not carry the `admin` prefix. The same override bans `@kidlearn/i18n/site`, `@kidlearn/ui` and `@kidlearn/db`. |
+| Admin contracts (`packages/types/src/api/admin*`) | **No** | Exported from the same barrel, so a path rule cannot catch them: M01's Biome override on `apps/mobile/**` restricts the admin export *names*, bans namespace imports, and a test keeps the name list in step with `api/admin*.ts` — the MCP contract is admin-only but does not carry the `admin` prefix. The same override bans `@kidlearn/i18n/site`, `@kidlearn/ui` and `@kidlearn/db`. |
 | Pure logic already shared | **Yes** | Quiz grading `evaluateAnswer` (`packages/types/src/quiz/evaluate.ts`, the same function the server grades with), `LESSON_STEPS` and the resume helpers (`domain/progress.ts`), `pickLocale` (`domain/locale.ts`), `MAX_CHILDREN_PER_PARENT` (`domain/children.ts`), `CONSENT_VERSION` and `hasCurrentConsent` (`api/parent.ts`). |
 | Pure logic still in `apps/web` | **Lift on first use** | `shared/lib/duration.ts` and `shared/lib/relative-time.ts` → `@kidlearn/i18n` (M03); `features/parent/parent-redirect.ts` (M08); the avatar slug→glyph table (`features/children/profile/avatars.ts`, M09); the world gradient colours (`features/content/worlds.ts`, M11); `features/lesson/lesson-machine.ts`, `step-reports.ts`, `pending-writes.ts`, `asset-fallback.ts` (M13); `features/activities/evaluate.ts` (M16); the trace coverage and geometry maths (M17); the quiz session reducer (M19); the story reader machine (M23); the diagram layout functions (`DiagramSpec` → shapes and coordinates, spec 44) and the narrated-text timing helper (M15). Each moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change. `worlds.ts` returns `CSSProperties` and `avatars.ts` carries Tailwind classes — lift only the data, never the presentation. Do not extract anything pre-emptively. |
 | React components (`packages/ui`, `apps/web/shared/components`) | **No** | Radix primitives are DOM-bound, Tailwind v4's `@theme` CSS variables do not exist in React Native, and every gesture-driven kid widget needs a native reimplementation regardless. Sharing here means rewriting the web app, not saving mobile work. |
@@ -295,8 +291,7 @@ The existing model — better-auth, httpOnly cookie session, social sign-in for 
 (`apps/server/src/config/auth.ts`, better-auth 1.7): Google only, no plugins,
 `trustedOrigins: [WEB_ORIGIN]`, account linking **off**, OAuth tokens encrypted at rest
 (`encryptOAuthTokens`), a 30-day sliding parent session, a 12-hour non-sliding admin session, and an
-`emailAndPassword` provider that only admins use — a password change there revokes every other session
-and every MCP access token.
+`emailAndPassword` provider that only admins use — a password change there revokes every other session.
 
 ### 7.1 Server: register the Expo plugin (M06)
 
@@ -405,8 +400,8 @@ Web route → mobile route, with the porting note that matters:
 | `/parent` (dashboard) | `(parent)/index` | One `GET /api/children/:id/dashboard` call, as on web. Pure-CSS bars become `<View>` widths. Child switcher becomes a native segmented control; the `?child=` URL param becomes a router param. |
 | `ParentTopBar` (all `(parent)` pages) | `(parent)/_layout` header + tabs | Web's persistent bar — Dashboard / Children / Reports, language switch, *Back to kid mode* (→ profile picker) and an avatar menu with name, email, settings and sign out (FR-AUTH-07). On native: a bottom tab bar for the three sections, a header with the kid-mode button, and the account menu as an ActionSheet leading to Settings (language, sign out, delete account — M08). The web wordmark's link to the homepage has no counterpart. Hidden during onboarding, as on web. Sign-out ordering per §7.5. |
 | `/parent/settings` | `(parent)/settings/delete-account` | Account deletion over the existing two-step API (FR-AUTH-05). Both stores require it. |
-| `/parent/reports` | `(parent)/reports` | `GET /api/children/:id/reports`; generated weekly by the server job, read-only here. The encouraging note is AI-written from aggregates on the server (spec 49), rule-based as fallback — the app renders a string either way. |
-| `(admin)` — CMS, review queue, analytics, AI assistants (MCP access tokens), admin guide, `/admin/login` | — | Not ported, ever (§3.2). |
+| `/parent/reports` | `(parent)/reports` | `GET /api/children/:id/reports`; generated weekly by the server job, read-only here. The encouraging note is chosen by rule on the server. |
+| `(admin)` — CMS, analytics, admin guide, `/admin/login` | — | Not ported, ever (§3.2). |
 
 ---
 
@@ -593,7 +588,7 @@ merged first (§3.3); none of 42–49 has started as of 2026-12-16.
 | M23 | Story reader: page-turn gestures, narration sync on demand (auto-advance follows read-aloud), completion reward | FR-STORY-02..03, 06..07, FR-PROF-08 | M21, M22, M15, web 43 | 3–4h |
 | M24 | Learning-time heartbeats driven by `AppState` (30 s, consent-gated, server de-duplicates) | FR-TIME-06, FR-LSN-07 | M13 | 3–4h |
 | M26 | Parent dashboard: child switcher, minute cards, subject bars, activity timeline, empty states; the `(parent)` navigation header + account menu (sign out, back to kid mode) | FR-DASH-01..04, FR-AUTH-07 | M08, M09, M10, M24 | 4–5h |
-| M27 | Weekly reports screen (AI-written note from aggregates, rule-based fallback) | FR-DASH-05..06, FR-AI-15 | M26, web 49 | 3–4h |
+| M27 | Weekly reports screen (rule-based note) | FR-DASH-05..06 | M26, web 49 | 3–4h |
 | M28 | Accessibility & device pass: TalkBack/VoiceOver, target sizes (spec 43), read-aloud coverage, contrast, reduced motion, tablet + low-end Android, both orientations | NFR-A11Y-*, NFR-PERF-01..03 | M21, M26, web 43 | 3–4h |
 | M29 | Performance & stability: bundle/asset budget, image and audio caching, cold-start UX, crash reporting, error boundaries | NFR-PERF-* | M28 | 3–4h |
 | M30 | App identity & store assets: icon, splash, adaptive icon, bundle IDs, screenshots (EN/BN), listings for ages 6–10, privacy policy, Data Safety, IARC, Kids Category band 6–8 / Play audiences 6–8 + 9–12, adult-verification challenge (§12.2) once any external link ships | §12 | M28 | 4–5h |
@@ -654,7 +649,7 @@ Mobile adds Apple's $99/year and Google's one-off $25 on top of the backend, and
 | **pnpm + Metro resolution issues** | Confusing early-days breakage | Solved once in M01 with a monorepo Metro config; never worked around per-file. |
 | **API not publicly deployed** | Cannot submit at all | Web 38 · provisioning (production not finished) is a stated prerequisite of M31. |
 | **Cookie-session on native is subtly different from web** | Silent 401s | All requests go through one wrapper (M04); `getCookie()` is awaited; sign-out clears SecureStore. |
-| **Content thinness on a device demo** | Looks unfinished | Independent of mobile: the admin CMS and AI pipeline (shipped) must have published enough Class 1–3 content in the new shape (explainer cards, tagged questions, hints). |
+| **Content thinness on a device demo** | Looks unfinished | Independent of mobile: the admin must have published enough Class 1–3 content in the new shape (explainer cards, tagged questions, hints). |
 | **Building against contracts that are about to change** (web specs 42–49, 2026-12-16) | A mobile lesson player or profile form written to the old video step, the Nursery/KG grades or the 3–5-question quiz, then rewritten | Each affected mobile file lists its spec in *Depends on* (§3.3) and waits for it to merge; the shared Zod types make any drift a compile error rather than a silent mismatch. |
 | **Diagrams render differently on web and native** | A number line or fraction bar that teaches something different per client | One `DiagramSpec` type and one set of pure layout functions (lifted from web in M15); only the SVG primitives differ. Snapshot the computed shapes, not the pixels. |
 | **Kids Category band no longer fits when Class 4–5 ship** | A listing that undersells or mislabels the app | Listed in 6–8 at MVP; revisit when Class 4–5 content is published (§12.2, open question 8). |

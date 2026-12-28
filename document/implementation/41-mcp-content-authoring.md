@@ -17,7 +17,7 @@
 > admin needs one of those two clients. Phase C's text below stays as the record of how to build it. Where the
 > body below and the code disagree, [Decisions taken during implementation](#decisions-taken-during-implementation)
 > is the newer word. For how the built system works, read
-> [`ai-integration-guide.md`](../ai-integration-guide.md); for the admin's workflow,
+> `ai-integration-guide.md` (deleted by file 50); for the admin's workflow,
 > [`content-authoring-playbook.md`](../content-authoring-playbook.md).
 > **Retarget note (2026-12-16):** the audience moved from Nursery–KG-2 to Class 1–5 on the NCTB
 > curriculum, and lesson video was replaced by explainer cards (requirements §12, resolutions 9–11).

@@ -1,0 +1,507 @@
+{
+  "kind": "lesson",
+  "subject": "mathematics",
+  "topic": "math-numbers",
+  "world": "ocean",
+  "slug": "example-count-to-five",
+  "title": "Count to five",
+  "gradeLevels": ["CLASS_1"],
+  "conceptsIntroduced": [
+    "number:1",
+    "number:2",
+    "number:3",
+    "number:4",
+    "number:5"
+  ],
+  "translations": {
+    "en": {
+      "title": "Count to five",
+      "introScript": "Hello, friend! Today we will count. Let us count to five."
+    },
+    "bn": {
+      "title": "১ থেকে ৫ গুনি",
+      "introScript": "হ্যালো, বন্ধু! আজ আমরা গুনব। চলো পাঁচ পর্যন্ত গুনি।"
+    }
+  },
+  "explainer": {
+    "schemaVersion": 1,
+    "cards": [
+      {
+        "id": "touch-and-count",
+        "layout": "diagram",
+        "title": {
+          "en": "Touch and count",
+          "bn": "ছুঁয়ে গুনি"
+        },
+        "body": {
+          "en": "Touch each counter once. Say one, two, three.",
+          "bn": "প্রতিটি গুটি একবার ছোঁও। বলো এক, দুই, তিন।"
+        },
+        "diagram": {
+          "kind": "ten-frame",
+          "frames": 1,
+          "filled": 3
+        }
+      },
+      {
+        "id": "one-more",
+        "layout": "diagram",
+        "title": {
+          "en": "One more",
+          "bn": "আরও একটি"
+        },
+        "body": {
+          "en": "Four counters and one more make five.",
+          "bn": "চারটি গুটি আর একটি মিলে পাঁচটি।"
+        },
+        "diagram": {
+          "kind": "ten-frame",
+          "frames": 1,
+          "filled": 5,
+          "colourSplit": 4
+        }
+      },
+      {
+        "id": "hop",
+        "layout": "diagram",
+        "title": {
+          "en": "Hop along",
+          "bn": "লাফিয়ে চলি"
+        },
+        "body": {
+          "en": "Each hop is one more.",
+          "bn": "প্রতিটি লাফে একটি বাড়ে।"
+        },
+        "diagram": {
+          "kind": "number-line",
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "jumps": [
+            {
+              "from": 0,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 2
+            },
+            {
+              "from": 2,
+              "to": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "fingers",
+        "layout": "example",
+        "title": {
+          "en": "Try it",
+          "bn": "চেষ্টা করো"
+        },
+        "body": {
+          "en": "Hold up your hand. Count your fingers. You have five!",
+          "bn": "হাত তোলো। আঙুল গোনো। পাঁচটি আছে!"
+        }
+      }
+    ]
+  },
+  "activity": {
+    "schemaVersion": 1,
+    "type": "match",
+    "instruction": {
+      "en": "Match each number to its dots.",
+      "bn": "প্রতিটি সংখ্যা তার ফোঁটার সঙ্গে মেলাও।"
+    },
+    "leftSet": [
+      {
+        "id": "n2",
+        "label": {
+          "en": "2",
+          "bn": "২"
+        }
+      },
+      {
+        "id": "n3",
+        "label": {
+          "en": "3",
+          "bn": "৩"
+        }
+      },
+      {
+        "id": "n5",
+        "label": {
+          "en": "5",
+          "bn": "৫"
+        }
+      }
+    ],
+    "rightSet": [
+      {
+        "id": "d5",
+        "label": {
+          "en": "● ● ● ● ●",
+          "bn": "● ● ● ● ●"
+        }
+      },
+      {
+        "id": "d2",
+        "label": {
+          "en": "● ●",
+          "bn": "● ●"
+        }
+      },
+      {
+        "id": "d3",
+        "label": {
+          "en": "● ● ●",
+          "bn": "● ● ●"
+        }
+      }
+    ],
+    "pairs": [
+      {
+        "leftId": "n2",
+        "rightId": "d2"
+      },
+      {
+        "leftId": "n3",
+        "rightId": "d3"
+      },
+      {
+        "leftId": "n5",
+        "rightId": "d5"
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": {
+        "en": "Which number is three?",
+        "bn": "তিন কোনটি?"
+      },
+      "options": [
+        {
+          "id": "n3",
+          "text": {
+            "en": "3",
+            "bn": "৩"
+          }
+        },
+        {
+          "id": "n5",
+          "text": {
+            "en": "5",
+            "bn": "৫"
+          }
+        },
+        {
+          "id": "n2",
+          "text": {
+            "en": "2",
+            "bn": "২"
+          }
+        }
+      ],
+      "correctOptionId": "n3",
+      "hints": [
+        {
+          "en": "Say one, two, and the next one.",
+          "bn": "এক, দুই বলো, তারপর পরেরটি।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": {
+        "en": "How many dots? ● ●",
+        "bn": "কয়টি ফোঁটা? ● ●"
+      },
+      "options": [
+        {
+          "id": "n4",
+          "text": {
+            "en": "4",
+            "bn": "৪"
+          }
+        },
+        {
+          "id": "n2",
+          "text": {
+            "en": "2",
+            "bn": "২"
+          }
+        },
+        {
+          "id": "n1",
+          "text": {
+            "en": "1",
+            "bn": "১"
+          }
+        }
+      ],
+      "correctOptionId": "n2",
+      "hints": [
+        {
+          "en": "Touch each dot once.",
+          "bn": "প্রতিটি ফোঁটা একবার ছোঁও।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "match_pair",
+      "difficulty": "easy",
+      "prompt": {
+        "en": "Match the number to the dots.",
+        "bn": "সংখ্যার সঙ্গে ফোঁটা মেলাও।"
+      },
+      "leftColumn": [
+        {
+          "id": "n1",
+          "text": {
+            "en": "1",
+            "bn": "১"
+          }
+        },
+        {
+          "id": "n4",
+          "text": {
+            "en": "4",
+            "bn": "৪"
+          }
+        }
+      ],
+      "rightColumn": [
+        {
+          "id": "d4",
+          "text": {
+            "en": "● ● ● ●",
+            "bn": "● ● ● ●"
+          }
+        },
+        {
+          "id": "d1",
+          "text": {
+            "en": "●",
+            "bn": "●"
+          }
+        }
+      ],
+      "correctPairs": [
+        {
+          "leftId": "n1",
+          "rightId": "d1"
+        },
+        {
+          "leftId": "n4",
+          "rightId": "d4"
+        }
+      ],
+      "hints": [
+        {
+          "en": "Count the dots first.",
+          "bn": "আগে ফোঁটা গোনো।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "medium",
+      "prompt": {
+        "en": "Which number comes after 4?",
+        "bn": "৪-এর পরে কোন সংখ্যা?"
+      },
+      "options": [
+        {
+          "id": "n2",
+          "text": {
+            "en": "2",
+            "bn": "২"
+          }
+        },
+        {
+          "id": "n5",
+          "text": {
+            "en": "5",
+            "bn": "৫"
+          }
+        },
+        {
+          "id": "n3",
+          "text": {
+            "en": "3",
+            "bn": "৩"
+          }
+        }
+      ],
+      "correctOptionId": "n5",
+      "hints": [
+        {
+          "en": "Take one more hop on the line.",
+          "bn": "রেখায় আরও একটি লাফ দাও।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "drag_answer",
+      "difficulty": "medium",
+      "prompt": {
+        "en": "Fill the gap.",
+        "bn": "ফাঁকা ঘর পূরণ করো।"
+      },
+      "sentence": {
+        "en": "1, 2, {blank}, 4",
+        "bn": "১, ২, {blank}, ৪"
+      },
+      "options": [
+        {
+          "id": "n5",
+          "text": {
+            "en": "5",
+            "bn": "৫"
+          }
+        },
+        {
+          "id": "n3",
+          "text": {
+            "en": "3",
+            "bn": "৩"
+          }
+        }
+      ],
+      "correctOptionId": "n3",
+      "hints": [
+        {
+          "en": "Count up from one.",
+          "bn": "এক থেকে গুনে যাও।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "medium",
+      "prompt": {
+        "en": "How many fingers are on one hand?",
+        "bn": "এক হাতে কয়টি আঙুল?"
+      },
+      "options": [
+        {
+          "id": "n5",
+          "text": {
+            "en": "5",
+            "bn": "৫"
+          }
+        },
+        {
+          "id": "n4",
+          "text": {
+            "en": "4",
+            "bn": "৪"
+          }
+        },
+        {
+          "id": "n2",
+          "text": {
+            "en": "2",
+            "bn": "২"
+          }
+        }
+      ],
+      "correctOptionId": "n5",
+      "hints": [
+        {
+          "en": "Hold up your hand and count.",
+          "bn": "হাত তুলে গোনো।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "hard",
+      "prompt": {
+        "en": "You have 3 mangoes. You get 1 more. How many now?",
+        "bn": "তোমার ৩টি আম আছে। আরও ১টি পেলে। এখন কয়টি?"
+      },
+      "options": [
+        {
+          "id": "n4",
+          "text": {
+            "en": "4",
+            "bn": "৪"
+          }
+        },
+        {
+          "id": "n2",
+          "text": {
+            "en": "2",
+            "bn": "২"
+          }
+        },
+        {
+          "id": "n5",
+          "text": {
+            "en": "5",
+            "bn": "৫"
+          }
+        }
+      ],
+      "correctOptionId": "n4",
+      "hints": [
+        {
+          "en": "Start at three. Count one more.",
+          "bn": "তিন থেকে শুরু করো। আরও একটি গোনো।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "hard",
+      "prompt": {
+        "en": "Which is more than 4?",
+        "bn": "৪-এর চেয়ে বেশি কোনটি?"
+      },
+      "options": [
+        {
+          "id": "n3",
+          "text": {
+            "en": "3",
+            "bn": "৩"
+          }
+        },
+        {
+          "id": "n5",
+          "text": {
+            "en": "5",
+            "bn": "৫"
+          }
+        },
+        {
+          "id": "n1",
+          "text": {
+            "en": "1",
+            "bn": "১"
+          }
+        }
+      ],
+      "correctOptionId": "n5",
+      "hints": [
+        {
+          "en": "Look further along the line.",
+          "bn": "রেখা ধরে আরও সামনে দেখো।"
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,4 @@
-import type {
-  AdminIdentity,
-  AiUsage,
-  AiUsageQuery,
-  PlatformOverview,
-} from "@kidlearn/types";
+import type { AdminIdentity, PlatformOverview } from "@kidlearn/types";
 import {
   type ApiFetchInit,
   type ApiResult,
@@ -25,12 +20,6 @@ export function fetchPlatformOverview(
   return apiFetch<PlatformOverview>("/api/admin/analytics/overview", {
     onColdStart: options.onColdStart,
   });
-}
-
-export function fetchAiUsage(
-  days: AiUsageQuery["days"],
-): Promise<ApiResult<AiUsage>> {
-  return apiFetch<AiUsage>(`/api/admin/analytics/ai-usage?days=${days}`);
 }
 
 export async function adminSignIn(

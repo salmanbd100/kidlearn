@@ -7,7 +7,7 @@ import {
   UNAUTHORIZED_RESPONSE,
   VALIDATION_RESPONSE,
 } from "../components.js";
-import { pathParam, queryParam, type RouteDoc } from "../route-doc.js";
+import { pathParam, type RouteDoc } from "../route-doc.js";
 
 const ADMIN_FORBIDDEN_RESPONSE = errorResponse(
   "Authenticated, but not an administrator. Every signed-in *parent* lands here — see `GET /api/admin/me` for why a valid session is not enough.",
@@ -83,9 +83,7 @@ const CONFLICT_RESPONSE = errorResponse(
     "",
     "`409` rather than `400`: the request is well formed and the target status is a real one. What is wrong is the state the row happens to be in, which may not be wrong a moment later.",
     "",
-    'Publishing carries a second cause. `code: "AI_REVIEW_REQUIRED"` means the row was written by a generation job that no reviewer has approved (FR-AI-07); `details` carries `jobId`, `jobStatus` and `decision`. A quiz reports its **questions\'** jobs as well as its own, because a generator appending to an existing quiz stamps only the questions — so a quiz whose own `aiJobId` is null can still be refused. The fix is the AI review queue, not the matrix.',
-    "",
-    "A quiz or activity can be refused a third way: `UNREGISTERED_ASSET` — an asset URL in the payload is not in the media library; `details.urls` lists them. The payload schema accepts any https URL, so this is what stops a link to an unreviewed host reaching a child. Every library asset the payload links to also answers to `AI_REVIEW_REQUIRED` through its own `aiJobId`.",
+    "A quiz or activity can be refused a second way when publishing: `UNREGISTERED_ASSET` — an asset URL in the payload is not in the media library; `details.urls` lists them. The payload schema accepts any https URL, so this is what stops a link to an unreviewed host reaching a child.",
   ].join("\n"),
   ["CONFLICT"],
 );
@@ -97,15 +95,6 @@ const INCLUDE_ARCHIVED_PARAM = {
   description:
     "`true` to include archived rows, which are hidden by default. Archiving is how content is retired, and a list that showed every retirement forever is a list an admin stops reading.",
   schema: { type: "string", enum: ["true", "false"] },
-};
-
-const JOB_ID_QUERY_PARAM = {
-  ...queryParam(
-    "jobId",
-    "The `AIGenerationJob` this edit belongs to, when the editor was opened from the review queue. Records `edit_then_approve` on that job.",
-    { type: "string", format: "uuid" },
-  ),
-  required: false,
 };
 
 const quizId = pathParam("quizId", "The quiz's id.", {
@@ -197,7 +186,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         "",
         "At least one field is required; an empty body is a `400`. (Zod's refinement carrying that rule is dropped in JSON Schema conversion, so it is stated here rather than visible below.)",
       ].join("\n"),
-      parameters: [quizId, JOB_ID_QUERY_PARAM],
+      parameters: [quizId],
       requestBody: jsonRequestBody("AdminQuizUpdateBody"),
       responses: {
         "200": jsonResponse("The updated quiz.", "AdminQuizResponse"),
@@ -244,7 +233,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         "",
         "Every format carries `prompt` in **both** locales; a missing `bn` prompt is a `400`, not a fallback. `promptAudio` is optional — Class 3–5 questions may ship without narration, and the child then sees no speaker (FR-QUIZ-05) — but when present it covers both locales.",
       ].join("\n"),
-      parameters: [quizId, JOB_ID_QUERY_PARAM],
+      parameters: [quizId],
       requestBody: jsonRequestBody("AdminQuizQuestionBody"),
       responses: {
         "201": jsonResponse(
@@ -285,7 +274,6 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
           type: "string",
           format: "uuid",
         }),
-        JOB_ID_QUERY_PARAM,
       ],
       requestBody: jsonRequestBody("AdminQuizQuestionBody"),
       responses: {
@@ -325,7 +313,6 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
           type: "string",
           format: "uuid",
         }),
-        JOB_ID_QUERY_PARAM,
       ],
       responses: {
         "200": jsonResponse(
@@ -441,7 +428,6 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
           type: "string",
           format: "uuid",
         }),
-        JOB_ID_QUERY_PARAM,
       ],
       requestBody: jsonRequestBody("AdminActivityBody"),
       responses: {

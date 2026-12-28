@@ -19,7 +19,6 @@ import {
   replaceQuestion,
   transitionEditorContent,
 } from "@/features/admin/api/editors-api";
-import { GenerateNarrationButton } from "@/features/admin/editors/GenerateNarrationButton";
 import { QuizPoolSummary } from "@/features/admin/editors/QuizPoolSummary";
 import { QuizQuestionEditor } from "@/features/admin/editors/QuizQuestionEditor";
 import {
@@ -45,10 +44,9 @@ type DialogState =
 
 export interface QuizEditorScreenProps {
   quizId: string;
-  jobId?: string;
 }
 
-export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
+export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
   const [quiz, setQuiz] = useState<AdminQuizDetail>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -137,22 +135,6 @@ export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
           <Button asChild variant="ghost">
             <Link href={ADMIN_ROUTES.curriculum}>Back</Link>
           </Button>
-
-          {/* Offered whatever the quiz status: audio is attached on approval, so recording
-              changes nothing a child can reach. */}
-          <GenerateNarrationButton
-            entity="quiz"
-            id={quizId}
-            isBusy={isBusy}
-            onGenerated={(message) => {
-              setError(undefined);
-              setNotice(message);
-            }}
-            onError={(message) => {
-              setNotice(undefined);
-              setError(message);
-            }}
-          />
 
           <Button
             type="button"
@@ -248,7 +230,7 @@ export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
                   disabled={!isEditable || isBusy}
                   onClick={() =>
                     void run(
-                      () => deleteQuestion(quizId, question.id, jobId),
+                      () => deleteQuestion(quizId, question.id),
                       "Question removed; the rest were renumbered.",
                     )
                   }
@@ -303,11 +285,11 @@ export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
     const succeeded =
       dialog.kind === "edit"
         ? await run(
-            () => replaceQuestion(quizId, dialog.question.id, payload, jobId),
+            () => replaceQuestion(quizId, dialog.question.id, payload),
             "Question saved.",
           )
         : await run(
-            () => createQuestion(quizId, payload, jobId),
+            () => createQuestion(quizId, payload),
             "Question added at the end.",
           );
 

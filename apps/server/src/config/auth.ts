@@ -88,18 +88,6 @@ export const auth = betterAuth({
   },
   // The cap lives on the row itself so better-auth's own `/api/auth/*` endpoints honour it, not just `requireAdmin`.
   databaseHooks: {
-    account: {
-      update: {
-        // MCP access tokens are minted on the strength of the password, so they must not outlive it.
-        after: async (account) => {
-          if (account.providerId !== "credential" || !account.password) return;
-          await prisma.adminAccessToken.updateMany({
-            where: { admin: { authUserId: account.userId }, revokedAt: null },
-            data: { revokedAt: new Date() },
-          });
-        },
-      },
-    },
     session: {
       create: {
         before: async (session) => {

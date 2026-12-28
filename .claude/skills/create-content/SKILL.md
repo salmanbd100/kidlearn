@@ -1,0 +1,79 @@
+---
+name: create-content
+description: Use when writing kidlearn learning content — a lesson, its explainer cards, activity and quiz, or a story — for the local database. Trigger on "write a lesson", "create content", "make a quiz", "new story", "add a Class 2 maths lesson", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
+---
+
+# Create kidlearn content
+
+You write one JSON file, load it into the **local** database as a draft, check it, and hand it to the owner. The whole
+journey, and what happens after you, is in
+[`document/content-authoring-playbook.md`](../../../document/content-authoring-playbook.md).
+
+## Never
+
+- **Never publish.** Do not change any `status`, in the admin panel, through the API or in the database.
+- **Never run `pnpm content:push --apply`,** and never ask for or handle the production database address.
+- **Never add `--replace` without the owner's yes** unless you created that draft in this conversation. It overwrites
+  edits they made in the admin panel.
+- Never write into the database directly. `content:load` is the only way in, because it is what checks the file.
+
+## Steps
+
+1. **Find the place.** The playbook's §3 lists every subject, topic slug and world, §4 the planned lessons, §5 the
+   planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel.
+2. **Read the class rules** in `apps/server/src/scripts/content/class-rules.ts`. A lesson for several classes is held to
+   the youngest one's.
+3. **Read the matching example:** [`examples/lesson.json`](examples/lesson.json) or
+   [`examples/story.json`](examples/story.json). They show the format only. Do not load them, and do not copy their
+   content.
+4. **Write** `content/drafts/<slug>.json`.
+5. **Load it:** `pnpm content:load content/drafts/<slug>.json`. It lists every problem at once; fix them all, then load
+   again.
+6. **Check it yourself** (below). Correct the file and reload with `--replace`; it is your own draft.
+7. **Hand it over.** Give the owner the link the command printed, and show every question with its answer. Say what you
+   are unsure of: a fact, a Bangla word, a method you could not check against the textbook. Say that nothing is
+   published.
+
+## The files
+
+The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": "…", "bn": "…" }`, both required.
+
+**Lesson** (`"kind": "lesson"`)
+
+| Part | Rules | Schema |
+| --- | --- | --- |
+| `subject`, `topic`, `world` | slugs that already exist; the topic and subject must include every class in `gradeLevels` | — |
+| `slug`, `title`, `translations` | the slug is unique in its topic; `introScript` is what the mascot says | `admin-content.schema.ts` |
+| `conceptsIntroduced` | `letter:…`, `word:…` or `number:…` | same |
+| `explainer.cards` | count and words per card from the class rules; ids unique | `lesson/explainer.ts`, `lesson/diagram.ts` |
+| `activity` | one of `drag_drop`, `trace`, `match`, `puzzle`, with an `instruction` | `activity/schemas.ts` |
+| `quiz` | 8–12 questions (the class sets the minimum), enough in each difficulty, each with 1–2 hints of 140 characters at most | `quiz/schemas.ts`, `quiz/pool.ts` |
+
+**Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, optional `cover` and page `picture`.
+
+**Pictures.** Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that is already in the
+media library by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
+needed and there is none, leave it out where the schema allows it and tell the owner what to draw.
+
+**Audio.** Leave it out. There is no narration for now.
+
+## Writing for the child
+
+- Teach what the NCTB book teaches, with its method and terms. If you have not seen the page, say so.
+- Be correct. Work out every number, sum and answer twice. If you are not sure a fact is true, leave it out.
+- Talk to one child, warmly and with respect: they are at school, not babies.
+- One idea per card. Short sentences. A new word is introduced once, explained, then used again.
+- Use what a child in Bangladesh sees every day: home, school, the market, mangoes, rickshaws, rivers, rain.
+- Nothing scary, religious, political or branded. A wrong answer is never scolded.
+- Bangla must read like a Bangladeshi teacher writing for a child, not a translation. Plain চলিত ভাষা, never সাধু ভাষা,
+  and Bangla numerals in Bangla text.
+- In a story, the characters solve the problem themselves. Show the moral; never say "you should".
+
+## Check before handing over
+
+- Every answer recomputed, and exactly one option correct.
+- Every question answerable from the cards.
+- No hint contains the answer. Put the correct option in different positions.
+- Easy asks for the card's idea directly; hard asks the child to use it.
+- Each diagram shows what its card says: a ten-frame for 7 has 7 counters.
+- English and Bangla say the same thing.

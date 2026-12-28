@@ -1,0 +1,56 @@
+{
+  "kind": "story",
+  "slug": "example-kind-crow",
+  "title": "The kind crow",
+  "theme": "Sharing",
+  "world": "jungle",
+  "gradeLevels": ["CLASS_1", "CLASS_2"],
+  "translations": {
+    "en": {
+      "title": "The kind crow",
+      "moral": "Sharing makes new friends."
+    },
+    "bn": {
+      "title": "দয়ালু কাক",
+      "moral": "ভাগ করে নিলে নতুন বন্ধু হয়।"
+    }
+  },
+  "pages": [
+    {
+      "text": {
+        "en": "Kaku the crow found a big mango.",
+        "bn": "কাকু কাক একটি বড় আম পেল।"
+      }
+    },
+    {
+      "text": {
+        "en": "A small bird sat on a branch. She was hungry.",
+        "bn": "একটি ছোট পাখি ডালে বসে ছিল। তার খিদে পেয়েছিল।"
+      }
+    },
+    {
+      "text": {
+        "en": "“This mango is mine,” said Kaku.",
+        "bn": "“এই আম আমার,” বলল কাকু।"
+      }
+    },
+    {
+      "text": {
+        "en": "The small bird was sad. Kaku saw her face.",
+        "bn": "ছোট পাখির মন খারাপ হলো। কাকু তার মুখ দেখল।"
+      }
+    },
+    {
+      "text": {
+        "en": "“Come, let us share!” said Kaku.",
+        "bn": "“এসো, ভাগ করে খাই!” বলল কাকু।"
+      }
+    },
+    {
+      "text": {
+        "en": "They ate and laughed. Now they are friends.",
+        "bn": "তারা খেল আর হাসল। এখন তারা বন্ধু।"
+      }
+    }
+  ]
+}

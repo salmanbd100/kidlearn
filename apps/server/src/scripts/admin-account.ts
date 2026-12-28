@@ -1,18 +1,14 @@
 import { realpathSync } from "node:fs";
-import { createInterface } from "node:readline/promises";
-import { Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { ADMIN_MIN_PASSWORD_LENGTH } from "../config/auth.js";
 import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import { type SeedAdminResult, seedAdmin } from "./seed-admin.js";
-
-export interface AdminAccountPrompts {
-  ask: (question: string) => Promise<string>;
-  askHidden: (question: string) => Promise<string>;
-  log: (line: string) => void;
-}
+import {
+  createTerminalPrompts,
+  type TerminalPrompts,
+} from "./terminal-prompts.js";
 
 /** Names the target without the password. The username stays: on Supabase it carries the project ref. */
 export function describeDatabase(databaseUrl: string): string {
@@ -35,7 +31,7 @@ async function askUntilValid(
 
 /** Creates the admin, or resets the password when the email already has one. Null when the operator backs out. */
 export async function runAdminAccount(
-  { ask, askHidden, log }: AdminAccountPrompts,
+  { ask, askHidden, log }: TerminalPrompts,
   databaseUrl: string,
 ): Promise<SeedAdminResult | null> {
   log(`Database: ${describeDatabase(databaseUrl)}`);
@@ -52,7 +48,7 @@ export async function runAdminAccount(
   const existing = await prisma.adminUser.findUnique({ where: { email } });
   if (existing) {
     log(
-      `${email} is already an admin. This resets the password, signs them out everywhere and revokes their AI assistant tokens.`,
+      `${email} is already an admin. This resets the password and signs them out everywhere.`,
     );
   } else {
     log(`${email} is not an admin yet. This creates the account.`);
@@ -97,49 +93,6 @@ export async function runAdminAccount(
       : `Updated the password for ${result.admin.email}.`,
   );
   return result;
-}
-
-function createTerminalPrompts(): AdminAccountPrompts & { close: () => void } {
-  let isMuted = false;
-  // readline echoes each keystroke through its output stream, so dropping writes is what hides the password.
-  const output = new Writable({
-    write(chunk, _encoding, callback) {
-      if (!isMuted) process.stdout.write(chunk);
-      callback();
-    },
-  });
-  const terminal = createInterface({
-    input: process.stdin,
-    output,
-    terminal: true,
-    historySize: 0,
-  });
-  let isFinished = false;
-  // Ctrl+C and Ctrl+D both close the interface, which would leave the pending question unanswered for ever.
-  terminal.on("close", () => {
-    if (isFinished) return;
-    process.stdout.write("\nCancelled.\n");
-    process.exit(130);
-  });
-
-  return {
-    ask: (question) => terminal.question(question),
-    askHidden: async (question) => {
-      process.stdout.write(question);
-      isMuted = true;
-      try {
-        return await terminal.question("");
-      } finally {
-        isMuted = false;
-        process.stdout.write("\n");
-      }
-    },
-    log: (line) => console.log(line),
-    close: () => {
-      isFinished = true;
-      terminal.close();
-    },
-  };
 }
 
 const isDirectRun =

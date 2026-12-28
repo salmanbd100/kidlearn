@@ -1,6 +1,6 @@
 /** `@kidlearn/types` — the single source of truth for versioned content payloads. */
 
-// Fixtures ship from the package root by design: the content seed and AI prompt examples reuse them.
+// Fixtures ship from the package root by design: the content seed reuses them.
 export * from "./__fixtures__/activities.js";
 export * from "./__fixtures__/explainer.js";
 export * from "./__fixtures__/quiz.js";
@@ -8,8 +8,6 @@ export * from "./activity/parse.js";
 export * from "./activity/schemas.js";
 // HTTP contracts, shared with `apps/web` so the client never redeclares a response shape.
 export * from "./api/admin.js";
-export * from "./api/admin-access-tokens.js";
-export * from "./api/admin-ai.js";
 export * from "./api/admin-content.js";
 export * from "./api/admin-editors.js";
 export * from "./api/admin-media.js";
@@ -21,7 +19,6 @@ export * from "./api/envelope.js";
 export * from "./api/errors.js";
 export * from "./api/health.js";
 export * from "./api/learning-time.js";
-export * from "./api/mcp.js";
 export * from "./api/parent.js";
 export * from "./api/progress.js";
 export * from "./api/reports.js";

@@ -8,12 +8,10 @@ export const ADMIN_ROUTES = {
   stories: "/admin/stories",
   media: "/admin/media",
   badges: "/admin/badges",
-  aiQueue: "/admin/ai-queue",
-  aiAssistants: "/admin/ai-assistants",
   guide: "/admin/guide",
 } as const;
 
-export type AdminNavGroup = "content" | "review" | "insights" | "help";
+export type AdminNavGroup = "content" | "insights" | "help";
 
 export interface AdminNavItem {
   href: string;
@@ -23,7 +21,6 @@ export interface AdminNavItem {
 
 export const ADMIN_NAV_GROUP_LABELS: Record<AdminNavGroup, string> = {
   content: "Content",
-  review: "Review",
   insights: "Insights",
   help: "Help",
 };
@@ -34,8 +31,6 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: ADMIN_ROUTES.stories, label: "Stories", group: "content" },
   { href: ADMIN_ROUTES.media, label: "Media", group: "content" },
   { href: ADMIN_ROUTES.badges, label: "Badges", group: "content" },
-  { href: ADMIN_ROUTES.aiQueue, label: "AI Queue", group: "review" },
-  { href: ADMIN_ROUTES.aiAssistants, label: "AI assistants", group: "review" },
   { href: ADMIN_ROUTES.analytics, label: "Analytics", group: "insights" },
   { href: ADMIN_ROUTES.guide, label: "Curriculum guide", group: "help" },
 ];

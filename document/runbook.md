@@ -60,7 +60,6 @@ still contains `<` or `>`, stop.
 | Signed out on every reload | [§14](#14-smoke-test) step 7, then [§4](#4-where-every-value-lives) `WEB_ORIGIN` / `BETTER_AUTH_URL` |
 | healthchecks.io email: backup or weekly reports failed | §8 / §9 |
 | Disk full / `no space left on device` | [§2b](#2b-logs-and-health-at-a-glance) disk check, then [§3](#rollback--two-independent-halves) image prune note |
-| An admin AI-assistant token has leaked | [§12 AI assistants](#ai-assistants-over-mcp-file-41) |
 | Admin cannot sign in | [`admin-account-guide.md` §5](admin-account-guide.md#5-troubleshooting) |
 | Changing or rotating the production Google OAuth client; `redirect_uri_mismatch` / `invalid_client` | [§13](#changing-the-production-client) |
 | Anything else | [`deployment/troubleshooting.md`](deployment/troubleshooting.md) |
@@ -609,21 +608,7 @@ missing or malformed variable, naming the field. This table is the inventory.
 | `APP_TIMEZONE` | compose | `Asia/Dhaka` | `Asia/Dhaka` |
 | `CRON_SECRET` | SSM | `openssl rand -base64 32` | a different value; dev runs no cron |
 | `CLOUDINARY_*` | SSM | production cloud | **a separate free cloud** |
-| `GEMINI_API_KEY` | SSM, **optional** (file 41) | production AI Studio key — omit it and the CMS falls back to admins' own assistants | **a separate free key** |
-| `GEMINI_TEXT_MODEL` / `_IMAGE_MODEL` | compose | `gemini-3.6-flash` / `gemini-2.5-flash-image` | same |
-| `GOOGLE_TTS_API_KEY` | SSM | Cloud TTS key, restricted to that API | **same key, shared** |
-| `GOOGLE_TTS_VOICE_EN` / `_BN` | compose | `en-US-Standard-C` / `bn-IN-Standard-A` | same |
-| `AI_TEXT_JOBS_PER_DAY` / `_AUDIO_` / `_IMAGE_` | compose | 8 / 100 / 15 | 4 / 20 / 5 |
-| `ANTHROPIC_API_KEY` | SSM, **optional** (spec 45) | production Anthropic key — **set a monthly spend limit in the Anthropic Console before storing it**; omit it and Claude's tasks fall back down the routing table ([§12](#ai-providers-spec-45)) | **a separate key**, its own spend limit |
-| `OPENAI_API_KEY` | SSM, **optional** (spec 45) | production OpenAI key — **set a monthly spend limit in the OpenAI dashboard before storing it**; fallback text, images and English narration, plus the moderation pre-check | **a separate key**, its own spend limit |
-| `ANTHROPIC_TEXT_MODEL`, `OPENAI_TEXT_MODEL` / `_IMAGE_MODEL` / `_TTS_MODEL` / `_TTS_VOICE_EN` / `_MODERATION_MODEL` | unset — code defaults | `claude-sonnet-5-5`; `gpt-5.4-mini` / `gpt-image-2.5-sunburst` / `gpt-4o-mini-tts` / `coral` / `omni-moderation-latest`. `gpt-4o-mini-tts` is deprecated by OpenAI, shutdown 2027-01-06 | same |
-| `AI_ROUTE_<TASK>` | SSM, optional (spec 45) | unset = the routing table in code (FR-AI-11); e.g. `AI_ROUTE_QUIZ=openai,gemini` reorders one task's providers. Tasks: `LESSON`, `EXPLAINER`, `STORY`, `QUIZ`, `HINTS`, `IMAGE`, `TTS`, `REVIEW`, `MODERATION`, `PARENT_NOTE`. A provider that cannot do the task stops the boot | same |
-| `AI_<KIND>_JOBS_PER_DAY_<PROVIDER>` | unset — code defaults (spec 45); SSM to override | per-provider daily caps on **requests**: text Anthropic 40 / Gemini 200 / OpenAI 100, image Gemini 15 / OpenAI 10, audio Google TTS 100 / OpenAI 50. **Provisional** until each free tier is recorded (spec 45 Requirement 0). A spent provider is skipped, not refused | same — not in compose, so dev gets the code defaults too |
 | `API_RATE_LIMIT_PER_MINUTE` | SSM, optional | unset = 300 per client IP on `/api/*` ([§12](#12-ceilings-and-limits-worth-knowing-before-they-bite)) | same |
-| `MCP_ENABLED` | SSM, optional | unset (= `false`) until turned on — mounts `/mcp` and the token endpoints | `true` to try it first |
-| `MCP_RESOURCE_URL` | unset | defaults to `${BETTER_AUTH_URL}/mcp`; must be `https` | same |
-| `MCP_DRAFTS_PER_DAY` / `MCP_RATE_LIMIT_PER_MINUTE` | SSM, optional | unset = 30 per admin per day / 60 per admin per minute | same |
-| `AI_PARENT_NOTES_PER_DAY` *(spec 49)* | SSM, optional | unset = `0` = rule-based notes only; a number is the AI weekly notes allowed per day. Raise it only once the spec 42 Phase C consent text is live (§9) | same |
 | `POSTGRES_PASSWORD` | SSM (dev only) | — | `openssl rand -base64 24` |
 | `BACKUP_S3_BUCKET` | SSM (prod only) | the backup bucket name, no `s3://` | — ; dev is never backed up |
 | `BACKUP_HEARTBEAT_URL` | SSM (prod only, optional) | a healthchecks.io ping URL — §8 | — |
@@ -949,32 +934,6 @@ docker logs prod-api --since 24h 2>&1 | grep -i "weekly report"
 The API log has **no** `Weekly reports failed for N of M children` line — that
 `error`-level line is the only place a partial failure shows.
 
-### The AI parent note (spec 49)
-
-The run now calls a model: for each child's newest week it asks the
-`parentNote` route (`AI_ROUTE_PARENT_NOTE`, default Gemini → Anthropic →
-OpenAI) for a short note written from that week's aggregate figures only. The
-child's first name is never sent; the server fills it in when the parent reads
-the report. Any failure — no key, cap spent, refusal, a note that fails the
-server's checks — keeps the rule-based note, so no report is ever without one.
-
-- **Cap:** `AI_PARENT_NOTES_PER_DAY` calls a day across every provider,
-  counted on `AIProviderCall` rows with task `parentNote` and kept out of the
-  per-provider text caps lesson generation uses. Size it at or above the
-  number of children, or the children past it get the rule-based note.
-- **Consent:** only children whose parent has accepted the *current*
-  `CONSENT_VERSION` get an AI note; the rest get the rule-based one and
-  nothing about them is sent.
-- **Running the job twice is safe:** a note already written is kept, with no
-  second call, unless that week's figures have changed since.
-- **Turn it off:** set `AI_PARENT_NOTES_PER_DAY=0` and restart the API. The
-  default is `0` until the consent text that names the AI-drafted note
-  (spec 42 Phase C) is live; raise it only after that ships.
-- **Why a note fell back:** `docker logs prod-api --since 24h 2>&1 | grep "AI parent note"`
-  — each line carries the reason (`schema_invalid`, `refusal`,
-  `unknown_number (bn)`, …), never the note's text. The admin Analytics
-  screen's AI usage card shows the same calls with their failure rate.
-
 **Dev runs no scheduled jobs.** Trigger it by hand there when testing.
 
 ---
@@ -1051,73 +1010,31 @@ routine work; about thirty minutes. CI keeps `apps/web/Dockerfile` buildable
 | AWS Budgets alarm | **$20/month** — [`deployment/` Step 4](deployment/02-accounts.md) | ⬜ not yet created |
 | API flood guard | **300 requests/min per client IP** on `/api/*` — a `429 RATE_LIMITED`. Raise `API_RATE_LIMIT_PER_MINUTE` if a school or shared network trips it | 2026-10-05 |
 | API JSON body | **100 KB** — a `413` | 2026-10-05 |
-| MCP drafts | **30 per admin per day** (`MCP_DRAFTS_PER_DAY`), separate from the Gemini caps | 2026-10-22 |
-| AI provider caps (spec 45) | Per provider per day (`AI_<KIND>_JOBS_PER_DAY_<PROVIDER>`), counting requests on `AIProviderCall`; defaults provisional. Anthropic and OpenAI keys carry a provider-side monthly spend limit — record each limit here once set | pending spec 45 Requirement 0 |
 
 Cost and sizing are file 38's "Costs, at steady state".
 
-### AI assistants over MCP (file 41)
+### Sending learning content to production (file 50)
 
-`POST /mcp` lets an admin's own assistant (Claude, Cursor, VS Code…) write
-drafts. Caddy already proxies the whole API host, so nothing at the edge changes.
+Content is written on the owner's computer and pushed with `pnpm content:push`; the steps are in the
+[content authoring playbook](content-authoring-playbook.md#6-send-it-to-production). For operations:
 
-- **Turn it on:** 💻 create the SSM parameter `/kidlearn/<env>/MCP_ENABLED` =
-  `true` (the `put-parameter` command in [§4](#4-where-every-value-lives)) and redeploy the running
-  image. It is not in `compose.yml` on purpose: Compose's `environment:` beats
-  `app.env`, so a key listed there could never be turned on.
-  ✅ The CMS shows **AI assistants** working.
-- **A token has leaked — revoke first.** Takes effect on the next call, no
-  deploy. An admin revokes their own on the AI assistants page. Otherwise, in
-  🌐 Supabase → SQL Editor (production) or `psql` on dev:
-  - one token (the prefix is in the CMS list):
-    `update "AdminAccessToken" set "revokedAt" = now() where prefix = 'klat_3f9a…';`
-  - every token:
-    `update "AdminAccessToken" set "revokedAt" = now() where "revokedAt" is null;`
-  - one admin's tokens and sessions together: rotate their password with
-    `admin:account` ([`admin-account-guide.md` §3](admin-account-guide.md#3-kidlearnnet-and-devkidlearnnet)).
-- **Then turn MCP off, if it should stay off:** set the parameter to `false` (or
-  delete it) and 🖥️ redeploy the running image:
-  `/opt/kidlearn/deploy/deploy.sh prod "$(cat /opt/kidlearn/prod/last-good-tag)"`.
-  `/mcp` and the token endpoints stop existing; tokens stay in the table and
-  work again if it is turned back on — which is why revoking comes first.
-- **Who wrote a draft:** `AIGenerationJob.source = 'mcp'`, `requestedById` and
-  the self-reported `client`; the AI Queue shows the same.
-- **No text or image provider:** omit `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`
-  and `OPENAI_API_KEY`. The generate routes answer `503
-  AI_PROVIDER_NOT_CONFIGURED` and the CMS hides them; narration still works.
+- **"The two databases have different migrations":** deploy the API first (it migrates production), or run
+  `pnpm db:migrate` locally, whichever side is named as missing one.
+- **Taking something down now:** archive it in the production CMS, which is live at once. Then archive it locally too, or
+  the next push publishes it again.
+- **A push went wrong:** a failed push changed nothing. To undo one that succeeded, correct the content locally and push
+  again; for anything worse, restore from the backup (§8).
+- **Rotating the database password** needs nothing here: the push asks for the address each time and stores nothing.
 
-### AI providers (spec 45)
+### Removing the AI tables (file 50)
 
-Every AI task routes to a primary provider with a fallback — Anthropic Claude,
-Google Gemini or OpenAI (FR-AI-11; the table is in
-[`ai-integration-guide.md`](ai-integration-guide.md)). All three keys are
-optional: a task skips any provider without a key, and with none the CMS's
-generate buttons go and MCP still works.
+The migration `20261229010000_remove_ai_authoring` stops if a lesson, quiz, story or picture still waits for a decision
+in the AI Queue, so that unreviewed content cannot slip through as an ordinary draft. If it stops: decide those items on
+the version that still has the AI Queue, then mark the attempt as rolled back with
+`prisma migrate resolve --rolled-back 20261229010000_remove_ai_authoring` and deploy again.
 
-- **Turn one on or off:** create or delete `/kidlearn/<env>/ANTHROPIC_API_KEY`
-  or `OPENAI_API_KEY` (the `put-parameter` command in
-  [§4](#4-where-every-value-lives)) and 🖥️ redeploy the running image.
-  **Before** a key goes into SSM, set a monthly spend limit in that
-  provider's console and record it in
-  [§12](#12-ceilings-and-limits-worth-knowing-before-they-bite). Our
-  per-provider caps stop a runaway loop; only the provider's limit stops a
-  bill from a leaked key.
-- **A key has leaked:** revoke it in that provider's console first (Anthropic
-  Console → API keys; OpenAI → API keys), then put the replacement in SSM and
-  redeploy. A spending limit at its lowest bounds the damage meanwhile.
-- **One provider is failing or out of quota:** nothing to do — a `429`, `5xx`
-  or timeout falls back to the next provider. A **safety refusal never falls
-  back**; the job fails and the reviewer sees why. When every configured
-  provider fails, the job fails with `AI_PROVIDER_UNAVAILABLE` naming each
-  one's reason. To steer a task away for longer, set its
-  `AI_ROUTE_<TASK>` override and redeploy.
-- **Where the calls went:** one `AIProviderCall` row per request — provider,
-  model, prompt version, tokens, estimated cost, latency, outcome (FR-AI-14) —
-  and the same fields as an `ai provider call` log line. Until spec 49's
-  analytics card, query it: 🌐 Supabase → SQL Editor,
-  `select provider, task, outcome, count(*) from "AIProviderCall" where "createdAt" > now() - interval '1 day' group by 1, 2, 3;`.
-  Estimated cost is `NULL` for Gemini, Cloud TTS and OpenAI until their prices
-  are added to `providers/pricing.ts`.
+Leftover `GEMINI_*`, `GOOGLE_TTS_*`, `ANTHROPIC_*`, `OPENAI_*`, `AI_*` and `MCP_*` parameters in SSM are ignored. Delete them,
+and revoke the keys in each provider's console.
 
 ---
 

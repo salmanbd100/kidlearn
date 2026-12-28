@@ -64,8 +64,7 @@ Website: **kidlearn.net**
 - **Dashboard per child:** learning time today / this week / this month, progress per
   subject (strong and weak areas), recent activity.
 - **Weekly report per child:** active days, total learning time, key terms met, lessons
-  and stories completed, quiz accuracy per subject, badges, and an encouraging note
-  (written by AI from the week's numbers only — no names or personal details go to the AI).
+  and stories completed, quiz accuracy per subject, badges, and an encouraging note.
 - Switch the child's language at any time.
 - Delete a child's data, or the whole account, whenever they choose.
 
@@ -91,7 +90,7 @@ Hindi and Spanish, teacher classrooms, printable worksheets, offline downloads.
 - A child's data is visible only to their own parent.
 - Designed for COPPA and GDPR: parental consent first, data minimised, full deletion on
   request.
-- Every piece of AI-generated content is checked by a second AI and then reviewed and
+- Every piece of content, including what AI helped write, is reviewed and
   approved by a person before any child sees it. Nothing is published automatically.
 - Children never talk to an AI. Nothing a child sees is generated while they use the app,
   and no child's personal details are ever sent to an AI service.

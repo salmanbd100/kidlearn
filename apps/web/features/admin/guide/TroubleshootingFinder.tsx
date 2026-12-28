@@ -48,64 +48,13 @@ const PROBLEMS: Problem[] = [
     fix: "Upload it in Media, then pick it in the editor.",
   },
   {
-    symptom: "AI_REVIEW_REQUIRED when publishing",
-    meaning:
-      "The row, or a clip or image attached to it, came from AI and has no approval yet.",
-    fix: "Approve the named job in the AI Queue — approving publishes everything that job made, so review all of it first.",
-  },
-  {
-    symptom:
-      "An AI button fails, or says the model could not produce anything usable",
-    meaning: "A Gemini error, quota, or lapsed subscription.",
-    fix: "Connect your own AI assistant (Use your own AI assistant), or write the content by hand (Working without Gemini).",
-  },
-  {
-    symptom: "429 RATE_LIMITED on an AI button",
-    meaning: "The daily generation cap is reached.",
-    fix: "It resets at local midnight. Meanwhile, use your own AI assistant or enter content by hand. Assistant drafts have their own, separate daily limit.",
-  },
-  {
-    symptom:
-      "Your assistant says “Access token is invalid, revoked or expired”",
-    meaning: "The token ran out or was revoked, or was pasted wrongly.",
-    fix: "Create a new token on the AI assistants page and replace the old one in the client's settings.",
-  },
-  {
-    symptom: "Your assistant says “Admin access required”",
-    meaning:
-      "The token's admin was removed, or Google sign-in was linked to that account.",
-    fix: "Ask whoever manages admin accounts. A token cannot outlive its admin's access.",
-  },
-  {
-    symptom: "“Daily MCP draft cap … reached”",
-    meaning: "You have submitted today's allowance of assistant drafts.",
-    fix: "It resets at local midnight. Review what is already queued in the meantime.",
-  },
-  {
-    symptom: "“Too many MCP requests — slow down”",
-    meaning:
-      "The assistant made too many calls in a minute, across all your tokens.",
-    fix: "Wait a minute; most assistants retry on their own.",
-  },
-  {
-    symptom: "“You already have 10 active access tokens”",
-    meaning: "The per-admin limit on live tokens.",
-    fix: "Revoke one you no longer use on the AI assistants page.",
-  },
-  {
-    symptom: "“Assistant access is switched off on this server”",
-    meaning: "The API is running without MCP_ENABLED=true.",
-    fix: "Ask whoever runs the deployment to turn it on.",
-  },
-  {
-    symptom: "Your assistant says “No image model is configured”",
-    meaning: "The server has no Gemini key, so it cannot draw.",
-    fix: "Upload the pictures in Media and attach them to the story by hand.",
+    symptom: "EXPLAINER_REQUIRED when publishing",
+    meaning: "The lesson has no explainer cards.",
+    fix: "Back to draft, add the cards in the lesson form, then publish again.",
   },
   {
     symptom: "“Cloudinary refused the upload (403)”",
-    meaning:
-      "The server's Cloudinary API key is not allowed to create files. Narration fails for the same reason.",
+    meaning: "The server's Cloudinary API key is not allowed to create files.",
     fix: "Ask whoever runs the deployment to give that key upload permission in the Cloudinary console. Cards that use a diagram need no upload.",
   },
   {
@@ -151,7 +100,7 @@ export function TroubleshootingFinder() {
             id="guide-trouble-search"
             type="search"
             value={query}
-            placeholder="e.g. greyed out, slug, AI_REVIEW_REQUIRED"
+            placeholder="e.g. greyed out, slug, UNREGISTERED_ASSET"
             className="pl-9"
             aria-describedby="guide-trouble-count"
             onChange={(event) => setQuery(event.target.value)}

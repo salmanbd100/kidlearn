@@ -93,13 +93,6 @@ export function readWeeklyMetrics(
   return WeeklyReportMetricsSchema.safeParse(json);
 }
 
-/** An AI-written parent note as the screen reads it: the child's first name already filled in by the server. */
-export const WeeklyReportAiNoteSchema = z
-  .object({ en: z.string().min(1), bn: z.string().min(1) })
-  .strict();
-
-export type WeeklyReportAiNote = z.infer<typeof WeeklyReportAiNoteSchema>;
-
 /** One week's report as the parent screen reads it. */
 export const WeeklyReportSchema = z
   .object({
@@ -108,8 +101,6 @@ export const WeeklyReportSchema = z
     weekEnd: IsoDateTimeSchema,
     metrics: WeeklyReportMetricsSchema,
     note: z.string().nullable(),
-    /** Written by a model from the week's aggregate figures (FR-AI-15); `null` falls back to `metrics.noteKey`. */
-    aiNote: WeeklyReportAiNoteSchema.nullable(),
     createdAt: IsoDateTimeSchema,
   })
   .strict();

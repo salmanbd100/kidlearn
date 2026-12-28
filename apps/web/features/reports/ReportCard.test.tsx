@@ -33,7 +33,6 @@ function report(overrides: Partial<WeeklyReport> = {}): WeeklyReport {
     weekEnd: "2026-08-23T00:00:00.000Z",
     metrics: metrics(),
     note: "6 lessons finished this week. Every one of them counts.",
-    aiNote: null,
     createdAt: "2026-08-24T02:00:00.000Z",
     ...overrides,
   };
@@ -248,42 +247,12 @@ describe("ReportCard — the encouraging note", () => {
   });
 });
 
-describe("ReportCard — the AI note", () => {
-  const AI_NOTE = {
-    en: "Mina learned on 4 days this week — a lovely rhythm.",
-    bn: "Mina এই সপ্তাহে ৪ দিন শিখেছে — খুব সুন্দর ছন্দ।",
-  };
-
-  it("shows the AI note in place of the rule-based one when the week has one", () => {
-    renderCard(report({ aiNote: AI_NOTE }));
-
-    const note = screen.getByRole("complementary");
-    expect(note).toHaveTextContent(AI_NOTE.en);
-    expect(note).not.toHaveTextContent(/Every one of them counts/);
-  });
-
-  it("shows the AI note in Bangla for a Bangla-reading parent", () => {
-    renderCard(report({ aiNote: AI_NOTE }), "bn");
-
-    expect(screen.getByRole("complementary")).toHaveTextContent(AI_NOTE.bn);
-  });
-
-  it("falls back to the rule-based note when there is none", () => {
-    renderCard(report({ aiNote: null }));
-
-    expect(screen.getByRole("complementary")).toHaveTextContent(
-      "6 lessons finished this week. Every one of them counts.",
-    );
-  });
-});
-
 describe("ReportCard — an API older than the web app", () => {
   it("leaves the key terms out rather than failing when the API sends none", () => {
     const { keyTerms: _absent, ...older } = metrics();
-    const { aiNote: _none, ...olderReport } = report();
 
     // The shape a pre-spec-49 API answers with, which the current type cannot name.
-    renderCard({ ...olderReport, metrics: older } as unknown as WeeklyReport);
+    renderCard({ ...report(), metrics: older } as unknown as WeeklyReport);
 
     expect(screen.getByText("4 of 7")).toBeInTheDocument();
     expect(screen.queryByText("Key terms this week")).not.toBeInTheDocument();

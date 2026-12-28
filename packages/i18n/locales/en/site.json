@@ -120,7 +120,7 @@
       },
       "admins": {
         "title": "For content admins",
-        "description": "How a lesson reaches a child, and why nothing an AI drafts gets there without a person approving it."
+        "description": "How a lesson reaches a child, and why nothing gets there without a person approving it."
       },
       "engineering": {
         "title": "For engineers",
@@ -135,7 +135,7 @@
       },
       "reviewed": {
         "term": "A person reviews everything an AI drafts",
-        "detail": "Lessons, stories, narration and pictures made with AI are shown to children only after an admin has approved them."
+        "detail": "Lessons, stories and quizzes written with AI are shown to children only after a person on our team has read and approved them."
       },
       "languages": {
         "term": "English and Bangla from day one",
@@ -217,7 +217,7 @@
       "intro": "KidLearn is made for young children. The rules below are enforced by the software itself, not only promised.",
       "data": {
         "tab": "What we keep",
-        "p2": "Your child's profile and progress are visible only to you. Nothing about your child is used for advertising. The one thing that may leave KidLearn is the week's totals, which an AI service may use to write the note in your weekly report, never your child's name.",
+        "p2": "Your child's profile and progress are visible only to you. Nothing about your child is used for advertising, and nothing about your child is sent to an AI service.",
         "p1": "We keep each child's first name, age, class and avatar (no surname, no photo), their lesson progress, and your Google name and email. There are no ads, we never sell data, and there is no chat and nothing to buy. If that wording ever changes, we ask you again."
       },
       "screens": {
@@ -227,8 +227,8 @@
       },
       "content": {
         "tab": "How lessons are made",
-        "p1": "Our team writes lessons, stories and quizzes with the help of AI tools, which draft the text, narration and pictures in English and Bangla. Nothing an AI drafts reaches your child until a person on our team has read it and approved it.",
-        "p2": "To draft lessons, AI tools are given lesson topics and nothing about your family. The note in your weekly report may also be written by an AI service, from the week's totals only, never your child's name. Your child never talks to an AI in KidLearn."
+        "p1": "Our team writes lessons, stories and quizzes with the help of an AI tool, which drafts the text in English and Bangla. Nothing an AI drafts reaches your child until a person on our team has read it and approved it.",
+        "p2": "The AI tool is given lesson topics and nothing about your family. It is not part of the app: your child never talks to an AI in KidLearn."
       }
     },
     "delete": {
@@ -248,7 +248,7 @@
       },
       "seeAi": {
         "term": "Will my child talk to an AI?",
-        "detail": "No. AI only helps our team draft lessons, a person approves every one, and none of that drafting uses anything about your child. Only the note in your weekly report may be written by an AI service, from the week's totals, never your child's name."
+        "detail": "No. AI only helps our team draft lessons before they are added to KidLearn, a person approves every one, and none of that drafting uses anything about your child."
       },
       "offline": {
         "term": "Does KidLearn work without the internet?",
@@ -259,7 +259,7 @@
   "admins": {
     "reader": "For content admins",
     "title": "A guide for content admins",
-    "lead": "The CMS is where lessons, stories and quizzes are written, drafted with AI, reviewed and published. One rule runs through all of it: nothing an AI drafts reaches a child until a person has approved it.",
+    "lead": "The CMS is where lessons, stories and quizzes are edited, reviewed and published. One rule runs through all of it: nothing an AI drafts reaches a child until a person has approved it.",
     "account": {
       "title": "What an admin account is",
       "p1": "An admin signs in with an email address and password from <strong>Admin sign-in</strong> on the homepage. Parents sign in with Google. The two kinds of account never overlap, and a parent who opens an admin page is turned away.",
@@ -267,7 +267,7 @@
     },
     "workspace": {
       "title": "The workspace",
-      "p1": "The sidebar has six sections: Curriculum, Stories, Media, Badges, AI Queue and Analytics. You land on Analytics when you sign in, and AI Queue shows how many drafts are waiting for review. The CMS is designed for a desktop screen; on narrower screens the sidebar becomes a bar along the top."
+      "p1": "The sidebar has six sections: Curriculum, Stories, Media, Badges, Analytics and Curriculum guide. You land on Analytics when you sign in. The CMS is designed for a desktop screen; on narrower screens the sidebar becomes a bar along the top."
     },
     "curriculum": {
       "title": "Building the curriculum",
@@ -278,29 +278,24 @@
       "title": "Media",
       "p1": "Audio and images upload straight from your browser to Cloudinary. No file passes through our server, which keeps only each file's address and details. You can attach media to explainer cards, story pictures, quiz questions, world mascots and badge icons."
     },
-    "ai": {
-      "title": "The AI pipeline",
-      "p1": "From the CMS you can ask for a draft lesson, story, set of quiz questions, narration or illustration. Text and images come from Google's Gemini models; narration comes from Google Cloud Text-to-Speech, with English and Bangla voices. Admins can also connect the AI assistant they already use — Claude, Cursor or VS Code — and let it write lessons, stories and quizzes on their own subscription.",
-      "p2": "Every draft is checked against the same rules that hand-written content must pass, then saved as a <code>draft</code> waiting for review. Each kind of draft has a daily limit, so one busy day cannot use up the whole budget."
-    },
-    "review": {
-      "title": "The review queue",
-      "p1": "Filter the queue by type, language or grade, then open a draft to read the text, listen to the audio and look at the pictures. You have three choices:",
-      "approve": "<strong>Approve</strong>: it is published as it is.",
-      "edit": "<strong>Edit, then approve</strong>: fix it in an editor that opens already filled in.",
-      "reject": "<strong>Reject</strong>: give a reason of at least ten characters, so the next person knows why.",
-      "p2": "A draft cannot be published while it still has a placeholder image. Every decision is recorded with who made it, when and why."
+    "writing": {
+      "title": "Writing new content",
+      "p1": "New lessons, stories and quizzes are written and tested on the author's own computer, then sent to the live site. Nothing in the CMS writes content for you.",
+      "write": "<strong>Write</strong>: Claude Code drafts the text in English and Bangla, and a check refuses anything that breaks the rules for that class.",
+      "check": "<strong>Check</strong>: you read it, play it in both languages and publish it on your own computer.",
+      "push": "<strong>Push</strong>: a preview lists every change to the live site, and nothing is sent until you confirm it.",
+      "p2": "The copy on the author's computer is the original. A small fix made in the live CMS works at once, but make it on the computer too, or the next push will overwrite it."
     },
     "lifecycle": {
       "title": "The publishing lifecycle",
-      "p1": "All content, whether written by hand or drafted by AI, moves through the same statuses. Children only ever see <code>published</code> content.",
+      "p1": "All content moves through the same statuses, however it was written. Children only ever see <code>published</code> content.",
       "p2": "Rejected content cannot jump straight to published: it goes back to <code>draft</code> and through review again. Published content can be taken back to draft, and anything can be <code>archived</code> and restored later."
     },
     "cannot": {
       "title": "What an admin cannot do",
       "p1": "Some limits are deliberate. An admin cannot:",
       "familyData": "See any child's or parent's personal details. The CMS holds no family records, and Analytics shows totals only.",
-      "publish": "Publish AI-drafted content without a review decision. The server refuses.",
+      "publish": "Publish a draft without sending it through review first. The server refuses.",
       "accounts": "Create another admin, or reset a password, from the CMS.",
       "google": "Sign in with Google. That is for parents only."
     }
@@ -308,7 +303,7 @@
   "engineering": {
     "reader": "For engineers and recruiters",
     "title": "How KidLearn is built",
-    "lead": "The stack and the alternatives it beat, the architecture, how AI content is kept behind a human, and how it is tested and shipped. Every claim links to the document it comes from.",
+    "lead": "The stack and the alternatives it beat, the architecture, how content is written and kept behind a human, and how it is tested and shipped. Every claim links to the document it comes from.",
     "stack": {
       "title": "The stack",
       "intro": "One choice per layer. Each tab says what was picked, why, what it costs, and what it beat.",
@@ -352,7 +347,7 @@
         "choice": "Vercel for the web app; one EC2 instance running Docker Compose behind Caddy for the API (planned).",
         "why": "The production and development APIs run side by side on one Graviton instance in Mumbai, close to Bangladesh. Caddy handles TLS and is the only process listening on the public ports. The estimated cost for both environments is about $14.08 a month.",
         "tradeoff": "One instance is one point of failure, and there is no autoscaling. That is accepted for now: rollback is one command, and the database lives elsewhere.",
-        "alternatives": "ECS or App Runner behind a load balancer (the load balancer alone would cost more each month than the instance) and running the API on Vercel too (long AI generation requests and the weekly report job do not fit serverless limits)."
+        "alternatives": "ECS or App Runner behind a load balancer (the load balancer alone would cost more each month than the instance) and running the API on Vercel too (the weekly report job does not fit serverless limits)."
       }
     },
     "architecture": {
@@ -375,7 +370,7 @@
       "content": {
         "tab": "Content as data",
         "choice": "Activities and quizzes are versioned JSONB payloads, drawn by generic engines in the web app.",
-        "why": "Drag and drop, tracing, matching, puzzles and quiz questions are each described by a payload with a <code>schemaVersion</code>. One set of Zod schemas in <code>packages/types</code> checks a payload when an admin saves it, when an AI drafts it, and when the app reads it. A new lesson is data, not code, and goes live without a deploy.",
+        "why": "Drag and drop, tracing, matching, puzzles and quiz questions are each described by a payload with a <code>schemaVersion</code>. One set of Zod schemas in <code>packages/types</code> checks a payload when an admin saves it, when a content file is loaded, and when the app reads it. A new lesson is data, not code, and goes live without a deploy.",
         "tradeoff": "A new kind of activity still needs code: a schema and an engine. Older payloads have to be migrated as they are read, so every write can stay strict.",
         "alternatives": "A React component per lesson (every lesson would need a deploy) and a headless CMS (no way to check that a lesson actually plays)."
       },
@@ -387,41 +382,27 @@
         "alternatives": "Counting on the device and syncing later (easy to cheat, and learning time would only be as honest as the tablet's clock)."
       }
     },
-    "ai": {
-      "title": "AI content",
-      "intro": "AI drafts lessons, stories, quizzes, narration and pictures. It reaches a child only after a person approves it.",
-      "overview": {
-        "tab": "Overview",
-        "choice": "Two doors in, one gate out.",
-        "why": "AI content enters through Gemini, run by KidLearn, or through an admin's own assistant over MCP. Both doors share the same prompts, the same Zod schemas and the same save path, and both end in the same review queue. Every generation keeps an audit trail: inputs, prompts, raw attempts, token use, who asked and who approved.",
-        "tradeoff": "Two code paths to keep consistent. Sharing the rule book, the schemas and the persistence keeps the difference to who writes the JSON.",
-        "alternatives": "Gemini only (admins with their own subscription would be limited to a small daily budget) and MCP only (admins without an AI subscription could not generate anything)."
+    "content": {
+      "title": "Content",
+      "intro": "Lessons, stories and quizzes are drafted with Claude Code on an author's computer. They reach a child only after a person approves them.",
+      "authoring": {
+        "tab": "Authoring",
+        "choice": "Content is written as a file, checked by a script and saved to a local database.",
+        "why": "<code>content:load</code> checks a file against the same Zod schemas the game engines read, plus the reading limits for each class. It lists every problem at once and saves nothing until all are fixed. The live site needs no AI key, no AI budget and no AI code.",
+        "tradeoff": "New content needs a computer with the project set up, so an admin with only a browser can edit by hand but not draft.",
+        "alternatives": "Generate buttons in the CMS and an MCP server for outside assistants (both were built, then removed: they needed paid API keys and a second review queue to maintain)."
       },
-      "gemini": {
-        "tab": "Gemini",
-        "choice": "Door 1: a Generate button in the CMS that calls Gemini with KidLearn's key.",
-        "why": "Gemini returns structured JSON that is checked against the same Zod schema the game engines read. A first attempt that fails validation is retried once with the errors as feedback; a second failure ends the job. Daily budgets per kind of job keep the bill predictable.",
-        "tradeoff": "The admin waits while the model works, because jobs run in the request rather than on a queue. A busy day hits the budget and has to wait for tomorrow.",
-        "alternatives": "A job queue with workers (more infrastructure than three jobs a day need) and free-form text parsed afterwards (content the engines could not trust)."
-      },
-      "mcp": {
-        "tab": "MCP",
-        "choice": "Door 2: KidLearn is an MCP server, and an admin's own assistant writes the drafts.",
-        "why": "Admins already pay for Claude, Cursor or Gemini CLI, and in a chat they can ask for changes before submitting. The assistant runs the model on the admin's subscription, so KidLearn holds no text-model key for this door. An admin signs the assistant in with a personal token that can write drafts and nothing else: it can never approve, publish, edit or delete.",
-        "tradeoff": "KidLearn cannot configure an outside model's safety filters or its Bangla, so for this door the human reviewer is the only safety gate KidLearn controls.",
-        "alternatives": "OAuth for MCP clients (not yet supported by the desktop clients admins use) and one shared API key (no way to tell who submitted a draft or to revoke one person)."
-      },
-      "media": {
-        "tab": "Voice and pictures",
-        "choice": "Narration from Google Cloud Text-to-Speech, illustrations from Gemini's image model, both made on the server.",
-        "why": "One voice per language keeps narration consistent. Recurring characters keep their look through written character sheets added to every illustration prompt. Media is generated on the server even for MCP drafts, so the server never fetches an image from an address an outside model chose.",
-        "tradeoff": "Character sheets are text, so a character can still drift between pictures, and the reviewer catches it. Pictures need a Gemini key or a manual upload.",
-        "alternatives": "Accepting image URLs from MCP clients (opens the server to request forgery) and recording narration by hand (slow for two languages)."
+      "push": {
+        "tab": "Push to live",
+        "choice": "The local database is the original, and a script copies published content to the live one.",
+        "why": "<code>content:push</code> shows what would change and changes nothing until it is told to. It then writes everything in one transaction, so a failure leaves the live site as it was. It never deletes a lesson or a story, and never touches a child's progress.",
+        "tradeoff": "An edit made only in the live CMS is overwritten by the next push. The preview warns about each one.",
+        "alternatives": "Copying the whole database (it would overwrite families and progress) and writing straight to the live database (no chance to test first)."
       },
       "review": {
         "tab": "Human review",
-        "choice": "Nothing an AI makes reaches a child until an admin approves it.",
-        "why": "Every generator writes <code>draft</code> rows, and a job can only end as <code>awaiting_review</code> or <code>failed</code>. Approving checks for blockers, then walks the content to <code>published</code>. The publish check itself refuses AI content without an approved job, even through the ordinary CMS. No child or parent data goes into these prompts; only the parent's weekly report note sends a model the week's totals, never a name.",
+        "choice": "Nothing an AI drafts reaches a child until a person approves it.",
+        "why": "Everything loaded is a <code>draft</code>, and only a signed-in admin can move it through review to <code>published</code>. The push sends published content only, so a draft cannot leave the author's computer.",
         "tradeoff": "Content arrives only as fast as people can review it.",
         "alternatives": "Automatic publishing behind safety filters (for children aged six to ten, a filter is not enough on its own)."
       }
@@ -441,8 +422,8 @@
         "detail": "The server refuses to create a child profile or record progress until a parent has given consent."
       },
       "aiData": {
-        "term": "No names in AI prompts",
-        "detail": "Content prompts carry curriculum text and the admin's request, nothing else. The weekly parent note is the one exception: it sends a child's totals for the week, never a name. A test asserts that no MCP tool can read child, parent, progress or account data."
+        "term": "No family data near an AI",
+        "detail": "KidLearn's servers call no AI service. Lessons are drafted on an author's own computer from curriculum text, and the content push reads only content tables, never children, parents or progress."
       },
       "deletion": {
         "term": "Full deletion",
@@ -484,7 +465,6 @@
     "further": {
       "title": "Read further",
       "requirements": "Requirements and architecture",
-      "ai": "How AI is integrated",
       "authoring": "Content authoring playbook",
       "database": "Database design",
       "design": "Design system",

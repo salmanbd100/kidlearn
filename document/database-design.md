@@ -18,7 +18,7 @@
 6. [Domain B — Curriculum & Worlds](#6-domain-b--curriculum--worlds)
 7. [Domain C — Content engines (Activity / Quiz / Story)](#7-domain-c--content-engines-activity--quiz--story)
 8. [Domain D — Progress & Gamification](#8-domain-d--progress--gamification)
-9. [Domain E — AI pipeline & Media](#9-domain-e--ai-pipeline--media)
+9. [Domain E — Media](#9-domain-e--media)
 10. [Cascade & deletion rules](#10-cascade--deletion-rules)
 11. [Schema evolution timeline (migrations)](#11-schema-evolution-timeline-migrations)
 
@@ -29,7 +29,7 @@
 - **ER diagrams are Mermaid `erDiagram`** blocks, grouped by domain so each stays readable. They render in GitHub/VS Code. Cross-domain foreign keys are noted in prose under each diagram.
 - ERDs show **key attributes** (PK / FK / UK + a few defining columns). The **full field list** for every model is in the entity-reference table under each domain.
 - **"File NN"** is the implementation spec that introduced a field (the *File* columns and *(file NN)* tags). Specs 01–37a have shipped and were deleted from `document/implementation/` — `git log -- document/implementation` has them — so treat the number as provenance, not a link. Untagged fields arrived with the core schema (files 03–06).
-- **"(spec NN)"** marks a change that is **planned, not yet in `schema.prisma`** — the v2.0 retarget of 2026-12-16 (Class 1–5, explainer cards instead of video, multi-provider AI; requirements §12 resolutions 9–11), implemented by specs 42–49 in [`implementation/`](./implementation/). Until a spec ships, the schema still holds the old shape and wins for anything that runs today; the spec updates this document again when it lands.
+- **"(spec NN)"** marks a change that is **planned, not yet in `schema.prisma`** — the v2.0 retarget of 2026-12-16 (Class 1–5, explainer cards instead of video; requirements §12 resolutions 9–10), implemented by specs 42–44, 48 and 49 in [`implementation/`](./implementation/). Until a spec ships, the schema still holds the old shape and wins for anything that runs today; the spec updates this document again when it lands.
 - **`FR-*` / `NFR-*`** are requirement IDs from [`project-requirement-details.md`](./project-requirement-details.md); "spec §N" means a section of that document.
 - **Terms used throughout:** a *content root* is a row an admin publishes (`World`, `Subject`, `Topic`, `Lesson`, `Activity`, `Quiz`, `Story`, `Badge`, `Character`); a *child-owned* row hangs off a `ChildProfile` and dies with it; a *translation row* (`*Translation`) holds one language's copy of a content row.
 
@@ -68,7 +68,6 @@ flowchart TB
         World
         Subject --> Topic --> Lesson
         LessonTranslation
-        CharacterSheet
     end
     subgraph C["C · Content engines"]
         Activity
@@ -86,9 +85,7 @@ flowchart TB
         SessionEvent
         WeeklyReport
     end
-    subgraph E["E · AI pipeline & Media"]
-        AIGenerationJob
-        AIProviderCall
+    subgraph E["E · Media"]
         MediaAsset
     end
 
@@ -97,15 +94,12 @@ flowchart TB
     Lesson -->|activityId/quizId| Activity & Quiz
     Lesson --> LessonProgress
     ChildProfile --> D
-    World --> Lesson & Story & CharacterSheet
+    World --> Lesson & Story
     MediaAsset -.named FKs.-> B & C & Badge & Character
-    AdminUser -->|reviews / requests| AIGenerationJob
-    AIGenerationJob --> AIProviderCall
-    AIGenerationJob -.aiJobId back-ref.-> Lesson & Quiz & Story & Activity & MediaAsset
     ChildProfile -.avatar.-> Character
 ```
 
-**Five domains, one spine:** the **content** side (B + C, authored by admins through the **AI pipeline** E) is filtered by `status = published` and a child's grade/language, then consumed in the **student** side, which writes only into **progress/gamification** (D). **Identity** (A) gates who may read/write what.
+**Five domains, one spine:** the **content** side (B + C, written locally and pushed, or edited by admins in the CMS) is filtered by `status = published` and a child's grade/language, then consumed in the **student** side, which writes only into **progress/gamification** (D). **Identity** (A) gates who may read/write what.
 
 ---
 
@@ -122,12 +116,6 @@ flowchart TB
 | `LessonStep` | `intro`, `explain`, `activity`, `quiz`, `reward` — `video` renamed `explain` (spec 44) | 06, 44 | LessonProgress.currentStep |
 | `RewardType` | `star`, `coin`, `badge` | 06 | RewardLedger |
 | `SessionEventType` | `heartbeat`, `session_start`, `session_end`, `lesson_start`, `step_complete`, `lesson_complete`, `story_start`, `story_complete` | 06, `step_complete` in 16 | SessionEvent |
-| `AIJobType` | `lesson`, `story`, `quiz`, `audio`, `image` | 06 | AIGenerationJob |
-| `AIJobStatus` | `pending`, `generating`, `awaiting_review`, `approved`, `rejected`, `failed` | 06 | AIGenerationJob |
-| `AIReviewDecision` | `approve`, `edit_then_approve`, `reject` | 06 | AIGenerationJob.decision |
-| `AIJobSource` | `in_app`, `mcp` — `gemini` renamed `in_app` by spec 45 (`ALTER TYPE … RENAME VALUE`) | 41, 45 | AIGenerationJob.source |
-| `AIProvider` | `anthropic`, `gemini`, `google_tts`, `openai` — Cloud TTS is its own value so its quota and cost never count against Gemini text | 45 | AIGenerationJob.provider, AIProviderCall.provider / `fallbackFrom` |
-| `AIProviderCallOutcome` | `ok`, `schema_invalid`, `refusal`, `max_tokens`, `rate_limited`, `server_error`, `timeout`, `client_error` | 45 | AIProviderCall |
 
 > Adding a grade (Class 6+) or language (Arabic/Hindi/Spanish) is a **one-line additive enum migration** + data — no code changes (FR-CURR-03, FR-I18N-04, NFR-SCALE-01).
 >
@@ -235,7 +223,6 @@ erDiagram
     Topic ||--o{ Lesson : "contains"
     World ||--o{ Lesson : "themes"
     World ||--o{ Story : "themes"
-    World ||--o{ CharacterSheet : "recurring characters"
     Lesson ||--o{ LessonTranslation : "per language"
     MediaAsset ||--o| World : "mascot"
     MediaAsset ||--o{ LessonTranslation : "intro audio"
@@ -275,7 +262,6 @@ erDiagram
         ContentStatus status
         string activityId FK "→ Activity (file 05)"
         string quizId FK "→ Quiz (file 05)"
-        string aiJobId FK "→ AIGenerationJob (file 34)"
         string updatedBy "file 32"
         string conceptsIntroduced "string[] · file 30"
         json explainer "spec 44 · versioned cards, Localized text"
@@ -285,16 +271,9 @@ erDiagram
         string id PK
         string lessonId FK
         Language language
-        string introScript "TTS source"
+        string introScript "what the mascot says"
         string introAudioAssetId FK
         string uniq "(lessonId, language)"
-    }
-    CharacterSheet {
-        string id PK
-        string slug UK
-        string name
-        string worldId FK "file 36 · nullable"
-        string description "stable visual desc"
     }
 ```
 
@@ -309,7 +288,6 @@ erDiagram
 - **`sortOrder` has no composite-unique** — reordering would collide mid-transaction; the admin API renumbers (file 32). It is indexed for ordered reads.
 - **`Lesson.conceptsIntroduced` is deprecated (spec 49).** The weekly report was its only consumer; it now reads key terms from the explainer cards of the lessons completed that week (`cards[].keyTerm`). The admin content API still reads and writes the column, but nothing a parent or child sees reads it. A later migration drops it together with the admin field — spec 49 does not.
 - **Explainer cards replace lesson video (spec 44, FR-LSN-02, resolution 10).** `LessonTranslation.videoAssetId` and `videoPosterAssetId` (file 17) are dropped, and `Lesson` gains `explainer Json?` with a sibling `explainerSchemaVersion Int` — one language-neutral payload carrying `Localized` text, exactly like `Activity.definition` and `QuizQuestion.definition`, so a translation is an edit to the payload rather than a second row. It is a versioned payload of 3–6 cards (title, body ≤ 60 words, an image `MediaRef` or a declarative `DiagramSpec`, optional narration with word timings like `StoryPageTranslation.narrationTimings`, optional key term). Like `definition` on activities and quiz questions, the DB stores it opaque and the shared Zod schema in `packages/types` validates every write. Card images are `MediaAsset` refs inside the JSON, so the publish-provenance check that walks payload URLs keeps covering them.
-- **`CharacterSheet`** (file 36) is reference data for the AI image generator (FR-AI-09) — it keeps recurring characters visually consistent. It is not student-facing content and has no `status`.
 
 ### Entity reference — Domain B
 
@@ -319,7 +297,6 @@ erDiagram
 | | url | String | | 04 |
 | | kind | MediaKind | | 04 |
 | | language | Language? | null = neutral | 04 |
-| | aiJobId | String? | FK → AIGenerationJob | 34 |
 | | createdAt | DateTime | | 04 |
 | **World** | id / slug / name | String | slug UK; `name` = admin label | 04 |
 | | palette | Json | theme tokens (FR-WORLD-05) | 04 |
@@ -352,7 +329,6 @@ erDiagram
 | | slug / title | String | UK `(topicId, slug)`; `title` = admin label | 04 |
 | | sortOrder / gradeLevels / status | — | indexed `(topicId, sortOrder)`, `(worldId)` | 04 |
 | | activityId / quizId | String? | FK → Activity / Quiz; `quizId` UK | 05 |
-| | aiJobId | String? | FK → AIGenerationJob | 34 |
 | | conceptsIntroduced | String[] | @default([]) — `letter:A`/`word:apple`/`number:7`; no longer read by the weekly report from spec 49 (see note) | 30 |
 | | updatedBy | String? | acting admin id | 32 |
 | | explainer | Json? | versioned explainer-card payload with `Localized` text (FR-LSN-02), validated by the shared Zod schema | 44 |
@@ -364,7 +340,6 @@ erDiagram
 | | introScript | String | step-1 spoken greeting (FR-LSN-01) | 04 |
 | | introAudioAssetId | String? | FK → MediaAsset | 04 |
 | | ~~videoAssetId~~ / ~~videoPosterAssetId~~ | String? | FK → MediaAsset — **dropped by spec 44** (`20261217000000_explainer_cards`) | 04 / 17 |
-| **CharacterSheet** | id / slug / name | String | slug UK | 36 |
 | | worldId | String? | FK → World (`SET NULL`), indexed | 36 |
 | | description | String | stable visual description | 36 |
 | | createdAt / updatedAt | DateTime | | 36 |
@@ -388,7 +363,6 @@ erDiagram
         json definition "versioned payload"
         int schemaVersion
         ContentStatus status
-        string aiJobId FK "file 34"
     }
     ActivityTranslation {
         string id PK
@@ -401,7 +375,6 @@ erDiagram
         string id PK
         string title
         ContentStatus status
-        string aiJobId FK "file 34"
     }
     QuizQuestion {
         string id PK
@@ -410,7 +383,6 @@ erDiagram
         json definition "v1 · optional difficulty, hints (spec 48)"
         int schemaVersion
         int sortOrder "UK (quizId, sortOrder)"
-        string aiJobId FK "file 34"
     }
     QuizQuestionTranslation {
         string id PK
@@ -428,7 +400,6 @@ erDiagram
         GradeLevel gradeLevels "array"
         string coverAssetId FK
         ContentStatus status
-        string aiJobId FK "file 34"
     }
     StoryTranslation {
         string id PK
@@ -445,7 +416,6 @@ erDiagram
         string storyId FK
         int sortOrder "UK (storyId, sortOrder)"
         string illustrationAssetId FK
-        string illustrationPrompt "file 35 · AI image source"
     }
     StoryPageTranslation {
         string id PK
@@ -458,37 +428,30 @@ erDiagram
     }
 ```
 
-**Cross-domain FKs:** all `*AssetId` columns → `MediaAsset` (Domain B). `Story.worldId` → `World`. `Lesson` (Domain B) points **into** here via `activityId`/`quizId`. `QuizQuestion` is referenced by `QuizResponse` (Domain D). `aiJobId` columns → `AIGenerationJob` (Domain E).
+**Cross-domain FKs:** all `*AssetId` columns → `MediaAsset` (Domain B). `Story.worldId` → `World`. `Lesson` (Domain B) points **into** here via `activityId`/`quizId`. `QuizQuestion` is referenced by `QuizResponse` (Domain D).
 
 **Notes**
 - **`definition Json` is opaque & versioned.** The DB stores it verbatim with a sibling `schemaVersion Int @default(1)`; writes are validated strictly at the current version; reads go through `readActivityDefinition` / `readQuizQuestion`, which migrate an older payload up to `SCHEMA_VERSION` and drop keys the reading code does not know, so a rollback or an older client still plays the step (NFR-SCALE-02). Stored rows are never rewritten in place. Shapes and the versioning rule are owned by `packages/types` (file 07; rule in `src/primitives.ts`).
 - **Quiz questions have a collision-free `@@unique([quizId, sortOrder])`** — a quiz's questions are a fixed set (a pool of 5–12 from spec 48, of which 5–8 are served, FR-LSN-04; 3–5 before the 2026-12-16 retarget), never admin-reordered like lessons, so a composite unique is safe here.
-- **Difficulty and hints are payload fields — optional within `schemaVersion` 1, no column (spec 48).** Every question format's `definition` gains an optional `difficulty` (`easy` | `medium` | `hard`, FR-QUIZ-10) and optional `hints` (1–2 `LocalizedText`, ≤ 140 characters each, never containing the answer; FR-QUIZ-09). There is no version bump and nothing is written to stored rows: the `primitives.ts` rule allows an optional field within a version, and the *reader* treats a missing `difficulty` as `medium` and missing `hints` as none. Both are drafted by AI and approved with the quiz (FR-AI-03, FR-AI-07); nothing is generated at play time. No index is needed — selection reads one quiz's ≤ 12 rows, already loaded to serve it.
+- **Difficulty and hints are payload fields — optional within `schemaVersion` 1, no column (spec 48).** Every question format's `definition` gains an optional `difficulty` (`easy` | `medium` | `hard`, FR-QUIZ-10) and optional `hints` (1–2 `LocalizedText`, ≤ 140 characters each, never containing the answer; FR-QUIZ-09). There is no version bump and nothing is written to stored rows: the `primitives.ts` rule allows an optional field within a version, and the *reader* treats a missing `difficulty` as `medium` and missing `hints` as none. Both are approved with the quiz (FR-AI-07); nothing is generated at play time. No index is needed — selection reads one quiz's ≤ 12 rows, already loaded to serve it.
 - **A quiz is a pool; `QuizServing` records what one child was served (spec 48).** A quiz holds 5–12 questions; each class has a serve size, and when a child opens the lesson the server picks the mix from first-attempt accuracy on that child's last 20 responses in the subject. The chosen `questionIds` are persisted per `(childId, quizId)` — reused on reload, replaced after a submission — so the submit is scored over the served set and an unserved id is rejected. `band` (`default` | `low` | `mid` | `high`) is kept for analysis only.
-- **`StoryPage.illustrationPrompt`** (file 35) is the prompt the AI image generator (file 36) consumes; the resulting asset is attached to `illustrationAssetId` only after human approval (file 37).
-- **Placeholder asset convention (revised in file 35):** every asset URL an AI generator writes points at the reserved host `https://placeholder.kidlearn.invalid` (RFC 2606 `.invalid`, so it can never resolve), path preserved — `https://placeholder.kidlearn.invalid/images/en/red-apple.png`. Approval is blocked (409) while any such URL remains (file 37). This is a payload convention, not a column. It has to be an `https://` URL because `AssetRefSchema.url` refuses anything else (no mixed content on a child's device) — so an older `pending://image` spelling, if you meet it in git history, cannot be stored.
 
 ### Entity reference — Domain C
 
 | Model | Key fields | Constraints | File |
 |---|---|---|---|
 | **Activity** | `type`, `definition Json`, `schemaVersion`, `status` | — | 05 |
-| | `aiJobId String?` | FK → AIGenerationJob | 34 |
 | **ActivityTranslation** | `activityId`, `language`, `promptAudioAssetId?` | UK `(activityId, language)`, cascade on Activity | 05 |
 | **Quiz** | `title?`, `status` | — | 05 |
-| | `aiJobId String?` | FK → AIGenerationJob | 34 |
 | **QuizQuestion** | `quizId`, `format`, `definition Json`, `schemaVersion`, `sortOrder` | UK `(quizId, sortOrder)`, cascade on Quiz | 05 |
 | | `definition.difficulty`, `definition.hints` | **(spec 48)** optional payload fields within `schemaVersion` 1 — no column, no default written | 48 |
-| | `aiJobId String?` | FK → AIGenerationJob | 34 |
 | **QuizQuestionTranslation** | `questionId`, `language`, `audioAssetId?` | UK `(questionId, language)`, cascade on QuizQuestion | 05 |
 | **Story** | `slug UK`, `title`, `theme`, `worldId`, `gradeLevels[]`, `coverAssetId?`, `status` | worldId restrict | 05 |
-| | `aiJobId String?` | FK → AIGenerationJob | 34 |
 | **StoryTranslation** | `storyId`, `language`, `title`, `moral?`, `titleAudioAssetId?` | UK `(storyId, language)`, cascade on Story | 25 |
 | | `moralAudioAssetId?` | FK → MediaAsset — the moral read aloud on the finish screen | 26 |
 | **StoryPage** | `storyId`, `sortOrder`, `illustrationAssetId?` | UK `(storyId, sortOrder)`, cascade on Story | 05 |
-| | `illustrationPrompt String?` | AI image prompt | 35 |
 | **StoryPageTranslation** | `storyPageId`, `language`, `text`, `narrationAudioAssetId?` | UK `(storyPageId, language)`, cascade on StoryPage | 05 |
-| | `narrationTimings Json?` | character-offset spans into *this row's* `text` for follow-along highlighting; `NULL` until the voice pipeline produces them | 26 |
+| | `narrationTimings Json?` | character-offset spans into *this row's* `text` for follow-along highlighting; `NULL` unless a narrated clip was timed | 26 |
 
 ---
 
@@ -595,7 +558,6 @@ erDiagram
         date weekStart
         json metrics "incl. noteKey + noteParams"
         string note "rendered EN fallback"
-        json aiNote "spec 49 · en, bn, provider, model, promptVersion · no name"
         datetime createdAt
         string uniq "(childId, weekStart)"
     }
@@ -607,8 +569,7 @@ erDiagram
 - **Balances are aggregates, not counters.** Stars/coins = `SUM(RewardLedger.amount)` filtered by `rewardType`. Rows are written only by server reward logic (file 23) — no purchase path exists (FR-GAM-08 satisfied by construction).
 - **Learning time = event-sourced.** There is **no `LearningTime` table**; minutes (today/week/month) are aggregated from `SessionEvent` rows server-side (file 27) in `APP_TIMEZONE`, so a client refresh can't lower or inflate a minute (FR-TIME-06). This realizes spec §8's "SessionEvent / LearningTime" entity as events + aggregation. Raw events are **kept for 90 days**, then deleted by the weekly report job (`SESSION_EVENT_RETENTION_DAYS`); nothing live reads further back than a month, and each week's aggregate outlives them in `WeeklyReport`.
 - **Date-only native types** keep math timezone-stable: `Streak.lastActivityDate @db.Date`, `WeeklyReport.weekStart @db.Date`.
-- **`WeeklyReport.metrics` carries the structured payload** (active days, minutes, key terms — `{ en, bn }[]` from spec 49, replacing new letters/words/numbers, which `readWeeklyMetrics` maps on read for older rows — lessons/stories completed, quiz accuracy **and the first-attempt count it averages** — `quizFirstAttempts`, added by file 30 so `selectNote`'s "≥90% over ≥10 questions" rule stays derivable from a stored row — badges, plus `noteKey`+`noteParams` for i18n). `note String?` is only the rendered **English fallback** (file 30) — there are no separate `noteKey`/`noteParams` columns. `aiNote Json?` (spec 49) is the AI-written note, `{ en, bn, provider, model, promptVersion }`, stored with a `{{name}}` placeholder and never the name — the server fills the child's current first name in on read; `null` means render `noteKey`.
-- **The weekly note becomes AI-written (spec 49, FR-AI-15).** The weekly job sends only aggregate figures — no name, id, age, class or free text — to the `parentNote` task, which writes both locales in one call with a literal `{{name}}` placeholder. The server validates it (≤ 280 characters per locale, placeholder exactly once) and stores `aiNote Json?` = `{ en, bn, provider, model, promptVersion }`. **The stored note never contains the child's name**: it is filled in at read time, so a renamed or deleted child leaves nothing behind in the text. `aiNote` is `NULL` on any failure (no provider, refusal, `max_tokens`, schema or rule failure) and on every older row; the parent UI then renders `metrics.noteKey`/`noteParams` exactly as today, so there is no separate source column. Parent-facing only — nothing in the Student Portal reads it. `metrics` also gains `keyTerms` from the week's explainer cards, with a reader that upgrades older rows' letter/word/number lists.
+- **`WeeklyReport.metrics` carries the structured payload** (active days, minutes, key terms — `{ en, bn }[]` from spec 49, replacing new letters/words/numbers, which `readWeeklyMetrics` maps on read for older rows — lessons/stories completed, quiz accuracy **and the first-attempt count it averages** — `quizFirstAttempts`, added by file 30 so `selectNote`'s "≥90% over ≥10 questions" rule stays derivable from a stored row — badges, plus `noteKey`+`noteParams` for i18n). `note String?` is only the rendered **English fallback** (file 30) — there are no separate `noteKey`/`noteParams` columns.
 - **`Badge`/`Character` survive child deletion** — they are shared content; only the child-owned join/ledger rows cascade away.
 
 ### Entity reference — Domain D (uniques & cascades)
@@ -622,159 +583,17 @@ erDiagram
 | ChildCharacter | `(childId, characterId)` — also cascades when the `Character` is deleted | ✅ | 06 |
 | Streak | `childId` | ✅ | 06 |
 | SessionEvent | — (indexed `(childId, occurredAt)`) | ✅ | 06 |
-| WeeklyReport | `(childId, weekStart)`; `aiNote Json?` (spec 49) | ✅ | 06, 49 |
+| WeeklyReport | `(childId, weekStart)` | ✅ | 06 |
 | Badge | `slug` | ❌ shared content | 06 |
 | Character | `slug` | ❌ shared content | 06 |
 
 ---
 
-## 9. Domain E — AI pipeline & Media
+## 9. Domain E — Media
 
-```mermaid
-erDiagram
-    AdminUser ||--o{ AIGenerationJob : "reviews"
-    AdminUser ||--o{ AIGenerationJob : "requests (file 41)"
-    AdminUser ||--o{ AdminAccessToken : "owns (file 41)"
-    AIGenerationJob ||--o{ Lesson : "generated (aiJobId)"
-    AIGenerationJob ||--o{ Quiz : "generated"
-    AIGenerationJob ||--o{ QuizQuestion : "generated"
-    AIGenerationJob ||--o{ Story : "generated"
-    AIGenerationJob ||--o{ Activity : "generated"
-    AIGenerationJob ||--o{ MediaAsset : "generated audio/image"
-    AIGenerationJob ||--o{ AIProviderCall : "calls"
+`MediaAsset` is the media library: one row per picture or clip, with its delivery `url`, `kind` and `language` (field list in [§6](#6-domain-b--curriculum--worlds)). The row that uses a file points at it by a named foreign key, or by its URL inside a JSON payload. Publishing refuses a payload URL the library does not hold (`UNREGISTERED_ASSET`).
 
-    AIGenerationJob {
-        string id PK
-        AIJobType type
-        json input "admin params + prompt"
-        json rawOutput "attempts + usage + parsed + entities"
-        AIJobStatus status
-        string reviewerId FK "→ AdminUser"
-        AIReviewDecision decision
-        string reviewNote "file 37 · rejection reason"
-        AIJobSource source "file 41 · in_app | mcp (gemini until spec 45)"
-        string requestedById FK "file 41 · → AdminUser"
-        json client "file 41 · self-reported MCP client"
-        string clientRequestId "file 41 · idempotency key"
-        AIProvider provider "spec 45 · wrote the accepted output"
-        string model "spec 45 · nullable"
-        string promptVersion
-        json reviewReport "spec 47 · FR-AI-12 · nullable"
-        datetime createdAt
-        datetime updatedAt
-        datetime reviewedAt
-    }
-
-    AIProviderCall {
-        string id PK
-        string jobId FK "→ AIGenerationJob · nullable"
-        string task "lesson, quiz, hints, image, tts, review, parentNote …"
-        AIProvider provider
-        string model
-        string promptVersion
-        int attempt
-        AIProvider fallbackFrom
-        int inputTokens
-        int outputTokens
-        decimal estimatedCostUsd
-        int latencyMs
-        AIProviderCallOutcome outcome
-        datetime createdAt
-    }
-
-    AdminAccessToken {
-        string id PK
-        string adminId FK "→ AdminUser (cascade)"
-        string name
-        string prefix "display only"
-        string tokenHash UK "SHA-256; the token is never stored"
-        string_array scopes "mcp:drafts"
-        datetime expiresAt
-        datetime lastUsedAt
-        datetime revokedAt
-    }
-```
-
-**Linkage direction:** the job has **no** `lessonId`/`storyId`/`quizId` columns. Each generated content row (and AI-generated `MediaAsset`) carries `aiJobId`; the job resolves its outputs via these **back-relations**. The detail view (file 37) builds previews from `rawOutput.parsed` and "open in editor" links from `rawOutput.entities`.
-
-**The human-review invariant (FR-AI-07, hard requirement):**
-
-```mermaid
-flowchart TD
-    Gen[Generator creates content<br/>status=draft, aiJobId set<br/>job: awaiting_review] --> Review{Reviewer in queue}
-    Review -->|approve / edit_then_approve| Guard
-    Review -->|reject + reviewNote| Rej[content stays unpublished<br/>rawOutput retained for audit]
-    Guard{assertAiPublishable<br/>row.aiJobId → job.decision} -->|decision in approve, edit_then_approve| Pub[walk draft→…→published]
-    Guard -->|else| Block[409 AI_REVIEW_REQUIRED]
-```
-
-`assertAiPublishable(row, tx)` (file 37) runs in **every** `/transition` handler before a row goes `published`: if the row has an `aiJobId`, the linked job's `decision` **must** be `approve` or `edit_then_approve`, else 409. There is no code path that publishes AI-origin content without a recorded human decision.
-
-**Notes**
-- **`rawOutput Json` is an opaque audit payload:** `{ attempts: [...], usage: { inputTokens, outputTokens }, parsed: <validated output>, entities: <created-row ids> }`. For audio/image jobs it also records the FK name to set on approval (e.g. `introAudioAssetId`). Generation retries **once** on a schema-validation failure (both attempts retained) before marking `failed`.
-- **Generated `MediaAsset`s stay unattached** until approval — they exist in the library with `aiJobId` set but no content row points at them, so they are unreachable by any student query.
-- **Daily job caps** (text/audio/image) are enforced in code per `APP_TIMEZONE` day; no rate-limit table. They count `source = in_app` jobs (all providers). Spec 45 added per-provider caps (`AI_<BUCKET>_JOBS_PER_DAY_<PROVIDER>`) that count **calls** to a provider that day, for the bucket's tasks, on `AIProviderCall(provider, createdAt)` (FR-AI-14, `rate-guard.ts` `readProviderBudget`); a spent provider is skipped by the router rather than refused — a quiz's 6–8 Gemini calls are what Google's quota sees. Parent-note calls (task `parentNote`) have their own cap, `AI_PARENT_NOTES_PER_DAY` (spec 49), and do not count against the text bucket.
-- **Multi-provider provenance (specs 45–47, FR-AI-11/12/14).** `source` answers "which door": spec 45 renamed `gemini` to **`in_app`** (`ALTER TYPE … RENAME VALUE`, default `in_app`), because Claude or OpenAI may now write an in-app draft. `provider` and `model` answer "which model" — the provider of the **accepted** output, after any fallback (the first call of the accepted attempt, so a quiz job names the provider of its first question) — and `promptVersion` (spec 46) the template; MCP jobs leave all three `NULL` (the client's model is self-reported in `client`, never trusted). `reviewReport Json?` holds the structured AI review — class fit, NCTB alignment, factual accuracy, language naturalness, safety, plus the moderation pre-check — written by a provider other than the author's before the job reaches `awaiting_review`. It informs the reviewer and nothing reads it as a decision: the human-review invariant above is unchanged.
-- **`AIProviderCall` is the per-call ledger (spec 45, FR-AI-14).** Written by `providers/record-call.ts` from the router. One row per provider request, including each fallback attempt and the review judge, so a job with a 429 then a fallback has two rows (the second carries `fallbackFrom`). Rows are written **outside** the job's persist transaction, so a failed job's billed calls still appear, and a failed ledger write is logged rather than thrown; a Zod failure updates the attempt's own row to `schema_invalid` rather than adding one. Fallback happens only after `rate_limited`, `server_error` or `timeout` — never after `refusal` or `max_tokens` (FR-AI-11), and a `client_error` is thrown, not fallen back from. `jobId` is nullable because the weekly parent note (spec 49) has no job; `ON DELETE SET NULL`. It stores **no prompt or output text** — those stay in the job's `input`/`rawOutput` — so no child or parent data can reach it. Indexed `(provider, createdAt)` for the per-provider daily caps and `(task, createdAt)` for the admin usage and cost card (spec 49). No `updatedAt`: the only update is that `ok` → `schema_invalid` flip. Like every table, it has the `ENABLE ROW LEVEL SECURITY` line (migration row 34).
-- **Two sources write jobs (file 41, FR-AI-10).** `source = in_app` (`gemini` before spec 45) is our server calling a provider; `source = mcp` is an admin's own AI assistant submitting over `POST /mcp`. An MCP job is written in **one** transaction with its content rows, straight to `awaiting_review` — it never passes through `pending`/`generating`, and its `rawOutput` is `{ submitted, parsed, entities }` (the client's payload verbatim, the validated content that readers shared with the in-app path read, then the rows written). MCP drafts have their own per-admin cap (`MCP_DRAFTS_PER_DAY`), counted on `(source, requestedById, createdAt)`.
-- **`requestedById` closes the FR-AI-08 gap for both sources:** Gemini routes fill it too. Rows written before file 41 hold `NULL` — who asked was never recorded. `ON DELETE SET NULL`, so removing an admin keeps their jobs' audit trail.
-- **`(requestedById, clientRequestId)` is unique.** A retried tool call carrying the same key returns the first job instead of creating a second; Postgres treats `NULL` as distinct, so Gemini jobs (no key) never collide.
-- **`client` is a label, never an identity.** It is what the MCP client said about itself, capped in length, shown to reviewers marked "self-reported".
-- **`AdminAccessToken`** is the bearer credential for `/mcp`. Only the SHA-256 is stored; `prefix` is enough to tell two apart in the UI. Revocation sets `revokedAt` rather than deleting, so the list still shows what was issued. Deleting the `AdminUser` cascades its tokens away.
-
-### Entity reference — AIGenerationJob
-
-| Field | Type | Key / Default | File |
-|---|---|---|---|
-| id | String | PK | 06 |
-| type | AIJobType | | 06 |
-| input | Json | admin params + prompt | 06 |
-| rawOutput | Json? | `{attempts, usage, parsed, entities}`; from spec 45 each attempt lists its `calls` (task, provider, model, `fallbackFrom`) and a top-level `fallback` boolean says whether any call stood in for another | 06, 45 |
-| status | AIJobStatus | @default(pending), indexed `(status, createdAt)` | 06 |
-| reviewerId | String? | FK → AdminUser | 06 |
-| decision | AIReviewDecision? | | 06 |
-| reviewNote | String? | rejection reason | 37 |
-| source | AIJobSource | @default(in_app) (`gemini` before spec 45); index `(source, requestedById, createdAt)` | 41, 45 |
-| requestedById | String? | FK → AdminUser, `ON DELETE SET NULL` | 41 |
-| client | Json? | self-reported MCP client `{ name, version }` | 41 |
-| clientRequestId | String? | UK `(requestedById, clientRequestId)` | 41 |
-| provider | AIProvider? | provider that wrote the accepted output, after any fallback; `NULL` for MCP jobs | 45 |
-| model | String? | model id the router requested from that provider (its configured model); `NULL` for MCP jobs | 45 |
-| promptVersion | String? | versions of the prompts the job used, `system.v1+quiz.v1`; NULL for MCP and media jobs | 46 |
-| reviewReport | Json? | **(spec 47)** cross-provider review report (FR-AI-12), shown in the AI queue | 47 |
-| createdAt / updatedAt / reviewedAt | DateTime / DateTime? | | 06 |
-
-### Entity reference — AIProviderCall (spec 45)
-
-| Field | Type | Key / Default |
-|---|---|---|
-| id | String | PK |
-| jobId | String? | FK → AIGenerationJob, `ON DELETE SET NULL`, indexed |
-| task | String | routing-table task key (`lesson`, `explainer`, `story`, `quiz`, `hints`, `image`, `tts`, `review`, `moderation`, `parentNote`) |
-| provider | AIProvider | indexed `(provider, createdAt)` |
-| model | String | |
-| promptVersion | String? | the step's own prompt version, `quiz.v1`; `unversioned` on image, speech and moderation calls |
-| attempt | Int | @default(1) |
-| fallbackFrom | AIProvider? | the provider this call stood in for, after it answered `rate_limited`, `server_error` or `timeout` |
-| inputTokens / outputTokens | Int? | as the provider reported them — characters for TTS, images for image calls; `NULL` where none |
-| estimatedCostUsd | Decimal(10, 6)? | from the dated price table in `providers/pricing.ts` — an estimate, never a bill; `NULL` for a model with no price (today every Gemini, Cloud TTS and OpenAI model, pending spec 45 Requirement 0) |
-| latencyMs | Int | |
-| outcome | AIProviderCallOutcome | `refusal` and `max_tokens` are never retried on another provider (FR-AI-11); `schema_invalid` is set after the call, by `runGenerationJob` |
-| createdAt | DateTime | @default(now()); indexed `(task, createdAt)`; also indexed `(jobId)` |
-
-### Entity reference — AdminAccessToken (file 41)
-
-| Field | Type | Key / Default |
-|---|---|---|
-| id | String | PK |
-| adminId | String | FK → AdminUser (cascade), indexed |
-| name | String | the admin's own label |
-| prefix | String | first characters, display only |
-| tokenHash | String | UK; SHA-256 of the full `klat_…` token |
-| scopes | String[] | `["mcp:drafts"]` |
-| expiresAt | DateTime | 7 days by default, 30 at most |
-| lastUsedAt / revokedAt | DateTime? | `lastUsedAt` written at most every five minutes |
-| createdAt | DateTime | @default(now()) |
+**Two databases, one set of ids.** Content is written in the local database and copied to production by `content:push` (FR-AI-10). Lessons, stories, activities, quizzes and questions carry the same `id` in both, so progress stays attached. Worlds, subjects and topics are matched by slug, because each database may have been seeded separately; media is matched by URL. A push writes `updatedBy = NULL` and the local row's `updatedAt`, which is how the next one recognises an edit made in production.
 
 ---
 
@@ -789,8 +608,6 @@ flowchart TD
 | **Delete `Quiz`** | `QuizQuestion` → `QuizQuestionTranslation`; `QuizServing` (spec 48) | **Restricted** per question while any `QuizResponse` references it (the editor answers `409 QUESTION_HAS_RESPONSES` first) |
 | **Delete `Story`** | `StoryPage` → `StoryPageTranslation` | — |
 | **Delete `World`** | — | **Restricted**: fails if any `Lesson`/`Story` references it → archive instead |
-| **Delete `AIGenerationJob`** (no route does) | — | `AIProviderCall.jobId` is set to `NULL`; the cost ledger survives |
-| **Delete `AdminUser`** (file 41) | `AdminAccessToken` — the admin's MCP tokens stop working with them | `AIGenerationJob.requestedById` and `reviewerId` are set to `NULL`; the jobs and every content row they created survive, as does the review history |
 
 > **GDPR / COPPA:** parent-account deletion is **synchronous and complete** (no soft-delete of child PII), satisfying NFR-SAFE-05/06 right-to-erasure. The compliance mapping is recorded in [`implementation/notes/compliance-consent-deletion.md`](./implementation/notes/compliance-consent-deletion.md).
 
@@ -848,6 +665,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 46–47 | `ai_job_prompt_version`, `ai_job_review_report` | **Shipped.** `AIGenerationJob.promptVersion`, `reviewReport`. |
 | 48 | `quiz_servings`, `quiz_response_hints_used` | **Shipped.** The `QuizServing` table with RLS; `QuizResponse.hintsUsed Int @default(0)`. `difficulty`/`hints` need no migration — optional fields within quiz `schemaVersion` 1. |
 | 49 | `weekly_report_ai_note` | `WeeklyReport.aiNote Json?`. `Lesson.conceptsIntroduced` is not dropped. |
+| 50 | `remove_ai_authoring` | Drops `AIGenerationJob`, `AIProviderCall`, `AdminAccessToken`, `CharacterSheet`, their enums, every `aiJobId`, `StoryPage.illustrationPrompt` and `WeeklyReport.aiNote`. Refuses to run while linked content still awaits AI review. Reverses rows 12–15, 29, 45–47 and 49. |
 
 > **Ordering note:** rows are numbered in the order this table grew, not the order Prisma applies them. Prisma applies migrations by the timestamp prefix of their directory names — `auth_profile_schema` (2026-06-17) runs before `curriculum_world_schema` (2026-07-03), which runs before `add_better_auth_tables` (2026-08-04). The **end state** is what the sections above describe.
 

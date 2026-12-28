@@ -26,8 +26,7 @@ before parents see it.
 
 **What is shared:** data, websites and secrets are fully separate. The two
 APIs share **one disk and one memory** — a dev container that fills the disk
-takes production down too — and the Text-to-Speech key, which is why dev's
-daily AI job caps are lower.
+takes production down too.
 
 **Cost:** $0 extra on AWS — same server, same IP. Every other account used here
 is free.
@@ -40,7 +39,7 @@ at the end of this page. Each step below also starts with a **When** line.
 
 | Step | What | When |
 |---|---|---|
-| 29 | Dev accounts (Gemini, Cloudinary; optional Anthropic and OpenAI from spec 45) | **Once.** Again only if you replace a key |
+| 29 | Dev account (Cloudinary) | **Once.** Again only if you replace a key |
 | 30 | Dev secrets in Parameter Store | **Once.** Change one value later if a secret changes, then redeploy |
 | 31a | DNS record for `api.dev` | **Once** |
 | 31b | Caddy fetches the HTTPS certificate | **Once.** Caddy renews it by itself — never after a code change |
@@ -66,33 +65,19 @@ at the end of this page. Each step below also starts with a **When** line.
 **Which terminal?** 💻 Mac prompt ends in `%`; 🖥️ server prompt ends in `#`
 after `sudo su -` (table in [Step 20a](06-server.md)).
 
-## Step 29 · 🌐 Separate free accounts for dev
+## Step 29 · 🌐 A separate free Cloudinary account for dev
 
-**When:** one time only. Do it again only if you replace the Gemini key or the
+**When:** one time only. Do it again only if you replace the
 Cloudinary account — then also update Step 30.
 
-**Why:** if dev used production's Gemini key, one afternoon of testing the AI
-queue would use up the daily allowance and leave the real admin unable to work.
+**Why:** test images must never show up in the production media library.
 
-1. **Gemini** — <https://aistudio.google.com/apikey> → **Create API key** →
-   choose **Create API key in new project** (name it `kidlearn-dev`). *Why a new
-   project:* free-tier limits are counted **per Google Cloud project**, so a
-   second key in the same project shares the same allowance. No billing account.
-2. **Cloudinary** — a second, separate environment for dev uploads, so test
-   images never show up in the production media library. In the Cloudinary
-   console, add a second **product environment** if your plan offers one; if it
-   does not, sign up for a second free account with another email. Copy its
-   **cloud name**, **API key** and **API secret**.
-3. **Google Text-to-Speech** — **reuse the production key.** Nothing to create.
-4. *Optional, only once spec 45 ships, and only if production has them* —
-   **Anthropic** and **OpenAI**: make a **second** key in each console, named
-   `kidlearn dev`, exactly as [Step 10b](04-database-and-services.md) does for
-   production, with the spend limit already set there covering it. Never reuse
-   the production key: dev testing would eat production's daily quota.
+In the Cloudinary console, add a second **product environment** if your plan
+offers one; if it does not, sign up for a second free account with another
+email. Copy its **cloud name**, **API key** and **API secret**.
 
-✅ **Check:** your sheet has a new section, `kidlearn dev`, with the Gemini key
-and the three Cloudinary values (plus the dev Anthropic and OpenAI keys, if you
-made them).
+✅ **Check:** your sheet has a new section, `kidlearn dev`, with the
+three Cloudinary values.
 
 ## Step 30 · 💻🌐 Dev secrets — Parameter Store
 
@@ -135,7 +120,7 @@ what is **missing** compared to production: no `?pgbouncer=true` and no
 `connection_limit`. Those exist for Supabase's connection pooler; this is a plain
 Postgres ([`runbook.md` §4](../runbook.md) explains both).
 
-**30c. Store fourteen parameters.** Region menu: **Mumbai**. Same form as Step
+**30c. Store twelve parameters.** Region menu: **Mumbai**. Same form as Step
 13 (**SecureString**, Standard tier, `alias/aws/ssm`):
 
 | Name | Value |
@@ -152,10 +137,6 @@ Postgres ([`runbook.md` §4](../runbook.md) explains both).
 | `/kidlearn/dev/CLOUDINARY_CLOUD_NAME` | dev cloud, Step 29 |
 | `/kidlearn/dev/CLOUDINARY_API_KEY` | dev cloud |
 | `/kidlearn/dev/CLOUDINARY_API_SECRET` | dev cloud |
-| `/kidlearn/dev/GEMINI_API_KEY` | dev key, Step 29 |
-| `/kidlearn/dev/GOOGLE_TTS_API_KEY` | **the same value as production** |
-| `/kidlearn/dev/ANTHROPIC_API_KEY` | dev key, Step 29 — **optional**; leave it out to skip |
-| `/kidlearn/dev/OPENAI_API_KEY` | dev key, Step 29 — **optional**; leave it out to skip |
 
 No backup or heartbeat parameters: dev is never backed up and runs no cron.
 
@@ -169,11 +150,11 @@ aws ssm get-parameters-by-path --path /kidlearn/dev/ --region ap-south-1 \
   --query 'Parameters[].Name' --output text | tr '\t' '\n' | sort
 ```
 
-Exactly **14 names**, plus one for each optional AI key you added. Then prove the secrets really differ, without printing
+Exactly **12 names**. Then prove the secrets really differ, without printing
 any of them — 💻:
 
 ```bash
-for n in BETTER_AUTH_SECRET CRON_SECRET GEMINI_API_KEY CLOUDINARY_CLOUD_NAME GOOGLE_CLIENT_ID; do
+for n in BETTER_AUTH_SECRET CRON_SECRET CLOUDINARY_CLOUD_NAME GOOGLE_CLIENT_ID; do
   a=$(aws ssm get-parameter --region ap-south-1 --name /kidlearn/prod/$n --with-decryption --query Parameter.Value --output text)
   b=$(aws ssm get-parameter --region ap-south-1 --name /kidlearn/dev/$n  --with-decryption --query Parameter.Value --output text)
   [ "$a" = "$b" ] && echo "✖ $n is THE SAME in both — fix it" || echo "✔ $n differs"

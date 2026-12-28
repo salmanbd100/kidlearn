@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { createAccessToken } from "../modules/admin/access-tokens/access-tokens.service.js";
 import { seedAdmin } from "../scripts/seed-admin.js";
 import { auth } from "./auth.js";
 import { prisma } from "./prisma.js";
@@ -20,7 +19,7 @@ async function signIn(): Promise<Headers> {
 }
 
 describe("POST /api/auth/change-password", () => {
-  it("revokes every other session and every MCP access token", async () => {
+  it("revokes every other session", async () => {
     const { admin } = await seedAdmin({
       email: EMAIL,
       password: OLD_PASSWORD,
@@ -29,10 +28,6 @@ describe("POST /api/auth/change-password", () => {
     const authUserId = admin.authUserId ?? "";
     const otherDevice = await signIn();
     const caller = await signIn();
-    const { token } = await createAccessToken(admin.id, {
-      name: "Claude Desktop",
-      expiresInDays: 7,
-    });
 
     // Without the opt-in a client sends by default, better-auth would leave other sessions alive.
     await auth.api.changePassword({
@@ -45,9 +40,5 @@ describe("POST /api/auth/change-password", () => {
     expect(await prisma.session.count({ where: { userId: authUserId } })).toBe(
       1,
     );
-    const row = await prisma.adminAccessToken.findUniqueOrThrow({
-      where: { id: token.id },
-    });
-    expect(row.revokedAt).not.toBeNull();
   });
 });

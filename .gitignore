@@ -46,3 +46,6 @@ next-env.d.ts
 # Docker Compose — machine-local overrides (ports, mounts). Compose loads this
 # automatically on top of docker-compose.yml, so it stays out of the repo.
 docker-compose.override.yml
+
+# Lessons and stories on their way into the local database (`pnpm content:load`); the database is the source.
+content/drafts/

@@ -38,6 +38,15 @@ pnpm admin:account    # interactive: asks for the email, name and password
 ADMIN_EMAIL=… ADMIN_PASSWORD='…' ADMIN_NAME='…' pnpm --filter server seed:admin
 ```
 
+Learning content is written locally, then sent to production (`document/content-authoring-playbook.md`; use the
+`create-content` skill to write it):
+
+```bash
+pnpm content:load content/drafts/<slug>.json   # check a lesson or story file, save it as a local draft
+pnpm content:push                              # preview what production would get
+pnpm content:push --apply                      # send it — the owner runs this, never Claude
+```
+
 API docs (server must be running — see `/docs` at http://localhost:4000/docs):
 
 ```bash
@@ -132,7 +141,7 @@ The app has three product surfaces and one public site, sharing one component li
 - **Public site** `(site)` — the homepage at `/` and the parent, admin and engineering guides at `/guide/*` (FR-SITE-01..03). Unauthenticated, `<ThemeScope theme="kid">`, every string in the `site` i18n namespace. It is **not** part of the Student Portal: it links out to GitHub, which NFR-SAFE-07 forbids on the child's surface, so no `(student)` screen may link to a `(site)` route — `app/(student)/no-external-links.test.tsx` fails if one does.
 - **Student Portal** `(student)` — Class 1–5, "read first, hear on demand": short illustrated text, any text read aloud on request, gamified. Kid text is ≥18px (`text-lg`) and touch targets ≥48px (`size="kid"`, `IconControl`), with a child's primary action ≥64px (`size="kidPrimary"`, `BigButton`). Narration plays by itself only when the child's `readAloud` is on (`useReadAloud`); every text a child reads gets a `ReadAloudButton`, hidden when there is no clip. Wrap the layout boundary in `<ThemeScope theme="kid">` from `@kidlearn/ui`.
 - **Parent Dashboard** `(parent)` — dense, professional, reached from the signed-in Google session. `<ThemeScope theme="parent">`. A bare `data-theme` div is not enough: Radix dialogs and menus portal into `<body>`, outside it, and only `ThemeScope` carries the theme to them.
-- **Admin CMS** `(admin)` — curriculum, media, stories, badges, the AI review queue and analytics, behind a grouped sidebar. Shared CMS pieces (`AdminPageHeader`, `AdminEmptyState`, `AdminFilterChip`, `StatusChip`, …) live in `features/admin/ui/`.
+- **Admin CMS** `(admin)` — curriculum, media, stories, badges and analytics, behind a grouped sidebar. Shared CMS pieces (`AdminPageHeader`, `AdminEmptyState`, `AdminFilterChip`, `StatusChip`, …) live in `features/admin/ui/`.
 
 Parent and admin sign-in are dialogs on the homepage, opened by `?signin=parent` (`PARENT_ROUTES.login`) and `?signin=admin` (`ADMIN_ROUTES.login`); `/admin/login` only redirects there. The Student Portal never uses either — a signed-out student session gets `ParentSignInGate` in place, the same sign-in as a dialog that cannot be closed, so a child is never sent to the homepage. There is no `/parent/login` page. Full rules: `document/standards/frontend.md §3` "Route organisation".
 
@@ -158,11 +167,17 @@ Nothing in the document is hand-written twice: request schemas are the Zod objec
 
 ### Publishing workflow
 
-All content has a `status` field (`draft → in_review → approved/rejected → published`). Student-facing queries filter to `published` only. AI-generated content must pass human admin review before publication — never auto-publish.
+All content has a `status` field (`draft → in_review → approved/rejected → published`). Student-facing queries filter to `published` only. A person publishes everything — never auto-publish.
 
-### AI pipeline
+### Content authoring
 
-`apps/server/src/modules/admin/ai/` generates drafts; `document/ai-integration-guide.md` is the reference. Today it calls Gemini and Google Cloud TTS directly; specs 45–49 put Claude, Gemini and OpenAI behind one provider layer, routed per task with fallback. Once that lands, call a model only through the provider layer, so every call is routed, capped and recorded. No child or parent personal data goes into a prompt, nothing a child sees is generated live (FR-AI-16), and a prompt change is measured with the eval set (`pnpm --filter server ai:eval`, spec 47) before it merges. All provider keys are optional: the pipeline must keep working on any single one.
+The website runs no AI: no provider SDK, key or endpoint (spec 50, FR-AI-10). Content is written with Claude Code as JSON
+files, and `apps/server/src/scripts/content/` moves it. `content:load` validates against the `@kidlearn/types` schemas and
+`CLASS_RULES`, and only ever writes drafts to a localhost database. `content:push` compares the local database with
+production and writes the difference in one transaction. It matches worlds, subjects and topics by slug and everything
+else by id, archives but never deletes a lesson or story, and never touches a child's progress. A new content column or
+model must be added to `content-snapshot.ts` and `push-apply.ts`, or the push silently leaves it behind. Nothing a child
+sees is generated live (FR-AI-16).
 
 ## Code style
 

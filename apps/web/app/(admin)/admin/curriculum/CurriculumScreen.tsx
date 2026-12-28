@@ -19,12 +19,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@kidlearn/ui";
-import { Sparkles, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAdminSession } from "@/app/(admin)/context/admin-session";
-import { useAiCapabilities } from "@/app/(admin)/context/ai-capabilities";
-import { GenerateOrAssistantAction } from "@/features/admin/ai/GenerateOrAssistantAction";
 import {
   type ContentDraft,
   createContent,
@@ -37,7 +35,6 @@ import {
   updateContent,
 } from "@/features/admin/api/content-api";
 import { createQuiz } from "@/features/admin/api/editors-api";
-import { GenerateNarrationButton } from "@/features/admin/editors/GenerateNarrationButton";
 import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
@@ -47,8 +44,6 @@ import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { type ColumnItem, ContentColumn } from "./_components/ContentColumn";
 import { ContentForm } from "./_components/ContentForm";
-import { GenerateLessonDialog } from "./_components/GenerateLessonDialog";
-import { GenerateQuizButton } from "./_components/GenerateQuizButton";
 import { LessonEditForm } from "./_components/LessonEditForm";
 import { LessonForm } from "./_components/LessonForm";
 
@@ -78,9 +73,6 @@ export function CurriculumScreen() {
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
-  // Not a `DialogState` variant: the generator has no row to edit, so folding it in would guard every `dialog.resource` read.
-  const [isGenerateOpen, setIsGenerateOpen] = useState(false);
-  const capabilities = useAiCapabilities();
   const { admin } = useAdminSession();
 
   function clearMessages() {
@@ -253,22 +245,6 @@ export function CurriculumScreen() {
             >
               Refresh
             </Button>
-            <GenerateOrAssistantAction
-              capabilities={capabilities}
-              task="lesson"
-            >
-              <Button
-                type="button"
-                disabled={isBusy}
-                onClick={() => {
-                  clearMessages();
-                  setIsGenerateOpen(true);
-                }}
-              >
-                <Sparkles aria-hidden="true" className="size-4!" />
-                Generate lesson
-              </Button>
-            </GenerateOrAssistantAction>
           </>
         }
       />
@@ -429,15 +405,6 @@ export function CurriculumScreen() {
               lesson={selectedLesson}
               isBusy={isBusy}
               onCreateQuiz={() => void createQuizFor(selectedLesson)}
-              onQuizGenerated={(message) => {
-                void load();
-                setError(undefined);
-                setNotice(message);
-              }}
-              onQuizError={(message) => {
-                setNotice(undefined);
-                setError(message);
-              }}
             />
           ) : null}
 
@@ -520,24 +487,6 @@ export function CurriculumScreen() {
           )}
         </DialogContent>
       </Dialog>
-
-      {/* Generated content is a draft in the review queue, hence a notice and reload
-          rather than a jump to an editor. */}
-      <GenerateLessonDialog
-        // Keyed on the selection: subject and topic are initial state.
-        key={`${selectedSubjectId ?? ""}:${selectedTopicId ?? ""}`}
-        isOpen={isGenerateOpen}
-        onOpenChange={setIsGenerateOpen}
-        subjects={subjects}
-        topics={topics}
-        worlds={worlds}
-        subjectId={selectedSubjectId}
-        topicId={selectedTopicId}
-        onGenerated={(message) => {
-          void load();
-          setNotice(message);
-        }}
-      />
     </div>
   );
 
@@ -640,14 +589,10 @@ function LessonPartLinks({
   lesson,
   isBusy,
   onCreateQuiz,
-  onQuizGenerated,
-  onQuizError,
 }: {
   lesson: AdminLessonSummary;
   isBusy: boolean;
   onCreateQuiz: () => void;
-  onQuizGenerated: (message: string) => void;
-  onQuizError: (message: string) => void;
 }) {
   const missingParts = [
     ...(lesson.activityId ? [] : ["an activity"]),
@@ -692,23 +637,6 @@ function LessonPartLinks({
         </Button>
       )}
 
-      {/* Creates the quiz itself when the lesson has none. */}
-      <GenerateQuizButton
-        lessonId={lesson.id}
-        isBusy={isBusy}
-        onGenerated={onQuizGenerated}
-        onError={onQuizError}
-      />
-
-      {/* Beside the quiz generator: no id to narrate against until the lesson is saved. */}
-      <GenerateNarrationButton
-        entity="lesson"
-        id={lesson.id}
-        isBusy={isBusy}
-        onGenerated={onQuizGenerated}
-        onError={onQuizError}
-      />
-
       {lesson.activityId ? (
         <Button asChild variant="outline">
           <Link
@@ -739,7 +667,7 @@ function LessonPartLinks({
 
 /** The row stores an admin id and no endpoint resolves one to a name. */
 function editorLabel(updatedBy: string | null, adminId: string | undefined) {
-  if (updatedBy === null) return "a seed";
+  if (updatedBy === null) return "a script";
   return updatedBy === adminId ? "you" : "another admin";
 }
 

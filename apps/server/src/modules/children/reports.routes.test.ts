@@ -29,7 +29,6 @@ type ReportRow = {
   weekStart: Date;
   metrics: unknown;
   note: string | null;
-  aiNote?: unknown;
   createdAt: Date;
 };
 
@@ -649,66 +648,6 @@ describe("GET /api/children/:id/reports — lazy generation", () => {
     expect(res.body.data.reports[0].metrics.keyTerms).toEqual([
       { en: "A", bn: "A" },
     ]);
-    expect(res.body.data.reports[0].aiNote).toBeNull();
-  });
-
-  it("fills the child's current first name into a stored AI note", async () => {
-    signInAs();
-    seedCurriculum();
-    store.reports = [
-      {
-        ...storedReport(LAST_WEEK),
-        aiNote: {
-          en: "{{name}} finished 2 lessons this week.",
-          bn: "এই সপ্তাহে {{name}} ২টি পাঠ শেষ করেছে।",
-          provider: "gemini",
-          model: "gemini-3.6-flash",
-          promptVersion: "parentNote.v1",
-        },
-      },
-    ];
-
-    const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
-
-    assertContract(WeeklyReportListResponseSchema, res.body, OPERATION);
-    expect(res.body.data.reports[0].aiNote).toEqual({
-      en: "Ava finished 2 lessons this week.",
-      bn: "এই সপ্তাহে Ava ২টি পাঠ শেষ করেছে।",
-    });
-  });
-
-  it("falls back to no AI note when the stored one has lost its placeholder", async () => {
-    signInAs();
-    seedCurriculum();
-    store.reports = [
-      {
-        ...storedReport(LAST_WEEK),
-        aiNote: {
-          en: "Lovely week.",
-          bn: "{{name}} সুন্দর সপ্তাহ।",
-          provider: "gemini",
-          model: "gemini-3.6-flash",
-          promptVersion: "parentNote.v1",
-        },
-      },
-    ];
-
-    const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
-
-    expect(res.body.data.reports[0].aiNote).toBeNull();
-    expect(res.body.data.reports[0].metrics.noteKey).toBe("steadyProgress");
-  });
-
-  it("never asks a model on a parent's read", async () => {
-    signInAs();
-    seedCurriculum();
-    store.progress = [completed("lesson_a")] satisfies ProgressRow[];
-
-    await request(app).get(`/api/children/${CHILD_ID}/reports`);
-
-    const upsert = db.reportUpsert.mock.calls[0][0];
-    expect(upsert.create).not.toHaveProperty("aiNote");
-    expect(upsert.update).not.toHaveProperty("aiNote");
   });
 
   it("fills only one week, leaving older gaps to the cron job", async () => {
@@ -998,7 +937,7 @@ describe("one-row-per-week contract", () => {
 
     const model = schema.slice(
       schema.indexOf("model WeeklyReport {"),
-      schema.indexOf("model AIGenerationJob {"),
+      schema.indexOf("}", schema.indexOf("model WeeklyReport {")),
     );
 
     expect(model).toContain("@@unique([childId, weekStart])");

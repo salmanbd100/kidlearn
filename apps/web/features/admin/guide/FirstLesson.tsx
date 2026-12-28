@@ -90,10 +90,10 @@ const STEPS: ExampleStep[] = [
   },
   {
     title: "Add the voice",
-    where: "Selected lesson, then the quiz page → Generate narration",
+    where: "Media → Upload, then the lesson form or question editor",
     actions: [
-      "Class 1 and 2 children are still learning to read, so give them audio in both languages.",
-      "Listen to each clip in the AI Queue and approve the good ones.",
+      "Optional. Class 1 and 2 children are still learning to read, so audio in both languages helps them.",
+      "Record each line (a phone voice memo is fine), upload it as audio, and pick it for the right language.",
     ],
   },
   {
@@ -107,7 +107,7 @@ const STEPS: ExampleStep[] = [
 ];
 
 /**
- * Cards and words per card repeat `CLASS_RULES` in the server's `prompts/class-rules.ts`, which the web app cannot
+ * Cards and words per card repeat `CLASS_RULES` in the server's `scripts/content/class-rules.ts`, which the web app cannot
  * import; change them together.
  */
 const CARD_RULES: Record<GradeLevelValue, { cards: string; words: number }> = {

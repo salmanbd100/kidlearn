@@ -36,8 +36,8 @@
    - 6.1 [Login & workspace](#61-login--workspace)
    - 6.2 [Building the curriculum](#62-building-the-curriculum)
    - 6.3 [Media & content editors](#63-media--content-editors)
-   - 6.4 [The AI generation pipeline](#64-the-ai-generation-pipeline)
-   - 6.5 [The review queue — the human gate](#65-the-review-queue--the-human-gate)
+   - 6.4 [Writing content](#64-writing-content)
+   - 6.5 [Reviewing — the human gate](#65-reviewing--the-human-gate)
    - 6.6 [Publishing lifecycle](#66-publishing-lifecycle)
 7. [Cross-cutting: how content reaches a child](#7-cross-cutting-how-content-reaches-a-child)
 8. [UX principles summary](#8-ux-principles-summary)
@@ -71,7 +71,7 @@ flowchart TD
     Device([Shared family device]) --> Login{Who is using it?}
     Login -->|Child taps avatar| Student[👧 Student Portal<br/>immersive & gamified]
     Login -->|Parent signs in| Parent[👩 Parent Dashboard<br/>progress & profiles]
-    Admin[🛠️ Admin] -->|separate login| CMS[Content Management<br/>+ AI pipeline]
+    Admin[🛠️ Admin] -->|separate login| CMS[Content Management]
     CMS -.published content.-> Student
     Parent -.creates profiles<br/>sets class & language.-> Student
 ```
@@ -94,7 +94,7 @@ flowchart LR
         AD[Admin CMS]
     end
 
-    AD -->|authors + AI-generates| RQ[Review Queue]
+    AD -->|writes locally| RQ[Draft review]
     RQ -->|human approves| PUB[(Published content)]
     PUB -->|class + language filtered| SP
 
@@ -296,7 +296,7 @@ flowchart TD
 🎈 **No-pressure guarantees:**
 - **A single tap commits** — no "select then confirm" double-step.
 - **Wrong answers dim gently** (40% opacity) and play an *encouraging* voice — never a red ✗, never a buzzer.
-- **A hint after a wrong try** (FR-QUIZ-09, spec 48): a 💡 button offers one of the question's 1–2 hints — it points at what to look at, never gives the answer away. Hints were drafted by AI and approved by a human with the quiz; nothing is generated while the child plays (FR-AI-16). Using a hint lowers that question's coins but never blocks progress.
+- **A hint after a wrong try** (FR-QUIZ-09, spec 48): a 💡 button offers one of the question's 1–2 hints — it points at what to look at, never gives the answer away. Hints were approved by a human with the quiz; nothing is generated while the child plays (FR-AI-16). Using a hint lowers that question's coins but never blocks progress.
 - **Read-aloud follows the child's setting** — on by default for Class 1–2, off for Class 3–5; the 🔊 button works either way, and is hidden on a question that has no audio (FR-QUIZ-05).
 - **The score screen never shows a percentage or grey/empty stars.** It shows a filled star per question and the mascot always praises the child, regardless of score.
 - The child cannot "lose."
@@ -534,8 +534,7 @@ flowchart TD
 ```
 
 - Captures **active days, learning minutes, key terms met, lessons & stories completed, quiz accuracy (first-attempt) per subject, badges earned**, plus an **encouraging note** (FR-DASH-05).
-- **Today** the note is chosen from deterministic, localized templates (e.g., *"Amazing! You learned every single day this week!"* for a 7-day week; *"Every little bit counts!"* as a gentle fallback) — positive in every case.
-- **Target (FR-AI-15, spec 49):** the note is written by AI in the weekly job, from that week's **aggregate figures only** — counts, accuracy, subject names; no name, no free text, no identifiers reach the model (NFR-SAFE-08). The child's first name is inserted by the template afterwards. The output is schema-validated and length-capped, and the rule-based note above is the fallback whenever generation fails or no provider is configured. The note is shown to parents only — never on the child's screens.
+- The note is chosen from deterministic, localized templates (e.g., *"Amazing! You learned every single day this week!"* for a 7-day week; *"Every little bit counts!"* as a gentle fallback) — positive in every case.
 - Reports are generated lazily on first view and/or by a weekly cron, and are idempotent (re-running never duplicates).
 
 ### 5.6 Account & data deletion
@@ -564,15 +563,14 @@ The admin is the **content factory and the safety gate**. Their interface is a p
 flowchart TD
     Login["🔐 Admin sign-in dialog on /<br/>email + password"] --> CMS["CMS workspace /admin<br/>(sidebar nav)"]
     CMS --> Content["Content<br/>📚 Curriculum · 📖 Stories · 🖼️ Media · 🏅 Badges"]
-    CMS --> Review["Review<br/>🤖 AI Queue (badge = pending count) · 🔑 AI assistants"]
-    CMS --> Insights["Insights<br/>📊 Analytics · AI usage & cost"]
+    CMS --> Insights["Insights<br/>📊 Analytics"]
     CMS --> Help["Help<br/>📘 Curriculum guide"]
 ```
 
 ### 6.1 Login & workspace
 
 - **Admin sign-in** — a dialog on the homepage (`/?signin=admin`, opened by the *Admin sign-in* link), plain email + password (no signup, no password reset link at MVP). `/admin/login` only redirects to it; a signed-out visit to any `/admin/*` page lands on it, and so does signing out. Admins are seeded internally; parent Google accounts are rejected from admin routes, and vice-versa.
-- **Workspace** — a fixed left sidebar (collapses to a scrolling top bar under 768px) with eight sections in four groups, each at `/admin/<section>` (`/admin/ai-queue`, `/admin/ai-assistants`, …). The AI Queue item shows a live count badge of items awaiting review. *AI assistants* is where an admin issues the access tokens their own AI assistant uses (§6.4).
+- **Workspace** — a fixed left sidebar (collapses to a scrolling top bar under 768px) with six sections in three groups, each at `/admin/<section>`.
 
 ### 6.2 Building the curriculum
 
@@ -586,7 +584,7 @@ flowchart LR
     Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: world · class levels ·<br/>activity id · quiz id · concepts introduced"]
 ```
 
-Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44; until it lands, a per-locale video asset). Shared fields: world, class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. From spec 49 the weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
+Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44; until it lands, a per-locale video asset). Shared fields: world, class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. The weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
 
 ### 6.3 Media & content editors
 
@@ -606,63 +604,39 @@ flowchart TD
 - **Media upload** goes **directly to Cloudinary** — only the resulting URL/metadata is registered in the database. Video upload is removed with the lesson video (FR-CMS-02, spec 44); audio and images remain.
 - **Editors** validate against shared Zod schemas in real time and show a **live preview using the exact component the child will see** — what the admin builds is what the child gets.
 
-### 6.4 The AI generation pipeline
+### 6.4 Writing content
 
-AI produces content at scale; **a human always reviews before publication.** There are two ways in, and both land in the same review queue — the full walkthrough is [`ai-integration-guide.md`](./ai-integration-guide.md):
+Content is written on the admin's own computer with Claude Code, not on the website, which runs no AI (FR-AI-10). The full walkthrough is the [content authoring playbook](./content-authoring-playbook.md).
 
-- **Inside the CMS** — the admin picks a generator below and the server calls the model. Today that is Gemini; with spec 45 each task is **routed** to the provider that does it best, with a fallback — lessons, explainer cards and stories to Claude, quizzes and hints to Gemini Flash, illustrations to Gemini image, narration to Google Cloud TTS (FR-AI-11). Any provider can be unconfigured; the pipeline runs on whichever keys exist.
-- **The admin's own AI assistant** (Claude, ChatGPT, Cursor, …) over MCP (FR-AI-10) — the admin issues a token at *AI assistants*, and the assistant submits drafts that are validated against the same schemas.
+```mermaid
+flowchart LR
+    Write["✍️ Claude Code writes a file<br/>lesson + cards + activity + quiz, or a story"] --> Load["content:load<br/>checks schemas + class rules"]
+    Load -->|problems listed| Write
+    Load -->|saved as DRAFT| Local["Local database"]
+    Local --> Review(["→ Review, §6.5"])
+```
+
+A lesson can also be built by hand in the editors above. Both end as the same rows and go through the same review.
+
+### 6.5 Reviewing — the human gate
+
+This is the **single most important safety mechanism** in the whole system: nothing reaches a child until a person publishes it.
 
 ```mermaid
 flowchart TD
-    Pick["Admin picks generator"] --> L["🤖 Lesson<br/>class · subject · NCTB topic · focus · langs<br/>→ intro + explainer cards + quiz"]
-    Pick --> S["🤖 Story<br/>classes · theme · world · langs · pages"]
-    Pick --> Q["🤖 Quiz<br/>lesson · count · langs<br/>→ questions + difficulty + hints"]
-    Pick --> N["🤖 Narration (audio)<br/>fills missing language audio"]
-    Pick --> Img["🤖 Illustration (image)<br/>per story page · per explainer card"]
-
-    L --> Route
-    S --> Route
-    Q --> Route
-    N --> Route
-    Img --> Route
-    Route["Routing table picks provider<br/>fallback on 429/5xx/timeout<br/>(spec 45)"] --> Job
-    Job["AIGenerationJob created<br/>prompt version + provider calls recorded<br/>content saved as DRAFT"]
-    Job --> Judge["🔍 AI review report<br/>moderation pre-check +<br/>a different provider checks the draft<br/>(spec 47)"]
-    Judge --> RQ([→ Review Queue<br/>status: awaiting_review])
+    Draft["Draft in the local CMS"] --> Play["Read it · play the preview<br/>in English and Bangla"]
+    Play --> Decide{Is it right?}
+    Decide -->|No| Fix["Edit it, or correct the file<br/>and load it again"] --> Play
+    Decide -->|Yes| Pub["Publish locally"]
+    Pub --> Preview["content:push<br/>preview of every change"]
+    Preview -->|"--apply + type the host name"| Live["✅ Live for children"]
 ```
 
-Each generator collects inputs, calls the model, validates the structured output (retrying once on a schema mismatch), and lands the result as **draft** content plus a job in the review queue. Nothing is auto-published — content sits invisible to students until approved. Daily rate caps protect cost — per provider once spec 45 lands. The target additions:
-
-- **Provider routing** (FR-AI-11, spec 45) — a safety refusal is never retried on another provider.
-- **AI review report** (FR-AI-12, spec 47) — before a draft reaches the queue, a moderation pre-check runs and a model from a *different provider than the author* scores it for class fit, NCTB alignment, factual accuracy, English and Bangla naturalness, and safety. The report informs the reviewer; it never approves or publishes anything.
-- **Observability** (FR-AI-14, spec 49) — every provider call records provider, model, prompt version, tokens, estimated cost, latency and outcome; *Analytics* shows usage and cost per provider and task.
-- **No personal data in any prompt** (NFR-SAFE-08) — prompts carry curriculum text and the admin's inputs only.
-
-### 6.5 The review queue — the human gate
-
-This is the **single most important safety mechanism** in the whole system: no AI content reaches a child without a recorded human decision.
-
-```mermaid
-flowchart TD
-    Queue["🤖 AI Queue<br/>filter by type/lang/class"] --> Detail["Job detail<br/>read text · listen audio · view images & diagrams<br/>📋 AI review report (spec 47)"]
-    Detail --> Decide{Reviewer decision}
-    Decide -->|Approve| Pub["Walks content<br/>draft→in_review→approved→published<br/>✅ visible to students"]
-    Decide -->|Edit then approve| Editor["Open editor pre-filled<br/>→ fix → save → publish<br/>(decision logged as edit_then_approve)"]
-    Decide -->|Reject| Rej["Reason required (≥10 chars)<br/>content → rejected, never shown 🔒"]
-    Editor --> Pub
-
-    Pub -.blocked if.-> Guard{Pending image<br/>placeholders?}
-    Guard -->|Yes| Stop["⛔ Must replace before publishing"]
-```
-
-The **AI review report** sits at the top of the job detail (FR-CMS-05): an overall verdict, a score per check, and the specific passages it flagged, plus which provider wrote the draft and which reviewed it. It is advice to the human, not a decision — a clean report still needs a reviewer's approve, and a flagged one can still be approved after a human reads it.
-
-🔒 **Hard invariant:** any AI-originated row is *forbidden* from reaching `published` unless its job carries an `approve` or `edit_then_approve` decision — enforced server-side, with no bypass path. Every decision (who, when, why) is logged for audit.
+🔒 Publishing is refused for a lesson without explainer cards, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, archives what was archived, deletes no lesson or story, and never touches a child's progress.
 
 ### 6.6 Publishing lifecycle
 
-All content — human- or AI-authored — moves through one status machine. Only `published` is visible to students.
+All content moves through one status machine. Only `published` is visible to students.
 
 ```mermaid
 stateDiagram-v2
@@ -692,8 +666,8 @@ Tying the three journeys together — the full lifecycle of one lesson, from ide
 
 ```mermaid
 flowchart LR
-    A1["🛠️ Admin generates/authors lesson"] --> A2["🤖 Review queue"]
-    A2 -->|human approves| A3["✅ Published"]
+    A1["🛠️ Admin writes lesson locally"] --> A2["🔍 Review + preview"]
+    A2 -->|human approves| A3["✅ Published + pushed"]
     P1["👩 Parent creates child profile<br/>(class + language)"] -.sets the filter.-> C1
     A3 -->|filtered by class+language| C1["👧 Child sees the lesson tile"]
     C1 --> C2["Plays 5-step lesson"]
@@ -716,7 +690,7 @@ flowchart LR
 - Trust through transparency (clear progress, honest reports) — with minimal friction for the things they do often (switching kids) and deliberate friction for the rare, dangerous things (deleting data).
 
 **For the admin:**
-- Efficiency through AI, safety through the mandatory human gate, and confidence through live previews and a complete audit trail.
+- Safety through the mandatory human gate, and confidence through live previews and a push that shows every change first.
 
 **The thread through all three:** the child never sees the machinery. The parent and admin do all the work so that, for a 6-to-10-year-old in Class 1–5, KidLearn feels like nothing more than a wonderful place to play and grow.
 

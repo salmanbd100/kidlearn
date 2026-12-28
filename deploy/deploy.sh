@@ -132,7 +132,6 @@ trap 'rm -f "${TMP_ENV}" "${TMP_COMPOSE_ENV}"' EXIT
   printf 'IMAGE_TAG=%s\n' "${IMAGE_TAG}"
   if [[ "${ENV_NAME}" == "dev" ]]; then
     printf 'LOG_LEVEL=debug\nENABLE_API_DOCS=true\n'
-    printf 'AI_TEXT_JOBS_PER_DAY=4\nAI_AUDIO_JOBS_PER_DAY=20\nAI_IMAGE_JOBS_PER_DAY=5\n'
     # Copied through already-escaped rather than re-read and re-escaped, so the
     # dev-postgres password and the one inside DATABASE_URL cannot drift.
     grep '^POSTGRES_PASSWORD=' "${TMP_ENV}" || {

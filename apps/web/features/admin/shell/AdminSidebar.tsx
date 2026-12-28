@@ -3,14 +3,12 @@ import { cva } from "class-variance-authority";
 import {
   Award,
   BookOpen,
-  Bot,
   ChartColumn,
   GraduationCap,
   Image,
   LifeBuoy,
   type LucideIcon,
   Shapes,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -25,8 +23,6 @@ import { Logo } from "@/shared/components/Logo";
 
 export interface AdminSidebarProps {
   pathname: string;
-  /** Counts keyed by href; zero or missing renders nothing. */
-  badges?: Partial<Record<string, number>>;
   footer?: React.ReactNode;
 }
 
@@ -35,8 +31,6 @@ const ICON_BY_HREF: Record<string, LucideIcon> = {
   [ADMIN_ROUTES.stories]: BookOpen,
   [ADMIN_ROUTES.media]: Image,
   [ADMIN_ROUTES.badges]: Award,
-  [ADMIN_ROUTES.aiQueue]: Sparkles,
-  [ADMIN_ROUTES.aiAssistants]: Bot,
   [ADMIN_ROUTES.analytics]: ChartColumn,
   [ADMIN_ROUTES.guide]: LifeBuoy,
 };
@@ -59,7 +53,7 @@ const navLinkVariants = cva(
   },
 );
 
-export function AdminSidebar({ pathname, badges, footer }: AdminSidebarProps) {
+export function AdminSidebar({ pathname, footer }: AdminSidebarProps) {
   const activeHref = activeAdminNavHref(pathname);
   const groups = groupNav(ADMIN_NAV);
 
@@ -92,7 +86,6 @@ export function AdminSidebar({ pathname, badges, footer }: AdminSidebarProps) {
             <ul className="flex gap-1 md:flex-col">
               {items.map(({ href, label }) => {
                 const isActive = href === activeHref;
-                const count = badges?.[href] ?? 0;
                 const Icon = ICON_BY_HREF[href];
                 return (
                   <li key={href} className="shrink-0 md:shrink">
@@ -114,16 +107,6 @@ export function AdminSidebar({ pathname, badges, footer }: AdminSidebarProps) {
                         />
                       )}
                       <span className="flex-1 whitespace-nowrap">{label}</span>
-                      {count > 0 ? (
-                        <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 font-medium text-[11px] text-primary-foreground tabular-nums">
-                          {/* Glyph hidden and the count announced in a sentence; sr-only sibling because a bare `span` has no role for `aria-label`. */}
-                          <span aria-hidden="true">{count}</span>
-                          <span className="sr-only">
-                            {count} {count === 1 ? "job" : "jobs"} awaiting
-                            review
-                          </span>
-                        </span>
-                      ) : null}
                     </Link>
                   </li>
                 );

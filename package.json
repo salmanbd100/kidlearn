@@ -16,6 +16,8 @@
     "test:db": "pnpm --filter server test:db",
     "verify": "pnpm lint && pnpm build && pnpm typecheck && pnpm test:coverage && pnpm test:db",
     "admin:account": "pnpm --filter server admin:account",
+    "content:load": "pnpm --filter server content:load",
+    "content:push": "pnpm --filter server content:push",
     "db:generate": "pnpm --filter @kidlearn/db db:generate",
     "db:migrate": "pnpm --filter @kidlearn/db db:migrate",
     "db:studio": "pnpm --filter @kidlearn/db db:studio"

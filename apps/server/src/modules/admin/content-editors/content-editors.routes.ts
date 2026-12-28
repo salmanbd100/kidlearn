@@ -5,9 +5,7 @@ import {
   validate,
   validatedQuery,
 } from "../../../shared/middleware/validate.js";
-import { JobBreadcrumbQuerySchema } from "../admin-ai.schema.js";
 import { TransitionSchema } from "../admin-content.schema.js";
-import { noteJobEdit } from "../job-breadcrumb.js";
 import {
   type ActivityListQuery,
   ActivityListQuerySchema,
@@ -107,14 +105,12 @@ adminContentEditorsRouter.patch(
   validate({
     params: QuizIdParamsSchema,
     body: QuizUpdateSchema,
-    query: JobBreadcrumbQuerySchema,
   }),
   async (req, res, next) => {
     try {
       const payload: SuccessEnvelope<AdminQuizDto> = {
         data: await updateQuiz(param(req, "quizId"), req.body),
       };
-      await noteJobEdit(req, res);
       res.json(payload);
     } catch (error) {
       next(error);
@@ -127,12 +123,10 @@ adminContentEditorsRouter.post(
   validate({
     params: QuizIdParamsSchema,
     body: QuestionUpsertSchema,
-    query: JobBreadcrumbQuerySchema,
   }),
   async (req, res, next) => {
     try {
       const created = await createQuestion(param(req, "quizId"), req.body);
-      await noteJobEdit(req, res);
 
       const payload: SuccessEnvelope<AdminQuizQuestionDto> = { data: created };
       res.status(201).json(payload);
@@ -147,7 +141,6 @@ adminContentEditorsRouter.patch(
   validate({
     params: QuestionParamsSchema,
     body: QuestionUpsertSchema,
-    query: JobBreadcrumbQuerySchema,
   }),
   async (req, res, next) => {
     try {
@@ -156,7 +149,6 @@ adminContentEditorsRouter.patch(
         param(req, "id"),
         req.body,
       );
-      await noteJobEdit(req, res);
 
       const payload: SuccessEnvelope<AdminQuizQuestionDto> = { data: updated };
       res.json(payload);
@@ -168,14 +160,13 @@ adminContentEditorsRouter.patch(
 
 adminContentEditorsRouter.delete(
   "/quizzes/:quizId/questions/:id",
-  validate({ params: QuestionParamsSchema, query: JobBreadcrumbQuerySchema }),
+  validate({ params: QuestionParamsSchema }),
   async (req, res, next) => {
     try {
       const removed = await deleteQuestion(
         param(req, "quizId"),
         param(req, "id"),
       );
-      await noteJobEdit(req, res);
 
       const payload: SuccessEnvelope<QuestionDeleted> = { data: removed };
       res.json(payload);
@@ -237,14 +228,12 @@ adminContentEditorsRouter.patch(
   validate({
     params: EditorIdParamsSchema,
     body: ActivityUpsertSchema,
-    query: JobBreadcrumbQuerySchema,
   }),
   async (req, res, next) => {
     try {
       const payload: SuccessEnvelope<AdminActivityDto> = {
         data: await updateActivity(param(req, "id"), req.body),
       };
-      await noteJobEdit(req, res);
       res.json(payload);
     } catch (error) {
       next(error);

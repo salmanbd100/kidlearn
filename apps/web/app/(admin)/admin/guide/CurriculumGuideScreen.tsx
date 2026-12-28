@@ -4,10 +4,9 @@ import {
   Hammer,
   type LucideIcon,
   Sparkles,
-  Unplug,
+  Terminal,
 } from "lucide-react";
 import Link from "next/link";
-import { AiFlow } from "@/features/admin/guide/AiFlow";
 import { ContentTreeDiagram } from "@/features/admin/guide/ContentTreeDiagram";
 import { FirstLesson } from "@/features/admin/guide/FirstLesson";
 import { FormatGallery } from "@/features/admin/guide/FormatGallery";
@@ -16,12 +15,11 @@ import { GuideContents } from "@/features/admin/guide/GuideContents";
 import { GuideSection } from "@/features/admin/guide/GuideSection";
 import type { GuideSectionId } from "@/features/admin/guide/guide-sections";
 import { LessonStepper } from "@/features/admin/guide/LessonStepper";
-import { OwnAssistant } from "@/features/admin/guide/OwnAssistant";
+import { LocalContent } from "@/features/admin/guide/LocalContent";
 import { ScreenMap } from "@/features/admin/guide/ScreenMap";
 import { StatusSimulator } from "@/features/admin/guide/StatusSimulator";
 import { TroubleshootingFinder } from "@/features/admin/guide/TroubleshootingFinder";
 import { VisibilityChecker } from "@/features/admin/guide/VisibilityChecker";
-import { WithoutGemini } from "@/features/admin/guide/WithoutGemini";
 import { WritingTips } from "@/features/admin/guide/WritingTips";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
@@ -40,10 +38,10 @@ const ROUTES_IN = [
     href: "#build-a-lesson",
   },
   {
-    icon: Unplug,
-    title: "Gemini unavailable?",
-    body: "Section 9: connect your own AI assistant, or section 10 to write content by hand.",
-    href: "#own-assistant",
+    icon: Terminal,
+    title: "Writing with Claude Code?",
+    body: "Section 8: write and test on your own computer, then push to the live site.",
+    href: "#local-content",
   },
 ] as const satisfies readonly {
   icon: LucideIcon;
@@ -173,7 +171,7 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="build-a-lesson"
-            lead="The full path with no AI at all. Each step needs the one before it."
+            lead="The full path, typed in by hand. Each step needs the one before it."
           >
             <LessonStepper />
           </GuideSection>
@@ -186,24 +184,10 @@ export function CurriculumGuideScreen() {
           </GuideSection>
 
           <GuideSection
-            id="generating-with-ai"
-            lead="The AI tools are a shortcut to a draft, and the server refuses to publish AI content without a recorded human approval. That approval is the publish: approving a job in the AI Queue sends its content live to children at once."
+            id="local-content"
+            lead="New lessons and stories are written and tested on your own computer, then pushed to the live site."
           >
-            <AiFlow />
-          </GuideSection>
-
-          <GuideSection
-            id="own-assistant"
-            lead="Connect the AI assistant you already pay for — Claude, Cursor, VS Code — and let it write drafts for the AI Queue."
-          >
-            <OwnAssistant />
-          </GuideSection>
-
-          <GuideSection
-            id="without-gemini"
-            lead="If the Gemini subscription is unavailable, keep creating and publishing by hand — including content written in another tool."
-          >
-            <WithoutGemini />
+            <LocalContent />
           </GuideSection>
 
           <GuideSection

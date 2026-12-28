@@ -56,8 +56,7 @@ ADMIN_NAME='Salman Rahman' \
 password has been re-read and verified the way sign-in checks it.
 
 - The password must be **at least 12 characters**.
-- A reset also signs that admin out everywhere and revokes every AI-assistant
-  token they hold, so a leaked password cannot keep working through a token.
+- A reset also signs that admin out everywhere.
 - The admin is written to the database in **`apps/server/.env`** (`DATABASE_URL`),
   not the one in `packages/db/.env`.
 - The script validates the whole server env, so every variable must be set.
@@ -129,8 +128,7 @@ which has the full block.
 |---|---|
 | Add another admin | Run `admin:account` with a different email |
 | Reset a forgotten password | Run `admin:account` again with the same email and a new password |
-| Remove an admin | Delete their `AdminUser` row — production: 🌐 Supabase → **Table Editor** → `AdminUser`. (`pnpm db:studio` opens your *local* database, not production.) Their AI-assistant tokens are deleted with it |
-| Connect or revoke an AI assistant | CMS → **AI assistants**. Needs `MCP_ENABLED=true` on the API ([`runbook.md` §12](./runbook.md#ai-assistants-over-mcp-file-41)) |
+| Remove an admin | Delete their `AdminUser` row — production: 🌐 Supabase → **Table Editor** → `AdminUser`. (`pnpm db:studio` opens your *local* database, not production.) |
 
 An admin session lasts **12 hours** from sign-in and is not extended by activity.
 
@@ -141,8 +139,7 @@ An admin session lasts **12 hours** from sign-in and is not extended by activity
 ### 4.1 The workspace
 
 Signing in lands you on **Analytics**. The sidebar has **Curriculum**,
-**Stories**, **Media**, **Badges**, **AI Queue**, **Analytics**, **AI assistants**
-and the **Curriculum guide** (`/admin/guide`). Read the guide before you create content.
+**Stories**, **Media**, **Badges**, **Analytics** and the **Curriculum guide** (`/admin/guide`). Read the guide before you create content.
 
 ### 4.2 The one rule behind every screen
 
@@ -159,26 +156,17 @@ Create a Subject, then a Topic, then a Lesson. Fill in the English and Bangla
 tabs, attach media, build the activity and quiz (each with a live preview), then
 publish.
 
-### 4.4 Flow B — reviewing AI content (the important one)
+### 4.4 Flow B — reviewing content written with Claude Code
 
-AI output is always saved as a **draft** and appears in the **AI Queue**. Open a
-job and choose:
-
-| Decision | Result |
-|---|---|
-| **Approve** | Published and visible to children |
-| **Edit, then approve** | Fix it in the editor, then publish |
-| **Reject** | Needs a reason of 10 or more characters. Never shown |
-
-AI content cannot be published without a recorded human decision; the server
-enforces this. Hitting a daily generation cap returns `429`, and the count
-resets at midnight in `APP_TIMEZONE`.
+Lessons and stories are written and reviewed on your own computer, then sent to production. In the **local** CMS they
+arrive as drafts: read them, play them, and publish them there. The steps are in the
+[content authoring playbook](./content-authoring-playbook.md). An edit made in the production CMS is overwritten by the
+next push of that item, so make it locally.
 
 ### 4.5 What an admin cannot do
 
 An admin cannot see any child's personal data, sign in with Google, create
-another admin from the UI, reset their own password, or publish AI content
-without reviewing it.
+another admin from the UI or reset their own password.
 
 ---
 

@@ -193,7 +193,7 @@ Also:
 - **The probe surface.** Unpublished content and another parent's child both return `404`, never
   `403`, so a probe cannot confirm a row exists. A `403` where the spec says `404` belongs here,
   not in the status-code nitpicks.
-- Content published without human review — AI output never auto-publishes (`backend.md §4`).
+- Content published without human review — nothing auto-publishes (`backend.md §4`).
 - A deleted or weakened content-safety test. `general.md §5`: _"A PR that reduces test coverage on
   a service layer or disables a content-safety test does not merge."_
 
@@ -356,7 +356,7 @@ kidlearn holds data about children aged 6–10, so a privacy slip is a safety sl
   endpoint left unauthenticated, an open redirect after sign-in.
 - **Trust in the client.** Anything the server accepts because the browser said so: a role, a
   price, a child id not tied to the session, a `status` field.
-- **Abuse surface.** A new unauthenticated or expensive endpoint (AI generation, email, file
+- **Abuse surface.** A new unauthenticated or expensive endpoint (email, file
   upload) with no rate limit, size limit or per-parent quota. Verify what protection exists
   before asserting there is none.
 - **Dependencies.** A new package: is it maintained, is it needed, does the repo already have
@@ -364,7 +364,7 @@ kidlearn holds data about children aged 6–10, so a privacy slip is a safety sl
 - **Secrets.** A real key, token or connection string in code, fixtures, docs or a Dockerfile
   `ENV`/`ARG` baked into a layer. `.env.example` holds names only.
 - **Injection and unsafe rendering.** `dangerouslySetInnerHTML`, a URL built from user input
-  and fetched server-side (SSRF), a payload from AI output rendered or stored without passing
+  and fetched server-side (SSRF), a content payload rendered or stored without passing
   the `packages/types` validator.
 
 ### G — Data access, scale and failure modes
@@ -380,7 +380,7 @@ kidlearn holds data about children aged 6–10, so a privacy slip is a safety sl
   that creates a duplicate or double-awards a reward. Server-authoritative progress must be
   idempotent per event.
 - **Check-then-act races.** `findFirst` then `create` where a unique constraint should decide.
-- **Error paths of external calls** (Google OAuth, AI providers, email, storage): no timeout, no
+- **Error paths of external calls** (Google OAuth, email, storage): no timeout, no
   handling of a non-2xx, a failure that leaves half-written state, a retry with no backoff.
 - **Client data fetching.** A waterfall of sequential requests that could be one; no loading or
   error state, so a failed request renders as an empty screen; an optimistic update with no

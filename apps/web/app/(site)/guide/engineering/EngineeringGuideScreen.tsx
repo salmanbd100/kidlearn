@@ -17,7 +17,6 @@ import { useSiteTranslation } from "@/features/site/use-site-translation";
 
 const FURTHER_READING = [
   { key: "requirements", path: "project-requirement-details.md" },
-  { key: "ai", path: "ai-integration-guide.md" },
   { key: "authoring", path: "content-authoring-playbook.md" },
   { key: "database", path: "database-design.md" },
   { key: "design", path: "design.md" },
@@ -28,7 +27,7 @@ const FURTHER_READING = [
   { key: "mobile", path: "mobile-app-plan.md" },
 ] as const;
 
-const AI_GUIDE = "ai-integration-guide.md";
+const AUTHORING_GUIDE = "content-authoring-playbook.md";
 
 /** A tab whose panel is one decision, read from `engineering.<group>.<id>.*`. */
 function decisionTab(
@@ -78,23 +77,13 @@ const ARCHITECTURE_TABS: readonly GuideTab[] = [
   ),
 ];
 
-const AI_TABS: readonly GuideTab[] = [
+const CONTENT_TABS: readonly GuideTab[] = [
+  decisionTab("content", "authoring", AUTHORING_GUIDE),
+  decisionTab("content", "push", AUTHORING_GUIDE),
   decisionTab(
-    "ai",
-    "overview",
-    `${AI_GUIDE}#3-the-big-picture-two-doors-one-gate`,
-  ),
-  decisionTab(
-    "ai",
-    "gemini",
-    `${AI_GUIDE}#5-door-1--gemini-generation-inside-kidlearn`,
-  ),
-  decisionTab("ai", "mcp", `${AI_GUIDE}#7-door-2--bring-your-own-ai-over-mcp`),
-  decisionTab("ai", "media", `${AI_GUIDE}#6-narration-and-illustrations`),
-  decisionTab(
-    "ai",
+    "content",
     "review",
-    `${AI_GUIDE}#8-the-gate--human-review`,
+    "user-journey-manual.md#66-publishing-lifecycle",
     <LifecycleDiagram />,
   ),
 ];
@@ -147,7 +136,7 @@ function tabbedSection(
 export const ENGINEERING_GUIDE_SECTIONS: readonly GuideSection[] = [
   tabbedSection("stack", "stack", STACK_TABS),
   tabbedSection("architecture", "architecture", ARCHITECTURE_TABS),
-  tabbedSection("ai", "ai", AI_TABS),
+  tabbedSection("content", "content", CONTENT_TABS),
   {
     id: "safety",
     titleKey: "engineering.safety.title",

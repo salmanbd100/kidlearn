@@ -2,7 +2,7 @@
 
 > **What this is:** the master list of what KidLearn must do — every `FR-*` (functional) and `NFR-*` (non-functional) requirement ID that code, commits and other documents cite. **Read it** first when joining, and whenever you need to know whether a behaviour is required, out of scope, or retired.
 >
-> **Status:** authoritative for *what* the product does. **v2.0, 2026-12-16** — retargeted to Class 1–5 (ages 6–10) on the Bangladesh NCTB curriculum, lesson video replaced by illustrated explainer cards, and AI generation moved to a multi-provider pipeline (§12 resolutions 9–11). *How* it is built lives elsewhere: [`design.md`](./design.md) (visual system), [`database-design.md`](./database-design.md) (schema), [`user-journey-manual.md`](./user-journey-manual.md) (screens and flows), [`standards/`](./standards/) (code rules), [`runbook.md`](./runbook.md) (operations).
+> **Status:** authoritative for *what* the product does. **v2.0, 2026-12-16** — retargeted to Class 1–5 (ages 6–10) on the Bangladesh NCTB curriculum, lesson video replaced by illustrated explainer cards (§12 resolutions 9–10). **2026-12-29** — in-app AI removed; content is written locally and pushed (resolution 12). *How* it is built lives elsewhere: [`design.md`](./design.md) (visual system), [`database-design.md`](./database-design.md) (schema), [`user-journey-manual.md`](./user-journey-manual.md) (screens and flows), [`standards/`](./standards/) (code rules), [`runbook.md`](./runbook.md) (operations).
 >
 > **Sources:** Learning Adventure Functional Requirements v1.0, and the original product brief (`key-description.md`, since removed from the repository — `git log --all -- document/key-description.md` finds it). §12 records where the two disagreed.
 
@@ -27,7 +27,7 @@
    - [5.10 Multilingual Support](#510-multilingual-support-fr-i18n)
    - [5.11 Parent Dashboard & Reports](#511-parent-dashboard--reports-fr-dash)
    - [5.12 Learning Time](#512-learning-time-fr-time)
-   - [5.13 AI Content Generation Pipeline](#513-ai-content-generation-pipeline-fr-ai)
+   - [5.13 AI-Assisted Content](#513-ai-assisted-content-fr-ai)
    - [5.14 Admin Content Management](#514-admin-content-management-fr-cms)
    - [5.15 Public Site](#515-public-site-fr-site)
 6. [Non-Functional Requirements](#6-non-functional-requirements)
@@ -49,7 +49,7 @@ This is the **single master document** for the KidLearn platform ("Learning Adve
 - If a new requirement emerges, **add it here first**, then implement.
 - MVP-scoped requirements are marked **[MVP]**; **[MVP — architectural]** means the MVP must not rule it out, even if nothing user-visible ships. Unmarked requirements are post-MVP unless stated otherwise.
 - **IDs are never renumbered or reused.** A dropped requirement is struck through and marked *Retired* with a date (FR-AUTH-04), or noted above its table (FR-TIME-01..05); gaps such as FR-AUTH-01 and FR-GAM-03 are requirements removed before this document's first version.
-- **Glossary:** a *world* is a themed setting (Jungle, Ocean, Space) that lessons and stories live in (§5.4); the *review queue* is the admin screen where AI-generated drafts wait for a human decision (§5.13); *grade levels* are Class 1 to Class 5 of Bangladeshi primary school (§5.3); *explainer cards* are the illustrated text cards that teach a lesson's concept (FR-LSN-02).
+- **Glossary:** a *world* is a themed setting (Jungle, Ocean, Space) that lessons and stories live in (§5.4); *grade levels* are Class 1 to Class 5 of Bangladeshi primary school (§5.3); *explainer cards* are the illustrated text cards that teach a lesson's concept (FR-LSN-02).
 
 ---
 
@@ -62,7 +62,7 @@ The platform:
 - Is **reading-first and voice-assisted** — children read short, illustrated text, and any text can be read aloud on demand for early or struggling readers.
 - Supports **multiple languages** natively (English and Bangla at launch).
 - Gives parents full visibility (progress, learning time, reports).
-- Uses a **multi-provider generative-AI content pipeline** (Claude, Gemini and OpenAI, each where it fits best) for lessons, stories, quizzes, hints, narration and illustrations — every draft checked by a second model and approved by a human, so the curriculum can scale cheaply without giving up safety.
+- Has its lessons, stories and quizzes written with AI help on the author's own computer, checked against shared schemas, and published only by a person.
 - Launches on **low-cost hosting** — the frontend on Vercel's free tier and one small cloud instance running both environments' APIs, roughly $13.75/month (§9) — with an architecture that scales modularly to higher grades and more languages without rework.
 
 ---
@@ -82,9 +82,9 @@ A daily learning journey of 30–60 minutes composed of micro-activities (e.g. 3
 - **Student Portal:** immersive, distraction-free, gamified. No external links, no ads, no social features.
 - **Parent Dashboard:** reached from the signed-in Google session, for analytics, settings, and language management.
 
-### Pillar D — AI-Powered Content Pipeline
+### Pillar D — Written Locally, Published by a Person
 
-Automated generation of lesson plans, explainer cards, stories, quizzes, hints, narration audio, and illustrations. Each task is routed to the provider that does it best, every draft gets an AI review report from a different provider than the one that wrote it, and nothing is published without human admin review (§5.13). No live model output ever reaches a child.
+Lessons, explainer cards, stories, quizzes and hints are written as files with an AI coding assistant, checked against the shared schemas and class rules, tested on a local copy of the site, and pushed to production by a person (§5.13). The website runs no AI, and no live model output ever reaches a child.
 
 ### Pillar E — Internationalization & Modular Scaling
 
@@ -120,7 +120,7 @@ An adult who registers and manages up to 5 child profiles. A parent can:
 
 - Creates and manages the full curriculum (subjects, topics, lessons)
 - Uploads images and audio files
-- Reviews and approves/rejects AI-generated content before publication
+- Reviews and publishes every lesson, quiz and story
 - Manages quiz questions and reward badges
 - Views platform-wide usage and analytics
 
@@ -214,7 +214,7 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-QUIZ-06 | After submitting all answers, the child sees their score and receives rewards (per §5.9).    | [MVP]                 |
 | FR-QUIZ-07 | Quiz definitions are JSON payloads (`JSONB`), same engine pattern as activities (FR-ACT-06). | [MVP — architectural] |
 | FR-QUIZ-08 | Per-question responses and accuracy are stored for the parent dashboard and weekly reports.  | [MVP]                 |
-| FR-QUIZ-09 | **Hints:** each question may carry 1–2 hints, drafted by AI and approved with the quiz (FR-AI-07). A hint appears after a wrong attempt; using one lowers the coins for that question but never blocks progress. Hints are stored in the quiz payload — nothing is generated while a child plays. Added 2026-12-16. | [MVP] |
+| FR-QUIZ-09 | **Hints:** each question may carry 1–2 hints, written and approved with the quiz (FR-AI-07). A hint appears after a wrong attempt; using one lowers the coins for that question but never blocks progress. Hints are stored in the quiz payload — nothing is generated while a child plays. Added 2026-12-16. | [MVP] |
 | FR-QUIZ-10 | **Adaptive difficulty:** every question is tagged `easy`, `medium` or `hard`. The server picks each quiz's mix from the child's recent accuracy in that subject (more `easy` after low accuracy, more `hard` after high), using fixed rules — no model runs at play time. Added 2026-12-16. | [MVP] |
 
 ### 5.8 Story Library (FR-STORY)
@@ -250,7 +250,7 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-I18N-02 | Language can be switched at any time from settings, by parent or child; the child's preference is remembered in their profile.                                                                                                  | [MVP]                 |
 | FR-I18N-03 | The i18n architecture (e.g. `i18next` on the frontend, per-language asset references in the database) supports instant toggling of language assets — audio, text, and localized visual cues — without reload-breaking behavior. | [MVP — architectural] |
 | FR-I18N-04 | New languages are added as data/asset sets, not code: **Arabic** in Phase 2; **Hindi and Spanish** in Phase 3.                                                                                                                  | Phase 2/3             |
-| FR-I18N-05 | Audio narration is generated and stored per language (see FR-AI-04).                                                                                                                                                            | [MVP]                 |
+| FR-I18N-05 | Audio narration is uploaded and stored per language.                                                                                                                                                            | [MVP]                 |
 
 ### 5.11 Parent Dashboard & Reports (FR-DASH)
 
@@ -260,7 +260,7 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-DASH-02 | **Learning time:** minutes spent learning today, this week, and this month, per child.                                                                                                                                                                               | [MVP] |
 | FR-DASH-03 | **Subject progress:** completion percentage per subject per child, highlighting strong and weak areas.                                                                                                                                                               | [MVP] |
 | FR-DASH-04 | **Recent activity:** chronological list of lessons completed, stories read, and badges earned, with dates.                                                                                                                                                           | [MVP] |
-| FR-DASH-05 | **Weekly report** generated every week per child containing: total active days, total learning time, key terms met, lessons and stories completed, quiz accuracy percentage per subject, badges earned, and an encouraging note. The note is written by AI from the week's aggregate figures only (FR-AI-15), with a rule-based note as the fallback. | [MVP] |
+| FR-DASH-05 | **Weekly report** generated every week per child containing: total active days, total learning time, key terms met, lessons and stories completed, quiz accuracy percentage per subject, badges earned, and an encouraging note. The note is chosen by rule from the week's figures. | [MVP] |
 | FR-DASH-06 | Past weekly reports remain viewable in the dashboard.                                                                                                                                                                                                                | [MVP] |
 
 ### 5.12 Learning Time (FR-TIME)
@@ -271,28 +271,28 @@ FR-TIME-01..05 — per-child daily limits and access windows — were removed on
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | FR-TIME-06 | Learning time is measured server-side (activity heartbeats / session events) so refreshing the client can't lower or inflate a minute. | [MVP — architectural] |
 
-### 5.13 AI Content Generation Pipeline (FR-AI)
+### 5.13 AI-Assisted Content (FR-AI)
 
-AI generates content at scale; humans gate everything before publication.
+AI may help write content on the author's own computer; a person gates everything before publication.
 
 | ID       | Requirement                                                                                                                                                                                                                                         | Scope                                                 |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| FR-AI-01 | **AI Lesson Generator:** admin selects class, subject, NCTB topic, and language → AI produces a complete lesson: learning objectives, intro script, 3–6 explainer cards (text, illustration prompts, diagram specs), and a set of quiz questions. | [MVP] |
-| FR-AI-02 | **AI Story Generator:** admin selects class, theme, and language → AI produces a complete illustrated story with page-by-page text and character descriptions. | [MVP] |
-| FR-AI-03 | **AI Quiz Generator:** AI generates quiz questions for any lesson, in all supported formats (§5.7), matched to the class, each with a difficulty tag (FR-QUIZ-10) and 1–2 hints (FR-QUIZ-09). Output is JSON conforming to the quiz schema (FR-QUIZ-07). | [MVP] |
-| FR-AI-04 | **AI Audio Narration:** intro scripts, explainer cards, quiz prompts and story text are converted to spoken audio (Google Cloud Text-to-Speech, one voice per language; OpenAI TTS as an English fallback), generated separately per supported language. | [MVP] |
-| FR-AI-05 | **AI Image Generation:** cartoon-style illustrations for explainer cards, lesson backgrounds, story scenes, and character expressions (Gemini image models, OpenAI images as fallback), kept consistent with the platform's visual style via curated prompts/character sheets. | [MVP] |
+| ~~FR-AI-01~~ | ~~AI Lesson Generator~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-02~~ | ~~AI Story Generator~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-03~~ | ~~AI Quiz Generator~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-04~~ | ~~AI Audio Narration~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-05~~ | ~~AI Image Generation~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
 | ~~FR-AI-06~~ | ~~**Video/animation generation** for lesson content uses tools such as Google Veo, Runway Gen-3, or Mootion.~~ **Retired 2026-12-16** — lessons no longer use video (resolution 10). | ~~[MVP]~~ |
-| FR-AI-07 | **Human review gate:** all AI-generated content enters a review queue and must be approved by a human administrator before becoming visible to students. **No AI content is ever published automatically.**                                         | [MVP — hard requirement]                              |
-| FR-AI-08 | AI generation requests, outputs, and review decisions (approve / edit-then-approve / reject) are logged for auditability.                                                                                                                           | [MVP]                                                 |
-| FR-AI-09 | Character consistency: prompts and reference assets are managed so recurring characters look the same across lessons, stories, and worlds.                                                                                                          | [MVP]                                                 |
-| FR-AI-10 | An administrator may author AI content with an external AI assistant of their choosing (Claude, ChatGPT, Cursor, …), connected over the Model Context Protocol. Externally authored content is validated against the same content schemas, enters the same review queue (FR-AI-07), and is attributed to the administrator and the client that submitted it (FR-AI-08).| [MVP+]                                                |
-| FR-AI-11 | **Provider routing:** every AI task (lesson, story, quiz, hints, illustration, narration, review, parent note) is routed to a configured primary provider with a fallback, chosen from Anthropic Claude, Google Gemini and OpenAI. Any provider may be unconfigured; the pipeline runs on whichever keys exist, and with none the MCP route (FR-AI-10) still works. A safety refusal is never retried on another provider. Added 2026-12-16. | [MVP] |
-| FR-AI-12 | **AI review report:** before a draft reaches the review queue, a model from a *different* provider than the author checks it and records a structured report — class fit, NCTB alignment, factual accuracy, language naturalness (English and Bangla), and safety — plus a moderation pre-check. The report informs the human reviewer; it never approves or publishes anything (FR-AI-07). Added 2026-12-16. | [MVP] |
-| FR-AI-13 | **Evaluations:** a versioned golden set of generation briefs per class and subject is run against each provider/prompt version, measuring schema-pass rate, review-report scores, cost and latency; results are kept as a report in the repository. Prompts carry a version recorded on every job. Added 2026-12-16. | [MVP] |
-| FR-AI-14 | **AI observability and cost:** every provider call records provider, model, prompt version, tokens, estimated cost, latency and outcome; admins see usage and cost per provider and task, and daily caps apply per provider. Added 2026-12-16. | [MVP] |
-| FR-AI-15 | **AI parent note:** the weekly report's encouraging note (FR-DASH-05) is written by AI from aggregate figures only — no name, no free text, no identifiers — validated and length-capped, with the rule-based note as fallback. It is shown to parents only. Added 2026-12-16. | [MVP] |
-| FR-AI-16 | **No live AI for children:** nothing a child sees is generated while they use the app. Every AI output shown on the Student Portal (cards, questions, hints, stories, audio, images) was generated ahead of time and approved by a human. Added 2026-12-16. | [MVP — hard requirement] |
+| FR-AI-07 | **Human review gate:** content written with AI help is saved as a draft and becomes visible to students only when an administrator publishes it. **Nothing is ever published automatically.** | [MVP — hard requirement] |
+| ~~FR-AI-08~~ | ~~Logging of generation requests and review decisions~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-09~~ | ~~Character sheets for generated art~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| FR-AI-10 | **Local authoring:** content is written outside the website, on the administrator's own computer with an AI coding assistant, as a file that is checked against the shared content schemas and the class rules before it is saved as a draft in the local database. Tested, published content is then copied to production after a preview and a typed confirmation. The website holds no AI provider and no AI endpoint. Rewritten 2026-12-29. | [MVP] |
+| ~~FR-AI-11~~ | ~~Provider routing~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-12~~ | ~~AI review report~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-13~~ | ~~Evaluations~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-14~~ | ~~AI observability and cost~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| ~~FR-AI-15~~ | ~~AI parent note~~ **Retired 2026-12-29** (resolution 12). | ~~[MVP]~~ |
+| FR-AI-16 | **No live AI for children:** nothing a child sees is generated while they use the app. Added 2026-12-16. | [MVP — hard requirement] |
 
 ### 5.14 Admin Content Management (FR-CMS)
 
@@ -302,7 +302,7 @@ AI generates content at scale; humans gate everything before publication.
 | FR-CMS-02 | Admins can upload audio and image files (stored on the media host, §9). Video upload was removed 2026-12-16. | [MVP] |
 | FR-CMS-03 | Admins can write or edit quiz questions directly.                                                                                                                                                          | [MVP]                                     |
 | FR-CMS-04 | Admins can preview any lesson end-to-end before it goes live.                                                                                                                                              | [MVP]                                     |
-| FR-CMS-05 | A separate **AI review queue** lists all AI-generated content awaiting review; for each item the admin can read the text, listen to the audio, preview images and diagrams, read the AI review report (FR-AI-12), then approve, edit-then-approve, or reject. | [MVP] |
+| ~~FR-CMS-05~~ | ~~AI review queue~~ **Retired 2026-12-29** (resolution 12). Drafts are reviewed in the ordinary editors. | ~~[MVP]~~ |
 | FR-CMS-06 | Approved content is published immediately and becomes available to students; rejected content is logged but never shown to students.                                                                       | [MVP]                                     |
 | FR-CMS-07 | Admins can view platform-wide usage and analytics.                                                                                                                                                         | [MVP — basic; detailed analytics Phase 2] |
 
@@ -340,7 +340,7 @@ AI generates content at scale; humans gate everything before publication.
 | NFR-SAFE-05 | Full account + data deletion on parent request.                                                             |
 | NFR-SAFE-06 | Compliance with **COPPA** and **GDPR** (data minimisation, consent records, right to erasure, data export). |
 | NFR-SAFE-07 | Student portal contains no external links and no mechanisms that navigate the child off-platform.           |
-| NFR-SAFE-08 | No child or parent personal data is sent to any AI provider: prompts contain curriculum text, admin input, and (for the parent note) aggregate figures only. No live model output is shown to a child (FR-AI-16). Added 2026-12-16. |
+| NFR-SAFE-08 | No child or parent personal data is sent to any AI provider: the website calls none, and content files hold curriculum text only. No live model output is shown to a child (FR-AI-16). |
 
 ### 6.3 Performance & Device Targets (NFR-PERF)
 
@@ -365,7 +365,7 @@ AI generates content at scale; humans gate everything before publication.
 
 ### 7.1 Monorepo Layout
 
-The repo is a **pnpm + Turborepo** monorepo: `apps/web` (Next.js — student portal, parent dashboard, admin CMS and public site), `apps/server` (Express REST API, AI pipeline, MCP endpoint) and six shared packages (`ui`, `db`, `types`, `config`, `i18n`, `tokens`). The annotated layout, with what each directory may contain, is in the root [`CLAUDE.md`](../CLAUDE.md#layout--current-state); folder rules are in [`standards/frontend.md`](./standards/frontend.md) and [`standards/backend.md`](./standards/backend.md). Lint and format are **Biome**, repo-wide — there is no ESLint.
+The repo is a **pnpm + Turborepo** monorepo: `apps/web` (Next.js — student portal, parent dashboard, admin CMS and public site), `apps/server` (Express REST API) and six shared packages (`ui`, `db`, `types`, `config`, `i18n`, `tokens`). The annotated layout, with what each directory may contain, is in the root [`CLAUDE.md`](../CLAUDE.md#layout--current-state); folder rules are in [`standards/frontend.md`](./standards/frontend.md) and [`standards/backend.md`](./standards/backend.md). Lint and format are **Biome**, repo-wide — there is no ESLint.
 
 ### 7.2 Stack Summary
 
@@ -377,16 +377,13 @@ The repo is a **pnpm + Turborepo** monorepo: `apps/web` (Next.js — student por
 | Database          | PostgreSQL — Supabase free tier in production      | Single source of truth; relational data + `JSONB` for quiz/activity schemas |
 | ORM / migrations  | Prisma 6                                           | Lives in `packages/db`, consumed by `apps/server`                           |
 | i18n              | i18next (frontend) + per-language asset refs (DB)  | FR-I18N-03                                                                  |
-| AI — text/quizzes | Claude (long-form lessons, stories), Gemini (quizzes, hints, parent note), OpenAI (fallback, moderation) → JSON payloads; or the admin's own assistant over MCP | Routed per task (FR-AI-11); validated against shared schemas in `packages/types`; see [`ai-integration-guide.md`](./ai-integration-guide.md) |
-| AI — images       | Gemini image models, OpenAI images as fallback      | FR-AI-05                                                                    |
-| AI — review       | A different provider than the draft's author, plus OpenAI moderation | FR-AI-12                                                    |
-| AI — audio        | Google Cloud Text-to-Speech (Standard, free tier)  | FR-AI-04                                                                    |
+| Content authoring | Claude Code on the author's computer → JSON files → `content:load` → `content:push` | FR-AI-10; see [`content-authoring-playbook.md`](./content-authoring-playbook.md) |
 | Media hosting     | Cloudinary (free tier)                             | Images and audio                                                            |
 
 ### 7.3 Architectural Principles
 
 1. **Content as data.** Lessons, activities, quizzes, badges, worlds, and languages are database rows + JSON payloads + media URLs. The frontend ships generic engines (lesson player, activity engine, quiz engine) that render whatever the data describes.
-2. **Shared schemas.** JSON schemas / TypeScript types for activities and quizzes live in `packages/types`, shared by the frontend renderer, the backend validator, and the AI generation prompts — one definition, three consumers.
+2. **Shared schemas.** JSON schemas / TypeScript types for activities and quizzes live in `packages/types`, shared by the frontend renderer, the backend validator, and `content:load` — one definition, three consumers.
 3. **Server-authoritative progress.** Rewards, streaks, learning time, and completion are computed/recorded server-side; the client reports events.
 4. **Review-gated publishing.** Content rows carry a status (`draft → in_review → approved/rejected → published`); student queries only ever see `published`.
 
@@ -400,7 +397,7 @@ The schema, its relations and its cascade rules are in [`database-design.md`](./
 - **Curriculum** — `World`, `Subject → Topic → Lesson`, each with per-language `*Translation` rows.
 - **Content engines** — `Activity`, `Quiz → QuizQuestion`, `Story → StoryPage`: versioned `JSONB` definitions plus per-language text and audio.
 - **Progress & rewards** — `LessonProgress`, `QuizResponse`, `RewardLedger` (balances are sums, never stored counters), `Badge`, `Character` / `ChildCharacter`, `Streak`, `SessionEvent` (learning time is aggregated from these events — there is no `LearningTime` table), `WeeklyReport`.
-- **AI pipeline & media** — `AIGenerationJob` (FR-AI-08, FR-AI-10), `AdminAccessToken`, `CharacterSheet`, `MediaAsset` (linked from the owning row by a named foreign key).
+- **Media** — `MediaAsset` (linked from the owning row by a named foreign key).
 
 All content roots carry `status` (the publishing workflow in §7.3).
 
@@ -426,7 +423,7 @@ Within each environment the web and API hosts share one registrable domain, so t
 | Production database     | Supabase free project (PostgreSQL), `ap-south-1`                                 | Pooled connection (:6543) at runtime, direct (:5432) for migrations. Free ceilings: 500 MB, 5 GB egress/month, two active projects — one used. No point-in-time recovery, so a nightly `pg_dump` to S3 is ours.            |
 | Development database    | `postgres:16-alpine` container, no published host port                           | Deliberately disposable and never backed up — wiping and reseeding it is the documented way to rehearse a migration before it reaches `main`. No `pgbouncer` flags on its connection string.                               |
 | Dev environment gating  | Basic auth in `apps/web/proxy.ts`, plus `X-Robots-Tag: noindex` on both dev hosts | Keeps an unreviewed-content build out of search results and casual reach. The API host is deliberately ungated so the OAuth callback is not interrupted; it holds no production data.                                     |
-| Media assets            | Cloudinary free tier, a separate cloud per environment                           | AI-generated images and narration audio, CDN-served (NFR-PERF-02). Separate clouds keep test uploads out of the production media library. No video since 2026-12-16.                                                         |
+| Media assets            | Cloudinary free tier, a separate cloud per environment                           | Images and narration audio, CDN-served (NFR-PERF-02). Separate clouds keep test uploads out of the production media library. No video since 2026-12-16.                                                         |
 | DNS                     | Cloudflare free tier, proxy off                                                   | Five records: three at Vercel, two at the Elastic IP. Route 53 does the same job for $0.50/month.                                                                                                                         |
 | Secrets                 | AWS SSM Parameter Store, `SecureString` under `/kidlearn/prod/` and `/kidlearn/dev/` | Free on the Standard tier; Secrets Manager would be ~$16/month for the same ~35 values. The frontend's non-secret values live in Vercel project settings.                                                                |
 | Images and deploys      | ECR (`linux/arm64`); GitHub Actions via per-environment OIDC roles and SSM Send-Command | Covers the API only — Vercel's Git integration deploys the frontend. No AWS key, SSH key or database credential is stored in GitHub. `main` accepts pull requests only from `dev`, enforced by a required check.  |
@@ -466,13 +463,12 @@ A subset of chapters per book is enough for launch; every chapter is data (FR-CU
 
 - Full five-step lesson experience with explainer cards (FR-LSN-01..07)
 - All four activity types + all four quiz formats, with hints and adaptive difficulty (FR-ACT, FR-QUIZ)
-- Read-aloud narration on demand in English and Bangla (FR-I18N, FR-AI-04, FR-PROF-08)
+- Read-aloud narration on demand in English and Bangla (FR-I18N, FR-PROF-08)
 - Rewards: stars, coins, badges, streaks, character unlocks (FR-GAM)
 - Parent account + child profile management (FR-AUTH, FR-PROF)
 - Parent dashboard with progress + weekly reports (FR-DASH)
 - Server-measured learning time (FR-TIME-06)
-- Multi-provider AI content pipeline with AI review reports, evals, cost tracking and the admin review queue (FR-AI, FR-CMS)
-- AI-written weekly parent note (FR-AI-15)
+- Local content authoring with a previewed push to production (FR-AI-10), and the admin CMS (FR-CMS)
 
 **Explicitly out of MVP scope:** Class 4–5 content, any live AI interaction with children, Arabic/Hindi/Spanish, teacher dashboards and classrooms, school administration, and (potentially late) PDF worksheets / offline downloads / personalised AI stories.
 
@@ -504,7 +500,8 @@ Where the two source documents disagreed, this master document resolves as follo
 8. **Testing:** key-description named no test runner. **Resolution:** Vitest in every package with code to test; CI rules are in [`standards/general.md §5`](./standards/general.md).
 9. **Audience retargeted to Class 1–5 (2026-12-16).** Ages 3–5 are too young for a screen-based learning product to be the right tool, and pre-readers forced every surface to be voice-first. The platform now serves **Class 1–5 (ages 6–10)** on the Bangladesh NCTB primary curriculum; the MVP ships Class 1–3. Consequences: grade levels are Class 1–5 (FR-CURR-02, FR-PROF-02); the UX moves from "visual-first, text-last" to "read first, hear on demand" (Pillar A, NFR-A11Y-01, FR-PROF-08); touch targets and type sizes are re-tuned for older children ([`design.md`](./design.md)); quizzes grow to 5–8 questions. No production child data existed at the time, so no profile migration path is offered beyond mapping old grades to Class 1 in the schema migration. Implementation: specs 42–43.
 10. **Lesson video removed (2026-12-16).** Producing, translating and re-recording narrated video for every lesson in two languages was the most expensive and least maintainable part of the content pipeline, and AI video generation was never production-ready for it (FR-AI-06 was always "partially manual"). Step 2 is now **illustrated explainer cards** (FR-LSN-02): text + illustration or data-driven diagram, generated, reviewed and translated like any other payload. Activities, quizzes, rewards, streaks and stories are unchanged. Implementation: spec 44.
-11. **Multi-provider AI (2026-12-16).** File 37a moved every AI task onto Gemini to stay inside free tiers. With free-tier keys now available for Anthropic, Google and OpenAI, each task goes to the provider that does it best (FR-AI-11), and a second provider reviews every draft (FR-AI-12). The design keeps 37a's constraint as a rule: the pipeline must work on any single key, and caps stay sized below each provider's free quota. Student- and parent-facing AI is limited to pre-generated, human-approved content (FR-AI-16) and an aggregate-only parent note (FR-AI-15). Implementation: specs 45–49.
+11. **Multi-provider AI (2026-12-16).** File 37a moved every AI task onto Gemini to stay inside free tiers. With free-tier keys now available for Anthropic, Google and OpenAI, each task goes to the provider that does it best (FR-AI-11), and a second provider reviews every draft (FR-AI-12). The design keeps 37a's constraint as a rule: the pipeline must work on any single key, and caps stay sized below each provider's free quota. Student- and parent-facing AI is limited to pre-generated, human-approved content (FR-AI-16) and an aggregate-only parent note (FR-AI-15). Implementation: specs 45–49. **Superseded by 12.**
+12. **In-app AI removed (2026-12-29).** There is no budget or API key to run AI inside the website. The generators, AI Queue, AI review report, evals, provider layer, MCP endpoint, access tokens, character sheets and AI parent note are deleted. Content is written locally with Claude Code, tested against the local database, and pushed to production (FR-AI-10). The safety rules stand: a person publishes everything (FR-AI-07), and nothing is generated live (FR-AI-16). New content has no narration for now. Implementation: spec 50.
 
 ---
 

@@ -1,4 +1,4 @@
-import type { Language, MediaKind, Prisma } from "@kidlearn/db";
+import type { Language, MediaKind } from "@kidlearn/db";
 import { v2 as cloudinary, type UploadApiErrorResponse } from "cloudinary";
 import { env } from "../../../config/env.js";
 import { prisma } from "../../../config/prisma.js";
@@ -93,18 +93,12 @@ const mediaSelect = {
   createdAt: true,
 } as const;
 
-export function registerAsset(
-  input: {
-    url: string;
-    kind: MediaKind;
-    language: Language | null;
-    /** The generating job; absent for a browser upload. The review queue and its publish guard depend on it. */
-    aiJobId?: string;
-  },
-  /** The transaction to write inside: the asset row and the job's audit record must land together or not at all. */
-  client: Prisma.TransactionClient = prisma,
-): Promise<MediaAssetDto> {
-  return client.mediaAsset.create({ data: input, select: mediaSelect });
+export function registerAsset(input: {
+  url: string;
+  kind: MediaKind;
+  language: Language | null;
+}): Promise<MediaAssetDto> {
+  return prisma.mediaAsset.create({ data: input, select: mediaSelect });
 }
 
 export type UploadResourceType = "image" | "video";

@@ -14,8 +14,8 @@ import {
 } from "../../../shared/testing/factories.js";
 import { transitionContent, updateLesson } from "./content.service.js";
 
-// Spec 44: card images and narration are URLs inside the explainer, not foreign keys, so the publish guard finds their
-// review jobs with a `url in (…)` lookup on MediaAsset that only a real database can prove.
+// Spec 44: card images and narration are URLs inside the explainer, not foreign keys, so the publish guard checks them
+// with a `url in (…)` lookup on MediaAsset that only a real database can prove.
 
 function fixtureUrls(): string[] {
   return [...JSON.stringify(validExplainer).matchAll(/"url":"([^"]+)"/g)].map(
@@ -59,32 +59,7 @@ describe("publishing a lesson checks its explainer against Postgres", () => {
     expect(details?.urls).toEqual(expect.arrayContaining(fixtureUrls()));
   });
 
-  it("refuses a card picture from an AI job that has not been approved", async () => {
-    const job = await prisma.aIGenerationJob.create({
-      data: { type: "image", status: "awaiting_review", input: {} },
-    });
-    for (const url of fixtureUrls()) {
-      await prisma.mediaAsset.create({
-        data: {
-          url,
-          kind: url.endsWith(".mp3") ? "audio" : "image",
-          aiJobId: url.endsWith(".png") ? job.id : null,
-        },
-      });
-    }
-    const lesson = await approvedLesson(validExplainer);
-
-    expect(await publish(lesson.id)).toMatchObject({
-      code: "AI_REVIEW_REQUIRED",
-      jobId: job.id,
-    });
-    expect(
-      (await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id } }))
-        .status,
-    ).toBe("approved");
-  });
-
-  it("publishes once every card asset is in the library and reviewed", async () => {
+  it("publishes once every card asset is in the library", async () => {
     for (const url of fixtureUrls()) {
       await prisma.mediaAsset.create({
         data: { url, kind: url.endsWith(".mp3") ? "audio" : "image" },
@@ -105,10 +80,10 @@ describe("publishing a lesson checks its explainer against Postgres", () => {
 describe("the publish guard reaches media nested inside a card", () => {
   const nested = explainerWithNestedMediaUrls;
 
-  async function register(urls: string[], aiJobId: string | null = null) {
+  async function register(urls: string[]) {
     for (const url of urls) {
       await prisma.mediaAsset.create({
-        data: { url, kind: url.endsWith(".mp3") ? "audio" : "image", aiJobId },
+        data: { url, kind: url.endsWith(".mp3") ? "audio" : "image" },
       });
     }
   }
@@ -124,20 +99,6 @@ describe("the publish guard reaches media nested inside a card", () => {
     expect(details?.urls).toEqual(
       expect.arrayContaining([nested.diagramImage, nested.bnNarration]),
     );
-  });
-
-  it("refuses narration audio from an AI job that has not been approved", async () => {
-    const job = await prisma.aIGenerationJob.create({
-      data: { type: "audio", status: "awaiting_review", input: {} },
-    });
-    await register([nested.cardImage, nested.diagramImage, nested.enNarration]);
-    await register([nested.bnNarration], job.id);
-    const lesson = await approvedLesson(explainerWithNestedMedia);
-
-    expect(await publish(lesson.id)).toMatchObject({
-      code: "AI_REVIEW_REQUIRED",
-      jobId: job.id,
-    });
   });
 });
 
