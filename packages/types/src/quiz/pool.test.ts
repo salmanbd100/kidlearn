@@ -142,6 +142,64 @@ describe("planServedMix", () => {
     });
   });
 
+  it.each([
+    ["CLASS_1", "default", { medium: 4, hard: 4 }],
+    ["CLASS_4", "default", { medium: 4, hard: 4 }],
+    ["CLASS_1", "low", { medium: 6, hard: 6 }],
+    ["CLASS_5", "low", { medium: 6, hard: 6 }],
+    ["CLASS_1", "low", { easy: 2, medium: 3, hard: 3 }],
+    ["CLASS_1", "low", { easy: 2, medium: 2, hard: 2 }],
+  ] as const)(
+    "%s in the %s band serves exactly the serve size from %j",
+    (grade, band, tiers) => {
+      const skewed = pool(tiers);
+      const mix = planServedMix({
+        pool: skewed,
+        ...BAND_INPUT[band],
+        grade,
+        seed: 5,
+      });
+      expect(mix.questionIds).toHaveLength(QUIZ_SERVED_BY_CLASS[grade]);
+      expect(new Set(mix.questionIds).size).toBe(mix.questionIds.length);
+    },
+  );
+
+  it("serves exactly the serve size from every pool shape larger than it", () => {
+    for (const grade of GRADE_LEVELS) {
+      const served = QUIZ_SERVED_BY_CLASS[grade];
+      for (const band of Object.keys(
+        BAND_INPUT,
+      ) as (keyof typeof BAND_INPUT)[]) {
+        for (let easy = 0; easy <= QUIZ_POOL_BOUNDS.max; easy++) {
+          for (
+            let medium = 0;
+            easy + medium <= QUIZ_POOL_BOUNDS.max;
+            medium++
+          ) {
+            for (
+              let hard = 0;
+              easy + medium + hard <= QUIZ_POOL_BOUNDS.max;
+              hard++
+            ) {
+              if (easy + medium + hard <= served) continue;
+              const shape = pool({ easy, medium, hard });
+              const mix = planServedMix({
+                pool: shape,
+                ...BAND_INPUT[band],
+                grade,
+                seed: 13,
+              });
+              expect(
+                mix.questionIds,
+                `${grade} ${band} ${easy}/${medium}/${hard}`,
+              ).toHaveLength(served);
+            }
+          }
+        }
+      }
+    }
+  });
+
   it("an untagged pool reads as medium and still fills the serve size", () => {
     const untagged = Array.from({ length: 8 }, (_, index) => ({
       id: `q${index}`,

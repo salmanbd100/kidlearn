@@ -198,8 +198,15 @@ function fitToAvailable(target: TierCounts, available: TierCounts): TierCounts {
     medium: Math.min(target.medium, available.medium),
     hard: Math.min(target.hard, available.hard),
   };
+  // Fixed before any borrowing: a tier that has lent past its target is not short.
+  const shortfall: TierCounts = {
+    easy: target.easy - counts.easy,
+    medium: target.medium - counts.medium,
+    hard: target.hard - counts.hard,
+  };
   for (const tier of QUIZ_DIFFICULTIES) {
-    let deficit = target[tier] - counts[tier];
+    let deficit = shortfall[tier];
+    if (deficit === 0) continue;
     const donors =
       tier === "medium"
         ? [...DONORS.medium].sort(
