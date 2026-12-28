@@ -18,7 +18,6 @@ import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
 import { asSlugConflict } from "../../../shared/utils/slug-conflict.js";
 import {
-  assertAiPublishable,
   assertAssetsRegistered,
   assertEditable,
   assertExplainerPresent,
@@ -644,7 +643,6 @@ export async function transitionContent(
             assertExplainerPresent(current.hasExplainer);
           }
           assertAssetsRegistered(current.unregisteredUrls);
-          await assertAiPublishable(current.aiJobIds, tx);
         }
         await writeStatus(tx, resource, id, to, adminId);
       },
@@ -661,55 +659,32 @@ async function readGuardFields(
   id: string,
 ): Promise<GuardFields> {
   const select = { status: true } as const;
-  // Media assets carry their own `aiJobId`; one awaiting review can be linked by a plain edit, so the row's job is not the whole question.
-  const asset = { select: { aiJobId: true } } as const;
 
   if (resource === "worlds") {
-    const row = await tx.world.findUnique({
-      where: { id },
-      select: { ...select, mascotAsset: asset },
-    });
+    const row = await tx.world.findUnique({ where: { id }, select });
     if (!row) throw ApiError.notFound("No such world");
-    return {
-      status: row.status,
-      aiJobIds: [row.mascotAsset?.aiJobId ?? null],
-      unregisteredUrls: [],
-    };
+    return { status: row.status, unregisteredUrls: [] };
   }
 
   if (resource === "subjects") {
     const row = await tx.subject.findUnique({ where: { id }, select });
     if (!row) throw ApiError.notFound("No such subject");
-    return { status: row.status, aiJobIds: [], unregisteredUrls: [] };
+    return { status: row.status, unregisteredUrls: [] };
   }
 
   if (resource === "topics") {
     const row = await tx.topic.findUnique({ where: { id }, select });
     if (!row) throw ApiError.notFound("No such topic");
-    return { status: row.status, aiJobIds: [], unregisteredUrls: [] };
+    return { status: row.status, unregisteredUrls: [] };
   }
 
-  const row = await tx.lesson.findUnique({
-    where: { id },
-    select: {
-      ...select,
-      aiJobId: true,
-      translations: { select: { introAudioAsset: asset } },
-    },
-  });
+  const row = await tx.lesson.findUnique({ where: { id }, select });
   if (!row) throw ApiError.notFound("No such lesson");
-  // Card images and narration are URLs inside the payload, not foreign keys, so the library lookup finds their jobs.
+  // Card images and narration are URLs inside the payload, not foreign keys, so the library lookup checks them.
   const explainer = await readLessonGuard(id, tx);
 
   return {
     status: row.status,
-    aiJobIds: [
-      row.aiJobId ?? null,
-      ...row.translations.map(
-        (translation) => translation.introAudioAsset?.aiJobId ?? null,
-      ),
-      ...explainer.aiJobIds,
-    ],
     unregisteredUrls: explainer.unregisteredUrls,
     hasExplainer: explainer.hasExplainer,
   };
@@ -717,7 +692,6 @@ async function readGuardFields(
 
 type GuardFields = {
   status: ContentStatus;
-  aiJobIds: (string | null)[];
   unregisteredUrls: string[];
   /** Lessons only. */
   hasExplainer?: boolean;

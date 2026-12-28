@@ -7,7 +7,6 @@ import {
   validate,
   validatedQuery,
 } from "../../../shared/middleware/validate.js";
-import { JobBreadcrumbQuerySchema } from "../admin-ai.schema.js";
 import {
   AdminContentIdParamsSchema,
   type AdminContentListQuery,
@@ -16,13 +15,8 @@ import {
   AdminLessonListQuerySchema,
   type AdminTopicListQuery,
   AdminTopicListQuerySchema,
-  CharacterSheetCreateSchema,
-  type CharacterSheetListQuery,
-  CharacterSheetListQuerySchema,
-  CharacterSheetUpdateSchema,
   LessonCreateSchema,
   LessonUpdateSchema,
-  PromoteJobCharactersSchema,
   ReorderSchema,
   SubjectCreateSchema,
   SubjectUpdateSchema,
@@ -32,15 +26,6 @@ import {
   WorldCreateSchema,
   WorldUpdateSchema,
 } from "../admin-content.schema.js";
-import { noteJobEdit } from "../job-breadcrumb.js";
-import {
-  type CharacterSheetDto,
-  createCharacterSheet,
-  listCharacterSheets,
-  type PromotedCharacterSheets,
-  promoteJobCharacters,
-  updateCharacterSheet,
-} from "./character-sheet.service.js";
 import {
   type AdminContentDto,
   type ContentResource,
@@ -64,6 +49,13 @@ import {
   updateTopic,
   updateWorld,
 } from "./content.service.js";
+import {
+  type AdminStoryDto,
+  type AdminStorySummaryDto,
+  getStory,
+  listStories,
+  transitionStory,
+} from "./story.service.js";
 
 export const adminContentRouter = Router();
 
@@ -144,15 +136,11 @@ function mountResource<TCreate, TUpdate>(
     validate({
       params: AdminContentIdParamsSchema,
       body: schemas.update,
-      // `?jobId=…` on a save from the review queue records `edit_then_approve`. Registered for all four
-      // resources so the next generated resource need not remember a per-resource validator.
-      query: JobBreadcrumbQuerySchema,
     }),
     async (req, res, next) => {
       try {
         const admin = adminContext(req);
         const updated = await handlers.update(idParam(req), req.body, admin.id);
-        await noteJobEdit(req, res);
 
         const payload: SuccessEnvelope<AdminContentDto> = { data: updated };
         res.json(payload);
@@ -276,16 +264,31 @@ mountResource(
   { create: createLesson, read: getLesson, update: updateLesson },
 );
 
-// Character sheets sit outside `mountResource`, on this router rather than their own mount.
+// Read and publish only: a story's text is written with `content:load`, which replaces it as a whole.
 adminContentRouter.get(
-  "/character-sheets",
-  validate({ query: CharacterSheetListQuerySchema }),
+  "/stories",
+  validate({ query: AdminContentListQuerySchema }),
   async (_req, res, next) => {
     try {
-      const query = validatedQuery<CharacterSheetListQuery>(res);
+      const { includeArchived } = validatedQuery<AdminContentListQuery>(res);
 
-      const payload: SuccessEnvelope<CharacterSheetDto[]> = {
-        data: await listCharacterSheets(query),
+      const payload: SuccessEnvelope<AdminStorySummaryDto[]> = {
+        data: await listStories({ includeArchived }),
+      };
+      res.json(payload);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminContentRouter.get(
+  "/stories/:id",
+  validate({ params: AdminContentIdParamsSchema }),
+  async (req, res, next) => {
+    try {
+      const payload: SuccessEnvelope<AdminStoryDto> = {
+        data: await getStory(idParam(req)),
       };
       res.json(payload);
     } catch (error) {
@@ -295,48 +298,13 @@ adminContentRouter.get(
 );
 
 adminContentRouter.post(
-  "/character-sheets",
-  validate({ body: CharacterSheetCreateSchema }),
+  "/stories/:id/transition",
+  validate({ params: AdminContentIdParamsSchema, body: TransitionSchema }),
   async (req, res, next) => {
     try {
-      const created = await createCharacterSheet(req.body);
-
-      const payload: SuccessEnvelope<CharacterSheetDto> = { data: created };
-      res.status(201).json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
-
-adminContentRouter.post(
-  "/character-sheets/from-job",
-  validate({ body: PromoteJobCharactersSchema }),
-  async (req, res, next) => {
-    try {
-      const result = await promoteJobCharacters(req.body.jobId);
-
-      const payload: SuccessEnvelope<PromotedCharacterSheets> = {
-        data: result,
+      const payload: SuccessEnvelope<AdminStoryDto> = {
+        data: await transitionStory(idParam(req), req.body.to),
       };
-      res.status(201).json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
-
-adminContentRouter.patch(
-  "/character-sheets/:id",
-  validate({
-    params: AdminContentIdParamsSchema,
-    body: CharacterSheetUpdateSchema,
-  }),
-  async (req, res, next) => {
-    try {
-      const updated = await updateCharacterSheet(idParam(req), req.body);
-
-      const payload: SuccessEnvelope<CharacterSheetDto> = { data: updated };
       res.json(payload);
     } catch (error) {
       next(error);

@@ -170,6 +170,51 @@ export const AdminLessonSummarySchema = AdminLessonSchema.omit({
 
 export type AdminLessonSummary = z.infer<typeof AdminLessonSummarySchema>;
 
+/** A story as the CMS lists it. Stories are written with `pnpm content:load`, so there is no create or edit body. */
+export const AdminStorySummarySchema = z
+  .object({
+    id: z.string(),
+    slug: z.string(),
+    /** The internal label. Per-locale titles live under `translations`. */
+    title: z.string(),
+    theme: z.string(),
+    worldId: z.string(),
+    gradeLevels: z.array(GradeLevelSchema),
+    status: ContentStatusSchema,
+    translations: LocalizedNameSchema,
+    pageCount: z.number().int(),
+    createdAt: IsoDateTimeSchema,
+    updatedAt: IsoDateTimeSchema,
+  })
+  .strict();
+
+export type AdminStorySummary = z.infer<typeof AdminStorySummarySchema>;
+
+/** Everything a reviewer reads before publishing a story. */
+export const AdminStorySchema = AdminStorySummarySchema.extend({
+  /** An empty string where a locale has no moral. */
+  moral: LocalizedNameSchema,
+  coverImageUrl: z.string().nullable(),
+  /** In reading order. */
+  pages: z.array(
+    z
+      .object({
+        pageNumber: z.number().int(),
+        illustrationUrl: z.string().nullable(),
+        /** An empty string where a locale has no text. */
+        text: LocalizedNameSchema,
+      })
+      .strict(),
+  ),
+}).strict();
+
+export type AdminStory = z.infer<typeof AdminStorySchema>;
+
+export const AdminStoryResponseSchema = ok(AdminStorySchema);
+export const AdminStoryListResponseSchema = ok(
+  z.array(AdminStorySummarySchema),
+);
+
 export const AdminWorldResponseSchema = ok(AdminWorldSchema);
 export const AdminWorldListResponseSchema = ok(z.array(AdminWorldSchema));
 export const AdminSubjectResponseSchema = ok(AdminSubjectSchema);
@@ -193,40 +238,3 @@ export const ReorderedIdsSchema = z
 
 export const ReorderedIdsResponseSchema = ok(ReorderedIdsSchema);
 export type ReorderedIds = z.infer<typeof ReorderedIdsSchema>;
-
-/** A character sheet — the stable visual description of one recurring character (FR-AI-09). */
-export const CharacterSheetSchema = z
-  .object({
-    id: z.string(),
-    /** Stable and not editable — it is how an import recognises a saved character. */
-    slug: z.string(),
-    name: z.string(),
-    /** `null` for a character used across every world — a narrator, a child. */
-    worldId: z.string().nullable(),
-    description: z.string(),
-    createdAt: IsoDateTimeSchema,
-    updatedAt: IsoDateTimeSchema,
-  })
-  .strict();
-
-export type CharacterSheet = z.infer<typeof CharacterSheetSchema>;
-
-/** The result of promoting a story generation's cast into sheets. */
-export const PromotedCharacterSheetsSchema = z
-  .object({
-    created: z.array(CharacterSheetSchema),
-    skipped: z.number().int().nonnegative(),
-  })
-  .strict();
-
-export type PromotedCharacterSheets = z.infer<
-  typeof PromotedCharacterSheetsSchema
->;
-
-export const CharacterSheetResponseSchema = ok(CharacterSheetSchema);
-export const CharacterSheetListResponseSchema = ok(
-  z.array(CharacterSheetSchema),
-);
-export const PromotedCharacterSheetsResponseSchema = ok(
-  PromotedCharacterSheetsSchema,
-);

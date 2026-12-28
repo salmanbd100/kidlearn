@@ -9,7 +9,6 @@ import {
 } from "@kidlearn/types";
 import {
   Button,
-  cn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -25,7 +24,6 @@ import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { AttachDialog } from "./AttachDialog";
-import { CharactersTab } from "./CharactersTab";
 import { UploadDialog } from "./UploadDialog";
 
 const KIND_LABELS: Record<AssetKind, string> = {
@@ -43,10 +41,7 @@ type DialogState =
   | { kind: "upload" }
   | { kind: "attach"; asset: MediaAsset };
 
-type Tab = "library" | "characters";
-
 export function MediaScreen() {
-  const [tab, setTab] = useState<Tab>("library");
   const [kind, setKind] = useState<AssetKind>();
   const [language, setLanguage] = useState<Locale>();
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
@@ -60,10 +55,10 @@ export function MediaScreen() {
     isLoadingMore,
     loadMore,
     reload: load,
-  } = useMediaPages(
-    { ...(kind ? { kind } : {}), ...(language ? { language } : {}) },
-    { isEnabled: tab === "library" },
-  );
+  } = useMediaPages({
+    ...(kind ? { kind } : {}),
+    ...(language ? { language } : {}),
+  });
 
   async function handleCopy(asset: MediaAsset) {
     try {
@@ -76,55 +71,23 @@ export function MediaScreen() {
   }
 
   const header = (
-    <div className="flex flex-col gap-4">
-      <AdminPageHeader
-        title="Media"
-        description={
-          tab === "library"
-            ? "Files upload straight to Cloudinary — they never pass through the API."
-            : "The visual descriptions that keep recurring characters recognisable."
-        }
-        actions={
-          tab === "library" ? (
-            <Button
-              type="button"
-              onClick={() => {
-                setNotice(undefined);
-                setDialog({ kind: "upload" });
-              }}
-            >
-              <Upload aria-hidden="true" className="size-4!" />
-              Upload
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <div className="-mt-1 flex gap-1 border-border border-b">
-        <TabButton
-          isActive={tab === "library"}
-          onClick={() => setTab("library")}
+    <AdminPageHeader
+      title="Media"
+      description="Files upload straight to Cloudinary — they never pass through the API."
+      actions={
+        <Button
+          type="button"
+          onClick={() => {
+            setNotice(undefined);
+            setDialog({ kind: "upload" });
+          }}
         >
-          Library
-        </TabButton>
-        <TabButton
-          isActive={tab === "characters"}
-          onClick={() => setTab("characters")}
-        >
-          Characters
-        </TabButton>
-      </div>
-    </div>
+          <Upload aria-hidden="true" className="size-4!" />
+          Upload
+        </Button>
+      }
+    />
   );
-
-  if (tab === "characters") {
-    return (
-      <div className="flex flex-col gap-5">
-        {header}
-        <CharactersTab />
-      </div>
-    );
-  }
 
   if (status === "error") {
     return (
@@ -326,33 +289,6 @@ export function MediaScreen() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function TabButton({
-  isActive,
-  onClick,
-  children,
-}: {
-  isActive: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={isActive}
-      onClick={onClick}
-      className={cn(
-        "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm transition-colors",
-        "focus-ring",
-        isActive
-          ? "border-primary font-medium text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

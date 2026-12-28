@@ -48,31 +48,20 @@ export const ADMIN_GUIDE_SECTIONS: readonly GuideSection[] = [
     content: <GuideText i18nKey="admins.media.p1" />,
   },
   {
-    id: "ai-pipeline",
-    titleKey: "admins.ai.title",
-    docPath: `${MANUAL}#64-the-ai-generation-pipeline`,
+    id: "writing-content",
+    titleKey: "admins.writing.title",
+    docPath: "content-authoring-playbook.md",
     content: (
       <>
-        <GuideText i18nKey="admins.ai.p1" />
-        <GuideText i18nKey="admins.ai.p2" />
-      </>
-    ),
-  },
-  {
-    id: "review-queue",
-    titleKey: "admins.review.title",
-    docPath: `${ADMIN_DOC}#44-flow-b--reviewing-ai-content-the-important-one`,
-    content: (
-      <>
-        <GuideText i18nKey="admins.review.p1" />
+        <GuideText i18nKey="admins.writing.p1" />
         <GuideSteps
           i18nKeys={[
-            "admins.review.approve",
-            "admins.review.edit",
-            "admins.review.reject",
+            "admins.writing.write",
+            "admins.writing.check",
+            "admins.writing.push",
           ]}
         />
-        <GuideText i18nKey="admins.review.p2" />
+        <GuideText i18nKey="admins.writing.p2" />
       </>
     ),
   },

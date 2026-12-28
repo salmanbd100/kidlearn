@@ -1,5 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
-import { Prisma } from "@kidlearn/db";
+import type { Prisma } from "@kidlearn/db";
 import type {
   LocalizedText,
   ReportNoteKey,
@@ -10,7 +9,6 @@ import type {
   WeeklyReportMetrics,
 } from "@kidlearn/types";
 import {
-  hasCurrentConsent,
   readExplainer,
   readWeeklyMetrics,
   WEEKLY_KEY_TERMS_MAX,
@@ -32,19 +30,9 @@ import {
   publishedOnly,
   publishedRelation,
 } from "../../shared/utils/published-for-child.js";
-import { readParentNoteBudget } from "../admin/ai/rate-guard.js";
 import { computeLearningMinutes } from "../progress/learning-time.service.js";
 import { sessionEventRetentionCutoff } from "../progress/session-event-retention.service.js";
 import { STORY_COMPLETION } from "../rewards/reward.service.js";
-import { liveStreakLength } from "../rewards/streak.service.js";
-import {
-  buildParentNoteInput,
-  fillName,
-  readStoredAiNote,
-  type StoredAiNote,
-  type SubjectAccuracy,
-  writeParentNote,
-} from "./weekly-note.js";
 
 // Below this many first attempts, accuracy describes the sample, not the child.
 export const QUIZ_STAR_MIN_ATTEMPTS = 10;
@@ -329,18 +317,9 @@ export function lastCompletedWeekStart(now: Date, timeZone: string): Date {
   return localDateToUtcMidnight(addLocalDays(thisMonday, -DAYS_PER_WEEK));
 }
 
-export interface GenerateWeeklyReportOptions {
-  /**
-   * Ask a model for the parent note (spec 49). Only the cron run's newest week does, and only for a parent whose consent
-   * is current: a parent's read must not wait on a provider, and a backfilled week is history nobody is told about.
-   */
-  withAiNote?: boolean;
-}
-
 export async function generateWeeklyReport(
   childId: string,
   weekStart: Date,
-  options: GenerateWeeklyReportOptions = {},
 ): Promise<void> {
   const { from, to } = weekBounds(weekStart, env.APP_TIMEZONE);
 
@@ -445,173 +424,10 @@ export async function generateWeeklyReport(
   // `InputJsonValue` cannot infer from a named interface.
   const stored = metrics as unknown as Prisma.InputJsonObject;
 
-  const aiNoteField = await aiNoteFieldFor(
-    childId,
-    weekStart,
-    metrics,
-    options.withAiNote === true
-      ? () => draftAiNote(childId, metrics, from, to)
-      : undefined,
-  );
-
   await prisma.weeklyReport.upsert({
     where: { childId_weekStart: { childId, weekStart } },
-    create: { childId, weekStart, metrics: stored, note, ...aiNoteField },
-    update: { metrics: stored, note, ...aiNoteField },
-  });
-}
-
-// A held note stays while the figures it was written from stand: a re-run after the cap is spent would otherwise erase
-// it, and one under the cap would pay for it twice. Once they move, the old note would contradict the card, so it goes.
-async function aiNoteFieldFor(
-  childId: string,
-  weekStart: Date,
-  metrics: WeeklyReportMetrics,
-  draft: (() => Promise<StoredAiNote | undefined>) | undefined,
-): Promise<{ aiNote?: ReturnType<typeof toJsonColumn> }> {
-  const held = await prisma.weeklyReport.findUnique({
-    where: { childId_weekStart: { childId, weekStart } },
-    select: { metrics: true, aiNote: true },
-  });
-  const hasNote = held !== null && readStoredAiNote(held.aiNote) !== undefined;
-
-  if (hasNote) {
-    const heldMetrics = readWeeklyMetrics(held.metrics);
-    if (heldMetrics.success && isDeepStrictEqual(heldMetrics.data, metrics)) {
-      return {};
-    }
-  }
-
-  const drafted = await draft?.();
-  // Nothing held and nothing written: leave the column alone, so a parent's read cannot clear a note the cron run
-  // writes between the lookup and the upsert.
-  if (!hasNote && drafted === undefined) return {};
-  return { aiNote: toJsonColumn(drafted) };
-}
-
-function toJsonColumn(
-  note: StoredAiNote | undefined,
-): Prisma.InputJsonObject | typeof Prisma.DbNull {
-  return note === undefined ? Prisma.DbNull : { ...note };
-}
-
-// Any failure — cap spent, no provider, refusal, a note that fails its checks — is `undefined`, and the report keeps
-// its rule-based note: a parent always gets one.
-async function draftAiNote(
-  childId: string,
-  metrics: WeeklyReportMetrics,
-  from: Date,
-  to: Date,
-): Promise<StoredAiNote | undefined> {
-  try {
-    if ((await readParentNoteBudget()).remaining <= 0) return undefined;
-
-    const [subjects, streak] = await Promise.all([
-      loadSubjectAccuracy(childId, from, to),
-      prisma.streak.findUnique({
-        where: { childId },
-        select: { current: true, lastActivityDate: true },
-      }),
-    ]);
-
-    return await writeParentNote(
-      buildParentNoteInput(
-        metrics,
-        subjects,
-        liveStreakLength(streak, env.APP_TIMEZONE),
-      ),
-    );
-  } catch (error) {
-    logger.warn(
-      { err: error, childId },
-      "AI parent note skipped; rule-based note kept",
-    );
-    return undefined;
-  }
-}
-
-// First-attempt accuracy per subject, by the same rule as `quizAccuracy`. A question whose lesson, topic or subject is
-// not published is left out, as the week's other aggregates leave out unreviewed content.
-async function loadSubjectAccuracy(
-  childId: string,
-  from: Date,
-  to: Date,
-): Promise<SubjectAccuracy[]> {
-  const rows = await prisma.quizResponse.findMany({
-    where: {
-      childId,
-      answeredAt: { gte: from, lt: to },
-      question: { is: { quiz: publishedRelation } },
-    },
-    select: {
-      questionId: true,
-      isCorrect: true,
-      answeredAt: true,
-      question: {
-        select: {
-          quiz: {
-            select: {
-              lesson: {
-                select: {
-                  status: true,
-                  topic: {
-                    select: {
-                      status: true,
-                      subject: {
-                        select: {
-                          id: true,
-                          name: true,
-                          status: true,
-                          translations: {
-                            where: { language: "bn" },
-                            select: { name: true },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
-
-  const bySubject = new Map<
-    string,
-    { subject: LocalizedText; responses: typeof rows }
-  >();
-  for (const row of rows) {
-    const lesson = row.question.quiz.lesson;
-    const subject = lesson?.topic.subject;
-    if (
-      lesson === null ||
-      lesson === undefined ||
-      subject === undefined ||
-      lesson.status !== "published" ||
-      lesson.topic.status !== "published" ||
-      subject.status !== "published"
-    ) {
-      continue;
-    }
-    const entry = bySubject.get(subject.id) ?? {
-      subject: {
-        en: subject.name,
-        bn: subject.translations[0]?.name ?? subject.name,
-      },
-      responses: [],
-    };
-    entry.responses.push(row);
-    bySubject.set(subject.id, entry);
-  }
-
-  return [...bySubject.values()].flatMap(({ subject, responses }) => {
-    const { quizAccuracy, quizFirstAttempts } = firstAttemptAccuracy(responses);
-    return quizAccuracy === null
-      ? []
-      : [{ subject, accuracy: quizAccuracy, questions: quizFirstAttempts }];
+    create: { childId, weekStart, metrics: stored, note },
+    update: { metrics: stored, note },
   });
 }
 
@@ -665,7 +481,6 @@ export const WEEKLY_REPORT_CHILD_BATCH_SIZE = 200;
 // Newest first, generating last week's if missing (FR-DASH-06); the lazy fill is one week only.
 export async function getWeeklyReports(child: {
   id: string;
-  firstName: string;
   createdAt: Date;
 }): Promise<WeeklyReportList> {
   const weekStart = lastCompletedWeekStart(new Date(), env.APP_TIMEZONE);
@@ -692,28 +507,23 @@ export async function getWeeklyReports(child: {
       weekStart: true,
       metrics: true,
       note: true,
-      aiNote: true,
       createdAt: true,
     },
   });
 
   return {
-    reports: rows.flatMap((row) => toWeeklyReport(row, child.firstName) ?? []),
+    reports: rows.flatMap((row) => toWeeklyReport(row) ?? []),
   };
 }
 
 // `metrics` is a `Json` column: a shape change shipped without migrating stored
 // blobs would reach a parent's screen as `undefined` percentages.
-function toWeeklyReport(
-  row: {
-    weekStart: Date;
-    metrics: Prisma.JsonValue;
-    note: string | null;
-    aiNote: Prisma.JsonValue;
-    createdAt: Date;
-  },
-  firstName: string,
-): WeeklyReport | undefined {
+function toWeeklyReport(row: {
+  weekStart: Date;
+  metrics: Prisma.JsonValue;
+  note: string | null;
+  createdAt: Date;
+}): WeeklyReport | undefined {
   const parsed = readWeeklyMetrics(row.metrics);
   if (!parsed.success) {
     logger.warn(
@@ -729,17 +539,8 @@ function toWeeklyReport(
     weekEnd: localWeekEndInclusive(monday).toISOString(),
     metrics: parsed.data,
     note: row.note,
-    aiNote: aiNoteFor(row.aiNote, firstName) ?? null,
     createdAt: row.createdAt.toISOString(),
   };
-}
-
-function aiNoteFor(
-  stored: Prisma.JsonValue,
-  firstName: string,
-): WeeklyReport["aiNote"] | undefined {
-  const note = readStoredAiNote(stored);
-  return note === undefined ? undefined : fillName(note, firstName);
 }
 
 // `lastWeek` is excluded: the caller regenerates it unconditionally, so offering
@@ -783,7 +584,6 @@ export async function generateLastCompletedWeekForAllChildren(): Promise<
       select: {
         id: true,
         createdAt: true,
-        parent: { select: { consentGivenAt: true, consentVersion: true } },
       },
     });
     childrenProcessed += children.length;
@@ -807,10 +607,7 @@ export async function generateLastCompletedWeekForAllChildren(): Promise<
           weeksGenerated += 1;
         }
 
-        // The consent text is what tells a parent the note is AI-drafted, so an outdated acceptance does not cover it.
-        await generateWeeklyReport(child.id, lastWeek, {
-          withAiNote: hasCurrentConsent(child.parent),
-        });
+        await generateWeeklyReport(child.id, lastWeek);
         weeksGenerated += 1;
       } catch (error) {
         childrenFailed += 1;

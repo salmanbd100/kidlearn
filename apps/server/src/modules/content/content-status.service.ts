@@ -37,51 +37,6 @@ export function assertTransition(from: ContentStatus, to: ContentStatus): void {
   });
 }
 
-export function routeToStatus(
-  from: ContentStatus,
-  to: ContentStatus,
-): ContentStatus[] {
-  if (from === to) return [];
-
-  const cameFrom = new Map<ContentStatus, ContentStatus>();
-  const queue: ContentStatus[] = [from];
-  const seen = new Set<ContentStatus>([from]);
-
-  for (
-    let current = queue.shift();
-    current !== undefined;
-    current = queue.shift()
-  ) {
-    for (const next of ALLOWED_TRANSITIONS[current]) {
-      if (seen.has(next)) continue;
-      seen.add(next);
-      cameFrom.set(next, current);
-
-      if (next === to) {
-        const route: ContentStatus[] = [];
-        // Every reached status has a `cameFrom` entry; the `undefined` check satisfies the type.
-        for (
-          let at: ContentStatus | undefined = to;
-          at !== undefined && at !== from;
-          at = cameFrom.get(at)
-        ) {
-          route.unshift(at);
-        }
-        return route;
-      }
-
-      queue.push(next);
-    }
-  }
-
-  throw ApiError.conflict(`No legal route from ${from} to ${to}`, {
-    code: "INVALID_TRANSITION",
-    from,
-    to,
-    allowed: nextStatuses(from),
-  });
-}
-
 export function assertEditable(status: ContentStatus): void {
   if (isContentEditable(status)) return;
 
@@ -95,87 +50,36 @@ export function assertEditable(status: ContentStatus): void {
   );
 }
 
-// FR-AI-07: AI-generated content cannot be published without a recorded human review decision.
-export async function assertAiPublishable(
-  jobIds: readonly (string | null)[],
-  tx: Pick<typeof prisma, "aIGenerationJob"> = prisma,
-): Promise<void> {
-  const pending = [...new Set(jobIds.filter((id) => id !== null))];
-  if (pending.length === 0) return;
-
-  const jobs = await tx.aIGenerationJob.findMany({
-    where: { id: { in: pending } },
-    select: { id: true, status: true, decision: true },
-  });
-  const byId = new Map(jobs.map((job) => [job.id, job]));
-
-  for (const jobId of pending) {
-    // "Cannot happen" via the foreign key, but not a reason to publish unreviewed content if it does.
-    const job = byId.get(jobId);
-    const isApproved =
-      job?.status === "approved" &&
-      (job.decision === "approve" || job.decision === "edit_then_approve");
-
-    if (isApproved) continue;
-
-    throw ApiError.conflict(
-      "AI-generated content requires an approved review decision before publishing (FR-AI-07)",
-      {
-        code: "AI_REVIEW_REQUIRED",
-        jobId,
-        jobStatus: job?.status ?? null,
-        decision: job?.decision ?? null,
-      },
-    );
-  }
-}
-
-// What a publish hop must clear: unreviewed AI jobs and asset URLs outside the media library.
-export type ContentsGuard = { aiJobIds: string[]; unregisteredUrls: string[] };
-
-export async function readQuizGuard(
+/** Asset URLs a quiz's questions link that the media library does not hold; a publish refuses them. */
+export async function readQuizUnregisteredUrls(
   quizId: string,
   tx: Pick<typeof prisma, "quizQuestion" | "mediaAsset"> = prisma,
-): Promise<ContentsGuard> {
+): Promise<string[]> {
   const questions = await tx.quizQuestion.findMany({
     where: { quizId },
-    select: { aiJobId: true, definition: true },
+    select: { definition: true },
   });
 
-  const assets = await readPayloadAssets(
+  return readUnregisteredUrls(
     questions.map((question) => question.definition),
     tx,
   );
-
-  return {
-    aiJobIds: distinctIds([
-      ...questions.map((question) => question.aiJobId),
-      ...assets.aiJobIds,
-    ]),
-    unregisteredUrls: assets.unregisteredUrls,
-  };
 }
 
-export async function readActivityGuard(
+export async function readActivityUnregisteredUrls(
   activityId: string,
   tx: Pick<typeof prisma, "activity" | "mediaAsset"> = prisma,
-): Promise<ContentsGuard> {
+): Promise<string[]> {
   const activity = await tx.activity.findUnique({
     where: { id: activityId },
-    select: { aiJobId: true, definition: true },
+    select: { definition: true },
   });
-  if (!activity) return { aiJobIds: [], unregisteredUrls: [] };
 
-  const assets = await readPayloadAssets([activity.definition], tx);
-
-  return {
-    aiJobIds: distinctIds([activity.aiJobId, ...assets.aiJobIds]),
-    unregisteredUrls: assets.unregisteredUrls,
-  };
+  return activity ? readUnregisteredUrls([activity.definition], tx) : [];
 }
 
 /** A lesson's own guard: its explainer's assets, plus whether it has an explainer that would play (spec 44). */
-export type LessonGuard = ContentsGuard & { hasExplainer: boolean };
+export type LessonGuard = { unregisteredUrls: string[]; hasExplainer: boolean };
 
 export async function readLessonGuard(
   lessonId: string,
@@ -186,12 +90,11 @@ export async function readLessonGuard(
     select: { explainer: true },
   });
   if (!lesson || lesson.explainer === null) {
-    return { aiJobIds: [], unregisteredUrls: [], hasExplainer: false };
+    return { unregisteredUrls: [], hasExplainer: false };
   }
 
-  const assets = await readPayloadAssets([lesson.explainer], tx);
   return {
-    ...assets,
+    unregisteredUrls: await readUnregisteredUrls([lesson.explainer], tx),
     hasExplainer: readExplainer(lesson.explainer).success,
   };
 }
@@ -206,11 +109,6 @@ export function assertExplainerPresent(hasExplainer: boolean): void {
   );
 }
 
-function distinctIds(ids: readonly (string | null)[]): string[] {
-  return [...new Set(ids)].filter((id) => typeof id === "string");
-}
-
-// Same `url` key `withPlaceholderAssets` rewrites, so the two agree on what an asset is.
 export function collectAssetUrls(
   value: unknown,
   into = new Set<string>(),
@@ -226,24 +124,21 @@ export function collectAssetUrls(
   return into;
 }
 
-async function readPayloadAssets(
+async function readUnregisteredUrls(
   definitions: readonly unknown[],
   tx: Pick<typeof prisma, "mediaAsset">,
-): Promise<ContentsGuard> {
+): Promise<string[]> {
   const urls = new Set<string>();
   for (const definition of definitions) collectAssetUrls(definition, urls);
-  if (urls.size === 0) return { aiJobIds: [], unregisteredUrls: [] };
+  if (urls.size === 0) return [];
 
   const assets = await tx.mediaAsset.findMany({
     where: { url: { in: [...urls] } },
-    select: { url: true, aiJobId: true },
+    select: { url: true },
   });
   const known = new Set(assets.map((asset) => asset.url));
 
-  return {
-    aiJobIds: distinctIds(assets.map((asset) => asset.aiJobId)),
-    unregisteredUrls: [...urls].filter((url) => !known.has(url)),
-  };
+  return [...urls].filter((url) => !known.has(url));
 }
 
 // The payload schema accepts any https URL, so this stops links to unreviewed

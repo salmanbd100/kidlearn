@@ -1,6 +1,8 @@
 import type {
   AdminLesson,
   AdminLessonSummary,
+  AdminStory,
+  AdminStorySummary,
   AdminSubject,
   AdminTopic,
   AdminWorld,
@@ -65,17 +67,15 @@ export function createContent<TResult>(
   });
 }
 
-/** `jobId` marks edit-then-approve: the server records `edit_then_approve` on that job in the same request. Omit elsewhere. */
 export function updateContent<TResult>(
   resource: ContentResourceName,
   id: string,
   body: ContentDraft,
-  jobId?: string,
 ): Promise<ApiResult<TResult>> {
-  return apiFetch<TResult>(
-    `${CONTENT_BASE}/${resource}/${id}${listQuery({ jobId })}`,
-    { method: "PATCH", body: JSON.stringify(body) },
-  );
+  return apiFetch<TResult>(`${CONTENT_BASE}/${resource}/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
 }
 
 export function transitionContent<TResult>(
@@ -105,5 +105,28 @@ export function reorderContent(
       ...(parentId ? { parentId } : {}),
       ...(includeArchived ? { includeArchived } : {}),
     }),
+  });
+}
+
+export function fetchStories(
+  options: ListOptions = {},
+): Promise<ApiResult<AdminStorySummary[]>> {
+  return apiFetch<AdminStorySummary[]>(
+    `${CONTENT_BASE}/stories${listQuery(options)}`,
+  );
+}
+
+export function fetchStory(id: string): Promise<ApiResult<AdminStory>> {
+  return apiFetch<AdminStory>(`${CONTENT_BASE}/stories/${id}`);
+}
+
+export function transitionStory(
+  id: string,
+  to: ContentStatusValue,
+): Promise<ApiResult<AdminStory>> {
+  return apiFetch<AdminStory>(`${CONTENT_BASE}/stories/${id}/transition`, {
+    method: "POST",
+    retries: 0,
+    body: JSON.stringify({ to }),
   });
 }

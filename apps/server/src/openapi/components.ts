@@ -3,9 +3,6 @@ import {
   ActivityDefinitionSchema,
   ActivityEventResponseSchema,
   ActivityEventSchema,
-  AdminAccessTokenListResponseSchema,
-  AdminAccessTokenResponseSchema,
-  AdminAccessTokenSchema,
   AdminActivityListResponseSchema,
   AdminActivityResponseSchema,
   AdminActivitySchema,
@@ -25,6 +22,10 @@ import {
   AdminQuizQuestionSchema,
   AdminQuizResponseSchema,
   AdminQuizSchema,
+  AdminStoryListResponseSchema,
+  AdminStoryResponseSchema,
+  AdminStorySchema,
+  AdminStorySummarySchema,
   AdminSubjectListResponseSchema,
   AdminSubjectResponseSchema,
   AdminSubjectSchema,
@@ -34,31 +35,10 @@ import {
   AdminWorldListResponseSchema,
   AdminWorldResponseSchema,
   AdminWorldSchema,
-  AiCapabilitiesResponseSchema,
-  AiCapabilitiesSchema,
-  AiJobAssetSchema,
-  AiJobCountResponseSchema,
-  AiJobCountSchema,
-  AiJobDetailResponseSchema,
-  AiJobDetailSchema,
-  AiJobEntitySchema,
-  AiJobListResponseSchema,
-  AiJobListSchema,
-  AiJobReviewSummarySchema,
-  AiJobSummarySchema,
-  AiReviewResultResponseSchema,
-  AiReviewResultSchema,
-  AiUsageResponseSchema,
-  AiUsageSchema,
   AuthMeResponseSchema,
   AuthMeSchema,
   AvatarCharacterListResponseSchema,
   AvatarCharacterSchema,
-  BatchGenerationRefResponseSchema,
-  BatchGenerationRefSchema,
-  CharacterSheetListResponseSchema,
-  CharacterSheetResponseSchema,
-  CharacterSheetSchema,
   CharacterUnlockListResponseSchema,
   CharacterUnlockSchema,
   ChildProfileListResponseSchema,
@@ -67,9 +47,6 @@ import {
   ChildStatsSchema,
   CompletionStreakSchema,
   ConsentRecordResponseSchema,
-  CreateAdminAccessTokenSchema,
-  CreatedAdminAccessTokenResponseSchema,
-  CreatedAdminAccessTokenSchema,
   DashboardActivityItemSchema,
   DashboardLearningMinutesSchema,
   DashboardSubjectProgressSchema,
@@ -81,8 +58,6 @@ import {
   ErrorEnvelopeSchema,
   ExplainerCardSchema,
   ExplainerSchema,
-  GenerationJobRefResponseSchema,
-  GenerationJobRefSchema,
   HealthResponseSchema,
   HeartbeatResponseSchema,
   HeartbeatSchema,
@@ -101,8 +76,6 @@ import {
   LessonQuizQuestionSchema,
   LessonQuizSchema,
   LocalizedLabelSchema,
-  McpJsonRpcRequestSchema,
-  McpJsonRpcResponseSchema,
   MediaAssetListResponseSchema,
   MediaAssetResponseSchema,
   MediaAssetSchema,
@@ -113,8 +86,6 @@ import {
   ParentSummarySchema,
   PlatformOverviewResponseSchema,
   PlatformOverviewSchema,
-  PromotedCharacterSheetsResponseSchema,
-  PromotedCharacterSheetsSchema,
   QuestionDeletedResponseSchema,
   QuestionDeletedSchema,
   QuizQuestionSchema,
@@ -122,7 +93,6 @@ import {
   QuizScoreSchema,
   ReorderedIdsResponseSchema,
   ReportNoteKeySchema,
-  ReviewReportEnvelopeSchema,
   RewardSummaryResponseSchema,
   RewardSummarySchema,
   RewardTotalsSchema,
@@ -157,21 +127,8 @@ import {
 } from "@kidlearn/types";
 import type { ZodTypeAny } from "zod";
 import {
-  AiJobListQuerySchema,
-  GenerateIllustrationsSchema,
-  GenerateLessonSchema,
-  GenerateNarrationSchema,
-  GenerateQuizSchema,
-  GenerateStorySchema,
-  JobBreadcrumbQuerySchema,
-  RejectJobSchema,
-} from "../modules/admin/admin-ai.schema.js";
-import {
-  CharacterSheetCreateSchema,
-  CharacterSheetUpdateSchema,
   LessonCreateSchema,
   LessonUpdateSchema,
-  PromoteJobCharactersSchema,
   ReorderSchema,
   SubjectCreateSchema,
   SubjectUpdateSchema,
@@ -311,8 +268,6 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminIdentityResponse: AdminIdentityResponseSchema,
   PlatformOverview: PlatformOverviewSchema,
   PlatformOverviewResponse: PlatformOverviewResponseSchema,
-  AiUsage: AiUsageSchema,
-  AiUsageResponse: AiUsageResponseSchema,
 
   // Request schemas are the objects `validate()` runs, so a `.strict()` body rejecting `status` is rejected in the document too.
   AdminWorldCreateBody: WorldCreateSchema,
@@ -338,17 +293,13 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminLessonSummary: AdminLessonSummarySchema,
   AdminLessonResponse: AdminLessonResponseSchema,
   AdminLessonListResponse: AdminLessonListResponseSchema,
+  AdminStorySummary: AdminStorySummarySchema,
+  AdminStory: AdminStorySchema,
+  AdminStoryResponse: AdminStoryResponseSchema,
+  AdminStoryListResponse: AdminStoryListResponseSchema,
   ReorderedIdsResponse: ReorderedIdsResponseSchema,
 
   // Prompt input, not content, so no schema carries a `status`; nothing student-facing reads the table.
-  AdminCharacterSheetCreateBody: CharacterSheetCreateSchema,
-  AdminCharacterSheetUpdateBody: CharacterSheetUpdateSchema,
-  AdminPromoteJobCharactersBody: PromoteJobCharactersSchema,
-  CharacterSheet: CharacterSheetSchema,
-  CharacterSheetResponse: CharacterSheetResponseSchema,
-  CharacterSheetListResponse: CharacterSheetListResponseSchema,
-  PromotedCharacterSheets: PromotedCharacterSheetsSchema,
-  PromotedCharacterSheetsResponse: PromotedCharacterSheetsResponseSchema,
 
   // The Cloudinary-host rule on `url` is a Zod `.refine()`, invisible in the schema, so the operation description states it.
   MediaSignUploadBody: SignUploadSchema,
@@ -383,48 +334,7 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminBadgeResponse: AdminBadgeResponseSchema,
   AdminBadgeListResponse: AdminBadgeListResponseSchema,
 
-  // The response is deliberately a job reference, not the lesson written; see the operation description.
-  AiGenerateLessonBody: GenerateLessonSchema,
-  // Story and quiz generators answer with the same job reference.
-  AiGenerateStoryBody: GenerateStorySchema,
-  AiGenerateQuizBody: GenerateQuizSchema,
-  GenerationJobRef: GenerationJobRefSchema,
-  GenerationJobRefResponse: GenerationJobRefResponseSchema,
-  // Media generators create n jobs and report how many pairs were skipped, hence a different schema.
-  AiGenerateNarrationBody: GenerateNarrationSchema,
-  AiGenerateIllustrationsBody: GenerateIllustrationsSchema,
-  BatchGenerationRef: BatchGenerationRefSchema,
-  BatchGenerationRefResponse: BatchGenerationRefResponseSchema,
-
-  // `AiJobDetail.input` and `.rawOutput` are `unknown` on purpose: the audit record's shape differs per generator and changes with prompts.
-  AiJobListQuery: AiJobListQuerySchema,
-  AiJobRejectBody: RejectJobSchema,
-  JobBreadcrumbQuery: JobBreadcrumbQuerySchema,
-  AiJobReviewSummary: AiJobReviewSummarySchema,
-  ReviewReportEnvelope: ReviewReportEnvelopeSchema,
-  AiJobSummary: AiJobSummarySchema,
-  AiJobEntity: AiJobEntitySchema,
-  AiJobAsset: AiJobAssetSchema,
-  AiJobDetail: AiJobDetailSchema,
-  AiJobDetailResponse: AiJobDetailResponseSchema,
-  AiJobList: AiJobListSchema,
-  AiJobListResponse: AiJobListResponseSchema,
-  AiJobCount: AiJobCountSchema,
-  AiJobCountResponse: AiJobCountResponseSchema,
-  AiReviewResult: AiReviewResultSchema,
-  AiReviewResultResponse: AiReviewResultResponseSchema,
-  AiCapabilities: AiCapabilitiesSchema,
-  AiCapabilitiesResponse: AiCapabilitiesResponseSchema,
-
   // The secret appears in the create response alone; the listed shape has only its display prefix.
-  AdminAccessTokenCreateBody: CreateAdminAccessTokenSchema,
-  AdminAccessToken: AdminAccessTokenSchema,
-  AdminAccessTokenResponse: AdminAccessTokenResponseSchema,
-  AdminAccessTokenListResponse: AdminAccessTokenListResponseSchema,
-  CreatedAdminAccessToken: CreatedAdminAccessTokenSchema,
-  CreatedAdminAccessTokenResponse: CreatedAdminAccessTokenResponseSchema,
-  McpJsonRpcRequest: McpJsonRpcRequestSchema,
-  McpJsonRpcResponse: McpJsonRpcResponseSchema,
 
   // Response shapes only: no endpoint accepts a reward amount or type.
   RewardTotals: RewardTotalsSchema,
@@ -462,12 +372,6 @@ export const SECURITY_SCHEMES = {
     scheme: "bearer",
     description:
       "`Authorization: Bearer <CRON_SECRET>`. A static shared secret from the server's environment, not a token anyone signs in for. **Try it out** in this page will not work for these operations unless you paste the secret yourself.",
-  },
-  adminAccessToken: {
-    type: "http",
-    scheme: "bearer",
-    description:
-      "`Authorization: Bearer klat_…`. An admin access token from `POST /api/admin/access-tokens`, accepted by `POST /mcp` and nowhere under `/api`. Draft-only by scope: it reads curriculum and creates drafts for review, and cannot approve or publish anything.",
   },
 } as const;
 
@@ -556,21 +460,6 @@ export const TAGS = [
       "The media library: images and audio, held as Cloudinary delivery URLs (file 33, FR-CMS-02).\n\n**No file byte passes through this API.** The browser asks `POST /api/admin/media/sign` for a signature, `POST`s the file straight to Cloudinary, then registers the URL it got back with `POST /api/admin/media`. Not an optimisation — this service runs on a free tier that sleeps and has no disk, so proxying a large file through it would be a request that times out on a cold start.\n\nThe visible consequence is that an upload is two requests and can half-fail. That trade is deliberate: a file uploaded but never registered is an orphan that costs storage and is collectable; the reverse — a row pointing at nothing — is content a child cannot play.",
   },
   {
-    name: "Admin CMS: Characters",
-    description:
-      'Character sheets: the **stable visual description** of one recurring character, whose only consumer is the illustration prompt (FR-AI-09).\n\nThey exist because an image model is stateless — it draws whatever one prompt says and remembers nothing about the picture it drew a second ago, so "the rabbit" on page 3 and "the rabbit" on page 7 come back as two different rabbits. `POST /api/admin/ai/generate/illustrations` prepends every applicable sheet\'s `description` verbatim to every page\'s prompt, and that is the whole mechanism.\n\n**These rows are not content and carry no `status`.** Nothing under `/api/content/*` reads this table, so there is nothing for the publishing workflow to protect — which is why they sit outside the transition machinery, ordering, translations and the `updatedBy` stamp the four curriculum resources share.\n\nNot to be confused with the `Characters` tag, which is the avatars a *child* wears.',
-  },
-  {
-    name: "Admin AI",
-    description:
-      "AI content generation (files 34–37, FR-AI-01..08). An administrator describes what they want; a Gemini call writes it; the result lands in the review queue as **draft** rows and a job row, and stops there.\n\n**No endpoint on this surface can publish, and it is the schema rather than the code that guarantees it.** Every generated row takes the `draft` default on its `status` column, and status moves on one path only — `POST /api/admin/content/{resource}/{id}/transition`, behind which `published` is reachable from `approved` and nowhere else. A child therefore cannot see generated content until a person has read it (FR-AI-07).\n\n**Every generation is auditable.** The `AIGenerationJob` row keeps the exact system and user prompts the model saw, both verbatim attempts — a schema failure buys exactly one retry, with the validation errors fed back — and the tokens all of it cost, successful or not (FR-AI-08).\n\n**The model is never asked for prose.** It answers against a response schema generated from the same Zod objects the renderer draws from and the admin editors validate against, so there is no free text to parse and no second description of a payload shape to drift (FR-AI-03).\n\nGeneration is awaited inside the request: this deployment has no worker and no queue, so a background job would be a promise it could not keep. The reply is a job reference in any case, which is what makes a queue a later change nobody has to notice.",
-  },
-  {
-    name: "MCP",
-    description:
-      "Content authoring with an administrator's own AI assistant — Claude, Cursor, VS Code, Gemini CLI and others that take a bearer token; ChatGPT and claude.ai connectors need OAuth, which is not built yet — over the Model Context Protocol (file 41, FR-AI-10).\n\n**One endpoint, `POST /mcp`, outside `/api`**, because an MCP client is configured with a single URL. It speaks JSON-RPC: the assistant lists the tools, reads the curriculum and the authoring rules, writes a lesson, story or quiz on the admin's own subscription, and submits it. A valid submission is validated against the same content schemas in-app generation uses and becomes an `AIGenerationJob` with `source: \"mcp\"` in `awaiting_review` — the same queue, the same reviewers, the same approve and reject.\n\n**No tool can approve, reject, publish, edit published content or read anything about a parent or child.** The human gate is unchanged (FR-AI-07).\n\nAuthenticated by an admin access token (`adminAccessToken` scheme), minted from a signed-in CMS session under `/api/admin/access-tokens`. Every request re-checks the token and the admin behind it. Mounted only when `MCP_ENABLED=true`.",
-  },
-  {
     name: "Jobs",
     description:
       "Work an external scheduler triggers, authenticated by a shared secret rather than a session — the caller is cron-job.org, which has nobody to sign in as (see the `cronSecret` scheme). Every job here only ever **recomputes** something the server already owns, and none of them read per-child data out: with a static credential sitting in a third party's configuration field, there is no human for a response to be scoped to.",
@@ -595,9 +484,6 @@ export const TAG_GROUPS = [
       "Admin CMS: Curriculum",
       "Admin CMS: Editors",
       "Admin CMS: Media",
-      "Admin CMS: Characters",
-      "Admin AI",
-      "MCP",
     ],
   },
   { name: "Automation", tags: ["Jobs"] },

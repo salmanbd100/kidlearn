@@ -1,21 +1,10 @@
 import {
   errorResponse,
   INTERNAL_RESPONSE,
-  jsonRequestBody,
   jsonResponse,
   UNAUTHORIZED_RESPONSE,
-  VALIDATION_RESPONSE,
 } from "../components.js";
-import { AI_USAGE_EXAMPLE } from "../examples.js";
-import { pathParam, queryParam, type RouteDoc } from "../route-doc.js";
-
-const ACCESS_TOKEN_FORBIDDEN_RESPONSE = errorResponse(
-  "Authenticated, but not as an administrator — or as one with a linked Google account. Tokens are minted from a password session only.",
-  ["FORBIDDEN"],
-);
-
-const ACCESS_TOKENS_INTRO =
-  "Admin access tokens are the credential an AI assistant uses for `POST /mcp` (file 41, FR-AI-10). Mounted only when `MCP_ENABLED=true`. Each admin sees and revokes only their own.";
+import type { RouteDoc } from "../route-doc.js";
 
 export const ADMIN_ROUTES: RouteDoc[] = [
   {
@@ -77,130 +66,6 @@ export const ADMIN_ROUTES: RouteDoc[] = [
         "403": errorResponse(
           "Authenticated, but not an administrator. See `GET /api/admin/me`.",
           ["FORBIDDEN"],
-        ),
-        "500": INTERNAL_RESPONSE,
-      },
-    },
-  },
-  {
-    method: "get",
-    path: "/api/admin/analytics/ai-usage",
-    operation: {
-      operationId: "getAiUsage",
-      tags: ["Admin"],
-      summary: "AI calls, tokens and estimated cost",
-      description: [
-        "What the admin analytics page's AI usage card renders (FR-AI-14, spec 49): calls, tokens, estimated cost, failure and fallback rates per provider, and calls, cost and latency percentiles per task and provider, over the last 7 or 30 days in `APP_TIMEZONE`, today included. Read from the `AIProviderCall` ledger, one row per provider request.",
-        "",
-        "**`estimatedCostUsd` is a list-price estimate, not a bill** (spec 45 D7). Free-tier calls cost nothing; the figure says what they *would* cost, which is what tells an operator which task to move if a free tier ends. A call whose model has no price in `providers/pricing.ts` is never counted as `0`: its `provider:model` is listed in `unpricedModels`, and a group with no priced call at all answers `null`.",
-        "",
-        "`failureRate` is the share of calls whose outcome is not `ok` — rate limits, server errors, timeouts, refusals, `max_tokens`, and answers rejected afterwards (`schema_invalid`, which includes a parent note that failed its checks). `fallbackRate` is the share made because an earlier provider in the route failed. Both are `0`–`1`.",
-        "",
-        "`capsToday` is today's use of each per-provider daily cap (`AI_<BUCKET>_JOBS_PER_DAY_<PROVIDER>`), counted in requests; `parentNotesToday` is the weekly parent note's own cap, which sits outside them.",
-        "",
-        "**Aggregates only.** The ledger holds no prompt or output text and nothing about a child or parent (NFR-SAFE-08), so neither does this.",
-      ].join("\n"),
-      parameters: [
-        {
-          ...queryParam("days", "The window: the last 7 or 30 local days.", {
-            type: "integer",
-            enum: [7, 30],
-            default: 7,
-          }),
-          required: false,
-        },
-      ],
-      responses: {
-        "200": jsonResponse(
-          "Usage over the window, with today's cap use.",
-          "AiUsageResponse",
-          AI_USAGE_EXAMPLE,
-        ),
-        "400": VALIDATION_RESPONSE,
-        "401": UNAUTHORIZED_RESPONSE,
-        "403": errorResponse(
-          "Authenticated, but not an administrator. See `GET /api/admin/me`.",
-          ["FORBIDDEN"],
-        ),
-        "500": INTERNAL_RESPONSE,
-      },
-    },
-  },
-  {
-    method: "get",
-    path: "/api/admin/access-tokens",
-    operation: {
-      operationId: "listAdminAccessTokens",
-      tags: ["MCP"],
-      summary: "List your access tokens",
-      description: [
-        ACCESS_TOKENS_INTRO,
-        "",
-        "Newest first, revoked and expired ones included so the history of what was issued stays visible. Never the secret: `prefix` is the first characters of it, enough to tell two tokens apart. `lastUsedAt` is updated at most every five minutes.",
-      ].join("\n"),
-      responses: {
-        "200": jsonResponse(
-          "The caller's tokens.",
-          "AdminAccessTokenListResponse",
-        ),
-        "401": UNAUTHORIZED_RESPONSE,
-        "403": ACCESS_TOKEN_FORBIDDEN_RESPONSE,
-        "500": INTERNAL_RESPONSE,
-      },
-    },
-  },
-  {
-    method: "post",
-    path: "/api/admin/access-tokens",
-    operation: {
-      operationId: "createAdminAccessToken",
-      tags: ["MCP"],
-      summary: "Create an access token",
-      description: [
-        ACCESS_TOKENS_INTRO,
-        "",
-        "**The response carries the secret once.** Only its SHA-256 is stored, so it cannot be shown again — lose it and create another. Sent with `Cache-Control: no-store`.",
-        "",
-        "**Lifetime: 7 days by default, 30 at most — longer than the 12-hour admin session, deliberately.** An assistant's configuration is pasted once, and a token can do far less than a session: read curriculum names and create drafts for review, nothing under `/api`, no approval, no publishing, no parent or child data. Every `/mcp` call re-checks that the token is unrevoked and unexpired and that its admin still exists and has no linked Google account.",
-      ].join("\n"),
-      requestBody: jsonRequestBody("AdminAccessTokenCreateBody"),
-      responses: {
-        "201": jsonResponse(
-          "The token, and its secret in `secret` — the only time the secret is sent.",
-          "CreatedAdminAccessTokenResponse",
-        ),
-        "400": VALIDATION_RESPONSE,
-        "401": UNAUTHORIZED_RESPONSE,
-        "403": ACCESS_TOKEN_FORBIDDEN_RESPONSE,
-        "409": errorResponse(
-          "The caller already holds `MAX_ACTIVE_ACCESS_TOKENS` (10) unrevoked, unexpired tokens. Revoke one first.",
-          ["CONFLICT"],
-        ),
-        "500": INTERNAL_RESPONSE,
-      },
-    },
-  },
-  {
-    method: "delete",
-    path: "/api/admin/access-tokens/{id}",
-    operation: {
-      operationId: "revokeAdminAccessToken",
-      tags: ["MCP"],
-      summary: "Revoke an access token",
-      description:
-        "Stops the token working on the next `/mcp` call. The row is kept with `revokedAt` set, so the list still shows what was issued. Revoking a revoked token answers `200` with it unchanged.",
-      parameters: [pathParam("id", "`AdminAccessToken.id`.")],
-      responses: {
-        "200": jsonResponse(
-          "The token as it now stands.",
-          "AdminAccessTokenResponse",
-        ),
-        "400": VALIDATION_RESPONSE,
-        "401": UNAUTHORIZED_RESPONSE,
-        "403": ACCESS_TOKEN_FORBIDDEN_RESPONSE,
-        "404": errorResponse(
-          "No token with that id belongs to the caller. Another admin's token is a `404` too: whether a credential id exists is not something to confirm to anyone else.",
-          ["NOT_FOUND"],
         ),
         "500": INTERNAL_RESPONSE,
       },

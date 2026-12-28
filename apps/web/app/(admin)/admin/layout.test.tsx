@@ -15,10 +15,6 @@ const api = vi.hoisted(() => ({
   fetchPlatformOverview: vi.fn(),
   adminSignIn: vi.fn(),
   adminSignOut: vi.fn(),
-  // The shell polls this for the AI Queue badge.
-  fetchAiJobCount: vi.fn(),
-  // Read once by the layout so screens can hide Generate buttons this deployment cannot serve.
-  fetchAiCapabilities: vi.fn(),
 }));
 
 let pathname: string = ADMIN_ROUTES.analytics;
@@ -29,7 +25,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/features/admin/api/admin-api", () => api);
-vi.mock("@/features/admin/api/ai-api", () => api);
 
 const { default: AdminCmsLayout } = await import("./layout");
 
@@ -53,24 +48,10 @@ beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset();
 
   api.fetchAdminMe.mockResolvedValue({ ok: true, data: ADMIN });
-  api.fetchAiJobCount.mockResolvedValue({
-    ok: true,
-    data: { awaitingReview: 0 },
-  });
-  api.fetchAiCapabilities.mockResolvedValue({
-    ok: true,
-    data: {
-      text: { lesson: true, story: true, quiz: true },
-      image: true,
-      narration: true,
-      providers: [{ id: "gemini", configured: true }],
-      mcp: { enabled: false, oauth: false, url: null, draftsPerDay: 30 },
-    },
-  });
 });
 
 describe("AdminCmsLayout", () => {
-  it("renders the page and the six-section rail for a signed-in admin", async () => {
+  it("renders the page and the section rail for a signed-in admin", async () => {
     renderLayout();
 
     expect(await screen.findByText("curriculum tree")).toBeInTheDocument();
@@ -138,38 +119,6 @@ describe("AdminCmsLayout", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     // A dead server is not a signed-out admin, and redirecting would hide the cause.
     expect(router.replace).not.toHaveBeenCalled();
-  });
-
-  it("does not poll the review count for a signed-out visitor", async () => {
-    // An unauthenticated poll is a 401 a minute; the guard keeps the shell unmounted until there is a session.
-    api.fetchAdminMe.mockResolvedValue({
-      ok: false,
-      error: {
-        code: "UNAUTHORIZED",
-        message: "Authentication required",
-        status: 401,
-      },
-    });
-
-    renderLayout();
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith(ADMIN_ROUTES.login),
-    );
-
-    expect(api.fetchAiJobCount).not.toHaveBeenCalled();
-  });
-
-  it("badges the AI Queue with what the shell polled", async () => {
-    api.fetchAiJobCount.mockResolvedValue({
-      ok: true,
-      data: { awaitingReview: 4 },
-    });
-
-    renderLayout();
-
-    expect(
-      await screen.findByText("4 jobs awaiting review"),
-    ).toBeInTheDocument();
   });
 
   it("signs the admin out when a later request comes back 401 (R-12)", async () => {

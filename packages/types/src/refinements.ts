@@ -134,8 +134,8 @@ function normaliseForMatch(text: string): string {
 }
 
 /**
- * True when any locale of `hint` contains any locale of `answer` as a whole word or phrase. Shared by the
- * payload refinement, the AI generator's retry check (spec 46) and the eval scorer (spec 47). The boundary
+ * True when any locale of `hint` contains any locale of `answer` as a whole word or phrase. Used by the
+ * payload refinement, so the editor and `content:load` refuse the same hints. The boundary
  * counts combining marks as part of a word, so a Bangla answer is not matched inside a longer word.
  */
 export function hintRevealsAnswer(

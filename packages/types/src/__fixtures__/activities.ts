@@ -144,7 +144,7 @@ export const invalidDragDropWrongVersion: unknown = {
   schemaVersion: 2,
 };
 
-/** Capital A as three strokes; one `M` per stroke and `strokeOrder` indexes them (reused by AI prompt examples). */
+/** Capital A as three strokes; one `M` per stroke and `strokeOrder` indexes them. */
 export const validTrace: TraceActivity = {
   schemaVersion: 1,
   type: "trace",

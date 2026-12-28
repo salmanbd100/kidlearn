@@ -8,15 +8,11 @@ import {
   BookCheck,
   type LucideIcon,
   RefreshCw,
-  Sparkles,
   TriangleAlert,
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { AiUsageCard } from "@/features/admin/analytics/AiUsageCard";
 import { fetchPlatformOverview } from "@/features/admin/api/admin-api";
-import { fetchAiJobCount } from "@/features/admin/api/ai-api";
-import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
 import { AdminStatCard } from "@/features/admin/ui/AdminStatCard";
@@ -39,7 +35,6 @@ const CARDS: ReadonlyArray<{
 
 export function AnalyticsScreen() {
   const [overview, setOverview] = useState<PlatformOverview | undefined>();
-  const [awaitingReview, setAwaitingReview] = useState<number>();
   const [status, setStatus] = useState<
     "loading" | "waking" | "ready" | "error"
   >("loading");
@@ -47,16 +42,10 @@ export function AnalyticsScreen() {
   const load = useCallback(async () => {
     setStatus("loading");
 
-    const [result, count] = await Promise.all([
-      fetchPlatformOverview({
-        // The API sleeps on its free tier; say so rather than show a spinner that looks broken.
-        onColdStart: () => setStatus("waking"),
-      }),
-      fetchAiJobCount(),
-    ]);
-
-    // The queue card is a convenience; its failure leaves the platform counters standing.
-    setAwaitingReview(count.ok ? count.data.awaitingReview : undefined);
+    const result = await fetchPlatformOverview({
+      // The API sleeps on its free tier; say so rather than show a spinner that looks broken.
+      onColdStart: () => setStatus("waking"),
+    });
 
     if (result.ok) {
       setOverview(result.data);
@@ -133,26 +122,6 @@ export function AnalyticsScreen() {
           ))}
         </div>
       )}
-
-      {awaitingReview === undefined ? null : (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-semibold text-foreground text-sm">
-            Needs your attention
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <AdminStatCard
-              label="Awaiting review"
-              icon={Sparkles}
-              value={String(awaitingReview)}
-              tone={awaitingReview > 0 ? "attention" : "default"}
-              href={ADMIN_ROUTES.aiQueue}
-              linkLabel="Open the AI Queue"
-            />
-          </div>
-        </section>
-      )}
-
-      <AiUsageCard />
     </div>
   );
 }

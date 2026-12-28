@@ -23,13 +23,11 @@ import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
 import {
-  assertAiPublishable,
   assertAssetsRegistered,
   assertEditable,
   assertTransition,
-  type ContentsGuard,
-  readActivityGuard,
-  readQuizGuard,
+  readActivityUnregisteredUrls,
+  readQuizUnregisteredUrls,
 } from "../../content/content-status.service.js";
 import type {
   ActivityUpsertBody,
@@ -655,15 +653,9 @@ export async function transitionEditorContent(
   await withSerializationRetry(() =>
     prisma.$transaction(
       async (tx) => {
-        const current = await readEditorGuardFields(tx, resource, id);
-        assertTransition(current.status, to);
+        assertTransition(await readEditorStatus(tx, resource, id), to);
         if (to === "published") {
-          const contents = await readContentsGuard(tx, resource, id);
-          assertAssetsRegistered(contents.unregisteredUrls);
-          await assertAiPublishable(
-            [...current.aiJobIds, ...contents.aiJobIds],
-            tx,
-          );
+          assertAssetsRegistered(await readUnregisteredUrls(tx, resource, id));
         }
         await writeEditorStatus(tx, resource, id, to);
       },
@@ -674,44 +666,15 @@ export async function transitionEditorContent(
   return READ_BY_RESOURCE[resource](id);
 }
 
-async function readEditorGuardFields(
+// Needed only by the publish hop: a quiz's questions and an activity's payload link media by URL.
+function readUnregisteredUrls(
   tx: EditorWriter,
   resource: EditorResource,
   id: string,
-): Promise<{ status: ContentStatus; aiJobIds: string[] }> {
-  const select = { status: true, aiJobId: true } as const;
-  // A badge has no job, but its icon may be a generated image still awaiting review.
-  const row = await (resource === "quizzes"
-    ? tx.quiz.findUnique({ where: { id }, select })
-    : resource === "activities"
-      ? tx.activity.findUnique({ where: { id }, select })
-      : tx.badge
-          .findUnique({
-            where: { id },
-            select: { status: true, iconAsset: { select: { aiJobId: true } } },
-          })
-          .then(
-            (badge) =>
-              badge && {
-                status: badge.status,
-                aiJobId: badge.iconAsset?.aiJobId ?? null,
-              },
-          ));
-
-  if (!row) throw ApiError.notFound(`No such ${SINGULAR[resource]}`);
-
-  return { status: row.status, aiJobIds: row.aiJobId ? [row.aiJobId] : [] };
-}
-
-// Needed only by the publish hop: a quiz's questions and an activity's payload answer for their own jobs and linked assets.
-function readContentsGuard(
-  tx: EditorWriter,
-  resource: EditorResource,
-  id: string,
-): Promise<ContentsGuard> {
-  if (resource === "quizzes") return readQuizGuard(id, tx);
-  if (resource === "activities") return readActivityGuard(id, tx);
-  return Promise.resolve({ aiJobIds: [], unregisteredUrls: [] });
+): Promise<string[]> {
+  if (resource === "quizzes") return readQuizUnregisteredUrls(id, tx);
+  if (resource === "activities") return readActivityUnregisteredUrls(id, tx);
+  return Promise.resolve([]);
 }
 
 async function readEditorStatus(
@@ -719,7 +682,16 @@ async function readEditorStatus(
   resource: EditorResource,
   id: string,
 ): Promise<ContentStatus> {
-  return (await readEditorGuardFields(tx, resource, id)).status;
+  const args = { where: { id }, select: { status: true } } as const;
+  const row = await (resource === "quizzes"
+    ? tx.quiz.findUnique(args)
+    : resource === "activities"
+      ? tx.activity.findUnique(args)
+      : tx.badge.findUnique(args));
+
+  if (!row) throw ApiError.notFound(`No such ${SINGULAR[resource]}`);
+
+  return row.status;
 }
 
 // `"quizzes".slice(0, -1)` is `"quizze"`, so the names are spelled out.

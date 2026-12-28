@@ -92,10 +92,4 @@ describe("useMediaPages", () => {
       "asset-500",
     ]);
   });
-
-  it("fetches nothing while disabled", () => {
-    renderHook(() => useMediaPages({}, { isEnabled: false }));
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 });

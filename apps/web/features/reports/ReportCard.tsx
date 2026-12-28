@@ -36,10 +36,7 @@ export function ReportCard({ report }: ReportCardProps) {
   // The web app and the API deploy, and roll back, separately: an API from before spec 49 sends no `keyTerms`.
   const keyTerms: WeeklyReport["metrics"]["keyTerms"] | undefined =
     metrics.keyTerms;
-  // The AI note when the weekly run wrote one (FR-AI-15); the rule-based note otherwise, and for every older week.
-  const noteText =
-    report.aiNote?.[locale] ??
-    t(`reports.notes.${metrics.noteKey}`, metrics.noteParams);
+  const noteText = t(`reports.notes.${metrics.noteKey}`, metrics.noteParams);
 
   return (
     <section

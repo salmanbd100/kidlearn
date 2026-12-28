@@ -135,63 +135,11 @@ Secret** (e.g. `aB3dE5fG7hI9jK1lM3nO5pQ7rS9`) into your sheet.
 
 ✅ **Check:** three values in your sheet, none of them blank.
 
-## Step 10 · 🌐 Google keys — Gemini and Text-to-Speech
+## Step 10 · Retired
 
-**Cost:** Gemini is $0 on the free tier (rate-limited, no bill). Text-to-Speech
-needs a billing account, but lesson audio stays inside Google's free monthly
-character quota; past it, Google bills per character. Add a small budget alert
-in **Google Cloud → Billing → Budgets & alerts** too, just as [Step 4](02-accounts.md) does for
-AWS.
-
-**Why:** Gemini writes AI content for admins to review; Text-to-Speech makes
-the lesson audio.
-
-1. **Gemini key:** <https://aistudio.google.com/apikey> → **Create API key**.
-   Free. Save as `GEMINI_API_KEY`.
-2. **Text-to-Speech key:** Google Cloud Console → pick your project →
-   search **Cloud Text-to-Speech API** → **Enable** (needs a billing account
-   on the project). Then **APIs & Services → Credentials → Create credentials →
-   API key**. Click the new key → **API restrictions → Restrict key** → choose
-   **Cloud Text-to-Speech API** → Save. Save as `GOOGLE_TTS_API_KEY`.
-   *Why restrict:* if the key ever leaks, it can only make speech, nothing else.
-
-✅ **Check:** two keys in your sheet. Both start with `AIza`, e.g.
-`AIzaSyD4x9…` — they look alike, so label them carefully.
-
-## Step 10b · 🌐 Optional — Anthropic and OpenAI keys
-
-> **Only once spec 45 has shipped.** Before that the server reads neither key,
-> so skip this step; come back to it when the release notes for spec 45 say so.
-> Both keys are optional for good: the server runs on whichever AI keys exist,
-> and with none the admins still write content with their own assistant over MCP.
-
-**Cost:** aim for $0. Use whatever free or trial credit each provider offers.
-If one asks for prepaid credit before it issues a key, buy the smallest amount
-it allows, and in both consoles set the **monthly spend limit to the lowest
-value it accepts** (0 where it allows 0). The server's own per-provider daily
-caps sit below that ([runbook §12](../runbook.md#ai-providers-spec-45)).
-
-**Why:** each AI task goes to the provider that does it best — Claude writes
-lessons, explainer cards and stories; OpenAI is the fallback for text and
-images, reads English narration if Google's voice fails, and runs the free
-moderation check on every draft. A second provider also reviews each draft, so
-the review is not the author marking its own work (FR-AI-11, FR-AI-12).
-
-1. **Anthropic key:** <https://console.anthropic.com> → sign in → **Settings →
-   Limits**: set the monthly spend limit. Then **API keys → Create key**, name
-   it `kidlearn prod`. Save as `ANTHROPIC_API_KEY`.
-2. **OpenAI key:** <https://platform.openai.com> → sign in → **Settings →
-   Limits**: set the monthly budget. Then **API keys → Create new secret key**,
-   name it `kidlearn prod`, project **Default project**. Save as
-   `OPENAI_API_KEY`.
-
-Each key is shown **once** — copy it into your sheet before closing the
-dialog. Dev, if you build it, gets **separate** keys
-([Step 29](11-dev-environment.md)), so an afternoon of testing never eats production's quota.
-
-✅ **Check:** your sheet has an `ANTHROPIC_API_KEY` starting `sk-ant-` and an
-`OPENAI_API_KEY` starting `sk-`, or a note that you skipped either — both are
-fine. Both consoles show a spend limit.
+This step made Google AI and text-to-speech keys. The website no longer uses any AI
+service ([file 50](../implementation/50-remove-ai-local-content-flow.md)), so there is
+nothing to do. If you made those keys, revoke them.
 
 ## Step 11 · 🌐 Two backup monitors — healthchecks.io
 

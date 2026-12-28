@@ -4,7 +4,7 @@ import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminSidebar } from "./AdminSidebar";
 
 describe("AdminSidebar", () => {
-  it("renders exactly the eight CMS sections, in order", () => {
+  it("renders exactly the six CMS sections, in order", () => {
     render(<AdminSidebar pathname={ADMIN_ROUTES.analytics} />);
 
     const links = screen.getAllByRole("link");
@@ -13,8 +13,6 @@ describe("AdminSidebar", () => {
       "Stories",
       "Media",
       "Badges",
-      "AI Queue",
-      "AI assistants",
       "Analytics",
       "Curriculum guide",
     ]);
@@ -27,9 +25,9 @@ describe("AdminSidebar", () => {
       "href",
       ADMIN_ROUTES.curriculum,
     );
-    expect(screen.getByRole("link", { name: "AI Queue" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Stories" })).toHaveAttribute(
       "href",
-      ADMIN_ROUTES.aiQueue,
+      ADMIN_ROUTES.stories,
     );
     expect(
       screen.getByRole("link", { name: "Curriculum guide" }),
@@ -89,68 +87,5 @@ describe("AdminSidebar", () => {
     );
 
     expect(screen.getByText("Reviewer One")).toBeInTheDocument();
-  });
-  describe("the AI Queue badge", () => {
-    it("shows the count on the AI Queue item", () => {
-      render(
-        <AdminSidebar
-          pathname={ADMIN_ROUTES.analytics}
-          badges={{ [ADMIN_ROUTES.aiQueue]: 3 }}
-        />,
-      );
-
-      expect(screen.getByRole("link", { name: /AI Queue/ })).toHaveTextContent(
-        "3",
-      );
-    });
-
-    it("says what the number counts, not just the number", () => {
-      // "AI Queue 3" alone tells a screen-reader user nothing about the 3.
-      render(
-        <AdminSidebar
-          pathname={ADMIN_ROUTES.analytics}
-          badges={{ [ADMIN_ROUTES.aiQueue]: 3 }}
-        />,
-      );
-
-      expect(screen.getByText("3 jobs awaiting review")).toBeInTheDocument();
-    });
-
-    it("reads as one job in the singular", () => {
-      render(
-        <AdminSidebar
-          pathname={ADMIN_ROUTES.analytics}
-          badges={{ [ADMIN_ROUTES.aiQueue]: 1 }}
-        />,
-      );
-
-      expect(screen.getByText("1 job awaiting review")).toBeInTheDocument();
-    });
-
-    it("renders nothing at zero, so an empty queue is silent", () => {
-      render(
-        <AdminSidebar
-          pathname={ADMIN_ROUTES.analytics}
-          badges={{ [ADMIN_ROUTES.aiQueue]: 0 }}
-        />,
-      );
-
-      expect(
-        screen.getByRole("link", { name: "AI Queue" }),
-      ).toBeInTheDocument();
-    });
-
-    it("leaves the other sections unbadged", () => {
-      render(
-        <AdminSidebar
-          pathname={ADMIN_ROUTES.analytics}
-          badges={{ [ADMIN_ROUTES.aiQueue]: 3 }}
-        />,
-      );
-
-      expect(
-        screen.getByRole("link", { name: "Curriculum" }),
-      ).toBeInTheDocument();
-    });
   });
 });

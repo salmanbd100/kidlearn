@@ -40,7 +40,6 @@ const store = vi.hoisted(() => ({
   children: [] as {
     id: string;
     createdAt: Date;
-    parent: { consentGivenAt: Date | null; consentVersion: string | null };
   }[],
   reports: [] as unknown[],
   events: [] as EventRow[],
@@ -118,7 +117,6 @@ function child(id: string, createdAt = CREATED_LAST_WEEK) {
   return {
     id,
     createdAt,
-    parent: { consentGivenAt: null, consentVersion: null },
   };
 }
 
@@ -383,14 +381,12 @@ describe("POST /api/admin/jobs/weekly-reports — generation", () => {
 
     await runJob();
 
-    // The credential is a static secret, so of the parent only the consent record is read, never who they are.
+    // The credential is a static secret, so nothing about the parent is read.
     expect(db.parentFindUnique).not.toHaveBeenCalled();
     expect(db.childFindMany.mock.calls[0][0].select).toEqual({
       id: true,
       // Decides which weeks the child may have a report for.
       createdAt: true,
-      // Decides whether the week's figures may go to a model (spec 49).
-      parent: { select: { consentGivenAt: true, consentVersion: true } },
     });
   });
 });

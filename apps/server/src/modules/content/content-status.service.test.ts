@@ -3,37 +3,21 @@
  * whether something a five-year-old can see may become visible, and the
  * `rejected → published` cell in particular must stay refused.
  *
- * The matrix is pure data. `assertAiPublishable` (FR-AI-07) reads the creating
- * job, so that part stubs `config/prisma.js` under the general.md §5 stub
- * exception: one `jobs` array tests write into (rule 1), refusals asserted by
- * `details.code` and job state (rule 2). That the guard runs on a real publish is
- * asserted over HTTP in `modules/admin/content/content.routes.test.ts` and
- * `modules/admin/ai/ai-review.routes.test.ts` (rule 4).
+ * The matrix is pure data. The library lookup reads Prisma, stubbed under the
+ * general.md §5 exception; `content.service.db.test.ts` proves it on Postgres.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../shared/errors/errors.js";
+import { describe, expect, it, vi } from "vitest";
 
 const store = vi.hoisted(() => ({
-  jobs: [] as { id: string; status: string; decision: string | null }[],
-  questions: [] as {
-    quizId: string;
-    aiJobId: string | null;
-    definition?: unknown;
-  }[],
-  mediaAssets: [] as { url: string; aiJobId: string | null }[],
+  questions: [] as { quizId: string; definition: unknown }[],
+  mediaAssets: [] as { url: string }[],
 }));
 
 vi.mock("../../config/prisma.js", () => ({
   prisma: {
-    aIGenerationJob: {
-      findMany: async ({ where }: { where: { id: { in: string[] } } }) =>
-        store.jobs.filter((job) => where.id.in.includes(job.id)),
-    },
     quizQuestion: {
       findMany: async ({ where }: { where: { quizId: string } }) =>
-        store.questions
-          .filter((one) => one.quizId === where.quizId)
-          .map((one) => ({ aiJobId: one.aiJobId, definition: one.definition })),
+        store.questions.filter((one) => one.quizId === where.quizId),
     },
     mediaAsset: {
       findMany: async ({ where }: { where: { url: { in: string[] } } }) =>
@@ -44,15 +28,13 @@ vi.mock("../../config/prisma.js", () => ({
 
 const {
   ALLOWED_TRANSITIONS,
-  assertAiPublishable,
   assertEditable,
   assertTransition,
   CONTENT_STATUS_VALUES,
   canTransition,
   nextStatuses,
   collectAssetUrls,
-  readQuizGuard,
-  routeToStatus,
+  readQuizUnregisteredUrls,
 } = await import("./content-status.service.js");
 
 // The matrix written out by hand rather than read back from `ALLOWED_TRANSITIONS`.
@@ -224,189 +206,28 @@ describe("nextStatuses", () => {
   });
 });
 
-describe("assertAiPublishable", () => {
-  beforeEach(() => {
-    store.jobs = [];
-    store.questions = [];
-  });
-
-  it("lets human-authored content through without reading any job", async () => {
-    // No job row exists, so a lookup would answer `null` and throw; resolving proves the null `aiJobId` short-circuits.
-    await expect(assertAiPublishable([null])).resolves.toBeUndefined();
-    await expect(assertAiPublishable([])).resolves.toBeUndefined();
-  });
-
-  const CASES: Array<{
-    label: string;
-    status: string;
-    decision: string | null;
-    isPublishable: boolean;
-  }> = [
-    {
-      label: "still awaiting review, undecided",
-      status: "awaiting_review",
-      decision: null,
-      isPublishable: false,
-    },
-    {
-      label: "edited but not yet approved",
-      status: "awaiting_review",
-      decision: "edit_then_approve",
-      isPublishable: false,
-    },
-    {
-      label: "approved outright",
-      status: "approved",
-      decision: "approve",
-      isPublishable: true,
-    },
-    {
-      label: "approved after an edit",
-      status: "approved",
-      decision: "edit_then_approve",
-      isPublishable: true,
-    },
-    {
-      label: "rejected",
-      status: "rejected",
-      decision: "reject",
-      isPublishable: false,
-    },
-    {
-      label: "approved in status but carrying no decision",
-      status: "approved",
-      decision: null,
-      isPublishable: false,
-    },
-    {
-      label: "failed before it produced anything",
-      status: "failed",
-      decision: null,
-      isPublishable: false,
-    },
-  ];
-
-  for (const one of CASES) {
-    it(`${one.isPublishable ? "allows" : "refuses"} a publish when the job is ${one.label}`, async () => {
-      store.jobs.push({
-        id: "job-1",
-        status: one.status,
-        decision: one.decision,
-      });
-
-      const guard = assertAiPublishable(["job-1"]);
-
-      if (one.isPublishable) {
-        await expect(guard).resolves.toBeUndefined();
-        return;
-      }
-
-      await expect(guard).rejects.toThrow(ApiError);
-      await guard.catch((error: unknown) => {
-        const thrown = error as ApiError;
-        expect(thrown.statusCode).toBe(409);
-        expect(thrown.details).toMatchObject({
-          code: "AI_REVIEW_REQUIRED",
-          jobId: "job-1",
-          jobStatus: one.status,
-          decision: one.decision,
-        });
-      });
-    });
-  }
-
-  it("refuses when the row names a job that is not there", async () => {
-    // Unreachable through the foreign key, but still not a reason to publish unreviewed content.
-    await expect(assertAiPublishable(["missing"])).rejects.toThrow(ApiError);
-  });
-
-  it("refuses when any one of several jobs is undecided", async () => {
-    // A hand-created quiz whose questions a later generation job wrote: the quiz's
-    // own job is approved and the questions' job is not, so publishing it would publish the questions.
-    store.jobs.push(
-      { id: "job-container", status: "approved", decision: "approve" },
-      { id: "job-questions", status: "awaiting_review", decision: null },
-    );
-
-    const guard = assertAiPublishable(["job-container", "job-questions"]);
-
-    await expect(guard).rejects.toThrow(ApiError);
-    await guard.catch((error: unknown) => {
-      expect((error as ApiError).details).toMatchObject({
-        code: "AI_REVIEW_REQUIRED",
-        jobId: "job-questions",
-      });
-    });
-  });
-
-  it("reads a job once however many rows name it", async () => {
-    store.jobs.push({ id: "job-1", status: "approved", decision: "approve" });
-
-    await expect(
-      assertAiPublishable(["job-1", "job-1", null, "job-1"]),
-    ).resolves.toBeUndefined();
-  });
-});
-
-describe("readQuizGuard", () => {
-  const LIBRARY_IMAGE =
-    "https://res.cloudinary.com/test-cloud/image/upload/a.png";
-
-  beforeEach(() => {
-    store.questions = [];
-    store.mediaAssets = [];
-  });
-
-  it("collects the distinct jobs that wrote a quiz's questions", async () => {
-    store.questions.push(
-      { quizId: "quiz-1", aiJobId: "job-a" },
-      { quizId: "quiz-1", aiJobId: "job-a" },
-      { quizId: "quiz-1", aiJobId: "job-b" },
-      { quizId: "quiz-1", aiJobId: null },
-      { quizId: "quiz-2", aiJobId: "job-c" },
-    );
-
-    const guard = await readQuizGuard("quiz-1");
-
-    expect(guard.aiJobIds.sort()).toEqual(["job-a", "job-b"]);
-  });
-
-  it("answers nothing for a hand-written quiz", async () => {
-    store.questions.push({ quizId: "quiz-1", aiJobId: null });
-
-    expect(await readQuizGuard("quiz-1")).toEqual({
-      aiJobIds: [],
-      unregisteredUrls: [],
-    });
-  });
-
-  it("answers for the job behind a library image a question links to", async () => {
-    store.mediaAssets.push({ url: LIBRARY_IMAGE, aiJobId: "job-image" });
-    store.questions.push({
-      quizId: "quiz-1",
-      aiJobId: null,
-      definition: { image: { kind: "image", url: LIBRARY_IMAGE } },
-    });
-
-    expect((await readQuizGuard("quiz-1")).aiJobIds).toEqual(["job-image"]);
-  });
-
+describe("readQuizUnregisteredUrls", () => {
   it("names every link the library does not hold", async () => {
-    store.mediaAssets.push({ url: LIBRARY_IMAGE, aiJobId: null });
-    store.questions.push({
-      quizId: "quiz-1",
-      aiJobId: null,
-      definition: {
-        options: [
-          { image: { kind: "image", url: LIBRARY_IMAGE } },
-          {
-            image: { kind: "image", url: "https://tracker.example.com/p.png" },
-          },
-        ],
+    const library = "https://res.cloudinary.com/test-cloud/image/upload/a.png";
+    store.mediaAssets = [{ url: library }];
+    store.questions = [
+      {
+        quizId: "quiz-1",
+        definition: {
+          options: [
+            { image: { kind: "image", url: library } },
+            {
+              image: {
+                kind: "image",
+                url: "https://tracker.example.com/p.png",
+              },
+            },
+          ],
+        },
       },
-    });
+    ];
 
-    expect((await readQuizGuard("quiz-1")).unregisteredUrls).toEqual([
+    expect(await readQuizUnregisteredUrls("quiz-1")).toEqual([
       "https://tracker.example.com/p.png",
     ]);
   });
@@ -431,63 +252,5 @@ describe("collectAssetUrls", () => {
       "https://a/en.mp3",
       "https://a/x.png",
     ]);
-  });
-});
-
-describe("routeToStatus", () => {
-  it("routes a draft to published through review and approval", () => {
-    expect(routeToStatus("draft", "published")).toEqual([
-      "in_review",
-      "approved",
-      "published",
-    ]);
-  });
-
-  it("routes a draft to rejected through review", () => {
-    expect(routeToStatus("draft", "rejected")).toEqual([
-      "in_review",
-      "rejected",
-    ]);
-  });
-
-  it("routes a row somebody published back round to rejected", () => {
-    // `published → in_review` is not in the matrix, so rejecting live content used to throw and roll back.
-    expect(routeToStatus("published", "rejected")).toEqual([
-      "draft",
-      "in_review",
-      "rejected",
-    ]);
-  });
-
-  it("routes an approved row to rejected without passing through published", () => {
-    expect(routeToStatus("approved", "rejected")).toEqual([
-      "draft",
-      "in_review",
-      "rejected",
-    ]);
-  });
-
-  it("can reach rejected from every status", () => {
-    for (const from of CONTENT_STATUS_VALUES) {
-      expect(() => routeToStatus(from, "rejected")).not.toThrow();
-    }
-  });
-
-  it("walks no hops when the row is already there", () => {
-    // The diagonal is empty so an audit trail cannot claim a review nobody performed; the route must not re-stamp.
-    expect(routeToStatus("rejected", "rejected")).toEqual([]);
-  });
-
-  it("returns only legal hops, whatever the route", () => {
-    for (const from of CONTENT_STATUS_VALUES) {
-      for (const to of CONTENT_STATUS_VALUES) {
-        let at = from;
-        for (const hop of routeToStatus(from, to)) {
-          expect(canTransition(at, hop)).toBe(true);
-          at = hop;
-        }
-        expect(at).toBe(to);
-      }
-    }
   });
 });

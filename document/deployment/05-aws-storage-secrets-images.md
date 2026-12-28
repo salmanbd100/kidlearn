@@ -120,32 +120,9 @@ parameter**. For **each** row below:
 | `/kidlearn/prod/CLOUDINARY_CLOUD_NAME` | from [Step 9](04-database-and-services.md) |
 | `/kidlearn/prod/CLOUDINARY_API_KEY` | from [Step 9](04-database-and-services.md) |
 | `/kidlearn/prod/CLOUDINARY_API_SECRET` | from [Step 9](04-database-and-services.md) |
-| `/kidlearn/prod/GEMINI_API_KEY` | from [Step 10](04-database-and-services.md) — optional since file 41; see below |
-| `/kidlearn/prod/GOOGLE_TTS_API_KEY` | from [Step 10](04-database-and-services.md) |
-| `/kidlearn/prod/ANTHROPIC_API_KEY` | from [Step 10b](04-database-and-services.md) — **optional**; set a monthly spend limit in the Anthropic Console first; see below |
-| `/kidlearn/prod/OPENAI_API_KEY` | from [Step 10b](04-database-and-services.md) — **optional**; set a monthly spend limit in the OpenAI dashboard first; see below |
 | `/kidlearn/prod/BACKUP_S3_BUCKET` | bucket name only, **no** `s3://`, e.g. `kidlearn-backups-salman-2026` |
 | `/kidlearn/prod/BACKUP_HEARTBEAT_URL` | backup ping URL from [Step 11](04-database-and-services.md) |
 | `/kidlearn/prod/WEEKLY_REPORTS_HEARTBEAT_URL` | weekly ping URL from [Step 11](04-database-and-services.md) |
-
-*Skipping Gemini?* Since file 41 the server boots without `GEMINI_API_KEY`:
-admins write content with their own AI assistant over MCP instead, and the CMS
-hides the Gemini Generate buttons. SSM will not store an empty value, so to skip
-Gemini leave the parameter out entirely and expect **15 names** in the check
-below rather than 16. Turning MCP on is one more parameter,
-`/kidlearn/prod/MCP_ENABLED` = `true`, which you can add later
-([runbook "AI assistants over MCP"](../runbook.md#ai-assistants-over-mcp-file-41));
-it adds one name to the check.
-
-*Anthropic and OpenAI?* Same rule as Gemini: leave a parameter out to skip
-that provider — the server routes around any missing key (FR-AI-11). Before
-you store either key, set a **monthly spend limit** in that provider's console:
-the server's per-provider daily caps stop a runaway loop, but only the
-provider's own limit stops a bill if the key leaks. Note the limit in
-[runbook §12](../runbook.md#12-ceilings-and-limits-worth-knowing-before-they-bite). The
-count below **excludes** both; add one name for each you created. Optional
-routing overrides (`AI_ROUTE_<TASK>`) are SSM parameters too and add a name
-each — the list is in [runbook §4](../runbook.md#4-where-every-value-lives).
 
 *Why placeholders for Google?* The Google sign-in client needs the live
 website address to exist first. You come back and replace them in [Step 22](06-server.md).
@@ -166,8 +143,7 @@ aws ssm get-parameters-by-path --path /kidlearn/prod/ --region ap-south-1 --quer
 line → `sort` puts them in A–Z order. The first lines look like
 `/kidlearn/prod/BACKUP_HEARTBEAT_URL`, `/kidlearn/prod/BACKUP_S3_BUCKET`, …
 
-You see **exactly 16 names** (15 if you skipped Gemini; one more for each
-optional `MCP_*`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `AI_ROUTE_*` parameter you added), spelled as in the table. A typo here shows up much
+You see **exactly 14 names**, spelled as in the table. A typo here shows up much
 later as "the server will not start", so look carefully now.
 
 > **Created them in the wrong region?** The check above prints nothing, or
@@ -217,7 +193,7 @@ later as "the server will not start", so look carefully now.
 
 **Cost:** $0.
 
-**Why:** admins (who approve AI content) cannot sign up on the website — on
+**Why:** admins cannot sign up on the website — on
 purpose. This script is the only way to make one. It needs all the production
 secrets, so it reads them from Parameter Store for this one run only.
 

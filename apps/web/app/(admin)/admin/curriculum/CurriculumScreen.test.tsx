@@ -199,7 +199,7 @@ describe("CurriculumScreen messages", () => {
 
 describe("the detail panel", () => {
   it.each([
-    [null, "a seed"],
+    [null, "a script"],
     ["admin-me", "you"],
     ["admin-other", "another admin"],
   ])(

@@ -36,14 +36,12 @@ export function createQuiz(
   });
 }
 
-/** `jobId`: the edit-then-approve breadcrumb — see `updateContent`. */
 export function createQuestion(
   quizId: string,
   body: { format: QuizQuestionType; definition: unknown },
-  jobId?: string,
 ): Promise<ApiResult<AdminQuizQuestion>> {
   return apiFetch<AdminQuizQuestion>(
-    `${CONTENT_BASE}/quizzes/${quizId}/questions${listQuery({ jobId })}`,
+    `${CONTENT_BASE}/quizzes/${quizId}/questions`,
     { method: "POST", retries: 0, body: JSON.stringify(body) },
   );
 }
@@ -52,10 +50,9 @@ export function replaceQuestion(
   quizId: string,
   questionId: string,
   body: { format: QuizQuestionType; definition: unknown },
-  jobId?: string,
 ): Promise<ApiResult<AdminQuizQuestion>> {
   return apiFetch<AdminQuizQuestion>(
-    `${CONTENT_BASE}/quizzes/${quizId}/questions/${questionId}${listQuery({ jobId })}`,
+    `${CONTENT_BASE}/quizzes/${quizId}/questions/${questionId}`,
     { method: "PATCH", retries: 0, body: JSON.stringify(body) },
   );
 }
@@ -64,10 +61,9 @@ export function replaceQuestion(
 export function deleteQuestion(
   quizId: string,
   questionId: string,
-  jobId?: string,
 ): Promise<ApiResult<QuestionDeleted>> {
   return apiFetch<QuestionDeleted>(
-    `${CONTENT_BASE}/quizzes/${quizId}/questions/${questionId}${listQuery({ jobId })}`,
+    `${CONTENT_BASE}/quizzes/${quizId}/questions/${questionId}`,
     { method: "DELETE", retries: 0 },
   );
 }

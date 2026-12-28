@@ -30,7 +30,6 @@ function report(
       noteParams: { count: lessonsCompleted },
     },
     note: null,
-    aiNote: null,
     createdAt: "2026-08-17T02:00:00.000Z",
   } satisfies WeeklyReport;
 }

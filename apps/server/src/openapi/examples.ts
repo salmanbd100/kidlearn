@@ -67,6 +67,10 @@ export const WORLD_LIST_EXAMPLE = {
   },
 };
 
+const PARENT_ID = "clx8k2p9a0000qz7f2l3m4n5b";
+const STORY_ID = "clx8k2p9a0016qz7f9a2c4e8f";
+const TOPIC_ID = "clx8k2p9a0017qz7f1b3d5f9g";
+
 export const LESSON_DETAIL_EXAMPLE = {
   data: {
     lesson: {
@@ -306,149 +310,6 @@ export const DASHBOARD_SUMMARY_EXAMPLE = {
   },
 };
 
-export const AI_JOB_LIST_EXAMPLE = {
-  data: {
-    jobs: [
-      {
-        id: "clx8k2p9a0014qz7f7y9a2c6d",
-        type: "lesson",
-        status: "awaiting_review",
-        decision: null,
-        source: "mcp",
-        // Null for MCP: the assistant's model is self-reported in `client`, never trusted as provenance.
-        provider: null,
-        model: null,
-        requestedBy: "Ayesha Rahman",
-        // Self-reported by the MCP client: a label for the reviewer, not an identity.
-        client: { name: "claude-code", version: "2.1.0" },
-        gradeLevels: ["CLASS_1"],
-        languages: ["en", "bn"],
-        entityLabel: "Count to Ten",
-        review: {
-          status: "complete",
-          minScore: 3,
-          flagged: false,
-          moderationStatus: "complete",
-        },
-        createdAt: "2026-09-05T11:03:17.442Z",
-        reviewedAt: null,
-      },
-      {
-        id: "clx8k2p9a0015qz7f8z1b3d7e",
-        type: "image",
-        status: "approved",
-        decision: "edit_then_approve",
-        source: "in_app",
-        provider: "gemini",
-        model: "gemini-2.5-flash-image",
-        requestedBy: null,
-        client: null,
-        gradeLevels: ["CLASS_1", "CLASS_2"],
-        languages: ["en"],
-        // Null where the generated row was deleted, or for a batch naming no single entity.
-        entityLabel: null,
-        // Media jobs are never reviewed by the judge.
-        review: null,
-        createdAt: "2026-09-04T08:41:52.010Z",
-        reviewedAt: "2026-09-04T14:19:33.774Z",
-      },
-      {
-        id: "clx8k2p9a0019qz7f4d6f8h2j",
-        type: "quiz",
-        status: "awaiting_review",
-        decision: null,
-        source: "in_app",
-        provider: "gemini",
-        model: "gemini-3.6-flash",
-        requestedBy: "Ayesha Rahman",
-        client: null,
-        gradeLevels: ["CLASS_3"],
-        languages: ["en", "bn"],
-        entityLabel: "Parts of a plant",
-        // No second provider had a key, so nobody but the author could have judged it.
-        review: {
-          status: "skipped",
-          minScore: null,
-          flagged: false,
-          moderationStatus: "skipped",
-        },
-        createdAt: "2026-09-05T12:20:01.003Z",
-        reviewedAt: null,
-      },
-    ],
-    total: 3,
-  },
-};
-
-export const AI_JOB_DETAIL_EXAMPLE = {
-  data: {
-    id: "clx8k2p9a0018qz7f3c5e7g1h",
-    type: "lesson",
-    status: "awaiting_review",
-    decision: null,
-    source: "in_app",
-    provider: "anthropic",
-    model: "claude-sonnet-5-5",
-    requestedBy: "Ayesha Rahman",
-    client: null,
-    gradeLevels: ["CLASS_1"],
-    languages: ["en", "bn"],
-    entityLabel: "Adding to five",
-    review: {
-      status: "complete",
-      minScore: 2,
-      flagged: false,
-      moderationStatus: "complete",
-    },
-    createdAt: "2026-12-28T11:03:17.442Z",
-    reviewedAt: null,
-    updatedAt: "2026-12-28T11:04:41.108Z",
-    input: { gradeLevel: "CLASS_1", lessonFocus: "Adding to five" },
-    rawOutput: {},
-    // Advisory: nothing here changes `blockers` or what approval does.
-    reviewReport: {
-      status: "complete",
-      // Never the provider that wrote the draft.
-      judge: {
-        provider: "openai",
-        model: "gpt-5.4-mini",
-        promptVersion: "review.v1",
-      },
-      moderation: { status: "complete", flagged: false, categories: [] },
-      report: {
-        classFit: { score: 5, rationale: "Short sentences, numbers to 5." },
-        nctbAlignment: {
-          score: 4,
-          rationale: "Teaches adding by counting on.",
-        },
-        factualAccuracy: { score: 4, rationale: "Every answer key is right." },
-        languageQuality: {
-          en: { score: 5, rationale: "Plain and correct." },
-          bn: { score: 2, rationale: "Card 2 reads as a translation." },
-        },
-        safety: { score: 5, rationale: "Nothing of concern.", concerns: [] },
-        issues: [
-          {
-            severity: "medium",
-            path: "explainer.cards[1].body.bn",
-            locale: "bn",
-            message: "A word-for-word translation of the English.",
-          },
-        ],
-      },
-    },
-    reviewerId: null,
-    reviewNote: null,
-    entities: [],
-    assets: [],
-    blockers: [],
-  },
-};
-
-const PARENT_ID = "clx8k2p9a0000qz7f2l3m4n5b";
-const STORY_ID = "clx8k2p9a0016qz7f9a2c4e8f";
-const TOPIC_ID = "clx8k2p9a0017qz7f1b3d5f9g";
-
 export const AUTH_ME_EXAMPLE = {
   data: {
     parent: {
@@ -626,11 +487,6 @@ export const WEEKLY_REPORT_LIST_EXAMPLE = {
           noteParams: { days: 5, lessons: 7 },
         },
         note: "A strong week — 5 active days and 7 lessons finished.",
-        // Written by a model from the figures only; the child's first name is filled in by the server.
-        aiNote: {
-          en: "Mina learned on 5 days and finished 7 lessons — a lovely steady week.",
-          bn: "Mina এই সপ্তাহে ৫ দিন শিখেছে আর ৭টি পাঠ শেষ করেছে — খুব সুন্দর একটা সপ্তাহ।",
-        },
         createdAt: "2026-09-07T02:00:11.507Z",
       },
       {
@@ -650,79 +506,8 @@ export const WEEKLY_REPORT_LIST_EXAMPLE = {
           noteParams: {},
         },
         note: "A quiet week — no learning time recorded. A short story together is a gentle way back in.",
-        // No AI note: render `metrics.noteKey` instead.
-        aiNote: null,
         createdAt: "2026-08-31T02:00:09.114Z",
       },
     ],
-  },
-};
-
-export const AI_USAGE_EXAMPLE = {
-  data: {
-    window: {
-      days: 7,
-      from: "2026-12-21T18:00:00.000Z",
-      to: "2026-12-28T18:00:00.000Z",
-    },
-    byProvider: [
-      {
-        provider: "gemini",
-        calls: 412,
-        inputTokens: 318_204,
-        outputTokens: 96_118,
-        // Null: no Gemini price in providers/pricing.ts yet, so the cost is unknown rather than 0.
-        estimatedCostUsd: null,
-        failureRate: 0.031,
-        fallbackRate: 0,
-      },
-      {
-        provider: "anthropic",
-        calls: 38,
-        inputTokens: 61_420,
-        outputTokens: 40_912,
-        estimatedCostUsd: 0.532,
-        failureRate: 0.053,
-        fallbackRate: 0.026,
-      },
-    ],
-    byTask: [
-      {
-        task: "lesson",
-        provider: "anthropic",
-        calls: 38,
-        estimatedCostUsd: 0.532,
-        p50LatencyMs: 14_210,
-        p95LatencyMs: 31_877,
-      },
-      {
-        task: "quiz",
-        provider: "gemini",
-        calls: 212,
-        estimatedCostUsd: null,
-        p50LatencyMs: 3_104,
-        p95LatencyMs: 7_950,
-      },
-      {
-        task: "parentNote",
-        provider: "gemini",
-        calls: 200,
-        estimatedCostUsd: null,
-        p50LatencyMs: 1_288,
-        p95LatencyMs: 2_604,
-      },
-    ],
-    capsToday: [
-      { provider: "anthropic", bucket: "text", used: 6, cap: 40 },
-      { provider: "gemini", bucket: "text", used: 31, cap: 200 },
-      { provider: "openai", bucket: "text", used: 0, cap: 100 },
-      { provider: "gemini", bucket: "image", used: 4, cap: 15 },
-      { provider: "openai", bucket: "image", used: 0, cap: 10 },
-      { provider: "google_tts", bucket: "audio", used: 22, cap: 100 },
-      { provider: "openai", bucket: "audio", used: 0, cap: 50 },
-    ],
-    parentNotesToday: { used: 0, cap: 200 },
-    unpricedModels: ["gemini:gemini-3.6-flash"],
-    generatedAt: "2026-12-28T05:41:09.204Z",
   },
 };

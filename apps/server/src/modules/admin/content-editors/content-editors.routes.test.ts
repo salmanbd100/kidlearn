@@ -54,8 +54,7 @@ const store = vi.hoisted(() => ({
   responses: [] as Row[],
   activities: [] as Row[],
   badges: [] as Row[],
-  mediaAssets: [] as Array<{ url: string; aiJobId: string | null }>,
-  jobs: [] as Row[],
+  mediaAssets: [] as Array<{ url: string }>,
   isolationLevels: [] as Array<string | undefined>,
   nextId: 0,
 }));
@@ -255,26 +254,6 @@ vi.mock("../../../config/prisma.js", async () => {
     },
     quizQuestion: {
       ...questionTable,
-      // `readQuizAiJobIds` needs `select` and `distinct`, which the generic table lacks.
-      findMany: async ({
-        where,
-        distinct,
-      }: {
-        where?: Record<string, unknown>;
-        distinct?: string[];
-      }) => {
-        const rows = store.questions.filter((row) => matches(row, where));
-        if (distinct === undefined) return rows;
-        const seen = new Set<string>();
-        return rows
-          .filter((row) => {
-            const key = distinct.map((field) => String(row[field])).join("|");
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          })
-          .map((row) => Object.fromEntries(distinct.map((f) => [f, row[f]])));
-      },
       findUnique: async (args: { where: { id: string } }) => {
         const row = await questionTable.findUnique(args);
         if (!row) return null;
@@ -290,24 +269,6 @@ vi.mock("../../../config/prisma.js", async () => {
     mediaAsset: {
       findMany: async ({ where }: { where: { url: { in: string[] } } }) =>
         store.mediaAssets.filter((asset) => where.url.in.includes(asset.url)),
-    },
-    // `updateMany` in the service puts the "still awaiting review" condition in the write; the stub applies it too.
-    aIGenerationJob: {
-      findMany: async ({ where }: { where: { id: { in: string[] } } }) =>
-        store.jobs.filter((row) => where.id.in.includes(row.id as string)),
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: Record<string, unknown>;
-        data: Record<string, unknown>;
-      }) => {
-        const found = store.jobs.filter((row) =>
-          Object.entries(where).every(([key, value]) => row[key] === value),
-        );
-        for (const row of found) Object.assign(row, data);
-        return { count: found.length };
-      },
     },
     badge: table(
       () => store.badges,
@@ -358,10 +319,7 @@ function seedActivity(status = "draft"): Row {
   return row;
 }
 
-function seedBadge(
-  status = "draft",
-  icon?: { id: string; url: string; aiJobId?: string },
-): Row {
+function seedBadge(status = "draft", icon?: { id: string; url: string }): Row {
   const row: Row = {
     id: BADGE_ID,
     slug: "alphabet-champion",
@@ -371,10 +329,7 @@ function seedBadge(
     rule: { topicSlug: "alphabet", count: "all" },
     iconAssetId: icon?.id ?? null,
     // The stub ignores `select`, so the relation `iconUrl` is read from is seeded as a nested object.
-    iconAsset:
-      icon === undefined
-        ? null
-        : { url: icon.url, aiJobId: icon.aiJobId ?? null },
+    iconAsset: icon === undefined ? null : { url: icon.url },
     status,
   };
   store.badges.push(row);
@@ -404,8 +359,7 @@ beforeEach(() => {
       validMatchPair,
       validPictureSelect,
     ]),
-  ].map((url) => ({ url, aiJobId: null }));
-  store.jobs = [];
+  ].map((url) => ({ url }));
   store.isolationLevels = [];
   store.nextId = 0;
   db.adminFindUnique.mockReset();
@@ -637,96 +591,6 @@ describe("POST /api/admin/content/quizzes/:quizId/questions", () => {
           Prisma.TransactionIsolationLevel.Serializable,
         );
       });
-  });
-});
-
-describe("saving with ?jobId records edit_then_approve", () => {
-  const JOB_ID = "dddddddd-0000-4000-8000-000000000001";
-
-  beforeEach(() => {
-    seedQuiz();
-    store.jobs = [
-      {
-        id: JOB_ID,
-        status: "awaiting_review",
-        decision: null,
-        reviewerId: null,
-      },
-    ];
-  });
-
-  it("records the decision when a question is added from the queue", async () => {
-    const res = await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/questions?jobId=${JOB_ID}`)
-      .send({ format: "mcq", definition: validMcq });
-
-    expect(res.status).toBe(201);
-    expect(store.jobs[0]).toMatchObject({
-      decision: "edit_then_approve",
-      reviewerId: ADMIN_ID,
-    });
-  });
-
-  it("records it when a question is replaced, and when one is removed", async () => {
-    await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/questions`)
-      .send({ format: "mcq", definition: validMcq });
-    const questionId = store.questions[0].id as string;
-
-    await request(app)
-      .patch(
-        `${BASE}/quizzes/${QUIZ_ID}/questions/${questionId}?jobId=${JOB_ID}`,
-      )
-      .send({ format: "mcq", definition: validMcq });
-    expect(store.jobs[0].decision).toBe("edit_then_approve");
-
-    store.jobs[0].decision = null;
-    await request(app).delete(
-      `${BASE}/quizzes/${QUIZ_ID}/questions/${questionId}?jobId=${JOB_ID}`,
-    );
-    expect(store.jobs[0].decision).toBe("edit_then_approve");
-  });
-
-  it("leaves the job's status alone, so the decision publishes nothing", async () => {
-    // Recording an edit is not approving it; the publish guard also needs the job approved, which only the review queue writes.
-    await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/questions?jobId=${JOB_ID}`)
-      .send({ format: "mcq", definition: validMcq });
-
-    expect(store.jobs[0].status).toBe("awaiting_review");
-    expect(store.quizzes[0].status).toBe("draft");
-  });
-
-  it("records nothing when the save itself is refused", async () => {
-    // Recorded after the write so a rejected save leaves no decision claiming an edit that never happened.
-    const res = await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/questions?jobId=${JOB_ID}`)
-      .send({ format: "mcq", definition: { nonsense: true } });
-
-    expect(res.status).toBe(400);
-    expect(store.jobs[0].decision).toBeNull();
-  });
-
-  it("is a no-op on a job somebody has already decided", async () => {
-    // `jobId` is a breadcrumb; losing the save to a concurrent decision would be the wrong trade.
-    store.jobs[0].status = "rejected";
-    store.jobs[0].decision = "reject";
-
-    const res = await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/questions?jobId=${JOB_ID}`)
-      .send({ format: "mcq", definition: validMcq });
-
-    expect(res.status).toBe(201);
-    expect(store.jobs[0].decision).toBe("reject");
-  });
-
-  it("400s a jobId that is not a uuid", async () => {
-    const res = await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/questions?jobId=nope`)
-      .send({ format: "mcq", definition: validMcq });
-
-    expect(res.status).toBe(400);
-    expect(store.questions).toHaveLength(0);
   });
 });
 
@@ -1222,127 +1086,6 @@ describe("transitions", () => {
     expect(res.status).toBe(404);
   });
 
-  describe("a badge answers for its icon's generation job", () => {
-    function seedGeneratedIcon(jobStatus: string, decision: string | null) {
-      store.jobs.push({ id: "job-icon", status: jobStatus, decision });
-      seedBadge("approved", {
-        id: "cccccccc-0000-4000-8000-000000000001",
-        url: "https://res.cloudinary.com/test-cloud/image/upload/icon.png",
-        aiJobId: "job-icon",
-      });
-    }
-
-    it("409s the publish hop when the icon's job is still awaiting review", async () => {
-      seedGeneratedIcon("awaiting_review", null);
-
-      const res = await request(app)
-        .post(`${BASE}/badges/${BADGE_ID}/transition`)
-        .send({ to: "published" });
-
-      expect(res.status).toBe(409);
-      expect(res.body.error.details).toMatchObject({
-        code: "AI_REVIEW_REQUIRED",
-        jobId: "job-icon",
-      });
-      expect(store.badges[0].status).toBe("approved");
-    });
-
-    it("publishes once the icon's job carries an approved decision", async () => {
-      seedGeneratedIcon("approved", "approve");
-
-      const res = await request(app)
-        .post(`${BASE}/badges/${BADGE_ID}/transition`)
-        .send({ to: "published" });
-
-      expect(res.status).toBe(200);
-      expect(store.badges[0].status).toBe("published");
-    });
-  });
-
-  describe("a quiz answers for its questions' generation jobs", () => {
-    function seedGeneratedQuestion(jobStatus: string, decision: string | null) {
-      store.jobs.push({
-        id: "job-questions",
-        status: jobStatus,
-        decision,
-      });
-      store.questions.push({
-        id: "q-generated",
-        quizId: QUIZ_ID,
-        format: "mcq",
-        schemaVersion: 1,
-        sortOrder: 0,
-        definition: validMcq,
-        aiJobId: "job-questions",
-      });
-    }
-
-    async function walkToPublished() {
-      let last = await request(app)
-        .post(`${BASE}/quizzes/${QUIZ_ID}/transition`)
-        .send({ to: "in_review" });
-      for (const to of ["approved", "published"]) {
-        last = await request(app)
-          .post(`${BASE}/quizzes/${QUIZ_ID}/transition`)
-          .send({ to });
-      }
-      return last;
-    }
-
-    it("409s the publish hop when the questions' job is still awaiting review", async () => {
-      // The quiz is person-written (`aiJobId` null), so only this guard reaching the questions stops an unreviewed model answer reaching a child.
-      seedQuiz();
-      seedGeneratedQuestion("awaiting_review", null);
-
-      const res = await walkToPublished();
-
-      expect(res.status).toBe(409);
-      expect(res.body.error.details).toMatchObject({
-        code: "AI_REVIEW_REQUIRED",
-        jobId: "job-questions",
-      });
-      expect(store.quizzes[0].status).toBe("approved");
-    });
-
-    it("409s when a reviewer edited the questions but nobody approved them", async () => {
-      seedQuiz();
-      seedGeneratedQuestion("awaiting_review", "edit_then_approve");
-
-      const res = await walkToPublished();
-
-      expect(res.status).toBe(409);
-      expect(res.body.error.details.code).toBe("AI_REVIEW_REQUIRED");
-    });
-
-    it("publishes once the questions' job carries an approved decision", async () => {
-      seedQuiz();
-      seedGeneratedQuestion("approved", "approve");
-
-      const res = await walkToPublished();
-
-      expect(res.status).toBe(200);
-      expect(store.quizzes[0].status).toBe("published");
-    });
-
-    it("leaves a hand-written quiz alone, at no query cost", async () => {
-      seedQuiz();
-      store.questions.push({
-        id: "q-human",
-        quizId: QUIZ_ID,
-        format: "mcq",
-        schemaVersion: 1,
-        sortOrder: 0,
-        definition: validMcq,
-        aiJobId: null,
-      });
-
-      const res = await walkToPublished();
-
-      expect(res.status).toBe(200);
-      expect(store.quizzes[0].status).toBe("published");
-    });
-  });
-
   describe("a payload answers for the media it links to", () => {
     const TRACKER = "https://tracker.example.com/pixel.png";
 
@@ -1374,6 +1117,25 @@ describe("transitions", () => {
       expect(store.activities[0].status).toBe("approved");
     });
 
+    it("publishes a quiz whose questions link only library media", async () => {
+      seedQuiz(QUIZ_ID, "approved");
+      store.questions.push({
+        id: "q-library",
+        quizId: QUIZ_ID,
+        format: "mcq",
+        schemaVersion: 1,
+        sortOrder: 0,
+        definition: validMcq,
+      });
+
+      const res = await request(app)
+        .post(`${BASE}/quizzes/${QUIZ_ID}/transition`)
+        .send({ to: "published" });
+
+      expect(res.status).toBe(200);
+      expect(store.quizzes[0].status).toBe("published");
+    });
+
     it("409s publishing a quiz whose question links outside the library", async () => {
       seedQuiz(QUIZ_ID, "approved");
       store.questions.push({
@@ -1383,7 +1145,6 @@ describe("transitions", () => {
         schemaVersion: 1,
         sortOrder: 0,
         definition: { ...validMcq, image: { kind: "image", url: TRACKER } },
-        aiJobId: null,
       });
 
       const res = await request(app)
@@ -1392,26 +1153,6 @@ describe("transitions", () => {
 
       expect(res.status).toBe(409);
       expect(res.body.error.details.urls).toEqual([TRACKER]);
-    });
-
-    it("409s when a linked library image is a generated one nobody reviewed", async () => {
-      const generated =
-        "https://res.cloudinary.com/test-cloud/image/upload/generated.png";
-      store.mediaAssets.push({ url: generated, aiJobId: "job-image" });
-      store.jobs.push({
-        id: "job-image",
-        status: "awaiting_review",
-        decision: null,
-      });
-      seedActivityLinking(generated);
-
-      const res = await publishActivity();
-
-      expect(res.status).toBe(409);
-      expect(res.body.error.details).toMatchObject({
-        code: "AI_REVIEW_REQUIRED",
-        jobId: "job-image",
-      });
     });
 
     it("does not check links on a hop short of published", async () => {

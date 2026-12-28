@@ -238,7 +238,7 @@ Parent and admin sign-in are dialogs on the homepage, opened by `?signin=parent`
 surfaces, which are the ones a family reads. The CMS is an internal tool used by
 the team, so strings in `app/(admin)/` and `features/admin/`
 (including `features/admin/shell/admin-routes.ts`) stay hard-coded English rather than wiring a sixth i18next
-namespace — the alternative is a Bangla translation of "AI Queue" that nobody has
+namespace — the alternative is a Bangla translation of "Curriculum" that nobody has
 asked for.
 
 This is bounded to the `(admin)` surface. A string on any `(student)` or `(parent)`

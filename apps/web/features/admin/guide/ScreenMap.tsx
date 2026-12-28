@@ -15,7 +15,7 @@ const REGIONS: { id: RegionId; title: string; body: string }[] = [
   {
     id: "header",
     title: "Header actions",
-    body: "How this works opens this guide. Show archived reveals retired rows. Refresh reloads the tree when someone else is editing. Generate lesson asks Gemini for a draft; on a server without the Gemini key it becomes Write with your AI assistant.",
+    body: "How this works opens this guide. Show archived reveals retired rows. Refresh reloads the tree when someone else is editing.",
   },
   {
     id: "cascade",
@@ -35,7 +35,7 @@ const REGIONS: { id: RegionId; title: string; body: string }[] = [
   {
     id: "parts",
     title: "Lesson parts",
-    body: "Only for a lesson: Preview it as a child, create or edit its quiz and activity, and the AI shortcuts for questions and narration.",
+    body: "Only for a lesson: Preview it as a child, and create or edit its quiz and activity.",
   },
 ];
 
@@ -94,7 +94,6 @@ export function ScreenMap() {
             <FakeButton>How this works</FakeButton>
             <FakeButton>Show archived</FakeButton>
             <FakeButton>Refresh</FakeButton>
-            <FakeButton isPrimary>Generate lesson</FakeButton>
           </span>
         </Region>
 
@@ -144,7 +143,6 @@ export function ScreenMap() {
           <Region {...region("parts")} className="flex flex-wrap gap-1.5 p-2">
             <FakeButton>Preview</FakeButton>
             <FakeButton>Edit quiz</FakeButton>
-            <FakeButton>Generate questions with AI</FakeButton>
             <FakeButton>New activity</FakeButton>
           </Region>
         </Region>

@@ -12,9 +12,7 @@ export const GUIDE_SECTIONS = [
   { id: "child-visibility", title: "What a child can see" },
   { id: "build-a-lesson", title: "Build a lesson by hand" },
   { id: "activities-and-quizzes", title: "Activities and quizzes" },
-  { id: "generating-with-ai", title: "Generating with AI" },
-  { id: "own-assistant", title: "Use your own AI assistant" },
-  { id: "without-gemini", title: "Working without Gemini" },
+  { id: "local-content", title: "Create content with Claude Code" },
   { id: "writing-for-kids", title: "Writing for ages 6–10" },
   { id: "troubleshooting", title: "Troubleshooting" },
 ] as const satisfies readonly GuideSectionEntry[];
