@@ -451,41 +451,35 @@ production's admins instead, with production's passwords.
 
 *Why:* dev has its own empty database, so the admin you made for production in
 [Step 14](05-aws-storage-secrets-images.md) does not exist here. There is no
-admin sign-up page; the `seed:admin` script is the only way to make one.
+admin sign-up page; the `admin:account` script is the only way to make one.
 
 It runs on your Mac and writes through the **same tunnel as 32b**, so:
 
 **1. 💻 Mac, terminal 1 — the tunnel.** Still open from 32b? Use it. If not,
 open it again exactly as in 32b steps 1–2 and leave it running.
 
-**2. 💻 Mac, terminal 2 — run the seed.** Change the three `ADMIN_` lines first
-(e.g. `'salman@gmail.com'`, a new 12+ character password, `'Salman'`), and
-the `cd` path if your repo is elsewhere. Then paste the whole block as one piece. Keep the **space before `cd`**: it
-keeps the block, password included, out of your shell history.
+**2. 💻 Mac, terminal 2 — run the script.** Anywhere inside the repo, paste the
+whole block as one piece. There is nothing to edit: the script asks for the email,
+name and password.
 
 ```bash
- cd ~/Documents/Me/kidlearn && bash <<'EOF'
-set -a
-eval "$(aws ssm get-parameters-by-path --path /kidlearn/dev/ --with-decryption \
-  --recursive --region ap-south-1 --query 'Parameters[].[Name,Value]' --output text \
-  | while IFS=$'\t' read -r n v; do printf '%s=%q\n' "${n##*/}" "$v"; done)"
-[ -n "$POSTGRES_PASSWORD" ] || { echo "No POSTGRES_PASSWORD — is the AWS CLI signed in?"; exit 1; }
-DATABASE_URL="postgresql://kidlearn:$POSTGRES_PASSWORD@localhost:15432/kidlearn"
-DIRECT_URL="$DATABASE_URL"
-set +a
-echo "Database: $(echo "$DATABASE_URL" | sed -E 's#(//[^:]*):[^@]*@#\1:***@#')"
-ADMIN_EMAIL='you@example.com' \
-ADMIN_PASSWORD='at-least-12-characters' \
-ADMIN_NAME='Your Name' \
-  pnpm --filter server seed:admin
-EOF
+(
+  set -a
+  eval "$(aws ssm get-parameters-by-path --path /kidlearn/dev/ --with-decryption \
+    --recursive --region ap-south-1 --query 'Parameters[].[Name,Value]' --output text \
+    | while IFS=$'\t' read -r n v; do printf '%s=%q\n' "${n##*/}" "$v"; done)"
+  : "${POSTGRES_PASSWORD:?not loaded - is the AWS CLI signed in?}"
+  DATABASE_URL="postgresql://kidlearn:$POSTGRES_PASSWORD@localhost:15432/kidlearn"
+  DIRECT_URL="$DATABASE_URL"
+  set +a
+  pnpm -w admin:account
+)
 ```
 
 *Reading it:*
 
-- `bash <<'EOF' … EOF` runs everything between the two `EOF` lines in a
-  separate, short-lived shell. The dev secrets it loads disappear when it ends;
-  your terminal stays as it was.
+- `( … )` runs everything between the brackets in a separate, short-lived shell.
+  The dev secrets it loads disappear when it ends; your terminal stays as it was.
 - `set -a` … `set +a` — every variable set in between is handed on to the
   commands that run after it.
 - The `eval` line fetches all fourteen `/kidlearn/dev/*` values from Parameter
@@ -496,14 +490,15 @@ EOF
 - The two `DATABASE_URL` / `DIRECT_URL` lines **replace** the stored
   `@dev-postgres:5432` address with the tunnel's `@localhost:15432`, the same
   switch as in 32b.
-- The `Database:` line prints where it is about to write, with the password
-  hidden as `***`. It must say `localhost:15432`.
-- Use a password with **no `'`** in it — a single quote ends the value early.
-  It is a different password from production's admin; your password manager is
-  the right place for it.
+- The `: "${POSTGRES_PASSWORD:?…}"` line stops the block if nothing was loaded.
+- The script first prints `Database: kidlearn@localhost:15432/kidlearn`. **Check
+  it says `localhost:15432` before typing anything**; if not, press Ctrl+C.
+- The password is hidden while you type, and asked for twice. Use a different one
+  from production's admin; your password manager is the right place for it.
+- Nothing is written until you answer `y` at the end.
 
-✅ The last line is `Created admin …` (or `Updated admin …` if that email already
-existed — the same command resets a forgotten password). The script prints that
+✅ The last line is `Created admin …` (or `Updated the password for …` if that
+email already existed — the same command resets a forgotten password). The script prints that
 only after checking that the password really works.
 
 **3. 💻 Mac, terminal 1 — close the tunnel** with Ctrl-C.
@@ -516,9 +511,9 @@ saved production one.
 |---|---|
 | `Can't reach database server at localhost:15432` | The tunnel in terminal 1 is not running |
 | `Can't reach database server at dev-postgres:5432` | The two `DATABASE_URL` / `DIRECT_URL` lines were left out |
-| `No POSTGRES_PASSWORD — is the AWS CLI signed in?` | `aws sts get-caller-identity` to check; `aws configure` if it fails |
+| `POSTGRES_PASSWORD: not loaded - is the AWS CLI signed in?` | `aws sts get-caller-identity` to check; `aws configure` if it fails |
 | `Invalid environment configuration` listing a variable | That parameter is missing from `/kidlearn/dev/` — Step 30's check should list 14 names |
-| `ADMIN_PASSWORD must be at least …` | Use a longer password |
+| `The password must be at least 12 characters.` | Type a longer one; it asks again |
 
 ## Step 33 · 🖥️ Rehearse the two database procedures you hope never to need
 

@@ -15,6 +15,7 @@
     "test:coverage": "turbo run test:coverage",
     "test:db": "pnpm --filter server test:db",
     "verify": "pnpm lint && pnpm build && pnpm typecheck && pnpm test:coverage && pnpm test:db",
+    "admin:account": "pnpm --filter server admin:account",
     "db:generate": "pnpm --filter @kidlearn/db db:generate",
     "db:migrate": "pnpm --filter @kidlearn/db db:migrate",
     "db:studio": "pnpm --filter @kidlearn/db db:studio"

@@ -498,9 +498,9 @@ already committed. So the purge runs **before** the deploy, and the whole entry
 is one maintenance window, on dev and then prod:
 
 1. **Purge video assets.** 💻 Mac, inside the repo, with the environment's SSM
-   parameters loaded exactly as `seed:admin` loads them
+   parameters loaded exactly as the `admin:account` block loads them
    ([`admin-account-guide.md` §3](admin-account-guide.md#3-kidlearnnet-and-devkidlearnnet)),
-   swapping the last command for:
+   swapping `pnpm -w admin:account` for:
 
    ```bash
    pnpm --filter server purge:video-assets           # dry run: id, URL, Cloudinary public id
@@ -635,7 +635,7 @@ missing or malformed variable, naming the field. This table is the inventory.
 | `DEV_SITE_BASIC_AUTH` | **Vercel**, runtime | **unset** | **unset** — optional `dev:<password>` turns on a password prompt; **not** `NEXT_PUBLIC_` |
 
 `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` are in neither deployment — they
-are passed inline to `seed:admin` only ([`admin-account-guide.md`](admin-account-guide.md)).
+are read only by `seed:admin`, the version of `admin:account` without prompts ([`admin-account-guide.md`](admin-account-guide.md)).
 
 **Changing a value:**
 
@@ -1074,7 +1074,7 @@ drafts. Caddy already proxies the whole API host, so nothing at the edge changes
   - every token:
     `update "AdminAccessToken" set "revokedAt" = now() where "revokedAt" is null;`
   - one admin's tokens and sessions together: rotate their password with
-    `seed:admin` ([`admin-account-guide.md` §3](admin-account-guide.md#3-kidlearnnet-and-devkidlearnnet)).
+    `admin:account` ([`admin-account-guide.md` §3](admin-account-guide.md#3-kidlearnnet-and-devkidlearnnet)).
 - **Then turn MCP off, if it should stay off:** set the parameter to `false` (or
   delete it) and 🖥️ redeploy the running image:
   `/opt/kidlearn/deploy/deploy.sh prod "$(cat /opt/kidlearn/prod/last-good-tag)"`.

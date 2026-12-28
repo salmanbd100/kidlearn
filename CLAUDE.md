@@ -30,10 +30,11 @@ pnpm db:studio        # prisma studio
 pnpm --filter @kidlearn/db db:seed   # dev parent, child, sample curriculum (idempotent)
 ```
 
-Admin accounts have no sign-up page — the seed script is the only way one is created
+Admin accounts have no sign-up page — these scripts are the only way one is created or its password reset
 (`document/admin-account-guide.md`):
 
 ```bash
+pnpm admin:account    # interactive: asks for the email, name and password
 ADMIN_EMAIL=… ADMIN_PASSWORD='…' ADMIN_NAME='…' pnpm --filter server seed:admin
 ```
 

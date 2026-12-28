@@ -219,61 +219,62 @@ later as "the server will not start", so look carefully now.
 
 **Why:** admins (who approve AI content) cannot sign up on the website — on
 purpose. This script is the only way to make one. It needs all the production
-secrets, so it reads them from Parameter Store into this terminal only.
+secrets, so it reads them from Parameter Store for this one run only.
 
 **Where to run it:** on your Mac, **inside the kidlearn repo** (any folder in
-it works — `pnpm --filter server` finds the workspace root itself). Outside the
-repo, `pnpm` fails with "No projects matched the filters". It also needs:
+it works — `pnpm -w` finds the workspace root itself). Outside the repo, `pnpm`
+fails because it finds no workspace. It also needs:
 
 | Needs | Why |
 |---|---|
-| `pnpm install` already run in the repo | The script is `apps/server/src/scripts/seed-admin.ts`, run by `tsx` from `node_modules` |
+| `pnpm install` already run in the repo | The script is `apps/server/src/scripts/admin-account.ts`, run by `tsx` from `node_modules` |
 | The AWS CLI signed in as `salman-admin` ([Step 3](02-accounts.md)) | The `eval` line reads `/kidlearn/prod/*` from Parameter Store |
 | An internet connection | The script connects straight to Supabase |
 
-**First copy the block into a text editor** (TextEdit in plain-text mode, or
-VS Code) and change the three `ADMIN_` lines to your own email, password (at
-least 12 characters, no `'` in it) and name. The values shown are examples; the
-block refuses to run while the example email or password is still there. Then
-paste the whole edited block into your 💻 Mac Terminal as **one piece**.
+**Paste the whole block** into your 💻 Mac Terminal as **one piece**. There is
+nothing to edit: the script asks for the email, name and password. Do not use an
+email that is also a parent's Google sign-in — the script refuses it.
 
 ```bash
- cd ~/Documents/Me/kidlearn && bash <<'EOF'
-set -a
-ADMIN_EMAIL='salman@example.com'
-ADMIN_PASSWORD='change-me-Mango-Rickshaw-42'
-ADMIN_NAME='Salman'
-case "$ADMIN_EMAIL $ADMIN_PASSWORD" in *example.com*|*change-me*) echo "Edit the three ADMIN_ lines first"; exit 1;; esac
-eval "$(aws ssm get-parameters-by-path --path /kidlearn/prod/ --with-decryption \
-  --recursive --region ap-south-1 --query 'Parameters[].[Name,Value]' --output text \
-  | while IFS=$'\t' read -r n v; do printf '%s=%q\n' "${n##*/}" "$v"; done)"
-set +a
-[ -n "$DATABASE_URL" ] || { echo "No DATABASE_URL — is the AWS CLI signed in?"; exit 1; }
-echo "Database: $(echo "$DATABASE_URL" | sed -E 's#(//[^:]*):[^@]*@#\1:***@#')"
-pnpm --filter server seed:admin
-EOF
+(
+  set -a
+  eval "$(aws ssm get-parameters-by-path --path /kidlearn/prod/ --with-decryption \
+    --recursive --region ap-south-1 --query 'Parameters[].[Name,Value]' --output text \
+    | while IFS=$'\t' read -r n v; do printf '%s=%q\n' "${n##*/}" "$v"; done)"
+  set +a
+  : "${DATABASE_URL:?not loaded - is the AWS CLI signed in?}" && pnpm -w admin:account
+)
 ```
 
-The space before `cd` keeps the block, password included, out of your shell
-history — if zsh's `HIST_IGNORE_SPACE` option is on. Check with
-`setopt | grep histignorespace`; if that prints nothing, run
-`setopt HIST_IGNORE_SPACE` first.
+It then asks its questions. The password is hidden while you type:
 
-*Why a heredoc:* everything between `<<'EOF'` and `EOF` runs in a separate
-bash process that ends when the block does, so the production secrets vanish
-with it and your Terminal stays open. Do **not** paste `bash` and `exit` as
-separate lines instead: in zsh, a stray `exit` closes the Terminal window and
-the seed's output — including any error — goes with it.
+```
+Database: postgres.abcdefghijklmnop@aws-1-ap-south-1.pooler.supabase.com:6543/postgres
+Admin email: salman.admin@example.com
+salman.admin@example.com is not an admin yet. This creates the account.
+Admin name: Salman Rahman
+Password (at least 12 characters, hidden):
+Repeat the password:
+Create this admin? (y/N) y
+Created admin salman.admin@example.com.
+```
+
+**Check the `Database:` line before typing anything.** It must be the production
+Supabase project. If it is not, press Ctrl+C — nothing is written until you
+answer `y` at the end.
+
+*Why the outer brackets:* everything between `(` and `)` runs in a separate shell
+that ends when the block does, so the production secrets vanish with it and your
+Terminal stays as it was. The password is typed at a prompt, so it never reaches
+your shell history either.
 
 *What that block does, line by line:* `set -a` means "every variable I set from
 now on is exported" (handed on to the programs this shell starts — here the
-seed script). The three `ADMIN_` lines and the `case` line that rejects the
-example values come next. The long `eval` line asks Parameter Store for every
-`/kidlearn/prod/*` value, turns `/kidlearn/prod/DATABASE_URL` into
-`DATABASE_URL=…`, and sets it in that bash process only. `set +a` stops
-exporting. The `Database:` line prints the host and project ref with the
-password hidden — check it is the production Supabase project before trusting
-the result. Then the seed script runs with those values.
+script). The long `eval` line asks Parameter Store for every `/kidlearn/prod/*`
+value, turns `/kidlearn/prod/DATABASE_URL` into `DATABASE_URL=…`, and sets it in
+that separate shell only. `set +a` stops exporting. The `: "${DATABASE_URL:?…}"`
+line stops with an error if nothing was loaded; without it, the script would fall
+back to your local database. Then the script runs with the production values.
 
 > **Behind the scenes — how this works before any server exists**
 >
@@ -283,8 +284,8 @@ the result. Then the seed script runs with those values.
 >
 > ```
 >  your Mac                                           Supabase (Mumbai)
->  pnpm --filter server seed:admin
->    └─ tsx runs apps/server/src/scripts/seed-admin.ts
+>  pnpm -w admin:account
+>    └─ tsx runs apps/server/src/scripts/admin-account.ts
 >         ├─ loads config/env.ts  ◄── the values from Parameter Store
 >         ├─ hashes the password the way better-auth does
 >         └─ prisma ── DATABASE_URL, over the internet ──────►  admin row saved
@@ -295,8 +296,8 @@ the result. Then the seed script runs with those values.
 >
 > - **Supabase is reachable from anywhere,** including your Mac, so the
 >   database does not need the server.
-> - **No build, no Docker.** `seed:admin` is `tsx src/scripts/seed-admin.ts`.
->   It creates the admin through better-auth's own functions, so the password
+> - **No build, no Docker.** `admin:account` is
+>   `tsx src/scripts/admin-account.ts`. It creates the admin through better-auth's own functions, so the password
 >   is stored in the exact format the deployed API checks at sign-in.
 > - **Why all the secrets:** the script imports `config/auth.ts`, which loads
 >   `config/env.ts`, and that refuses to start unless every required variable
@@ -305,8 +306,8 @@ the result. Then the seed script runs with those values.
 > - **Order matters:** database ([Step 8](04-database-and-services.md)) → secrets (Step 13) → admin (this step)
 >   → server (Steps 17–23). Each step needs only what came before it.
 
-✅ **Check:** the script prints `Created admin …` (or `Updated admin …` on a
-re-run). It only prints that after re-reading the account and verifying the
+✅ **Check:** the script prints `Created admin …` (or `Updated the password
+for …` on a re-run). It only prints that after re-reading the account and verifying the
 password exactly the way sign-in will, so success here means the password works.
 Save email and password in your sheet. (Running it again with a new password is
 how you reset it.)
