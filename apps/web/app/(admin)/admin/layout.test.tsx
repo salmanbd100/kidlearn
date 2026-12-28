@@ -61,6 +61,14 @@ describe("AdminCmsLayout", () => {
     expect(screen.getByText(ADMIN.name)).toBeInTheDocument();
   });
 
+  it("positions the content pane so absolute descendants scroll inside it", async () => {
+    // jsdom has no layout: unpositioned, `sr-only` text deep in a page makes the document itself scroll.
+    renderLayout();
+    await screen.findByText("curriculum tree");
+
+    expect(screen.getByRole("main")).toHaveClass("relative");
+  });
+
   it("bounces a signed-in parent to the sign-in dialog without rendering the page", async () => {
     // A valid parent session on `/api/admin/me`: authenticated, but no `AdminUser` row claims the identity.
     api.fetchAdminMe.mockResolvedValue({

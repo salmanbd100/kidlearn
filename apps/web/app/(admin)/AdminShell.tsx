@@ -75,7 +75,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         }
       />
-      <main className="min-w-0 flex-1 md:min-h-0 md:overflow-y-auto">
+      {/* `relative` keeps absolute descendants (`sr-only` text) inside this pane's scroll; without it they stretch the page. */}
+      <main className="relative min-w-0 flex-1 md:min-h-0 md:overflow-y-auto">
         <div className="mx-auto w-full max-w-[1440px] p-4 md:px-8 md:py-7">
           {children}
         </div>
