@@ -1255,7 +1255,7 @@ forgets about AI still cannot publish unreviewed AI content.
 | Per-bucket daily cap (`text` / `audio` / `image`) | `rate-guard.ts` `assertWithinDailyCap` | Our total AI spend and free-tier quota |
 | Per-provider daily caps (`AI_<BUCKET>_JOBS_PER_DAY_<PROVIDER>`) | router, via `rate-guard.ts` `readProviderBudget`, counting today's `AIProviderCall` rows | Each provider's free tier separately; a spent provider is skipped, not failed |
 | Per-admin MCP draft cap (`MCP_DRAFTS_PER_DAY`, default 30) | `rate-guard.ts` `assertWithinMcpDraftCap` | Reviewers, from a queue flooded by one enthusiastic assistant |
-| Parent-note cap (`AI_PARENT_NOTES_PER_DAY`, default 200) *(spec 49)* | weekly report service | The text bucket, from the weekly run; over the cap a child gets the rule-based note |
+| Parent-note cap (`AI_PARENT_NOTES_PER_DAY`, default 0 = off) *(spec 49)* | weekly report service | The text bucket, from the weekly run; over the cap a child gets the rule-based note |
 | Per-IP and per-admin request rate limits on `/mcp` | `mcp.routes.ts` | Token guessing; runaway clients |
 | 16 000 output tokens per call; thinking `MINIMAL` on Gemini, `effort: "low"` on Claude | `providers/gemini-text.ts`, `providers/anthropic.ts`, `providers/openai.ts` | One call eating the day's allowance |
 | 90 s provider timeout (`PROVIDER_TIMEOUT_MS`); no SDK-level retries on Claude or OpenAI | `providers/google-genai-client.ts`, shared by every adapter | A hung call holding a job open — and, with fallback, the cue to try the next provider |
@@ -1325,7 +1325,8 @@ A few subtleties worth understanding:
   ids. The model writes the note with a placeholder where the name goes; after the output passes
   its schema and length cap, the server substitutes the child's first name from a template. The
   name never leaves our server. A test asserts the input builder's output contains none of the
-  child row's identifying fields.
+  child row's identifying fields. The weekly run sends nothing for a child whose parent has not
+  accepted the current consent text.
 - The parent note is the one AI output that reaches a user **without a human approving it** — a
   person cannot review a note per child per week. That is why it is parent-only, aggregate-only,
   schema-checked, length-capped, and falls back to the rule-based note on any failure.
@@ -1623,7 +1624,7 @@ narration has no other provider (spec 45 D10).
 | `MCP_RESOURCE_URL` | derived from `BETTER_AUTH_URL` | The URL shown to admins; must end in `/mcp` and be HTTPS when enabled |
 | `MCP_DRAFTS_PER_DAY` | 30 | Per admin |
 | `MCP_RATE_LIMIT_PER_MINUTE` | 60 | Per admin |
-| `AI_PARENT_NOTES_PER_DAY` *(spec 49)* | 200 | AI weekly notes per day, all children; `0` turns the AI note off and every report uses the rule-based note |
+| `AI_PARENT_NOTES_PER_DAY` *(spec 49)* | 0 | AI weekly notes per day, all children; `0` turns the AI note off and every report uses the rule-based note. Off until the spec 42 Phase C consent text is live |
 
 Days are counted in `APP_TIMEZONE`, not UTC. Every `GEMINI_*` variable kept its name and meaning
 through spec 45, so a server with only `GEMINI_API_KEY` behaves as it did before. The model

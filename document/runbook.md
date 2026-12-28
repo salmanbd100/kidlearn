@@ -602,7 +602,7 @@ missing or malformed variable, naming the field. This table is the inventory.
 | `MCP_ENABLED` | SSM, optional | unset (= `false`) until turned on — mounts `/mcp` and the token endpoints | `true` to try it first |
 | `MCP_RESOURCE_URL` | unset | defaults to `${BETTER_AUTH_URL}/mcp`; must be `https` | same |
 | `MCP_DRAFTS_PER_DAY` / `MCP_RATE_LIMIT_PER_MINUTE` | SSM, optional | unset = 30 per admin per day / 60 per admin per minute | same |
-| `AI_PARENT_NOTES_PER_DAY` *(spec 49)* | SSM, optional | unset = 200 AI weekly notes per day; `0` = rule-based notes only | same |
+| `AI_PARENT_NOTES_PER_DAY` *(spec 49)* | SSM, optional | unset = `0` = rule-based notes only; a number is the AI weekly notes allowed per day. Raise it only once the spec 42 Phase C consent text is live (§9) | same |
 | `POSTGRES_PASSWORD` | SSM (dev only) | — | `openssl rand -base64 24` |
 | `BACKUP_S3_BUCKET` | SSM (prod only) | the backup bucket name, no `s3://` | — ; dev is never backed up |
 | `BACKUP_HEARTBEAT_URL` | SSM (prod only, optional) | a healthchecks.io ping URL — §8 | — |
@@ -941,6 +941,11 @@ server's checks — keeps the rule-based note, so no report is ever without one.
   counted on `AIProviderCall` rows with task `parentNote` and kept out of the
   per-provider text caps lesson generation uses. Size it at or above the
   number of children, or the children past it get the rule-based note.
+- **Consent:** only children whose parent has accepted the *current*
+  `CONSENT_VERSION` get an AI note; the rest get the rule-based one and
+  nothing about them is sent.
+- **Running the job twice is safe:** a note already written is kept, with no
+  second call, unless that week's figures have changed since.
 - **Turn it off:** set `AI_PARENT_NOTES_PER_DAY=0` and restart the API. The
   default is `0` until the consent text that names the AI-drafted note
   (spec 42 Phase C) is live; raise it only after that ships.

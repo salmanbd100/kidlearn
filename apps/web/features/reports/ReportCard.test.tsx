@@ -276,3 +276,16 @@ describe("ReportCard — the AI note", () => {
     );
   });
 });
+
+describe("ReportCard — an API older than the web app", () => {
+  it("leaves the key terms out rather than failing when the API sends none", () => {
+    const { keyTerms: _absent, ...older } = metrics();
+    const { aiNote: _none, ...olderReport } = report();
+
+    // The shape a pre-spec-49 API answers with, which the current type cannot name.
+    renderCard({ ...olderReport, metrics: older } as unknown as WeeklyReport);
+
+    expect(screen.getByText("4 of 7")).toBeInTheDocument();
+    expect(screen.queryByText("Key terms this week")).not.toBeInTheDocument();
+  });
+});

@@ -33,6 +33,9 @@ export function ReportCard({ report }: ReportCardProps) {
   );
 
   const locale = toLocale(i18n.language);
+  // The web app and the API deploy, and roll back, separately: an API from before spec 49 sends no `keyTerms`.
+  const keyTerms: WeeklyReport["metrics"]["keyTerms"] | undefined =
+    metrics.keyTerms;
   // The AI note when the weekly run wrote one (FR-AI-15); the rule-based note otherwise, and for every older week.
   const noteText =
     report.aiNote?.[locale] ??
@@ -101,27 +104,29 @@ export function ReportCard({ report }: ReportCardProps) {
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="font-medium text-card-foreground text-sm">
-          {t("reports.keyTerms")}
-        </h3>
-        {metrics.keyTerms.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {t("reports.keyTermsEmpty")}
-          </p>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {metrics.keyTerms.map((term) => (
-              <li
-                key={term.en}
-                className="inline-flex min-h-6 items-center rounded-(--radius-sm) border border-primary/40 bg-primary/10 px-1.5 font-medium text-foreground text-xs"
-              >
-                {term[locale]}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {keyTerms === undefined ? null : (
+        <div className="flex flex-col gap-2">
+          <h3 className="font-medium text-card-foreground text-sm">
+            {t("reports.keyTerms")}
+          </h3>
+          {keyTerms.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              {t("reports.keyTermsEmpty")}
+            </p>
+          ) : (
+            <ul className="flex flex-wrap gap-1.5">
+              {keyTerms.map((term) => (
+                <li
+                  key={term.en}
+                  className="inline-flex min-h-6 items-center rounded-(--radius-sm) border border-primary/40 bg-primary/10 px-1.5 font-medium text-foreground text-xs"
+                >
+                  {term[locale]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <h3 className="font-medium text-card-foreground text-sm">

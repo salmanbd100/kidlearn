@@ -1,6 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { CONSENT_VERSION } from "@kidlearn/types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "../../config/env.js";
 import { prisma } from "../../config/prisma.js";
 import { createChild, createParent } from "../../shared/testing/factories.js";
+import {
+  addLocalDays,
+  localDateIn,
+  localDateToUtcMidnight,
+} from "../../shared/utils/local-date.js";
 import {
   generateLastCompletedWeekForAllChildren,
   getWeeklyReports,
@@ -11,7 +18,7 @@ vi.hoisted(() => {
   process.env.AI_PARENT_NOTES_PER_DAY = "2";
 });
 
-const provider = vi.hoisted(() => ({ calls: 0 }));
+const provider = vi.hoisted(() => ({ calls: 0, prompts: [] as string[] }));
 
 // The provider SDK is the external boundary (general.md §5): the production router, ledger and parent-note cap run
 // for real over one fake Gemini whose first answer is a valid note and whose second is a server error.
@@ -34,8 +41,9 @@ vi.mock("../admin/ai/providers/router.js", async (importOriginal) => {
             id: "gemini",
             isConfigured: () => true,
             defaultModel: () => "gemini-test",
-            generateStructured: async () => {
+            generateStructured: async ({ user }: { user: string }) => {
               provider.calls += 1;
+              provider.prompts.push(user);
               if (provider.calls > 1) {
                 throw new ProviderError("server_error", "500 from the fake");
               }
@@ -66,11 +74,28 @@ vi.mock("../admin/ai/providers/router.js", async (importOriginal) => {
   };
 });
 
-const MONTH_AGO = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_AGO = new Date(Date.now() - 30 * DAY_MS);
+const CONSENTED = {
+  consentGivenAt: MONTH_AGO,
+  consentVersion: CONSENT_VERSION,
+};
+
+beforeEach(() => {
+  provider.calls = 0;
+  provider.prompts = [];
+});
+
+async function lastWeekReport(childId: string) {
+  return prisma.weeklyReport.findFirstOrThrow({
+    where: { childId },
+    orderBy: { weekStart: "desc" },
+  });
+}
 
 describe("the weekly run's AI parent note", () => {
   it("writes one note, falls back on a failed call, and stops calling at the cap", async () => {
-    const parent = await createParent();
+    const parent = await createParent(CONSENTED);
     const children = await Promise.all(
       ["Ava", "Rafi", "Nadia"].map((firstName) =>
         createChild(parent.id, { firstName, createdAt: MONTH_AGO }),
@@ -132,7 +157,7 @@ describe("the weekly run's AI parent note", () => {
   });
 
   it("leaves lesson generation's per-provider text cap untouched", async () => {
-    const parent = await createParent();
+    const parent = await createParent(CONSENTED);
     await createChild(parent.id, { createdAt: MONTH_AGO });
 
     await generateLastCompletedWeekForAllChildren();
@@ -140,5 +165,78 @@ describe("the weekly run's AI parent note", () => {
     const { readProviderBudget } = await import("../admin/ai/rate-guard.js");
     expect((await readProviderBudget("gemini", "text")).used).toBe(0);
     expect(await prisma.aIProviderCall.count()).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["never given", { consentGivenAt: null, consentVersion: null }],
+    [
+      "for an older text",
+      { consentGivenAt: MONTH_AGO, consentVersion: "2020-01-v0" },
+    ],
+  ])(
+    "sends nothing to a model when consent is %s, and still writes the report",
+    async (_label, consent) => {
+      const parent = await createParent(consent);
+      const child = await createChild(parent.id, { createdAt: MONTH_AGO });
+
+      await generateLastCompletedWeekForAllChildren();
+
+      expect(provider.calls).toBe(0);
+      const report = await lastWeekReport(child.id);
+      expect(report.aiNote).toBeNull();
+      expect(report.note).not.toBeNull();
+    },
+  );
+
+  it("keeps a note on a re-run without paying for it again", async () => {
+    const parent = await createParent(CONSENTED);
+    const child = await createChild(parent.id, { createdAt: MONTH_AGO });
+    await generateLastCompletedWeekForAllChildren();
+    const first = await lastWeekReport(child.id);
+    expect(first.aiNote).not.toBeNull();
+
+    await generateLastCompletedWeekForAllChildren();
+
+    expect((await lastWeekReport(child.id)).aiNote).toEqual(first.aiNote);
+    expect(provider.calls).toBe(1);
+  });
+
+  it("drops a note whose figures have changed when no new one can be written", async () => {
+    const parent = await createParent(CONSENTED);
+    const child = await createChild(parent.id, { createdAt: MONTH_AGO });
+    await generateLastCompletedWeekForAllChildren();
+    const { weekStart, aiNote } = await lastWeekReport(child.id);
+    expect(aiNote).not.toBeNull();
+    // A late event lands in the week; the fake provider fails from its second call on.
+    await prisma.sessionEvent.create({
+      data: {
+        childId: child.id,
+        type: "heartbeat",
+        occurredAt: new Date(weekStart.getTime() + 2 * DAY_MS),
+      },
+    });
+
+    await generateLastCompletedWeekForAllChildren();
+
+    expect(provider.calls).toBe(2);
+    expect((await lastWeekReport(child.id)).aiNote).toBeNull();
+  });
+
+  it.each([
+    ["a streak that has lapsed as 0", 10, 0],
+    ["a live streak at its length", 1, 12],
+  ])("reports %s", async (_label, daysAgo, expected) => {
+    const parent = await createParent(CONSENTED);
+    const child = await createChild(parent.id, { createdAt: MONTH_AGO });
+    const lastActivityDate = localDateToUtcMidnight(
+      addLocalDays(localDateIn(env.APP_TIMEZONE, new Date()), -daysAgo),
+    );
+    await prisma.streak.create({
+      data: { childId: child.id, current: 12, longest: 12, lastActivityDate },
+    });
+
+    await generateLastCompletedWeekForAllChildren();
+
+    expect(provider.prompts[0]).toContain(`"streakDays": ${expected}`);
   });
 });

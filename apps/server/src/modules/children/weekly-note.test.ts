@@ -116,6 +116,10 @@ describe("buildParentNoteInput — privacy (NFR-SAFE-08)", () => {
       "questions",
       "subject",
     ]);
+    expect(INPUT.subjectAccuracy[0]?.subject).toEqual({
+      en: "Mathematics",
+      bn: "গণিত",
+    });
   });
 
   it("holds nothing that identifies the child, in the input or in the prompt the provider receives", async () => {
@@ -227,6 +231,38 @@ describe("checkParentNote — the D3 checks", () => {
     expect(
       checkParentNote(note({ bn: "{{name}} ৫২ মিনিট শিখেছে। খুব ভালো!" }), INPUT),
     ).toBeUndefined();
+  });
+});
+
+describe("checkParentNote — the Bangla deny list", () => {
+  // U+09DF is one character; U+09AF U+09BC is the same letter as two. They look identical on screen.
+  it.each([
+    ["one character", "\u09df"],
+    ["two characters", "\u09af\u09bc"],
+  ])("refuses a comparison or 'behind' with য় written as %s", (_label, ya) => {
+    for (const bn of [
+      `{{name}} অন্যদের চে${ya}ে ভালো করেছে।`,
+      `{{name}} একটু পিছি${ya}ে আছে।`,
+    ]) {
+      expect(checkParentNote(note({ bn }), INPUT)?.reason).toBe("denied_word");
+    }
+  });
+
+  it.each([
+    ["autism", "{{name}} এর অটিজম থাকতে পারে।"],
+    ["ADHD", "{{name}} এর এডিএইচডি থাকতে পারে।"],
+    ["a disease", "{{name}} এর কোনো রোগ আছে।"],
+    ["a compound of 'disabled'", "{{name}} বুদ্ধিপ্রতিবন্ধী হতে পারে।"],
+    ["an average", "{{name}} গড়ের তুলনায় ভালো করেছে।"],
+  ])("refuses %s", (_label, bn) => {
+    expect(checkParentNote(note({ bn }), INPUT)?.reason).toBe("denied_word");
+  });
+
+  it.each([
+    ["'programme', which contains 'disease'", "{{name}} প্রোগ্রামটি শেষ করেছে।"],
+    ["'building a habit', near 'average'", "{{name}} শেখার অভ্যাস গড়ে তুলছে।"],
+  ])("allows %s", (_label, bn) => {
+    expect(checkParentNote(note({ bn }), INPUT)).toBeUndefined();
   });
 });
 

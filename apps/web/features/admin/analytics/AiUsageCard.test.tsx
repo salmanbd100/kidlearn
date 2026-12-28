@@ -1,5 +1,5 @@
 import type { AiUsage } from "@kidlearn/types";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiUsageCard } from "./AiUsageCard";
 
@@ -139,6 +139,33 @@ describe("AiUsageCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "30 days" }));
 
     expect(api.fetchAiUsage).toHaveBeenLastCalledWith(30);
+  });
+
+  it("keeps the chosen window when the earlier request answers last", async () => {
+    const answers = new Map<number, (value: unknown) => void>();
+    api.fetchAiUsage.mockImplementation(
+      (days: number) =>
+        new Promise((resolve) => {
+          answers.set(days, resolve);
+        }),
+    );
+    const answer = (days: number) =>
+      act(async () => {
+        const { window } = usage();
+        answers.get(days)?.({
+          ok: true,
+          data: usage({ window: { ...window, days } }),
+        });
+      });
+    render(<AiUsageCard />);
+    fireEvent.click(screen.getByRole("button", { name: "30 days" }));
+
+    await answer(30);
+    await answer(7);
+
+    expect(
+      screen.getByText("No AI calls in the last 30 days."),
+    ).toBeInTheDocument();
   });
 
   it("offers a retry when the usage cannot be loaded", async () => {

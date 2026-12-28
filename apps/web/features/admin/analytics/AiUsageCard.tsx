@@ -5,7 +5,7 @@ import { AI_USAGE_WINDOWS } from "@kidlearn/types";
 import { Button, cn } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import { TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchAiUsage } from "@/features/admin/api/admin-api";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -70,9 +70,15 @@ export function AiUsageCard() {
     "loading",
   );
 
+  const latestRequest = useRef(0);
+
   const load = useCallback(async (window: Days) => {
+    latestRequest.current += 1;
+    const request = latestRequest.current;
     setStatus("loading");
     const result = await fetchAiUsage(window);
+    // Switching windows can leave the slower answer arriving last, under the wrong button.
+    if (request !== latestRequest.current) return;
     if (result.ok) {
       setUsage(result.data);
       setStatus("ready");

@@ -36,7 +36,7 @@ export interface ParentNoteInput {
   learningMinutes: number;
   lessonsCompleted: number;
   storiesCompleted: number;
-  subjectAccuracy: { subject: string; accuracy: number; questions: number }[];
+  subjectAccuracy: SubjectAccuracy[];
   badges: string[];
   streakDays: number;
   keyTermCount: number;
@@ -64,7 +64,7 @@ export function buildParentNoteInput(
     lessonsCompleted: metrics.lessonsCompleted,
     storiesCompleted: metrics.storiesCompleted,
     subjectAccuracy: subjects.map(({ subject, accuracy, questions }) => ({
-      subject: subject.en,
+      subject: { en: subject.en, bn: subject.bn },
       accuracy,
       questions,
     })),
@@ -127,21 +127,44 @@ const DENIED_EN = [
   "guarantee",
 ];
 
+// Regex sources, matched anywhere in the text because Bangla joins words ("বুদ্ধিপ্রতিবন্ধী").
 const DENIED_BN = [
-  "রোগ",
+  // Not after a hasant: "প্রোগ্রাম" (programme) spells "রোগ" (disease) inside a conjunct.
+  "(?<!্)রোগ",
+  "ব্যাধি",
+  "ডিসঅর্ডার",
   "ডাক্তার",
-  "চিকিৎসা",
+  "চিকিৎস",
+  "থেরাপি",
+  "ওষুধ",
+  "ঔষধ",
   "প্রতিবন্ধ",
+  "অটিজম",
+  "অটিস্টিক",
+  "এডিএইচডি",
+  "ডিসলেক্সি",
+  "বিলম্ব",
+  "প্রতিভাবান",
+  "জিনিয়াস",
   "অন্য শিশু",
+  "অন্যান্য শিশু",
   "অন্য বাচ্চা",
+  "অন্যান্য বাচ্চা",
   "অন্যদের চেয়ে",
   "অন্যদের থেকে",
+  "অন্যদের তুলনায়",
+  "সবার চেয়ে",
   "সহপাঠী",
+  // "Average", but not "গড়ে" as in "অভ্যাস গড়ে তুলছে" (building a habit).
+  "(?<![\\p{L}\\p{M}])গড়(?:ের|\\s)",
   "পিছিয়ে",
   "অলস",
   "ব্যর্থ",
   "গ্যারান্টি",
 ];
+
+// "য়" and "ড়" each have a one-character and a two-character spelling that look the same; a model may write either.
+const DENIED_BN_PATTERN = new RegExp(DENIED_BN.join("|").normalize("NFC"), "u");
 
 const DENIED_EN_PATTERN = new RegExp(`\\b(${DENIED_EN.join("|")})`, "i");
 
@@ -202,7 +225,7 @@ export function checkParentNote(
     const isDenied =
       locale === "en"
         ? DENIED_EN_PATTERN.test(withoutName)
-        : DENIED_BN.some((word) => withoutName.includes(word)) ||
+        : DENIED_BN_PATTERN.test(withoutName.normalize("NFC")) ||
           DENIED_EN_PATTERN.test(withoutName);
     if (isDenied) return { locale, reason: "denied_word" };
   }

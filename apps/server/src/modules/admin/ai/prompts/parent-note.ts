@@ -42,7 +42,8 @@ ${JSON.stringify(input, null, 2)}
 
 Field meanings: activeDays — days out of 7 with any learning; learningMinutes — minutes of learning time;
 lessonsCompleted and storiesCompleted — how many were finished; subjectAccuracy — percent of quiz questions right
-on the first try, per subject, with how many questions that is; badges — badges earned this week; streakDays — days
+on the first try, per subject, with how many questions that is — use the subject's "en" name in the English note and
+its "bn" name, exactly as given, in the Bangla one; badges — badges earned this week; streakDays — days
 in a row the child has learned up to now; keyTermCount — how many new key terms the lessons introduced.
 
 Reply with JSON: { "en": "…", "bn": "…" }.`;

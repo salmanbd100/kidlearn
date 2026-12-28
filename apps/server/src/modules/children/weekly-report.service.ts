@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { Prisma } from "@kidlearn/db";
 import type {
   LocalizedText,
@@ -9,6 +10,7 @@ import type {
   WeeklyReportMetrics,
 } from "@kidlearn/types";
 import {
+  hasCurrentConsent,
   readExplainer,
   readWeeklyMetrics,
   WEEKLY_KEY_TERMS_MAX,
@@ -34,6 +36,7 @@ import { readParentNoteBudget } from "../admin/ai/rate-guard.js";
 import { computeLearningMinutes } from "../progress/learning-time.service.js";
 import { sessionEventRetentionCutoff } from "../progress/session-event-retention.service.js";
 import { STORY_COMPLETION } from "../rewards/reward.service.js";
+import { liveStreakLength } from "../rewards/streak.service.js";
 import {
   buildParentNoteInput,
   fillName,
@@ -328,8 +331,8 @@ export function lastCompletedWeekStart(now: Date, timeZone: string): Date {
 
 export interface GenerateWeeklyReportOptions {
   /**
-   * Ask a model for the parent note (spec 49). Only the cron run's newest week does: a parent's read must not wait on a
-   * provider, and a backfilled week is history nobody is told about.
+   * Ask a model for the parent note (spec 49). Only the cron run's newest week does, and only for a parent whose consent
+   * is current: a parent's read must not wait on a provider, and a backfilled week is history nobody is told about.
    */
   withAiNote?: boolean;
 }
@@ -442,17 +445,48 @@ export async function generateWeeklyReport(
   // `InputJsonValue` cannot infer from a named interface.
   const stored = metrics as unknown as Prisma.InputJsonObject;
 
-  // Left untouched when not asked for, so a lazy fill never clears a note the cron run wrote.
-  const aiNoteField =
+  const aiNoteField = await aiNoteFieldFor(
+    childId,
+    weekStart,
+    metrics,
     options.withAiNote === true
-      ? { aiNote: toJsonColumn(await draftAiNote(childId, metrics, from, to)) }
-      : {};
+      ? () => draftAiNote(childId, metrics, from, to)
+      : undefined,
+  );
 
   await prisma.weeklyReport.upsert({
     where: { childId_weekStart: { childId, weekStart } },
     create: { childId, weekStart, metrics: stored, note, ...aiNoteField },
     update: { metrics: stored, note, ...aiNoteField },
   });
+}
+
+// A held note stays while the figures it was written from stand: a re-run after the cap is spent would otherwise erase
+// it, and one under the cap would pay for it twice. Once they move, the old note would contradict the card, so it goes.
+async function aiNoteFieldFor(
+  childId: string,
+  weekStart: Date,
+  metrics: WeeklyReportMetrics,
+  draft: (() => Promise<StoredAiNote | undefined>) | undefined,
+): Promise<{ aiNote?: ReturnType<typeof toJsonColumn> }> {
+  const held = await prisma.weeklyReport.findUnique({
+    where: { childId_weekStart: { childId, weekStart } },
+    select: { metrics: true, aiNote: true },
+  });
+  const hasNote = held !== null && readStoredAiNote(held.aiNote) !== undefined;
+
+  if (hasNote) {
+    const heldMetrics = readWeeklyMetrics(held.metrics);
+    if (heldMetrics.success && isDeepStrictEqual(heldMetrics.data, metrics)) {
+      return {};
+    }
+  }
+
+  const drafted = await draft?.();
+  // Nothing held and nothing written: leave the column alone, so a parent's read cannot clear a note the cron run
+  // writes between the lookup and the upsert.
+  if (!hasNote && drafted === undefined) return {};
+  return { aiNote: toJsonColumn(drafted) };
 }
 
 function toJsonColumn(
@@ -476,12 +510,16 @@ async function draftAiNote(
       loadSubjectAccuracy(childId, from, to),
       prisma.streak.findUnique({
         where: { childId },
-        select: { current: true },
+        select: { current: true, lastActivityDate: true },
       }),
     ]);
 
     return await writeParentNote(
-      buildParentNoteInput(metrics, subjects, streak?.current ?? 0),
+      buildParentNoteInput(
+        metrics,
+        subjects,
+        liveStreakLength(streak, env.APP_TIMEZONE),
+      ),
     );
   } catch (error) {
     logger.warn(
@@ -742,7 +780,11 @@ export async function generateLastCompletedWeekForAllChildren(): Promise<
       where: after === undefined ? undefined : { id: { gt: after } },
       orderBy: { id: "asc" },
       take: WEEKLY_REPORT_CHILD_BATCH_SIZE,
-      select: { id: true, createdAt: true },
+      select: {
+        id: true,
+        createdAt: true,
+        parent: { select: { consentGivenAt: true, consentVersion: true } },
+      },
     });
     childrenProcessed += children.length;
 
@@ -765,7 +807,10 @@ export async function generateLastCompletedWeekForAllChildren(): Promise<
           weeksGenerated += 1;
         }
 
-        await generateWeeklyReport(child.id, lastWeek, { withAiNote: true });
+        // The consent text is what tells a parent the note is AI-drafted, so an outdated acceptance does not cover it.
+        await generateWeeklyReport(child.id, lastWeek, {
+          withAiNote: hasCurrentConsent(child.parent),
+        });
         weeksGenerated += 1;
       } catch (error) {
         childrenFailed += 1;
