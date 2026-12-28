@@ -601,6 +601,12 @@ finished-lesson stars. The new API accepts the old web, so for dev and then prod
 
 **Rolling back:** put the frontend back first, then the API.
 
+### 2026-12-29 — lesson pictures: the API goes out before the web
+
+The world page also reads each lesson's `thumbnail` from the same endpoint. Against the previous API the new
+web shows the world's mascot on every card instead. There is no migration; deploy and roll back in the order
+given for the world banner above.
+
 ---
 
 ## 4. Where every value lives

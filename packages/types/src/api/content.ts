@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { ActivityDefinitionSchema } from "../activity/schemas.js";
+import { DiagramSpecSchema } from "../lesson/diagram.js";
 import { ExplainerSchema } from "../lesson/explainer.js";
-import { AssetKindSchema, LocaleSchema } from "../primitives.js";
+import {
+  AssetKindSchema,
+  ImageAssetRefSchema,
+  LocaleSchema,
+} from "../primitives.js";
 import { QuizQuestionSchema } from "../quiz/schemas.js";
 import { ok } from "./envelope.js";
 
@@ -147,10 +152,18 @@ export const LessonDetailSchema = z
   })
   .strict();
 
+/** A lesson's picture, taken from its own explainer so it exists without anyone authoring one. */
+export const LessonThumbnailSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("image"), image: ImageAssetRefSchema }).strict(),
+  z.object({ kind: z.literal("diagram"), diagram: DiagramSpecSchema }).strict(),
+]);
+
 /** A lesson as the world screen lists it. */
 export const WorldLessonSchema = LessonListItemSchema.extend({
   /** Whether this child has ever finished it; a replay in progress does not take it back. */
   completed: z.boolean(),
+  /** `null` when the lesson has no explainer card with a picture or diagram. */
+  thumbnail: LessonThumbnailSchema.nullable(),
 }).strict();
 
 /** One topic heading and the lessons of the requested world under it. */
@@ -185,6 +198,7 @@ export const LessonDetailResponseSchema = ok(
 export type WorldSummaryResponse = z.infer<typeof WorldSummarySchema>;
 export type TopicSummaryResponse = z.infer<typeof TopicSummarySchema>;
 export type LessonListItemResponse = z.infer<typeof LessonListItemSchema>;
+export type LessonThumbnail = z.infer<typeof LessonThumbnailSchema>;
 export type WorldLessonResponse = z.infer<typeof WorldLessonSchema>;
 export type WorldTopicLessonsResponse = z.infer<typeof WorldTopicLessonsSchema>;
 export type LessonAssetFallbacks = z.infer<typeof LessonAssetFallbacksSchema>;

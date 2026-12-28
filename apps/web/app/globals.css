@@ -41,6 +41,21 @@
   }
 }
 
+/* The next lesson's Play pill: hops a few times to point the child at it, then rests (design.md §5). */
+@theme {
+  --animate-hop: hop 700ms var(--ease-standard) 500ms 4;
+
+  @keyframes hop {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
 /* Matched-pair palette: six hues, the most pairs a match payload may carry. Brand hues are fine for
    decorative game art (design.md §2.2); the line and tick say "matched", not colour (§2.3). */
 @theme {

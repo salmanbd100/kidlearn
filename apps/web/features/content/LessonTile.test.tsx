@@ -28,15 +28,19 @@ function lesson(
     nameAudioUrl: null,
     progress: null,
     completed: false,
+    thumbnail: null,
     ...overrides,
   };
 }
 
-function renderTile(item: WorldLessonResponse) {
+function renderTile(
+  item: WorldLessonResponse,
+  props: { isNext?: boolean; mascotUrl?: string } = {},
+) {
   const onOpen = vi.fn();
   render(
     <Providers locale="en">
-      <LessonTile lesson={item} onOpen={onOpen} />
+      <LessonTile lesson={item} onOpen={onOpen} {...props} />
     </Providers>,
   );
   return { onOpen };
@@ -79,10 +83,11 @@ describe("LessonTile", () => {
     expect(screen.getByText("The Letter A")).toBeInTheDocument();
   });
 
-  it("marks a finished lesson with a star, says so, and still opens it", () => {
+  it("marks a finished lesson with a tick and a word, says so, and still opens it", () => {
     const { onOpen } = renderTile(lesson({ completed: true }));
 
     expect(screen.getByTestId("lesson-finished")).toBeInTheDocument();
+    expect(screen.getByText("Done!")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
         name: "Play The Letter A again — you finished this one",
@@ -98,5 +103,44 @@ describe("LessonTile", () => {
     expect(
       screen.getByRole("button", { name: "Play The Letter A" }),
     ).toBeInTheDocument();
+  });
+
+  it("points at the next lesson in words, not only by its look", () => {
+    renderTile(lesson(), { isNext: true });
+
+    expect(
+      screen.getByRole("button", {
+        name: "Play The Letter A — this one is next",
+      }),
+    ).toHaveTextContent("Play");
+  });
+
+  it("draws the lesson's own diagram, and draws it again when a mouse arrives", () => {
+    renderTile(
+      lesson({
+        thumbnail: {
+          kind: "diagram",
+          diagram: { kind: "ten-frame", frames: 1, filled: 5 },
+        },
+      }),
+    );
+    const tile = screen.getByRole("button");
+    const drawing = tile.querySelector("svg");
+    expect(tile.querySelectorAll("[data-filled]")).toHaveLength(5);
+
+    fireEvent.pointerEnter(tile, { pointerType: "mouse" });
+
+    expect(tile.querySelectorAll("[data-filled]")).toHaveLength(5);
+    expect(tile.querySelector("svg")).not.toBe(drawing);
+  });
+
+  it("falls back to the world's mascot, even against an API that sends no thumbnail", () => {
+    renderTile(lesson({ thumbnail: undefined }), {
+      mascotUrl: "/dev/dolphin.svg",
+    });
+
+    const picture = screen.getByRole("button").querySelector("img");
+    expect(picture?.getAttribute("src")).toContain("dolphin.svg");
+    expect(picture).toHaveAttribute("alt", "");
   });
 });
