@@ -264,6 +264,31 @@ describe("moderation", () => {
     expect(envelope.moderation).toMatchObject({ status: "skipped" });
   });
 
+  it("keeps a flag from one language, and the judge's report, when the other never answers", async () => {
+    vi.useFakeTimers();
+    const { review } = setUp({
+      text: { anthropic: async () => answer(REPORT) },
+      moderate: (text) =>
+        text.includes("Hello")
+          ? Promise.resolve({ flagged: true, categories: ["violence"] })
+          : new Promise(() => {}),
+    });
+
+    const pending = review({ timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(await pending).toMatchObject({
+      status: "complete",
+      report: REPORT,
+      moderation: {
+        status: "skipped",
+        reason: "the review timed out",
+        flagged: true,
+        categories: ["violence"],
+      },
+    });
+  });
+
   it("keeps a flag from one language when the other fails", async () => {
     const { review } = setUp({
       moderate: async (text) => {

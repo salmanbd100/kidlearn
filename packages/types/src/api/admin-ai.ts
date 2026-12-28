@@ -273,6 +273,8 @@ export const AiJobReviewSummarySchema = z
     /** The lowest rubric score, over every language; null without a report. */
     minScore: z.number().int().min(1).max(5).nullable(),
     flagged: z.boolean(),
+    /** Moderation's own status: a judged draft may never have been moderated. */
+    moderationStatus: ReviewStatusSchema,
   })
   .strict();
 export type AiJobReviewSummary = z.infer<typeof AiJobReviewSummarySchema>;

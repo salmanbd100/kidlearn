@@ -20,7 +20,12 @@ const JOB: AiJobSummary = {
   gradeLevels: ["CLASS_1"],
   languages: ["en", "bn"],
   entityLabel: "The letter A",
-  review: { status: "complete", minScore: 2, flagged: false },
+  review: {
+    status: "complete",
+    minScore: 2,
+    flagged: false,
+    moderationStatus: "complete",
+  },
   createdAt: "2026-09-01T09:00:00.000Z",
   reviewedAt: null,
 };
@@ -100,13 +105,34 @@ describe("AiQueueScreen", () => {
         ...JOB,
         id: "flagged",
         entityLabel: "A flagged story",
-        review: { status: "complete", minScore: 5, flagged: true },
+        review: {
+          status: "complete",
+          minScore: 5,
+          flagged: true,
+          moderationStatus: "complete",
+        },
       },
       {
         ...JOB,
         id: "skipped",
         entityLabel: "A skipped quiz",
-        review: { status: "skipped", minScore: null, flagged: false },
+        review: {
+          status: "skipped",
+          minScore: null,
+          flagged: false,
+          moderationStatus: "skipped",
+        },
+      },
+      {
+        ...JOB,
+        id: "unmoderated",
+        entityLabel: "An unmoderated lesson",
+        review: {
+          status: "complete",
+          minScore: 5,
+          flagged: false,
+          moderationStatus: "skipped",
+        },
       },
       { ...JOB, id: "old", entityLabel: "An older lesson", review: null },
       {
@@ -117,12 +143,14 @@ describe("AiQueueScreen", () => {
         review: null,
       },
     ];
-    fetchAiJobs.mockResolvedValue({ ok: true, data: { jobs, total: 5 } });
+    fetchAiJobs.mockResolvedValue({ ok: true, data: { jobs, total: 6 } });
     render(<AiQueueScreen />);
 
     const row = (name: RegExp) => screen.getByRole("link", { name });
     await screen.findByRole("link", { name: /The letter A/ });
     expect(row(/The letter A/)).toHaveTextContent("Lowest score 2/5");
+    expect(row(/The letter A/)).not.toHaveTextContent("Not moderated");
+    expect(row(/An unmoderated lesson/)).toHaveTextContent("Not moderated");
     expect(row(/A flagged story/)).toHaveTextContent("Flagged");
     expect(row(/A flagged story/)).toHaveTextContent("Lowest score 5/5");
     expect(row(/A skipped quiz/)).toHaveTextContent("Not reviewed by AI");

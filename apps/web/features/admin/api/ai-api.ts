@@ -29,8 +29,11 @@ export function fetchAiCapabilities(): Promise<ApiResult<AiCapabilities>> {
   return apiFetch<AiCapabilities>("/api/admin/ai/capabilities");
 }
 
-/** The server answers only once every model call is done, and a lesson makes up to 14 of them. */
-export const GENERATION_TIMEOUT_MS = 5 * 60_000;
+/**
+ * The server answers only once every model call is done: up to 14 for a lesson, then an AI review of up to three
+ * minutes (`IN_APP_REVIEW_TIMEOUT_MS` in the server's `stale-jobs.ts`).
+ */
+export const GENERATION_TIMEOUT_MS = 8 * 60_000;
 
 // Generation endpoints answer with a job to look up, never the content; `retries: 0` because a replay would spend a second generation.
 async function startGeneration<T>(

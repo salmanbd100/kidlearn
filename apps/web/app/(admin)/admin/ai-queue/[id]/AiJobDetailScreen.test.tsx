@@ -111,6 +111,54 @@ describe("AiJobDetailScreen", () => {
     expect(within(preview).getByText("রেখা ধরে লাফ দাও")).toBeInTheDocument();
   });
 
+  it("shows the cards in the language of the issue whose link is followed", async () => {
+    const [lesson, quiz] = JOB.entities;
+    const card = validExplainerWithoutMedia.cards[0];
+    if (!lesson || !quiz || !card) throw new Error("fixture entities missing");
+    const score = { score: 5, rationale: "a" };
+    api.fetchAiJob.mockResolvedValue({
+      ok: true,
+      data: withJob({
+        rawOutput: { parsed: { explainer: { cards: [{ id: card.id }] } } },
+        entities: [{ ...lesson, explainer: validExplainerWithoutMedia }, quiz],
+        reviewReport: {
+          status: "complete",
+          judge: null,
+          moderation: { status: "complete", flagged: false, categories: [] },
+          report: {
+            classFit: score,
+            nctbAlignment: score,
+            factualAccuracy: score,
+            languageQuality: {},
+            safety: { ...score, concerns: [] },
+            issues: [
+              {
+                severity: "high",
+                path: "explainer.cards[0].body.bn",
+                message: "x",
+              },
+            ],
+          },
+        },
+      }),
+    });
+    render(
+      <Providers locale="en">
+        <AiJobDetailScreen jobId={JOB_ID} />
+      </Providers>,
+    );
+
+    const preview = await screen.findByRole("region", {
+      name: "Explainer cards for The letter A",
+    });
+    expect(within(preview).getByText(card.title.en)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("link", { name: "explainer.cards[0].body.bn" }),
+    );
+    expect(within(preview).getByText(card.title.bn)).toBeInTheDocument();
+  });
+
   it("shows each question's tier and hints in both languages, and names one that would not play", async () => {
     const [lesson, quiz] = JOB.entities;
     if (!lesson || !quiz) throw new Error("fixture entities missing");

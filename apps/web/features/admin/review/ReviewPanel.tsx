@@ -1,13 +1,17 @@
 import {
   type AiJobDetail,
   LOCALES,
+  type Locale,
   REVIEW_SEVERITIES,
   type ReviewIssue,
   type ReviewReport,
   type ReviewReportEnvelope,
   type ReviewScore,
 } from "@kidlearn/types";
-import { anchorForPath } from "@/features/admin/review/draft-paths";
+import {
+  anchorForPath,
+  issueLocale,
+} from "@/features/admin/review/draft-paths";
 import {
   AI_PROVIDER_LABELS,
   LOCALE_LABELS,
@@ -26,8 +30,11 @@ const SEVERITY_LABELS: Record<ReviewIssue["severity"], string> = {
 /** The AI review report (FR-AI-12), read before the draft. It has no buttons: the decision is the reviewer's (FR-AI-07). */
 export function ReviewPanel({
   job,
+  onFollowIssue,
 }: {
   job: Pick<AiJobDetail, "reviewReport" | "rawOutput" | "entities">;
+  /** Called with the issue's language, so a preview that shows one at a time can switch to it. */
+  onFollowIssue: (locale: Locale | undefined) => void;
 }) {
   const review = job.reviewReport;
   return (
@@ -50,15 +57,16 @@ export function ReviewPanel({
           {review.report === undefined ? null : (
             <>
               <Scores report={review.report} />
-              <Issues issues={review.report.issues} job={job} />
+              <Issues
+                issues={review.report.issues}
+                job={job}
+                onFollowIssue={onFollowIssue}
+              />
             </>
           )}
         </>
       ) : (
-        <p>
-          No AI review: this draft has none on record. Nobody has checked it
-          yet.
-        </p>
+        <p>No AI review: this draft has none on record.</p>
       )}
     </section>
   );
@@ -71,10 +79,10 @@ function verdictSentence({
 }: ReviewReportEnvelope): string {
   const because = reason === undefined ? "" : `: ${reason}`;
   if (status === "skipped") {
-    return `No AI review${because}. Nobody has checked this draft yet.`;
+    return `No AI review${because}. No AI has checked this draft.`;
   }
   if (status === "failed") {
-    return `The AI review failed${because}. Nobody has checked this draft yet.`;
+    return `The AI review failed${because}. No AI has checked this draft.`;
   }
   return judge === null
     ? "Reviewed."
@@ -153,9 +161,11 @@ function Scores({ report }: { report: ReviewReport }) {
 function Issues({
   issues,
   job,
+  onFollowIssue,
 }: {
   issues: ReviewIssue[];
   job: Pick<AiJobDetail, "rawOutput" | "entities">;
+  onFollowIssue: (locale: Locale | undefined) => void;
 }) {
   if (issues.length === 0) return <p>It listed no issues.</p>;
   const worstFirst = REVIEW_SEVERITIES.flatMap((severity) =>
@@ -184,6 +194,7 @@ function Issues({
                 ) : (
                   <a
                     href={`#${anchor}`}
+                    onClick={() => onFollowIssue(issueLocale(issue))}
                     className="focus-ring break-all rounded-(--radius) font-mono text-primary text-xs underline"
                   >
                     {issue.path}

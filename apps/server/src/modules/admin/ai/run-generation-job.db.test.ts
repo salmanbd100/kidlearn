@@ -88,7 +88,12 @@ describe("the review report is advisory (FR-AI-07)", () => {
 
     expect(result.job).toMatchObject({
       status: "approved",
-      review: { status: "complete", minScore: 1, flagged: true },
+      review: {
+        status: "complete",
+        minScore: 1,
+        flagged: true,
+        moderationStatus: "complete",
+      },
     });
   });
 });

@@ -53,6 +53,7 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
   const [isBusy, setIsBusy] = useState(false);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [cardLocale, setCardLocale] = useState<Locale>("en");
   const [error, setError] = useState<string>();
   const [rejectError, setRejectError] = useState<string>();
 
@@ -207,7 +208,14 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
         </p>
       )}
 
-      {hasReviewableDraft(job) ? <ReviewPanel job={job} /> : null}
+      {hasReviewableDraft(job) ? (
+        <ReviewPanel
+          job={job}
+          onFollowIssue={(locale) => {
+            if (locale !== undefined) setCardLocale(locale);
+          }}
+        />
+      ) : null}
 
       {job.assets.length === 0 ? null : (
         <section className="flex flex-col gap-3">
@@ -245,6 +253,8 @@ export function AiJobDetailScreen({ jobId }: { jobId: string }) {
             key={`explainer:${entity.id}`}
             label={entity.label}
             explainer={entity.explainer}
+            locale={cardLocale}
+            onLocaleChange={setCardLocale}
           />
         ) : null,
       )}
@@ -342,11 +352,14 @@ function hasReviewableDraft(job: AiJobDetail): boolean {
 function ExplainerPreview({
   label,
   explainer,
+  locale,
+  onLocaleChange,
 }: {
   label: string;
   explainer: Explainer;
+  locale: Locale;
+  onLocaleChange: (locale: Locale) => void;
 }) {
-  const [locale, setLocale] = useState<Locale>("en");
   return (
     <section
       aria-label={`Explainer cards for ${label}`}
@@ -361,7 +374,7 @@ function ExplainerPreview({
             <AdminFilterChip
               key={one}
               isSelected={locale === one}
-              onClick={() => setLocale(one)}
+              onClick={() => onLocaleChange(one)}
             >
               {LOCALE_LABELS[one]}
             </AdminFilterChip>

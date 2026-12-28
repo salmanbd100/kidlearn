@@ -52,7 +52,7 @@ interface ReviewContext {
 }
 
 /**
- * The AI review (FR-AI-12): moderation, then a judge from another provider. Never throws — a missing review is an
+ * The AI review (FR-AI-12): moderation, and a judge from another provider. Never throws — a missing review is an
  * envelope that says so, because the human reviewer is the gate and a provider outage must not stop content (D3).
  */
 export async function reviewDraft(
@@ -65,77 +65,87 @@ export async function reviewDraft(
     calls: input.calls ?? ledger,
     signal: expiry.signal,
   };
+  // Each half lands here as it finishes, so running out of time loses only what had not been answered.
   let moderation: Moderation = {
     status: "skipped",
     flagged: false,
     categories: [],
     reason: TIMED_OUT,
   };
+  let verdict: Verdict = { status: "skipped", reason: TIMED_OUT, judge: null };
   let timer: NodeJS.Timeout | undefined;
 
-  const review = async (): Promise<ReviewReportEnvelope> => {
+  const review = async (): Promise<void> => {
     const draft = withPlaceholderAssets(input.draft);
-    moderation = await moderate(draft, input, context);
-    return { ...(await judge(draft, input, context)), moderation };
+    // Side by side: a moderation call that hangs must not use up the judge's time.
+    await Promise.all([
+      moderate(draft, input, context, (soFar) => {
+        moderation = soFar;
+      }),
+      judge(draft, input, context).then((answered) => {
+        verdict = answered;
+      }),
+    ]);
   };
-  const expired = new Promise<ReviewReportEnvelope>((resolve) => {
+  const expired = new Promise<void>((resolve) => {
     timer = setTimeout(() => {
       // Stops the next call; one already sent is answered, recorded and ignored.
       expiry.abort();
-      resolve({
-        status: "skipped",
-        reason: TIMED_OUT,
-        judge: null,
-        moderation,
-      });
+      resolve();
     }, input.timeoutMs ?? env.AI_REVIEW_TIMEOUT_MS);
   });
 
   try {
-    return await Promise.race([review(), expired]);
+    await Promise.race([review(), expired]);
   } catch (error) {
     logger.error({ err: error, jobId: input.jobId }, "ai review crashed");
-    return {
-      status: "failed",
-      reason: describe(error),
-      judge: null,
-      moderation,
-    };
+    verdict = { status: "failed", reason: describe(error), judge: null };
   } finally {
     clearTimeout(timer);
   }
+  return { ...verdict, moderation };
 }
 
+/** Reports after every answer, so a flag raised in one language survives the other failing or running out of time. */
 async function moderate(
   draft: unknown,
   { jobId }: ReviewDraftInput,
   { reviewer, calls, signal }: ReviewContext,
-): Promise<Moderation> {
+  report: (soFar: Moderation) => void,
+): Promise<void> {
   const text = childFacingText(draft);
   const categories = new Set<string>();
   let flagged = false;
+  let unanswered: Unanswered | undefined;
 
-  for (const locale of LOCALES) {
-    if (text[locale].length === 0) continue;
-    try {
-      const result = await reviewer.moderation(text[locale].join("\n"), {
-        scope: newCallScope(jobId),
-        record: calls.record,
-        signal,
-      });
-      flagged ||= result.flagged;
-      for (const category of result.categories) categories.add(category);
-    } catch (error) {
-      signal.throwIfAborted();
-      // A flag already raised in the other language is kept: it is still true.
-      return {
-        ...explain(error, "no moderation provider is configured"),
-        flagged,
-        categories: [...categories],
-      };
-    }
-  }
-  return { status: "complete", flagged, categories: [...categories] };
+  await Promise.all(
+    LOCALES.filter((locale) => text[locale].length > 0).map(async (locale) => {
+      try {
+        const result = await reviewer.moderation(text[locale].join("\n"), {
+          scope: newCallScope(jobId),
+          record: calls.record,
+          signal,
+        });
+        signal.throwIfAborted();
+        flagged ||= result.flagged;
+        for (const category of result.categories) categories.add(category);
+        report({
+          status: "skipped",
+          reason: TIMED_OUT,
+          flagged,
+          categories: [...categories],
+        });
+      } catch (error) {
+        signal.throwIfAborted();
+        unanswered = explain(error, "no moderation provider is configured");
+      }
+    }),
+  );
+  report({
+    ...(unanswered ?? { status: "complete" }),
+    flagged,
+    categories: [...categories],
+  });
 }
 
 async function judge(

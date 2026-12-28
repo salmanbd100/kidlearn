@@ -420,6 +420,7 @@ describe("the AI review on the queue and the job (FR-AI-12)", () => {
       status: "complete",
       minScore: 2,
       flagged: false,
+      moderationStatus: "complete",
     });
     expect(detail.body.data.reviewReport).toEqual(REVIEWED);
   });

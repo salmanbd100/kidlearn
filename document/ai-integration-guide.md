@@ -237,7 +237,8 @@ Screens involved:
 Job detail also shows provenance: which provider and model wrote the draft — for example
 *"Generated in KidLearn by Claude (claude-sonnet-5-5)"*, read from the job's `provider` and
 `model`. The AI review panel names the provider, model and prompt version that judged it, and the
-queue row carries the lowest score, a moderation flag, or "Not reviewed by AI".
+queue row carries the lowest score, a moderation flag, "Not moderated" when only the judge ran, or
+"Not reviewed by AI".
 
 ### Admins — Door 2 (their own AI assistant)
 
@@ -707,7 +708,7 @@ wrong answer key. The judge is a second pair of eyes that never gets tired: a mo
 **different provider** reads every draft against a rubric and writes a structured report the
 reviewer reads first.
 
-**Two checks, in order:**
+**Two checks, side by side:**
 
 1. **Moderation pre-check.** Every child-facing string in the draft is flattened and sent to
    OpenAI's Moderation endpoint. It is free, fast, and answers a narrow question ("does this text
@@ -765,7 +766,8 @@ Rules the judge lives by:
 - **It has a time budget.** Three minutes in the app; `AI_REVIEW_TIMEOUT_MS` (45 seconds) for an MCP
   submission, whose client is waiting on the tool call. Out of time is `skipped`, with the draft saved
   as usual. The request already sent is left to finish and is recorded, but no further provider is
-  asked.
+  asked. Moderation and the judge run side by side, and whatever has been answered by then is kept: a
+  flag from one language, or a finished report beside a moderation call that hung.
 - **It never approves, rejects or blocks.** The report has no "verdict" a button reads. Low scores
   and moderation flags are shown prominently on the job detail, but the decision is the human's
   (FR-AI-07). See [§11](#11-trade-offs-we-chose) for why the judge does not get a veto.

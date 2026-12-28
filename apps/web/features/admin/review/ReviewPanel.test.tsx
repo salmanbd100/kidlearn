@@ -77,7 +77,9 @@ const DRAFT: Pick<AiJobDetail, "rawOutput" | "entities"> = {
 };
 
 function renderPanel(reviewReport: ReviewReportEnvelope | null) {
-  render(<ReviewPanel job={{ ...DRAFT, reviewReport }} />);
+  render(
+    <ReviewPanel job={{ ...DRAFT, reviewReport }} onFollowIssue={() => {}} />,
+  );
   return within(screen.getByRole("region", { name: "AI review" }));
 }
 
@@ -126,11 +128,11 @@ describe("ReviewPanel", () => {
   it.each([
     [
       "skipped",
-      "No AI review: no second provider. Nobody has checked this draft yet.",
+      "No AI review: no second provider. No AI has checked this draft.",
     ],
     [
       "failed",
-      "The AI review failed: no second provider. Nobody has checked this draft yet.",
+      "The AI review failed: no second provider. No AI has checked this draft.",
     ],
   ] as const)("says in words that the review was %s", (status, sentence) => {
     const panel = renderPanel({
@@ -169,7 +171,12 @@ describe("ReviewPanel", () => {
   });
 
   it("says so when a draft has no review on record", () => {
-    expect(renderPanel(null).getByText(/No AI review/)).toBeInTheDocument();
+    // Also what an approved job from before the review shows, so it must not say that no person has checked it.
+    expect(
+      renderPanel(null).getByText(
+        "No AI review: this draft has none on record.",
+      ),
+    ).toBeInTheDocument();
   });
 });
 

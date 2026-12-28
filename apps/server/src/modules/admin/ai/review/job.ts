@@ -379,6 +379,7 @@ export function summariseReview(
     status,
     minScore: scores.length === 0 ? null : Math.min(...scores),
     flagged: moderation.flagged,
+    moderationStatus: moderation.status,
   };
 }
 

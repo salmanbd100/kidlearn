@@ -98,5 +98,13 @@ export function reviewBadges(
         }
       : { label: "Not reviewed by AI", tone: "quiet" },
   );
+  // Beside a score only: "Not reviewed by AI" already covers the rest.
+  if (
+    job.review?.minScore &&
+    !job.review.flagged &&
+    job.review.moderationStatus !== "complete"
+  ) {
+    badges.push({ label: "Not moderated", tone: "quiet" });
+  }
   return badges;
 }

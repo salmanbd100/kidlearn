@@ -49,18 +49,23 @@ afterEach(() => {
 });
 
 describe("starting a generation", () => {
-  it("waits well past the ordinary timeout for a lesson's many model calls", async () => {
-    const answerAfter = DEFAULT_TIMEOUT_MS * 6;
-    stubSlowFetch(answerAfter);
+  it.each([
+    ["a lesson's many model calls", DEFAULT_TIMEOUT_MS * 6],
+    ["five minutes of them and then a full AI review", 8 * 60_000 - 1],
+  ])(
+    "waits well past the ordinary timeout for %s",
+    async (_case, answerAfter) => {
+      stubSlowFetch(answerAfter);
 
-    const pending = generateLesson({ ...LESSON, languages: ["en", "bn"] });
-    await vi.advanceTimersByTimeAsync(answerAfter);
+      const pending = generateLesson({ ...LESSON, languages: ["en", "bn"] });
+      await vi.advanceTimersByTimeAsync(answerAfter);
 
-    await expect(pending).resolves.toMatchObject({
-      ok: true,
-      data: { jobId: "job-1" },
-    });
-  });
+      await expect(pending).resolves.toMatchObject({
+        ok: true,
+        data: { jobId: "job-1" },
+      });
+    },
+  );
 
   it("points at the AI Queue instead of a retry when no answer comes, and never resends", async () => {
     const fetchMock = stubSlowFetch(GENERATION_TIMEOUT_MS * 2);

@@ -3,6 +3,7 @@ import {
   LOCALES,
   type Locale,
   type LocalizedText,
+  type ReviewIssue,
 } from "@kidlearn/types";
 
 /** A localised field of the draft that no richer preview shows: a lesson's title and intro, a story's pages. */
@@ -109,6 +110,14 @@ export function anchorForPath(
     tokens(one.path).every((token, index) => token === wanted[index]),
   );
   return field === undefined ? undefined : textAnchor(field.path);
+}
+
+/** The one language an issue is about: the last step of its path, or what the judge said when the path does not say. */
+export function issueLocale(
+  issue: Pick<ReviewIssue, "path" | "locale">,
+): Locale | undefined {
+  const last = tokens(issue.path).at(-1);
+  return LOCALES.find((locale) => locale === last) ?? issue.locale;
 }
 
 export function presentLocales(text: Partial<LocalizedText>): Locale[] {
