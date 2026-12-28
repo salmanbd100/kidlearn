@@ -23,7 +23,7 @@
     }
   },
   "home": {
-    "eyebrow": "For ages 3 to 6 · English and বাংলা",
+    "eyebrow": "For Class 1 to Class 5 · English and বাংলা",
     "headline": "Learn, play and grow.",
     "headlineWords": {
       "learn": "Learn",
@@ -33,8 +33,8 @@
     "factsLabel": "KidLearn at a glance",
     "facts": {
       "ages": {
-        "value": "3–6",
-        "label": "years old, pre-school to year one"
+        "value": "6–10",
+        "label": "years old, Class 1 to Class 5"
       },
       "languages": {
         "value": "2",
@@ -91,7 +91,7 @@
       "minutes": "minutes",
       "badge": "New badge"
     },
-    "lead": "A playful learning app for children aged three to six, in English and Bangla, with a calm dashboard for their parents.",
+    "lead": "A playful learning app for children aged six to ten, in English and Bangla, with a calm dashboard for their parents.",
     "startLearning": "Start learning",
     "parentSignIn": "Parent sign-in",
     "adminSignIn": "Admin sign-in",
@@ -160,12 +160,12 @@
     },
     "child": {
       "title": "Adding a child",
-      "p1": "Each child has a profile with a first name, an age from three to six, a grade, a language and an avatar from a starter set. You can change any of these later under <strong>Children</strong>.",
+      "p1": "Each child has a profile with a first name, an age from six to ten, a class, a language and an avatar from a starter set. You can change any of these later under <strong>Children</strong>.",
       "p2": "You can add up to five children. To remove a child, you type their first name to confirm. Removing a child deletes all of their progress, rewards and reports."
     },
     "day": {
       "title": "Your child's day",
-      "intro": "Your child taps their picture, picks a world and plays. Everything is spoken aloud, so a child who cannot read yet can still find their way.",
+      "intro": "Your child taps their picture, picks a world and plays. They read short, illustrated text and can have any of it read aloud, so a child who is still learning to read can find their way.",
       "lessons": {
         "tab": "Lessons",
         "p1": "Every lesson follows the same five steps in the same order: a friendly mascot says what it is about, three to six illustrated cards that explain the idea, with pictures and simple diagrams, a hands-on activity such as tracing a letter or matching pairs, a short quiz, and a celebration.",
@@ -218,7 +218,7 @@
       "data": {
         "tab": "What we keep",
         "p2": "Your child's profile and progress are visible only to you. Nothing about your child is shared with anyone else or used for advertising.",
-        "p1": "We keep each child's first name, age, grade and avatar (no surname, no photo), their lesson progress, and your Google name and email. There are no ads, we never sell data, and there is no chat and nothing to buy. If that wording ever changes, we ask you again."
+        "p1": "We keep each child's first name, age, class and avatar (no surname, no photo), their lesson progress, and your Google name and email. There are no ads, we never sell data, and there is no chat and nothing to buy. If that wording ever changes, we ask you again."
       },
       "screens": {
         "tab": "On your child's screens",
@@ -423,7 +423,7 @@
         "choice": "Nothing an AI makes reaches a child until an admin approves it.",
         "why": "Every generator writes <code>draft</code> rows, and a job can only end as <code>awaiting_review</code> or <code>failed</code>. Approving checks for blockers, then walks the content to <code>published</code>. The publish check itself refuses AI content without an approved job, even through the ordinary CMS. Child and parent data never reaches a model.",
         "tradeoff": "Content arrives only as fast as people can review it.",
-        "alternatives": "Automatic publishing behind safety filters (for children aged three to six, a filter is not enough on its own)."
+        "alternatives": "Automatic publishing behind safety filters (for children aged six to ten, a filter is not enough on its own)."
       }
     },
     "safety": {

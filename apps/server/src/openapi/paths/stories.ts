@@ -48,7 +48,7 @@ export const STORIES_ROUTES: RouteDoc[] = [
         "",
         COMPLETED,
         "",
-        "Ordered by world slug and then by creation date. The order is deliberately stable between visits: a three-year-old navigates by where a cover *was*, and a grid that reshuffles itself is one they cannot learn.",
+        "Ordered by world slug and then by creation date. The order is deliberately stable between visits: a young child navigates by where a cover *was*, and a grid that reshuffles itself is one they cannot learn.",
         "",
         "`titleAudioUrl` is the title read aloud so a pre-reader can hear what a cover says before opening it (NFR-A11Y-01). It is `null` until the voice pipeline (file 36) records one, and it falls back to English independently of `title` — a Bangla title with English narration is a normal response.",
         "",

@@ -48,7 +48,8 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000",
   ),
   title: SITE_NAME,
-  description: "Playful, gamified early-learning for ages 3–5.",
+  description:
+    "Playful, gamified learning for Class 1–5 (ages 6–10), in English and Bangla.",
   openGraph: {
     siteName: SITE_NAME,
     url: "/",

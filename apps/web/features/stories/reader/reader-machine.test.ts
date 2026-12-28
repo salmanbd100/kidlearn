@@ -47,7 +47,7 @@ describe("turning pages", () => {
     const second = walk(THREE_PAGES, { type: "NEXT" });
 
     expect(walk(second, { type: "BACK" }).pageIndex).toBe(0);
-    // Identity, not a copy: a three-year-old taps the back arrow on page one
+    // Identity, not a copy: a young child taps the back arrow on page one
     // repeatedly, and each tap must cost nothing at all to render.
     expect(walk(THREE_PAGES, { type: "BACK" })).toBe(THREE_PAGES);
   });

@@ -75,8 +75,8 @@ const LIMITS: { title: string; body: string }[] = [
   },
 ];
 
-const PROMPT = `Using the KidLearn tools: read the authoring guide, then write a KG-1 lesson
-in English and Bangla for the "Letters" topic about the letter A and the /a/ sound,
+const PROMPT = `Using the KidLearn tools: read the authoring guide, then write a Class 1 lesson
+in English and Bangla for the "Letters and sounds" topic about the letter A and the /a/ sound,
 with four quiz questions. Submit it as a draft.`;
 
 const RETRY_PROMPT = `Check the status of my KidLearn drafts. For any that were rejected,

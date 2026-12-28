@@ -172,7 +172,7 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="activities-and-quizzes"
-            lead="Both editors validate as you type and preview with the exact component a child sees. Every activity and every question needs spoken audio in both languages — a three-year-old cannot read the instruction."
+            lead="Both editors validate as you type and preview with the exact component a child sees. Spoken audio in both languages is expected for Class 1–2, whose children are still learning to read, and optional for Class 3–5."
           >
             <FormatGallery />
           </GuideSection>
@@ -200,7 +200,7 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="writing-for-kids"
-            lead="The children are three to six. Most cannot read yet, and all of them are using a phone or tablet."
+            lead="The children are six to ten. They read short text and hear it on request, and all of them are using a phone or tablet."
           >
             <WritingTips />
           </GuideSection>

@@ -63,7 +63,7 @@ const STEPS: Step[] = [
       {
         name: "Grade levels",
         isRequired: true,
-        hint: "Nursery, KG-1, KG-2 — tick every grade that should see anything inside",
+        hint: "Class 1 to Class 5 — tick every grade that should see anything inside",
       },
     ],
     tip: "Publish both. A topic's grades should be a subset of its subject's.",

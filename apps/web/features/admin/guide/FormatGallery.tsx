@@ -53,9 +53,8 @@ const ACTIVITIES: Format[] = [
     id: "puzzle",
     icon: Grid3x3,
     child: "Rebuilds a picture from 2×2 up to 4×4 pieces.",
-    provide:
-      "The picture, the grid size, and optionally pieces that start in place.",
-    bestFor: "Nursery warm-ups — use a 2×2 or pre-place pieces.",
+    provide: "The picture and the grid size.",
+    bestFor: "Class 1 warm-ups — use a 2×2.",
   },
 ];
 
@@ -65,14 +64,14 @@ const QUESTIONS: Format[] = [
     icon: Image,
     child: "Taps the right picture out of 3–4.",
     provide: "A prompt and 3–4 options, every one with a picture.",
-    bestFor: "Pre-readers. The safest default for Nursery and KG-1.",
+    bestFor: "Early readers. The safest default for Class 1.",
   },
   {
     id: "mcq",
     icon: ListChecks,
     child: "Taps the right answer out of 3–4.",
     provide: "A prompt and 3–4 options with text and/or a picture.",
-    bestFor: "KG-2, where some words can be read.",
+    bestFor: "Class 2 and up, where short options can be read.",
   },
   {
     id: "match_pair",
@@ -87,7 +86,7 @@ const QUESTIONS: Format[] = [
     child: "Drags a word into a sentence's gap.",
     provide:
       "A sentence with exactly one {blank} per language, and 2–4 options.",
-    bestFor: "Early sentence work in KG-2.",
+    bestFor: "Early sentence work from Class 2.",
   },
 ];
 

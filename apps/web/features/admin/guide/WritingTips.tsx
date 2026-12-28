@@ -13,8 +13,8 @@ const TIPS: { title: string; doThis: string; notThis: string }[] = [
   },
   {
     title: "Pictures over words",
-    doThis: "picture_select for Nursery and KG-1",
-    notThis: "Text-only options for children who cannot read",
+    doThis: "picture_select for Class 1",
+    notThis: "Text-only options for children still learning to read",
   },
   {
     title: "Bangla is written, not translated",
