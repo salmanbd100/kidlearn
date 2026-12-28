@@ -260,7 +260,6 @@ database has no tables".
 >  reads /kidlearn/dev/*  instead of /kidlearn/prod/*
 >  writes /opt/kidlearn/dev/compose.env with:
 >      LOG_LEVEL=debug  ENABLE_API_DOCS=true
->      AI_TEXT_JOBS_PER_DAY=4  AI_AUDIO_JOBS_PER_DAY=20  AI_IMAGE_JOBS_PER_DAY=5
 >      POSTGRES_PASSWORD=…         (the database container needs it at start)
 >  adds a second Compose file:  -f compose.yml -f compose.dev.yml
 >      compose.dev.yml adds  dev-postgres  (postgres:16-alpine, NO published port,

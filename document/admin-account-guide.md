@@ -61,7 +61,7 @@ password has been re-read and verified the way sign-in checks it.
   not the one in `packages/db/.env`.
 - The script validates the whole server env, so every variable must be set.
   Placeholders are fine for the ones it does not use (`CLOUDINARY_*`,
-  `GEMINI_API_KEY`, …).
+  `GOOGLE_CLIENT_ID`, …).
 
 **Sign in:** `pnpm dev`, open http://localhost:3000 and choose **Admin sign-in**.
 

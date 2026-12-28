@@ -126,7 +126,7 @@ Lessons and stories come later, through the admin CMS.
 **Cost:** $0 — Cloudinary Free plan. It has a monthly credit allowance; the
 dashboard shows how much is used.
 
-**Why:** uploaded pictures and generated audio are stored here, not on your
+**Why:** uploaded pictures and audio are stored here, not on your
 server, so the server's disk stays small.
 
 Cloudinary → **Dashboard** (or Settings → API Keys). Copy **Cloud name**

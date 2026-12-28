@@ -1,5 +1,5 @@
 import type { Language, MediaKind } from "@kidlearn/db";
-import { v2 as cloudinary, type UploadApiErrorResponse } from "cloudinary";
+import { v2 as cloudinary } from "cloudinary";
 import { env } from "../../../config/env.js";
 import { prisma } from "../../../config/prisma.js";
 
@@ -99,50 +99,6 @@ export function registerAsset(input: {
   language: Language | null;
 }): Promise<MediaAssetDto> {
   return prisma.mediaAsset.create({ data: input, select: mediaSelect });
-}
-
-export type UploadResourceType = "image" | "video";
-
-// Cloudinary files audio under its `video` resource type; that is the only reason "video" survives here (spec 44 D7).
-export function resourceTypeFor(kind: MediaKind): UploadResourceType {
-  return kind === "image" ? "image" : "video";
-}
-
-export function uploadBuffer(
-  buffer: Buffer,
-  options: { folder: string; resourceType: UploadResourceType },
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { folder: options.folder, resource_type: options.resourceType },
-      (error, result) => {
-        if (error) {
-          reject(asUploadError(error));
-          return;
-        }
-        if (!result?.secure_url) {
-          reject(new Error("Cloudinary upload returned no secure_url"));
-          return;
-        }
-        resolve(result.secure_url);
-      },
-    );
-
-    stream.end(buffer);
-  });
-}
-
-function asUploadError(error: UploadApiErrorResponse): Error {
-  if (error instanceof Error) return error;
-
-  const message =
-    typeof error.message === "string" && error.message !== ""
-      ? error.message
-      : JSON.stringify(error);
-  const status =
-    typeof error.http_code === "number" ? ` (HTTP ${error.http_code})` : "";
-
-  return new Error(`Cloudinary upload failed: ${message}${status}`);
 }
 
 // `id` breaks a `createdAt` tie so assets registered in the same millisecond page without repeats or gaps.
