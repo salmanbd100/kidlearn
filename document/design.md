@@ -302,8 +302,8 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   > specified "drawer nav on phones, sidebar + content from `lg`". The parent area has **three**
   > destinations. A drawer that hides three short labels behind a tap costs a tap and buys nothing,
   > and a `lg` sidebar spends horizontal space that a phone — the primary device, per the heading of
-  > this section — does not have. The pattern is reserved for the `(admin)` CMS, which has eight
-  > sections in four groups and is desktop-first by design; `AdminSidebar` is where it lives.
+  > this section — does not have. The pattern is reserved for the `(admin)` CMS, which has seven
+  > sections in three groups and is desktop-first by design; `AdminSidebar` is where it lives.
   >
   > Recorded after the fact: `ParentTopBar` shipped before this paragraph was written, against this
   > document's own "fix this file first" rule. The order was wrong; the decision stands.

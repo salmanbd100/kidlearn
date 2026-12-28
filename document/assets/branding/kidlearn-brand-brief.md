@@ -87,7 +87,8 @@ Hindi and Spanish, teacher classrooms, printable worksheets, offline downloads.
 - No ads, anywhere. Child data is never shared with third parties or used for advertising.
 - No social features: no chat, messages or comments, no contact between children.
 - No links out of the child's area — a child cannot wander off the app.
-- A child's data is visible only to their own parent.
+- A child's progress is shown only to their own parent. KidLearn's administrators see first names and
+  classes, and progress only as class totals.
 - Designed for COPPA and GDPR: parental consent first, data minimised, full deletion on
   request.
 - Every piece of content, including what AI helped write, is reviewed and

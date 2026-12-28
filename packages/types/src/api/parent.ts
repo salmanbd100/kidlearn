@@ -4,7 +4,7 @@ import { IsoDateTimeSchema, ok } from "./envelope.js";
 // `/api/parent` — the parent's own account: consent and deletion.
 
 /** The consent text a parent is currently asked to accept (FR-AUTH-03). */
-export const CONSENT_VERSION = "2026-12-v2";
+export const CONSENT_VERSION = "2026-12-v3";
 
 /** Consent to an older text is not consent to this one, so a version bump sends every parent back through it (NFR-SAFE-03). */
 export function hasCurrentConsent(parent: {
@@ -19,7 +19,7 @@ export function hasCurrentConsent(parent: {
 export const ConsentRecordSchema = z
   .object({
     consentGivenAt: IsoDateTimeSchema,
-    /** The consent text version accepted, e.g. `2026-12-v2`. */
+    /** The consent text version accepted, e.g. `2026-12-v3`. */
     consentVersion: z.string(),
   })
   .strict();

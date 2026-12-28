@@ -32,6 +32,7 @@
     "collectProfile": "A first name, age, class and chosen avatar for each child — no surname, no photograph.",
     "collectProgress": "Which lessons your child finished and how they did, so the app can choose what comes next.",
     "collectAccount": "Your own name and email address from Google, so you can sign back in.",
+    "collectAccess": "The KidLearn team can see your name and email, and each child's first name and class. We see how a whole class is doing, never how your child is doing.",
     "neverTitle": "What we never do",
     "neverAds": "Show your child advertising, or sell anyone's data.",
     "neverSocial": "Let your child chat, post, or be contacted by another user.",

@@ -122,7 +122,8 @@ An adult who registers and manages up to 5 child profiles. A parent can:
 - Uploads images and audio files
 - Reviews and publishes every lesson, quiz and story
 - Manages quiz questions and reward badges
-- Views platform-wide usage and analytics
+- Views platform-wide usage and analytics, and progress by class and subject
+- Views the list of parents and their children
 
 ---
 
@@ -304,7 +305,8 @@ AI may help write content on the author's own computer; a person gates everythin
 | FR-CMS-04 | Admins can preview any lesson end-to-end before it goes live.                                                                                                                                              | [MVP]                                     |
 | ~~FR-CMS-05~~ | ~~AI review queue~~ **Retired 2026-12-29** (resolution 12). Drafts are reviewed in the ordinary editors. | ~~[MVP]~~ |
 | FR-CMS-06 | Approved content is published immediately and becomes available to students; rejected content is logged but never shown to students.                                                                       | [MVP]                                     |
-| FR-CMS-07 | Admins can view platform-wide usage and analytics.                                                                                                                                                         | [MVP — basic; detailed analytics Phase 2] |
+| FR-CMS-07 | Admins can view platform-wide usage and analytics, including progress for each class broken down by subject, as totals. | [MVP — totals; usage over time and retention Phase 2] |
+| FR-CMS-08 | Admins can list and search parents and see each one's children (first name and class). A child is withheld until their parent has accepted the current consent text. Added 2026-12-29. | [MVP] |
 
 ### 5.15 Public Site (FR-SITE)
 
@@ -334,7 +336,7 @@ AI may help write content on the author's own computer; a person gates everythin
 | ID          | Requirement                                                                                                 |
 | ----------- | ----------------------------------------------------------------------------------------------------------- |
 | NFR-SAFE-01 | No social features of any kind: no messaging, chat, comments, or child-to-child contact.                    |
-| NFR-SAFE-02 | A child's profile and activity data are visible only to their own parent.                                   |
+| NFR-SAFE-02 | A child's profile and activity data are visible only to their own parent, with one exception: administrators can see a child's first name and class beside their parent (FR-CMS-08), once that parent has accepted consent text saying so. Administrators see progress only as class totals, and none for a class of fewer than five children. Amended 2026-12-29 (resolution 13). |
 | NFR-SAFE-03 | Verified parental consent precedes any child-profile creation.                                              |
 | NFR-SAFE-04 | No child personal data is shared with third parties or used for advertising. No ads anywhere.  |
 | NFR-SAFE-05 | Full account + data deletion on parent request.                                                             |
@@ -502,6 +504,7 @@ Where the two source documents disagreed, this master document resolves as follo
 10. **Lesson video removed (2026-12-16).** Producing, translating and re-recording narrated video for every lesson in two languages was the most expensive and least maintainable part of the content pipeline, and AI video generation was never production-ready for it (FR-AI-06 was always "partially manual"). Step 2 is now **illustrated explainer cards** (FR-LSN-02): text + illustration or data-driven diagram, generated, reviewed and translated like any other payload. Activities, quizzes, rewards, streaks and stories are unchanged. Implementation: spec 44.
 11. **Multi-provider AI (2026-12-16).** File 37a moved every AI task onto Gemini to stay inside free tiers. With free-tier keys now available for Anthropic, Google and OpenAI, each task goes to the provider that does it best (FR-AI-11), and a second provider reviews every draft (FR-AI-12). The design keeps 37a's constraint as a rule: the pipeline must work on any single key, and caps stay sized below each provider's free quota. Student- and parent-facing AI is limited to pre-generated, human-approved content (FR-AI-16) and an aggregate-only parent note (FR-AI-15). Implementation: specs 45–49. **Superseded by 12.**
 12. **In-app AI removed (2026-12-29).** There is no budget or API key to run AI inside the website. The generators, AI Queue, AI review report, evals, provider layer, MCP endpoint, access tokens, character sheets and AI parent note are deleted. Content is written locally with Claude Code, tested against the local database, and pushed to production (FR-AI-10). The safety rules stand: a person publishes everything (FR-AI-07), and nothing is generated live (FR-AI-16). New content has no narration for now. Implementation: spec 50.
+13. **Administrators can see families (2026-12-29).** NFR-SAFE-02 said only the parent could see a child's profile, so the admin panel held no family records. The owner needs to know who uses the platform, so administrators now see each parent's name and email with their children's first names and classes. A named child's progress stays with the parent, and a class of fewer than five children shows no totals, since they would describe a particular child. Because parents had agreed to the older promise, the consent text and its version changed, and a child is withheld from the list until their parent accepts it. Implementation: spec 51.
 
 ---
 

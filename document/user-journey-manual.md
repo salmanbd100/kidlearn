@@ -563,14 +563,16 @@ The admin is the **content factory and the safety gate**. Their interface is a p
 flowchart TD
     Login["🔐 Admin sign-in dialog on /<br/>email + password"] --> CMS["CMS workspace /admin<br/>(sidebar nav)"]
     CMS --> Content["Content<br/>📚 Curriculum · 📖 Stories · 🖼️ Media · 🏅 Badges"]
-    CMS --> Insights["Insights<br/>📊 Analytics"]
+    CMS --> Insights["Insights<br/>📊 Analytics · 👪 Parents"]
     CMS --> Help["Help<br/>📘 Curriculum guide"]
 ```
 
 ### 6.1 Login & workspace
 
 - **Admin sign-in** — a dialog on the homepage (`/?signin=admin`, opened by the *Admin sign-in* link), plain email + password (no signup, no password reset link at MVP). `/admin/login` only redirects to it; a signed-out visit to any `/admin/*` page lands on it, and so does signing out. Admins are seeded internally; parent Google accounts are rejected from admin routes, and vice-versa.
-- **Workspace** — a fixed left sidebar (collapses to a scrolling top bar under 768px) with six sections in three groups, each at `/admin/<section>`.
+- **Workspace** — a fixed left sidebar (collapses to a scrolling top bar under 768px) with seven sections in three groups, each at `/admin/<section>`.
+- **Analytics** — four platform totals, then a table for each class showing, per subject, how many children have started, how many lessons are done, the share of the class's lessons that is, and the average quiz score. Totals only; no child is named, and a class with fewer than five children shows no figures.
+- **Parents** — every parent, newest first, with name, email, joining date and their children's first names and classes. The search box matches any of those names or the email. Until a parent accepts the current permission text, their row says how many children they have and no more.
 
 ### 6.2 Building the curriculum
 

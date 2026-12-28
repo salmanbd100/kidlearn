@@ -3,6 +3,7 @@ import {
   INTERNAL_RESPONSE,
   jsonResponse,
   UNAUTHORIZED_RESPONSE,
+  VALIDATION_RESPONSE,
 } from "../components.js";
 import type { RouteDoc } from "../route-doc.js";
 
@@ -55,13 +56,100 @@ export const ADMIN_ROUTES: RouteDoc[] = [
         "",
         "`generatedAt` exists because the page has a refresh button and nothing else on it moves: without it a reviewer cannot tell a quiet platform from a stale tab.",
         "",
-        "Detailed analytics — per-subject usage, retention curves, charts — are Phase 2 per FR-CMS-07.",
+        "Progress per class and subject is `GET /api/admin/analytics/progress`. Retention curves and usage over time are Phase 2 per FR-CMS-07.",
       ].join("\n"),
       responses: {
         "200": jsonResponse(
           "Platform totals and the two windowed counts, with the instant they were read.",
           "PlatformOverviewResponse",
         ),
+        "401": UNAUTHORIZED_RESPONSE,
+        "403": errorResponse(
+          "Authenticated, but not an administrator. See `GET /api/admin/me`.",
+          ["FORBIDDEN"],
+        ),
+        "500": INTERNAL_RESPONSE,
+      },
+    },
+  },
+  {
+    method: "get",
+    path: "/api/admin/analytics/progress",
+    operation: {
+      operationId: "getClassProgressReport",
+      tags: ["Admin"],
+      summary: "Progress by class and subject",
+      description: [
+        "How far each class has got in each subject (FR-CMS-07). All five classes are returned, including those with no children, and each lists only the subjects that have a lesson it can open.",
+        "",
+        "**Totals only.** Nothing here names a child or carries a child's id (NFR-SAFE-02).",
+        "",
+        "**A class with one to four children is withheld**: `isWithheld` is `true` and `subjects` is empty, because totals over so few would describe a particular child.",
+        "",
+        "Children are counted by their **current** class, and lessons by the visibility rule the student screens use, so unpublishing a lesson removes it from both sides of `percent` and the figures agree with the parent dashboard.",
+        "",
+        "`percent` is completions divided by children × lessons, and is `null` for a class with no children: nobody has failed to progress there. `averageScore` is the mean of each child's best score per lesson, and is `null` before any quiz.",
+      ].join("\n"),
+      responses: {
+        "200": jsonResponse(
+          "Every class, Class 1 first, with its subjects in curriculum order.",
+          "ClassProgressReportResponse",
+        ),
+        "401": UNAUTHORIZED_RESPONSE,
+        "403": errorResponse(
+          "Authenticated, but not an administrator. See `GET /api/admin/me`.",
+          ["FORBIDDEN"],
+        ),
+        "500": INTERNAL_RESPONSE,
+      },
+    },
+  },
+  {
+    method: "get",
+    path: "/api/admin/parents",
+    operation: {
+      operationId: "listParents",
+      tags: ["Admin"],
+      summary: "List parents and their children",
+      description: [
+        "Every household, newest first, a page at a time (FR-CMS-08).",
+        "",
+        "**A child is withheld until their parent has accepted the current consent text**, because earlier texts said only the parent could see them (NFR-SAFE-02). Such a parent is still listed, with `hasCurrentConsent: false`, a `childCount` and an empty `children`. Search follows the same rule, so searching for a withheld child's name finds nothing.",
+        "",
+        "A child is an id, a first name and a class. Age, language, avatar and progress are left out on purpose; progress is only available as totals, from `GET /api/admin/analytics/progress`.",
+        "",
+        "The query string of this path is redacted from the request log, since `q` is usually a name or an email address.",
+      ].join("\n"),
+      parameters: [
+        {
+          name: "q",
+          in: "query",
+          required: false,
+          description:
+            "Case-insensitive match on a parent's name or email, or a visible child's first name.",
+          schema: { type: "string", maxLength: 100 },
+        },
+        {
+          name: "limit",
+          in: "query",
+          required: false,
+          description: "Page size.",
+          schema: { type: "integer", minimum: 1, maximum: 100, default: 25 },
+        },
+        {
+          name: "before",
+          in: "query",
+          required: false,
+          description: "The previous page's `nextCursor`.",
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      responses: {
+        "200": jsonResponse(
+          "One page of parents, with the total that match.",
+          "AdminParentPageResponse",
+        ),
+        "400": VALIDATION_RESPONSE,
         "401": UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
           "Authenticated, but not an administrator. See `GET /api/admin/me`.",

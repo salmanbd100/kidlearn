@@ -17,6 +17,7 @@
 | 13 — Bring-your-own AI | 41 | Content authoring over MCP from any AI assistant |
 | 14 — v2: Class 1–5, explainer cards, multi-provider AI | 42–49 | Class 1–5 on the NCTB curriculum, a kid UI for ages 6–10, explainer cards replacing video, Claude/Gemini/OpenAI routing, a cross-provider review judge and evals, adaptive quiz pools with hints, an AI parent note and AI usage tracking |
 | 15 — No AI in the website | 50 | Phase 13 and the AI parts of phase 14 removed; content written locally and pushed to production |
+| 16 — Admin insight | 51 | Parents list and class-by-subject progress in the admin panel |
 
 ---
 
@@ -46,6 +47,7 @@ has the originals. Only unfinished work is listed below.
 | 48 | [`48-adaptive-difficulty-and-hints.md`](48-adaptive-difficulty-and-hints.md) | `difficulty` and `hints` in the quiz payload, per-class pool and serve sizes, a server-picked mix persisted per child (`QuizServing`), score out of served questions, hint UI, coins 2/1/0 with `hintsUsed` | FR-QUIZ-06..10, FR-LSN-04, FR-GAM-02, FR-AI-16, NFR-SCALE-02 | 42 A, 43 B (Phase A lands **before 46**) | 7–8h (A 4h · B 3–4h) | ✅ Done — Phase A (pool, served mix, scoring over the served set) merged in #121; Phase B (hint UI, `hintsUsed` and the 2/1/0 coin rule, editor and AI review display) on `48b-hints-and-coin-rule` |
 | 49 | [`49-ai-weekly-parent-note-and-ai-observability.md`](49-ai-weekly-parent-note-and-ai-observability.md) | Weekly report key terms from explainer cards; AI-written parent note from aggregates only, name filled server-side, rule-based fallback; admin AI usage and cost card | FR-AI-11, FR-AI-14, FR-AI-15, FR-AI-16, FR-DASH-05, FR-DASH-06, FR-I18N-01, NFR-SAFE-08 | 42 C, 44, 45 (Phase B only 45) | 6–7h (A 4h · B 2–3h) | ✅ Done — key terms kept; the AI note and AI usage card were removed by 50 |
 | 50 | [`50-remove-ai-local-content-flow.md`](50-remove-ai-local-content-flow.md) | All AI, MCP and AI Queue code removed from the website; `content:load` (checked file → local draft), `content:push` (previewed, transactional copy to production), the `create-content` skill, and a story list with publishing in the CMS | FR-AI-07, FR-AI-10, FR-AI-16, NFR-SAFE-08 (retires FR-AI-01..05, 08, 09, 11..15, FR-CMS-05) | 44, 48 | — | ✅ Done — merged in #134 with `gates` green |
+| 51 | [`51-admin-families-and-class-progress.md`](51-admin-families-and-class-progress.md) | Parents list with children (withheld until the parent accepts the new consent text), progress totals by class and subject, `CONSENT_VERSION` → `2026-12-v3` | FR-CMS-07, FR-CMS-08, FR-AUTH-03, NFR-SAFE-02 | 42 | — | 🟨 In progress — built on `feat/admin-families-and-progress` |
 
 ### Open follow-up fixes
 

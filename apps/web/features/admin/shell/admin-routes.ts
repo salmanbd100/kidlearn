@@ -4,6 +4,7 @@ export const ADMIN_SIGN_IN_PARAM = { name: "signin", value: "admin" } as const;
 export const ADMIN_ROUTES = {
   login: `/?${ADMIN_SIGN_IN_PARAM.name}=${ADMIN_SIGN_IN_PARAM.value}`,
   analytics: "/admin/analytics",
+  parents: "/admin/parents",
   curriculum: "/admin/curriculum",
   stories: "/admin/stories",
   media: "/admin/media",
@@ -32,6 +33,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: ADMIN_ROUTES.media, label: "Media", group: "content" },
   { href: ADMIN_ROUTES.badges, label: "Badges", group: "content" },
   { href: ADMIN_ROUTES.analytics, label: "Analytics", group: "insights" },
+  { href: ADMIN_ROUTES.parents, label: "Parents", group: "insights" },
   { href: ADMIN_ROUTES.guide, label: "Curriculum guide", group: "help" },
 ];
 

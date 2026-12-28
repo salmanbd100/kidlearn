@@ -1,4 +1,10 @@
-import type { AdminIdentity, PlatformOverview } from "@kidlearn/types";
+import type {
+  AdminIdentity,
+  AdminParentPage,
+  ClassProgressReport,
+  PlatformOverview,
+} from "@kidlearn/types";
+import { listQuery } from "@/features/admin/shell/admin-url";
 import {
   type ApiFetchInit,
   type ApiResult,
@@ -20,6 +26,17 @@ export function fetchPlatformOverview(
   return apiFetch<PlatformOverview>("/api/admin/analytics/overview", {
     onColdStart: options.onColdStart,
   });
+}
+
+export function fetchClassProgress(): Promise<ApiResult<ClassProgressReport>> {
+  return apiFetch<ClassProgressReport>("/api/admin/analytics/progress");
+}
+
+/** One page of parents; `before` is the previous page's `nextCursor`. */
+export function fetchParents(
+  options: { q?: string; before?: string } = {},
+): Promise<ApiResult<AdminParentPage>> {
+  return apiFetch<AdminParentPage>(`/api/admin/parents${listQuery(options)}`);
 }
 
 export async function adminSignIn(
