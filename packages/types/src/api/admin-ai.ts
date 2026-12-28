@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ExplainerSchema } from "../lesson/explainer.js";
-import { AssetKindSchema, LOCALES, LocaleSchema } from "../primitives.js";
+import {
+  AssetKindSchema,
+  LOCALES,
+  type Locale,
+  LocaleSchema,
+} from "../primitives.js";
 import { QUIZ_POOL_BOUNDS } from "../quiz/pool.js";
 import { QuizQuestionSchema } from "../quiz/schemas.js";
 import { ContentStatusSchema } from "./admin-content.js";
@@ -162,6 +167,116 @@ export const AiJobClientSchema = z
   .strict();
 export type AiJobClient = z.infer<typeof AiJobClientSchema>;
 
+/** One rubric dimension of the AI review report (FR-AI-12): 1 misleads a child, 3 usable after edits, 5 publish as written. */
+const ScoredSchema = z
+  .object({
+    score: z.number().int().min(1).max(5),
+    rationale: z.string().min(1).max(500),
+  })
+  .strict();
+export type ReviewScore = z.infer<typeof ScoredSchema>;
+
+export const REVIEW_SEVERITIES = ["high", "medium", "low"] as const;
+
+export const ReviewIssueSchema = z
+  .object({
+    severity: z.enum(REVIEW_SEVERITIES),
+    /** Where in the draft, e.g. `quizQuestions[2].hints[0].bn`. Written by a model, so it may name nothing. */
+    path: z.string(),
+    locale: LocaleSchema.optional(),
+    message: z.string().min(1),
+    suggestion: z.string().optional(),
+  })
+  .strict();
+export type ReviewIssue = z.infer<typeof ReviewIssueSchema>;
+
+const reviewReportShape = {
+  classFit: ScoredSchema,
+  nctbAlignment: ScoredSchema,
+  factualAccuracy: ScoredSchema,
+  safety: ScoredSchema.extend({ concerns: z.array(z.string()) }),
+  issues: z.array(ReviewIssueSchema),
+};
+
+/** The report as stored and served: a language is present when the draft was written in it. */
+export const ReviewReportSchema = z
+  .object({
+    ...reviewReportShape,
+    languageQuality: z
+      .object({ en: ScoredSchema.optional(), bn: ScoredSchema.optional() })
+      .strict(),
+  })
+  .strict();
+export type ReviewReport = z.infer<typeof ReviewReportSchema>;
+
+/**
+ * What the judge is asked for: one required language score per requested locale. Built per request, not an open
+ * record, because several providers' schema subsets reject open-ended `additionalProperties`.
+ */
+export function buildReviewReportSchema(
+  languages: readonly Locale[],
+): z.ZodType<ReviewReport, z.ZodTypeDef, unknown> {
+  return z
+    .object({
+      ...reviewReportShape,
+      languageQuality: z
+        .object(
+          Object.fromEntries(
+            languages.map((language) => [language, ScoredSchema]),
+          ),
+        )
+        .strict(),
+    })
+    .strict();
+}
+
+/** `skipped`: nothing was asked, by configuration or budget. `failed`: a provider was asked and gave no usable answer. */
+export const REVIEW_STATUSES = ["complete", "skipped", "failed"] as const;
+export const ReviewStatusSchema = z.enum(REVIEW_STATUSES);
+export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
+
+/**
+ * The server's wrapper around the judge's answer, stored in `AIGenerationJob.reviewReport`. Advisory only: no
+ * approval or publish path reads it (FR-AI-07). `status` is the judge's; moderation carries its own.
+ */
+export const ReviewReportEnvelopeSchema = z
+  .object({
+    status: ReviewStatusSchema,
+    /** Present unless `complete`. */
+    reason: z.string().optional(),
+    judge: z
+      .object({
+        provider: AiProviderSchema,
+        model: z.string(),
+        promptVersion: z.string(),
+      })
+      .strict()
+      .nullable(),
+    moderation: z
+      .object({
+        status: ReviewStatusSchema,
+        /** Meaningful only when `status` is `complete`, or when true. */
+        flagged: z.boolean(),
+        categories: z.array(z.string()),
+        reason: z.string().optional(),
+      })
+      .strict(),
+    report: ReviewReportSchema.optional(),
+  })
+  .strict();
+export type ReviewReportEnvelope = z.infer<typeof ReviewReportEnvelopeSchema>;
+
+/** The queue row's digest of the envelope. */
+export const AiJobReviewSummarySchema = z
+  .object({
+    status: ReviewStatusSchema,
+    /** The lowest rubric score, over every language; null without a report. */
+    minScore: z.number().int().min(1).max(5).nullable(),
+    flagged: z.boolean(),
+  })
+  .strict();
+export type AiJobReviewSummary = z.infer<typeof AiJobReviewSummarySchema>;
+
 /** One row in the queue list. */
 export const AiJobSummarySchema = z
   .object({
@@ -180,6 +295,8 @@ export const AiJobSummarySchema = z
     gradeLevels: z.array(GradeLevelSchema),
     languages: z.array(LocaleSchema),
     entityLabel: z.string().nullable(),
+    /** Null for media jobs, and for jobs written before the AI review existed. */
+    review: AiJobReviewSummarySchema.nullable(),
     createdAt: IsoDateTimeSchema,
     reviewedAt: IsoDateTimeSchema.nullable(),
   })
@@ -241,6 +358,7 @@ export type AiJobAsset = z.infer<typeof AiJobAssetSchema>;
 export const AiJobDetailSchema = AiJobSummarySchema.extend({
   input: z.unknown(),
   rawOutput: z.unknown(),
+  reviewReport: ReviewReportEnvelopeSchema.nullable(),
   reviewerId: z.string().nullable(),
   reviewNote: z.string().nullable(),
   updatedAt: IsoDateTimeSchema,

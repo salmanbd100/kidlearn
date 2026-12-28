@@ -22,6 +22,7 @@ import {
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../../openapi/assert-contract.js";
+import { AI_JOB_DETAIL_EXAMPLE } from "../../../openapi/examples.js";
 import request from "../../../shared/testing/request.js";
 
 const BASE = "/api/admin/ai/jobs";
@@ -392,6 +393,51 @@ describe("the admin guard", () => {
     const res = await request(app).get(BASE);
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe("the AI review on the queue and the job (FR-AI-12)", () => {
+  const REVIEWED = AI_JOB_DETAIL_EXAMPLE.data.reviewReport;
+
+  it("digests the report for the list and serves it whole on the detail", async () => {
+    seedLessonJob({ reviewReport: REVIEWED });
+
+    const list = await request(app).get(BASE);
+    const detail = await request(app).get(`${BASE}/${LESSON_JOB_ID}`);
+
+    assertContract(
+      AiJobListResponseSchema,
+      list.body,
+      "GET /api/admin/ai/jobs",
+    );
+    assertContract(
+      AiJobDetailResponseSchema,
+      detail.body,
+      "GET /api/admin/ai/jobs/{id}",
+    );
+    // The lowest score in the report is one language's, which the digest must not miss.
+    expect(list.body.data.jobs[0].review).toEqual({
+      status: "complete",
+      minScore: 2,
+      flagged: false,
+    });
+    expect(detail.body.data.reviewReport).toEqual(REVIEWED);
+  });
+
+  it.each([
+    ["a job from before the review existed", null],
+    ["an envelope this version cannot read", { status: "pending" }],
+  ])("answers null for %s", async (_case, reviewReport) => {
+    seedLessonJob({ reviewReport });
+
+    const res = await request(app).get(`${BASE}/${LESSON_JOB_ID}`);
+
+    assertContract(
+      AiJobDetailResponseSchema,
+      res.body,
+      "GET /api/admin/ai/jobs/{id}",
+    );
+    expect(res.body.data).toMatchObject({ review: null, reviewReport: null });
   });
 });
 

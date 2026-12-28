@@ -24,16 +24,16 @@ import {
   recordSubmittedDraft,
   type SubmittedDraftResult,
 } from "../../admin/ai/record-submitted-draft.js";
-import {
-  buildRetryFeedback,
-  flatten,
-} from "../../admin/ai/run-generation-job.js";
 import { buildSubmittedLessonSchema } from "../../admin/ai/schemas/lesson.js";
 import { buildQuizGenerationOutputSchema } from "../../admin/ai/schemas/quiz.js";
 import {
   buildStoryGenerationOutputSchema,
   STORY_PAGE_BOUNDS,
 } from "../../admin/ai/schemas/story.js";
+import {
+  buildRetryFeedback,
+  flatten,
+} from "../../admin/ai/validation-feedback.js";
 import {
   JobIdArgsSchema,
   ListMyDraftsArgsSchema,

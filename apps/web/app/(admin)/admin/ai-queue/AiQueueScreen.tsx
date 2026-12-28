@@ -24,6 +24,7 @@ import {
   AI_JOB_TYPE_LABELS,
   formatRelativeAge,
   provenanceLabel,
+  reviewBadges,
 } from "./job-labels";
 
 const PAGE_SIZE = 25;
@@ -249,6 +250,12 @@ function JobRow({ job }: { job: AiJobSummary }) {
       <span className="min-w-0 flex-1 truncate font-medium text-foreground text-sm">
         {job.entityLabel ?? "Nothing was produced"}
       </span>
+
+      {reviewBadges(job).map(({ label, tone }) => (
+        <Chip key={label} tone={tone}>
+          {label}
+        </Chip>
+      ))}
 
       <span className="text-muted-foreground text-xs">
         {provenanceLabel(job)}

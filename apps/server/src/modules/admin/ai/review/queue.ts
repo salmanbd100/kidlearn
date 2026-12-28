@@ -19,6 +19,8 @@ import {
   readGradeLevels,
   readLanguages,
   readQuizzesQuestions,
+  readReviewReport,
+  summariseReview,
   toEntity,
   UNTITLED_QUIZ,
 } from "./job.js";
@@ -39,6 +41,7 @@ function toSummary(row: JobRow, entityLabel: string | null): AiJobSummaryDto {
     gradeLevels: readGradeLevels(input),
     languages: readLanguages(input),
     entityLabel,
+    review: summariseReview(readReviewReport(row.reviewReport)),
     createdAt: row.createdAt,
     reviewedAt: row.reviewedAt,
   };
@@ -195,6 +198,7 @@ export async function buildDetail(
     ...toSummary(row, entityLabel(row, linked)),
     input: row.input,
     rawOutput: row.rawOutput,
+    reviewReport: readReviewReport(row.reviewReport),
     reviewerId: row.reviewerId,
     reviewNote: row.reviewNote,
     updatedAt: row.updatedAt,

@@ -5,9 +5,9 @@ user sees, how the code is built, how we know it works, and what we gave up to g
 top to bottom once; afterwards use the [file map](#13-file-map) and the [glossary](#2-glossary)
 as a reference.
 
-> **Status.** Describes the code on `dev` as of December 2026 (file 41, MCP content authoring, and
-> spec 45, the provider layer, merged) **and** the target design of the v2 replan — Class 1–5,
-> explainer cards, judge and evals. Anything not built yet is marked with the spec that builds it,
+> **Status.** Describes the code on `dev` as of December 2026 (file 41, MCP content authoring,
+> spec 45, the provider layer, and spec 47 Phase A, the AI review, included) **and** the target design of the v2 replan — Class 1–5,
+> explainer cards and evals. Anything not built yet is marked with the spec that builds it,
 > e.g. *(spec 47)*;
 > text without a spec number describes code that exists today. The specs are
 > [`implementation/41-mcp-content-authoring.md`](./implementation/41-mcp-content-authoring.md)
@@ -98,7 +98,7 @@ If you have not worked with LLMs before, these are the words this guide uses.
 | **Token** | The unit models bill by — roughly ¾ of an English word. Input and output tokens are counted separately. |
 | **Refusal / safety block** | The provider declines to answer because the prompt or answer tripped a safety filter. |
 | **Moderation** | A cheap, dedicated classifier (OpenAI's Moderation endpoint) that flags harmful text categories. Not a writer. |
-| **AI review report / judge** | A second model, from a different provider than the author, that scores a draft against a rubric and lists issues (FR-AI-12, *spec 47*). It advises; it never approves. |
+| **AI review report / judge** | A second model, from a different provider than the author, that scores a draft against a rubric and lists issues (FR-AI-12). It advises; it never approves. |
 | **Eval / golden brief** | A fixed generation request with known expectations; the **golden set** is the versioned collection of them, run to compare providers and prompt versions (FR-AI-13, *spec 47*). |
 | **Explainer card** | One card of lesson step 2: short text plus an illustration or a `DiagramSpec` (FR-LSN-02, *spec 44*). |
 | **DiagramSpec** | A small JSON description of a diagram (`number-line`, `ten-frame`, `fraction-bar`, `labelled-image`, `bar-chart`) that the app draws as SVG. A model can write one safely; it is data, not markup. |
@@ -142,8 +142,7 @@ flowchart LR
     P --> S[Student Portal<br/>shows only published]
 ```
 
-The router and the three adapters are built (spec 45); the AI review step is *spec 47*, so today
-drafts go straight to the queue.
+The router and the three adapters came with spec 45, the AI review step with spec 47.
 
 Four ideas carry the whole design:
 
@@ -232,12 +231,13 @@ Screens involved:
 | Generate story dialog | `/admin/stories` → `GenerateStoryDialog.tsx` | Starts a story job |
 | Story media panel | `/admin/stories` → `StoryMediaPanel.tsx` | Narration and illustrations per page |
 | AI Queue | `/admin/ai-queue` | Every job awaiting review, with a badge count in the sidebar |
-| Job detail | `/admin/ai-queue/[id]` | AI review report *(spec 47)*, raw output, linked content, blockers, approve / reject |
+| Job detail | `/admin/ai-queue/[id]` | AI review report, raw output, linked content, blockers, approve / reject |
 | AI usage card | `/admin/analytics` | Calls, tokens, estimated cost and failures per provider and task *(spec 49)* |
 
 Job detail also shows provenance: which provider and model wrote the draft — for example
 *"Generated in KidLearn by Claude (claude-sonnet-5-5)"*, read from the job's `provider` and
-`model` — and, once spec 47 ships, which provider judged it.
+`model`. The AI review panel names the provider, model and prompt version that judged it, and the
+queue row carries the lowest score, a moderation flag, or "Not reviewed by AI".
 
 ### Admins — Door 2 (their own AI assistant)
 
@@ -247,8 +247,7 @@ Job detail also shows provenance: which provider and model wrote the draft — f
 3. Chat: *"Write a Class 2 maths lesson on adding within 20, in English and Bangla."* The
    assistant calls `list_curriculum`, writes the lesson, and calls `submit_lesson_draft`.
 4. The draft appears in the same AI Queue, labelled *"Written by Claude Desktop 1.4
-   (self-reported) via MCP"*, followed by the requesting admin's name — and, once spec 47 ships,
-   with the same AI review report a Door 1 draft gets.
+   (self-reported) via MCP"*, followed by the requesting admin's name, with the same AI review report a Door 1 draft gets.
 
 When no provider in a task's route is configured on the server, that task's *Generate* button
 turns into *"Write with your AI assistant"* — see `GenerateOrAssistantAction.tsx`:
@@ -404,7 +403,7 @@ The routing table (`DEFAULT_ROUTES` in `providers/router.ts`), with the reason f
 > two-provider route, Claude then Gemini. The shipped routes add OpenAI last
 > (`["anthropic", "gemini", "openai"]`): without it a server holding only `OPENAI_API_KEY` could
 > not write a lesson, which contradicts FR-AI-11's "runs on whichever keys exist". `hints` routes
-> like `quiz` (Gemini, OpenAI, Claude); `review` lists Claude, OpenAI, Gemini, and spec 47 removes
+> like `quiz` (Gemini, OpenAI, Claude); `review` lists Claude, OpenAI, Gemini, and the caller removes
 > the author's provider from it.
 
 Three rules sit on top of the table:
@@ -570,7 +569,7 @@ stateDiagram-v2
     generating --> generating: 429 / 5xx / timeout →<br/>next provider in the route
     generating --> generating: attempt 1 failed Zod →<br/>retry with the errors as feedback
     generating --> failed: refusal / max_tokens /<br/>2 Zod failures / route exhausted /<br/>persist error
-    generating --> awaiting_review: valid JSON + AI review report (spec 47)<br/>+ draft rows saved
+    generating --> awaiting_review: valid JSON + AI review report<br/>+ draft rows saved
     awaiting_review --> approved: human approves
     awaiting_review --> rejected: human rejects (with reason)
     pending --> failed: stuck past the stale limit (process died)
@@ -646,7 +645,7 @@ provider, model, `fallbackFrom`) plus a top-level `fallback` boolean.
 
 Then:
 
-1. **AI review** *(spec 47)* — the parsed content goes to moderation and the judge
+1. **AI review** — the parsed content goes to moderation and the judge
    ([§5.9](#59-the-ai-review-judge-fr-ai-12)). This runs *before* persisting, on the parsed JSON,
    so the report can be saved in the same transaction as the rows. A failed or skipped review does
    not fail the job — the draft still reaches the queue, with the report marked `failed` or
@@ -701,7 +700,7 @@ Points to notice:
 
 ### 5.9 The AI review judge (FR-AI-12)
 
-*(spec 47 — nothing in this section is built yet.)*
+Built by spec 47 Phase A in `review/judge.ts`; only the calibration set is still to come.
 
 The human reviewer is the gate, but a human reading forty questions in two languages will miss a
 wrong answer key. The judge is a second pair of eyes that never gets tired: a model from a
@@ -723,7 +722,7 @@ reviewer reads first.
 with structured output:
 
 ```ts
-// packages/types/src/api/admin-ai.ts — ReviewReport (spec 47, sketch)
+// packages/types/src/api/admin-ai.ts — ReviewReport (abridged)
 const Scored = z.object({
   score: z.number().int().min(1).max(5),   // anchored in the judge prompt: 1 misleads a child,
   rationale: z.string().min(1).max(500),   // 3 usable after edits, 5 publish as written
@@ -752,21 +751,28 @@ several providers' schema subsets reject open-ended `additionalProperties`.
 
 The server wraps the model's answer in an envelope the model does not write:
 `{ status: "complete" | "skipped" | "failed", reason?, judge: { provider, model, promptVersion },
-moderation: { status, flagged, categories }, report? }`. That envelope is what lands in
-`AIGenerationJob.reviewReport`.
+moderation: { status, flagged, categories, reason? }, report? }`. That envelope is what lands in
+`AIGenerationJob.reviewReport`. The two `reason`s are separate because moderation and the judge fail
+independently: a draft can be judged with no OpenAI key, or moderated with no second provider.
 
 Rules the judge lives by:
 
 - **Author ≠ judge.** The router excludes the author's provider from the review route. For a Door 2
   draft the author is unknown — the self-reported client name is never trusted (§10) — so the
-  review route is used as configured.
+  review route is used as configured. The author is `AIGenerationJob.provider`, who wrote the lesson
+  body; its quiz questions are a separate call and may come from another provider, so with only
+  Claude and Gemini configured Gemini can judge a lesson whose questions it wrote.
+- **It has a time budget.** Three minutes in the app; `AI_REVIEW_TIMEOUT_MS` (45 seconds) for an MCP
+  submission, whose client is waiting on the tool call. Out of time is `skipped`, with the draft saved
+  as usual. The request already sent is left to finish and is recorded, but no further provider is
+  asked.
 - **It never approves, rejects or blocks.** The report has no "verdict" a button reads. Low scores
   and moderation flags are shown prominently on the job detail, but the decision is the human's
   (FR-AI-07). See [§11](#11-trade-offs-we-chose) for why the judge does not get a veto.
 - **It costs a call, so it is capped.** Judge calls count against the judge provider's daily cap.
   When the cap is spent the report is `skipped` with that reason, and the draft still goes to the
   queue.
-- **It is evaluated too.** A small calibration set of drafts a human has scored measures how often
+- **It is evaluated too** *(spec 47 Phase B)*. A small calibration set of drafts a human has scored measures how often
   the judge agrees with the human per dimension; the number is reported with every eval run
   ([§5.10](#510-evals-fr-ai-13)). A judge nobody has checked is just another unreviewed model.
 
@@ -1077,7 +1083,7 @@ Nothing is cached between requests: revoke a token and the very next call fails.
 | `submit_lesson_draft` | write draft | A whole lesson — intro, explainer cards, quiz questions with hints and difficulty |
 | `submit_story_draft` | write draft | A whole illustrated story |
 | `submit_quiz_questions` | write draft | Questions for an existing lesson |
-| `get_draft_status` / `list_my_drafts` | read | Where the caller's drafts are; a rejection carries the reviewer's reason, and (spec 47) the AI review report's issues |
+| `get_draft_status` / `list_my_drafts` | read | Where the caller's drafts are; a rejection carries the reviewer's reason. The AI review report's issues are not included yet |
 | `request_narration` | starts generation | Server-side TTS for one of the caller's own drafts |
 | `request_illustrations` | starts generation | Server-side images for one of the caller's own drafts |
 
@@ -1118,7 +1124,7 @@ Door 2 job records which rule book its assistant was given.
 sequenceDiagram
     participant AI as Admin's assistant
     participant Tool as submit_lesson_draft
-    participant Review as AI review (spec 47)
+    participant Review as AI review
     participant DB as Postgres
 
     AI->>Tool: { topicId, languages, lesson: {…}, clientRequestId }
@@ -1144,9 +1150,9 @@ Compare that with Door 1's state machine. Over MCP the model has already run on 
 there is no `pending` or `generating` state, nothing to reap, and **the retry loop is run by the
 client's model at no cost to us** — it receives the same `buildRetryFeedback` text a Door 1
 provider would. The AI review step is the one place Door 2 spends our quota: one moderation call
-and one judge call per valid submission. If spec 47 finds that waiting for the judge makes the
-tool call too slow for MCP clients, the report is attached after the submit returns and the queue
-shows "AI review pending" until it lands.
+and one judge call per valid submission. The submit waits for them, for at most
+`AI_REVIEW_TIMEOUT_MS`. Their ledger rows are buffered and written after the job row exists
+(`providers/call-buffer.ts`), so a burst of submissions can overshoot a daily cap by a few calls.
 
 ```ts
 // apps/server/src/modules/mcp/tools/drafts.ts (abridged)
@@ -1189,7 +1195,7 @@ FR-AI-07 is a hard requirement: **no AI content is ever published automatically.
 built in layers so that no single bug can bypass it. The AI review report sits in front of it as
 evidence; it is not one of the layers.
 
-### Before the gate — the AI review report (spec 47)
+### Before the gate — the AI review report
 
 The job detail screen shows the report **above** the draft: moderation result, the five rubric
 scores with their rationales, and the issue list, each issue linked to the field it points at
@@ -1262,7 +1268,7 @@ forgets about AI still cannot publish unreviewed AI content.
 | 90 s provider timeout (`PROVIDER_TIMEOUT_MS`); no SDK-level retries on Claude or OpenAI | `providers/google-genai-client.ts`, shared by every adapter | A hung call holding a job open — and, with fallback, the cue to try the next provider |
 | Bounded fallback: 2 attempts × providers in the route | `providers/router.ts` | A bad day at one provider turning into unbounded calls |
 | No fallback on refusal | `providers/router.ts` | Paying several providers to refuse the same thing |
-| Judge and moderation counted like any other call | router *(spec 47)* | The review step quietly doubling spend |
+| Judge and moderation counted like any other call | router | The review step quietly doubling spend |
 | `--max-cost-usd` on eval runs | `evals/run-evals.ts` *(spec 47)* | A golden-set run burning a week's quota |
 | Estimated cost on every call; AI usage card | `AIProviderCall` (`providers/pricing.ts`); `/admin/analytics` *(spec 49)* | Spend nobody looks at |
 | Stale-job reaper (limit derived from the longest job) | `stale-jobs.ts` | Jobs stranded in `generating` by a killed process |
@@ -1303,8 +1309,8 @@ A few subtleties worth understanding:
    refusal from any provider fails the job with the reason, and is **neither retried nor sent to
    a fallback provider**.
 3. **Schema validation** — structurally wrong content cannot be saved.
-4. **Moderation pre-check** *(spec 47)* — a dedicated classifier over every child-facing string.
-5. **Cross-provider review report** *(spec 47)* — a second company's model reads the draft for
+4. **Moderation pre-check** — a dedicated classifier over every child-facing string.
+5. **Cross-provider review report** — a second company's model reads the draft for
    class fit, accuracy, language and safety.
 6. **Human review** — the only gate that is always on, for both doors, and the only one that
    decides.
@@ -1403,7 +1409,7 @@ erDiagram
         enum provider "nullable — who wrote the accepted output; NULL for MCP"
         string model "nullable"
         string promptVersion "spec 46"
-        json reviewReport "spec 47 — envelope + ReviewReport"
+        json reviewReport "envelope + ReviewReport"
         json input "params + resolved prompts"
         json rawOutput "attempts, usage, parsed, entities"
         json client "self-reported MCP client"
@@ -1483,7 +1489,8 @@ apps/server/src/modules/admin/ai/
   schemas/                     per-request Zod output schemas (explainer.ts: spec 46)
   generators/                  lesson, story, quiz, narration, illustration (explainer: spec 46)
   review/                      queue, job detail, blockers, approve/reject, asset attach
-    judge.ts                   (spec 47) moderation pre-check + cross-provider judge
+    judge.ts                   moderation pre-check + cross-provider judge
+    child-facing-text.ts       what moderation reads: every string a child would see
   evals/                       (spec 47) golden set, fixtures, run-evals.ts, score.ts, reports/
 
 apps/server/src/modules/mcp/
@@ -1497,14 +1504,15 @@ apps/server/src/modules/children/weekly-report.service.ts   rule-based note toda
 apps/server/src/modules/admin/access-tokens/   mint / list / revoke tokens
 apps/server/src/modules/content/content-status.service.ts  assertAiPublishable
 
-apps/web/app/(admin)/admin/ai-queue/           queue + job detail screens (review report panel: spec 47)
+apps/web/app/(admin)/admin/ai-queue/           queue + job detail screens
 apps/web/app/(admin)/admin/ai-assistants/      tokens + client setup snippets
 apps/web/app/(admin)/admin/analytics/          AI usage card (spec 49)
 apps/web/app/(admin)/context/ai-capabilities.tsx
 apps/web/features/admin/ai/                    GenerateOrAssistantAction — Generate, or "write with your AI assistant"
+apps/web/features/admin/review/                ReviewPanel, and the links from an issue to the draft
 apps/web/features/admin/api/ai-api.ts          client for /api/admin/ai/*
 
-packages/types/src/api/admin-ai.ts             HTTP contracts for AI routes (ReviewReport: spec 47)
+packages/types/src/api/admin-ai.ts             HTTP contracts for AI routes, ReviewReport included
 packages/types/src/api/admin-access-tokens.ts
 packages/types/src/lesson/                     (spec 44) ExplainerCards + DiagramSpec
 packages/db/prisma/schema.prisma               AIGenerationJob, AIProviderCall, AdminAccessToken, CharacterSheet
@@ -1567,7 +1575,7 @@ We never call a real model in tests.
 | Call ledger and per-provider caps | Real Postgres: rows survive a failed job, today's calls counted per provider and bucket | `providers/provider-ledger.db.test.ts` |
 | `requireProvider` | 503 only when no provider in the route has a key | `require-provider.middleware.test.ts` |
 | Generators and the retry loop | Stub the text provider to return bad JSON then good JSON | `generators/lesson.test.ts` |
-| Judge | Stub moderation and judge providers; assert author ≠ judge, `skipped` with one provider, `failed` never fails the job | `review/judge.test.ts` *(spec 47)* |
+| Judge | Stub moderation and judge providers; assert author ≠ judge, `skipped` with one provider, `failed` never fails the job | `review/judge.test.ts`, `run-generation-job.db.test.ts` |
 | Eval harness | Replay **recorded provider responses** from `evals/fixtures/` through the adapters and `score.ts`; snapshot the rendered report | `evals/score.test.ts` *(spec 47)* |
 | Parent note privacy | Assert the input builder emits aggregates only, and the name is inserted after generation | `children/weekly-note.test.ts` *(spec 49)* |
 | Routes | Supertest + `assertContract` on every success response | `ai.routes.test.ts`, `ai-review.routes.test.ts` |
@@ -1611,7 +1619,8 @@ narration has no other provider (spec 45 D10).
 | `OPENAI_IMAGE_MODEL` | `gpt-image-2.5-sunburst` | OpenAI image model |
 | `OPENAI_TTS_MODEL` | `gpt-4o-mini-tts` | English narration fallback, MP3. **OpenAI has deprecated this model, with shutdown on 2027-01-06** — replace the default before then |
 | `OPENAI_TTS_VOICE_EN` | `coral` | The OpenAI voice for English clips; there is no Bangla one |
-| `OPENAI_MODERATION_MODEL` | `omni-moderation-latest` | Moderation pre-check (spec 47 wires it) |
+| `OPENAI_MODERATION_MODEL` | `omni-moderation-latest` | Moderation pre-check |
+| `AI_REVIEW_TIMEOUT_MS` | 45000 | How long an MCP submission waits for moderation and the judge; in-app generation has a fixed three minutes |
 | `AI_ROUTE_LESSON`, `_EXPLAINER`, `_STORY`, `_QUIZ`, `_HINTS`, `_IMAGE`, `_TTS`, `_REVIEW`, `_MODERATION`, `_PARENT_NOTE` | empty — the table in §5.3 | Ordered, comma-separated providers replacing one task's chain, e.g. `AI_ROUTE_QUIZ=openai,gemini`. Validated at boot against what each provider can serve (no Anthropic image route, for example). Unconfigured entries are skipped at call time |
 | `GOOGLE_TTS_API_KEY` | **required** | Narration — the server will not boot without it |
 | `GOOGLE_TTS_VOICE_EN` / `_BN` | `en-US-Standard-C` / `bn-IN-Standard-A` | One voice per locale |

@@ -63,6 +63,7 @@ export async function prepareQuiz(
       gradeLevels: true,
       aiJobId: true,
       explainer: true,
+      topic: { select: { name: true, subject: { select: { name: true } } } },
       quiz: {
         select: {
           id: true,
@@ -103,6 +104,9 @@ export async function prepareQuiz(
     jobInput: {
       lessonId: lesson.id,
       lessonTitle: lesson.title,
+      gradeLevels: lesson.gradeLevels,
+      subjectName: lesson.topic.subject.name,
+      topicName: lesson.topic.name,
       quizId: lesson.quiz?.id ?? null,
       count,
       languages: input.languages,

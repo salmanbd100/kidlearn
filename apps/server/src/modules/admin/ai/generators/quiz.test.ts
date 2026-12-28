@@ -59,6 +59,7 @@ vi.mock("../../../../config/prisma.js", async () => {
             ? null
             : (store.quizzes.find((one) => one.id === quizId) ?? null);
         return {
+          topic: { name: "Letters", subject: { name: "English" } },
           ...row,
           quiz:
             quiz === null

@@ -1,4 +1,5 @@
 import type { AdminUser, Prisma } from "@kidlearn/db";
+import type { ReviewReportEnvelope } from "@kidlearn/types";
 import { validDragAnswer, validMatchPair, validMcq } from "@kidlearn/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../../config/prisma.js";
@@ -14,6 +15,7 @@ import {
   type RecordSubmittedDraftOptions,
   recordSubmittedDraft,
 } from "./record-submitted-draft.js";
+import type { ReviewDraftInput } from "./review/judge.js";
 import { buildQuizGenerationOutputSchema } from "./schemas/quiz.js";
 
 // `env` is frozen at import, so the cap is pinned before it is read.
@@ -22,10 +24,38 @@ const CAP = vi.hoisted(() => {
   return 2;
 });
 
+const reviewDraft = vi.hoisted(() => vi.fn());
+vi.mock("./review/judge.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./review/judge.js")>()),
+  reviewDraft,
+}));
+
+const SKIPPED: ReviewReportEnvelope = {
+  status: "skipped",
+  reason: "the review timed out",
+  judge: null,
+  moderation: { status: "skipped", flagged: false, categories: [] },
+};
+
+/** A review that spent one call, recorded wherever the caller said to record it. */
+async function reviewWithOneCall({ calls }: ReviewDraftInput) {
+  await calls?.record({
+    task: "review",
+    provider: "openai",
+    model: "judge-model",
+    attempt: 1,
+    latencyMs: 1,
+    outcome: "ok",
+  });
+  return SKIPPED;
+}
+
 let admin: AdminUser;
 let curriculum: Curriculum;
 
 beforeEach(async () => {
+  reviewDraft.mockReset();
+  reviewDraft.mockResolvedValue(SKIPPED);
   admin = await createAdmin();
   curriculum = await createCurriculum("draft");
 });
@@ -258,6 +288,58 @@ describe("the per-admin daily cap", () => {
 
     const budget = await readDailyBudget("lesson");
     expect(budget.used).toBe(0);
+  });
+});
+
+describe("the AI review (FR-AI-12)", () => {
+  it("stores the envelope with the job and links the calls it made to it", async () => {
+    reviewDraft.mockImplementation(reviewWithOneCall);
+
+    const { jobId } = await recordSubmittedDraft(options());
+
+    const job = await prisma.aIGenerationJob.findUniqueOrThrow({
+      where: { id: jobId },
+      include: { calls: true },
+    });
+    expect(job.status).toBe("awaiting_review");
+    expect(job.reviewReport).toEqual(SKIPPED);
+    expect(job.calls).toMatchObject([{ task: "review", provider: "openai" }]);
+    // The client's name is its own claim, so nobody is excluded on the strength of it.
+    expect(reviewDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ authorProvider: null }),
+    );
+  });
+
+  it("keeps the record of a review it paid for when the write fails", async () => {
+    reviewDraft.mockImplementation(reviewWithOneCall);
+
+    await expect(
+      recordSubmittedDraft(
+        options({
+          persist: async () => {
+            throw new Error("persist failed");
+          },
+        }),
+      ),
+    ).rejects.toThrow("persist failed");
+
+    expect(await prisma.aIGenerationJob.count()).toBe(0);
+    expect(await prisma.aIProviderCall.findMany()).toMatchObject([
+      { task: "review", jobId: null },
+    ]);
+  });
+
+  it("does not pay for a review of a duplicate or an over-cap draft", async () => {
+    await recordSubmittedDraft(options({ clientRequestId: "once" }));
+    reviewDraft.mockClear();
+
+    await recordSubmittedDraft(options({ clientRequestId: "once" }));
+    await seedMcpJobs(admin.id, CAP - 1);
+    await expect(recordSubmittedDraft(options())).rejects.toMatchObject({
+      statusCode: 429,
+    });
+
+    expect(reviewDraft).not.toHaveBeenCalled();
   });
 });
 

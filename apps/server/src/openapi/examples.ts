@@ -324,6 +324,7 @@ export const AI_JOB_LIST_EXAMPLE = {
         gradeLevels: ["CLASS_1"],
         languages: ["en", "bn"],
         entityLabel: "Count to Ten",
+        review: { status: "complete", minScore: 3, flagged: false },
         createdAt: "2026-09-05T11:03:17.442Z",
         reviewedAt: null,
       },
@@ -341,11 +342,91 @@ export const AI_JOB_LIST_EXAMPLE = {
         languages: ["en"],
         // Null where the generated row was deleted, or for a batch naming no single entity.
         entityLabel: null,
+        // Media jobs are never reviewed by the judge.
+        review: null,
         createdAt: "2026-09-04T08:41:52.010Z",
         reviewedAt: "2026-09-04T14:19:33.774Z",
       },
+      {
+        id: "clx8k2p9a0019qz7f4d6f8h2j",
+        type: "quiz",
+        status: "awaiting_review",
+        decision: null,
+        source: "in_app",
+        provider: "gemini",
+        model: "gemini-3.6-flash",
+        requestedBy: "Ayesha Rahman",
+        client: null,
+        gradeLevels: ["CLASS_3"],
+        languages: ["en", "bn"],
+        entityLabel: "Parts of a plant",
+        // No second provider had a key, so nobody but the author could have judged it.
+        review: { status: "skipped", minScore: null, flagged: false },
+        createdAt: "2026-09-05T12:20:01.003Z",
+        reviewedAt: null,
+      },
     ],
-    total: 2,
+    total: 3,
+  },
+};
+
+export const AI_JOB_DETAIL_EXAMPLE = {
+  data: {
+    id: "clx8k2p9a0018qz7f3c5e7g1h",
+    type: "lesson",
+    status: "awaiting_review",
+    decision: null,
+    source: "in_app",
+    provider: "anthropic",
+    model: "claude-sonnet-5-5",
+    requestedBy: "Ayesha Rahman",
+    client: null,
+    gradeLevels: ["CLASS_1"],
+    languages: ["en", "bn"],
+    entityLabel: "Adding to five",
+    review: { status: "complete", minScore: 2, flagged: false },
+    createdAt: "2026-12-28T11:03:17.442Z",
+    reviewedAt: null,
+    updatedAt: "2026-12-28T11:04:41.108Z",
+    input: { gradeLevel: "CLASS_1", lessonFocus: "Adding to five" },
+    rawOutput: {},
+    // Advisory: nothing here changes `blockers` or what approval does.
+    reviewReport: {
+      status: "complete",
+      // Never the provider that wrote the draft.
+      judge: {
+        provider: "openai",
+        model: "gpt-5.4-mini",
+        promptVersion: "review.v1",
+      },
+      moderation: { status: "complete", flagged: false, categories: [] },
+      report: {
+        classFit: { score: 5, rationale: "Short sentences, numbers to 5." },
+        nctbAlignment: {
+          score: 4,
+          rationale: "Teaches adding by counting on.",
+        },
+        factualAccuracy: { score: 4, rationale: "Every answer key is right." },
+        languageQuality: {
+          en: { score: 5, rationale: "Plain and correct." },
+          bn: { score: 2, rationale: "Card 2 reads as a translation." },
+        },
+        safety: { score: 5, rationale: "Nothing of concern.", concerns: [] },
+        issues: [
+          {
+            severity: "medium",
+            path: "explainer.cards[1].body.bn",
+            locale: "bn",
+            message: "A word-for-word translation of the English.",
+          },
+        ],
+      },
+    },
+    reviewerId: null,
+    reviewNote: null,
+    entities: [],
+    assets: [],
+    blockers: [],
   },
 };
 

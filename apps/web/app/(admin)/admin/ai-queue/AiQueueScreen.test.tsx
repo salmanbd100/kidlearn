@@ -20,6 +20,7 @@ const JOB: AiJobSummary = {
   gradeLevels: ["CLASS_1"],
   languages: ["en", "bn"],
   entityLabel: "The letter A",
+  review: { status: "complete", minScore: 2, flagged: false },
   createdAt: "2026-09-01T09:00:00.000Z",
   reviewedAt: null,
 };
@@ -90,6 +91,43 @@ describe("AiQueueScreen", () => {
     expect(row).toHaveTextContent(
       "Written by claude-code 2.1.0 (self-reported) via MCP · requested by Ayesha",
     );
+  });
+
+  it("shows the AI review's lowest score, a moderation flag, and never lets a missing review look clean", async () => {
+    const jobs: AiJobSummary[] = [
+      JOB,
+      {
+        ...JOB,
+        id: "flagged",
+        entityLabel: "A flagged story",
+        review: { status: "complete", minScore: 5, flagged: true },
+      },
+      {
+        ...JOB,
+        id: "skipped",
+        entityLabel: "A skipped quiz",
+        review: { status: "skipped", minScore: null, flagged: false },
+      },
+      { ...JOB, id: "old", entityLabel: "An older lesson", review: null },
+      {
+        ...JOB,
+        id: "clip",
+        type: "audio",
+        entityLabel: "A clip",
+        review: null,
+      },
+    ];
+    fetchAiJobs.mockResolvedValue({ ok: true, data: { jobs, total: 5 } });
+    render(<AiQueueScreen />);
+
+    const row = (name: RegExp) => screen.getByRole("link", { name });
+    await screen.findByRole("link", { name: /The letter A/ });
+    expect(row(/The letter A/)).toHaveTextContent("Lowest score 2/5");
+    expect(row(/A flagged story/)).toHaveTextContent("Flagged");
+    expect(row(/A flagged story/)).toHaveTextContent("Lowest score 5/5");
+    expect(row(/A skipped quiz/)).toHaveTextContent("Not reviewed by AI");
+    expect(row(/An older lesson/)).toHaveTextContent("Not reviewed by AI");
+    expect(row(/A clip/)).not.toHaveTextContent(/reviewed|score/i);
   });
 
   it("marks an assistant-written row as such, whatever the client calls itself", async () => {

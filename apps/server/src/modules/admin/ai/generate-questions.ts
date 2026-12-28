@@ -8,8 +8,8 @@ import {
   quizGenerationQuestionSchema,
 } from "@kidlearn/types";
 import { type CallScope, router } from "./providers/router.js";
-import { buildRetryFeedback, flatten } from "./run-generation-job.js";
 import type { GenerationStopReason, TokenUsage } from "./types.js";
+import { buildRetryFeedback, flatten } from "./validation-feedback.js";
 
 export interface PlannedQuestion {
   format: QuizQuestionType;
