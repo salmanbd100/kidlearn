@@ -234,7 +234,7 @@
     "delete": {
       "title": "Deleting your account and data",
       "p1": "Deleting your account erases everything: every child, all their progress and reports, your parent record and your sign-in. It happens in one step on our server, with no grace period and no copy kept, and it cannot be undone.",
-      "p2": "To make sure it is really you, it takes two steps: a request, then a confirmation within 15 minutes. <strong>The page for this is not in the web app yet.</strong> Until it is, you can delete each child under <strong>Children</strong>, which removes all of that child's data straight away."
+      "p2": "To make sure it is really you, it takes two steps: a request, then a confirmation within 15 minutes. Open your account menu in the parent area and choose <strong>Settings</strong>. To remove just one child, use <strong>Children</strong> instead, which removes all of that child's data straight away."
     },
     "questions": {
       "title": "Common questions",

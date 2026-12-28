@@ -295,7 +295,7 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
   story reader, whose own exit control occupies that corner.
 - Parent dashboard uses a **persistent top bar**: wordmark, section links, language switch, and an
-  account menu (identity, back to kid mode, sign out). Section links wrap to a second full-width
+  account menu (identity, back to kid mode, settings, sign out). Section links wrap to a second full-width
   row below `sm` and sit inline from `sm` up. Data tables collapse to stacked cards on small screens.
 
   > **Decision, 2026-09-06 — a top bar, not a drawer-and-sidebar shell.** This bullet previously

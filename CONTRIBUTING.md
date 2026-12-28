@@ -96,8 +96,7 @@ The seed upserts on fixed ids, so re-running it is safe.
 To use the admin CMS, create an admin — there is no sign-up page, so this script is the only way one exists ([`admin-account-guide.md`](document/admin-account-guide.md)):
 
 ```bash
-ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-local-password' ADMIN_NAME='Your Name' \
-  pnpm --filter server seed:admin
+pnpm admin:account
 ```
 
 Then sign in from the homepage (**Admin sign-in**, or `http://localhost:3000/?signin=admin`). Admin sessions last 12 hours and do not extend with activity.

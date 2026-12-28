@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
-import { Baby, ChevronDown, LogOut } from "lucide-react";
+import { Baby, ChevronDown, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -142,6 +142,13 @@ export function ParentTopBar() {
             </DropdownMenuLabel>
 
             <DropdownMenuSeparator />
+
+            <DropdownMenuItem asChild>
+              <Link href={PARENT_ROUTES.settings}>
+                <Settings aria-hidden="true" />
+                {t("nav.settings")}
+              </Link>
+            </DropdownMenuItem>
 
             <DropdownMenuItem
               onSelect={() => {

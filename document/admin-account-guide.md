@@ -12,9 +12,10 @@ on telling the two apart: [`runbook.md` §0](./runbook.md#0-before-you-type-anyt
 
 ## 1. What an admin account actually is
 
-There is **no admin sign-up page** and **no password-reset flow**. One script,
-`seed:admin`, creates an admin and resets a password. It is the only way to do
-either.
+There is **no admin sign-up page** and **no password-reset flow**. A script
+creates an admin and resets a password, and it is the only way to do either. Run
+it as `admin:account`, which asks for each value, or as `seed:admin`, which reads
+them from `ADMIN_*` variables.
 
 The script writes three rows: `user` (identity), `account` (password hash) and
 `AdminUser` (permission). The first two let you sign in, and `AdminUser` lets you
@@ -30,7 +31,18 @@ only — so an admin needs an email that is **not** also a parent's Google accou
 `pnpm db:generate && pnpm --filter @kidlearn/db build && pnpm db:migrate`.
 
 **Create an admin or reset a password** — the command is the same for both. 💻
-Mac, anywhere inside the repo:
+Mac, from the repo root:
+
+```bash
+pnpm admin:account
+```
+
+It prints the database it will write to, asks for the email, says whether that
+creates an admin or resets a password, then asks for the password twice (hidden)
+and for a final `y`. The password never reaches your shell history. Ctrl+C at any
+prompt changes nothing.
+
+**Without prompts**, for a script or an unattended run:
 
 ```bash
 ADMIN_EMAIL=salman.admin@example.com \
@@ -58,68 +70,65 @@ password has been re-read and verified the way sign-in checks it.
 
 ## 3. kidlearn.net and dev.kidlearn.net
 
-Run the seed **from your Mac, inside the repo**, against the deployed database —
+Run `admin:account` **from your Mac, inside the repo**, against the deployed database —
 you do not go on the server. Never store `ADMIN_*` in SSM, Vercel or `app.env`;
 nothing in the running app reads them.
 
 **Production (https://kidlearn.net).** Needs `pnpm install` done and the AWS CLI
 signed in ([deployment Step 3](./deployment/02-accounts.md) — check with
-`aws sts get-caller-identity`). 💻 Mac — first replace the three `CHANGE-ME`
-values, then paste the whole block as one piece. Keep the space before `cd`: it
-keeps the block, password included, out of zsh history.
+`aws sts get-caller-identity`). 💻 Mac, anywhere inside the repo — paste the whole
+block as one piece. There is nothing to edit in it; the script asks for the email,
+name and password.
 
 ```bash
- cd ~/Documents/Me/kidlearn && bash <<'EOF'
-set -a
-eval "$(aws ssm get-parameters-by-path --path /kidlearn/prod/ --with-decryption \
-  --recursive --region ap-south-1 --query 'Parameters[].[Name,Value]' --output text \
-  | while IFS=$'\t' read -r n v; do printf '%s=%q\n' "${n##*/}" "$v"; done)"
-set +a
-[ -n "$DATABASE_URL" ] || { echo "No DATABASE_URL — is the AWS CLI signed in?"; exit 1; }
-echo "Database: $(echo "$DATABASE_URL" | sed -E 's#(//[^:]*):[^@]*@#\1:***@#')"
-ADMIN_EMAIL='CHANGE-ME' \
-ADMIN_PASSWORD='CHANGE-ME' \
-ADMIN_NAME='CHANGE-ME' \
-  pnpm --filter server seed:admin
-EOF
+(
+  set -a
+  eval "$(aws ssm get-parameters-by-path --path /kidlearn/prod/ --with-decryption \
+    --recursive --region ap-south-1 --query 'Parameters[].[Name,Value]' --output text \
+    | while IFS=$'\t' read -r n v; do printf '%s=%q\n' "${n##*/}" "$v"; done)"
+  set +a
+  : "${DATABASE_URL:?not loaded - is the AWS CLI signed in?}" && pnpm -w admin:account
+)
 ```
 
-Filled in, those three lines look like `ADMIN_EMAIL='salman.admin@example.com'`,
-`ADMIN_PASSWORD='plum-ferry-orbit-2026'`, `ADMIN_NAME='Salman Rahman'`. Left as
-`CHANGE-ME`, the seed refuses (not an email, under 12 characters) — nothing is
-written.
+*What it does:* the outer `( … )` is a separate, short-lived shell. It loads every
+`/kidlearn/prod/*` parameter from SSM as an environment variable, runs the script,
+and exits — taking the secrets with it. If nothing loads it stops, rather than
+falling back to your local database. Line-by-line explanation:
+[deployment Step 14](./deployment/05-aws-storage-secrets-images.md).
 
-*What it does:* opens a separate `bash` that loads every `/kidlearn/prod/*`
-parameter from SSM as an environment variable, prints which database it will
-write to (password masked), runs the seed, and exits — taking the secrets with
-it. Line-by-line explanation: [deployment Step 14](./deployment/05-aws-storage-secrets-images.md).
-
-✅ Two lines:
+✅ It looks like this (the password never appears):
 
 ```
-Database: postgresql://postgres.abcdefghijklmnop:***@aws-1-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=5
-Created admin salman.admin@example.com (…).
+Database: postgres.abcdefghijklmnop@aws-1-ap-south-1.pooler.supabase.com:6543/postgres
+Admin email: salman.admin@example.com
+salman.admin@example.com is not an admin yet. This creates the account.
+Admin name: Salman Rahman
+Password (at least 12 characters, hidden):
+Repeat the password:
+Create this admin? (y/N) y
+Created admin salman.admin@example.com.
 ```
 
-The `Database:` host must be the **production** Supabase project (`ap-south-1`).
+**Check the `Database:` line before typing anything.** It must be the
+**production** Supabase project (`ap-south-1`); if not, press Ctrl+C.
 Then sign in on https://kidlearn.net with **Admin sign-in** — type the password;
 do not let the browser fill in an old saved one.
 
 **Development (https://dev.kidlearn.net).** Changing `--path` to `/kidlearn/dev/`
 is **not** enough: dev's `DATABASE_URL` points at `dev-postgres`, a name that
-exists only inside Docker on the server. The seed goes through an SSH tunnel to
+exists only inside Docker on the server. The script goes through an SSH tunnel to
 `localhost:15432` instead — follow [deployment Step 32c](./deployment/11-dev-environment.md),
 which has the full block.
 
 - Each environment has its own database, so each needs its own admin.
-- The password must not contain `'` — a single quote ends the value early.
 
 ### Other tasks
 
 | To… | Do this |
 |---|---|
-| Add another admin | Run the seed with a different email |
-| Reset a forgotten password | Run the seed again with the same email and a new password |
+| Add another admin | Run `admin:account` with a different email |
+| Reset a forgotten password | Run `admin:account` again with the same email and a new password |
 | Remove an admin | Delete their `AdminUser` row — production: 🌐 Supabase → **Table Editor** → `AdminUser`. (`pnpm db:studio` opens your *local* database, not production.) Their AI-assistant tokens are deleted with it |
 | Connect or revoke an AI assistant | CMS → **AI assistants**. Needs `MCP_ENABLED=true` on the API ([`runbook.md` §12](./runbook.md#ai-assistants-over-mcp-file-41)) |
 
@@ -195,7 +204,7 @@ for a `better auth` line and match it below. For dev, use
 | `Cannot seed an admin. Fix these variables:` | An `ADMIN_*` value is missing or still `CHANGE-ME`, or the password is under 12 characters |
 | Seed fails naming `CRON_SECRET`, `CLOUDINARY_*`, … | Set those variables in the server env. Placeholders are fine locally; in production, the parameter is missing from SSM |
 | Seed fails: *"…already belongs to a Google sign-in"* | That email is a parent account. Use a different email for the admin |
-| API log: `User not found` | The seed wrote to a different database. 💻 compare the seed's `Database:` line with the deployed one: `aws ssm get-parameter --name /kidlearn/prod/DATABASE_URL --with-decryption --region ap-south-1 --query Parameter.Value --output text \| sed -E 's#(//[^:]*):[^@]*@#\1:***@#'` |
+| API log: `User not found` | The seed wrote to a different database. 💻 compare the user and host in the script's `Database:` line with the deployed one: `aws ssm get-parameter --name /kidlearn/prod/DATABASE_URL --with-decryption --region ap-south-1 --query Parameter.Value --output text \| sed -E 's#(//[^:]*):[^@]*@#\1:***@#'` |
 | API log: `Invalid password` | Run the seed again and type exactly that password |
 | API log: `Credential account not found` | The user exists without a password row (an interrupted seed). Run the seed again — it adds the missing row |
 | Seed fails: *"…does not hold the new password"* | The account has stale duplicate rows. Delete them (production: 🌐 Supabase → **SQL Editor**), then run the seed again: `delete from account a using "user" u where a."userId" = u.id and u.email = 'salman.admin@example.com' and a."providerId" = 'credential' and a."updatedAt" < now() - interval '1 minute';` |
@@ -203,5 +212,6 @@ for a `better auth` line and match it below. For dev, use
 | `401` on `/api/admin/*` | The session is over 12 hours old (sign in again), or `WEB_ORIGIN` / `NEXT_PUBLIC_API_URL` is wrong ([`runbook.md` §4](./runbook.md#4-where-every-value-lives)) |
 
 **Key files:** `apps/server/src/scripts/seed-admin.ts` (the seed),
+`apps/server/src/scripts/admin-account.ts` (the prompts around it),
 `apps/server/src/config/auth.ts` (auth setup),
 `apps/server/src/shared/middleware/require-admin.ts` (the admin gate).

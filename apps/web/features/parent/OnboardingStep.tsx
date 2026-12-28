@@ -2,8 +2,10 @@
 
 import { PARENT_NAMESPACE } from "@kidlearn/i18n";
 import { cn } from "@kidlearn/ui";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PARENT_ROUTES } from "@/features/parent/parent-redirect";
 
 export const ONBOARDING_STEP_COUNT = 2;
 
@@ -56,6 +58,13 @@ export function OnboardingStep({
         ) : null}
       </div>
       {children}
+      {/* The top bar is hidden here, so this is the only way to the account deletion page. */}
+      <Link
+        href={PARENT_ROUTES.settings}
+        className="focus-ring inline-flex min-h-11 items-center self-start rounded-sm text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
+      >
+        {t("onboarding.settings")}
+      </Link>
     </main>
   );
 }

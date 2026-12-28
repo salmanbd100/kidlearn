@@ -116,7 +116,7 @@ narrated story reader, EN/BN copy, and read-aloud on demand with the per-child d
 **Parent Dashboard** (`data-theme="parent"` equivalent): sign-in, COPPA consent (versioned),
 child profile CRUD (max 5, `MAX_CHILDREN_PER_PARENT`) with class and read-aloud setting, the
 per-child progress dashboard, weekly reports (with the AI-written note, FR-AI-15), sign-out (FR-AUTH-07), "back to kid mode",
-and account deletion — which web does not yet have a screen for, so mobile builds it first (M08).
+and account deletion (`/parent/settings`).
 
 Requirement families covered: FR-AUTH (02, 03, 05, 06, 07 — 04 is retired), FR-PROF, FR-CURR,
 FR-WORLD, FR-LSN, FR-ACT, FR-QUIZ, FR-STORY, FR-GAM, FR-I18N, FR-DASH, FR-TIME-06, FR-AI-15 and
@@ -403,8 +403,8 @@ Web route → mobile route, with the porting note that matters:
 | `/parent/onboarding/{consent,child}` | `(parent)/onboarding/*` | Consent text must be legible on a phone. Two steps: consent, then first child. Routing by the shared `resolveParentRedirect` (§4.2). |
 | `/parent/children`, `/new`, `/[id]/edit` | `(parent)/children/*` | Max-5 rule is server-enforced; surface the error, do not re-implement. |
 | `/parent` (dashboard) | `(parent)/index` | One `GET /api/children/:id/dashboard` call, as on web. Pure-CSS bars become `<View>` widths. Child switcher becomes a native segmented control; the `?child=` URL param becomes a router param. |
-| `ParentTopBar` (all `(parent)` pages) | `(parent)/_layout` header + tabs | Web's persistent bar — Dashboard / Children / Reports, language switch, *Back to kid mode* (→ profile picker) and an avatar menu with name, email and sign out (FR-AUTH-07). On native: a bottom tab bar for the three sections, a header with the kid-mode button, and the account menu as an ActionSheet leading to Settings (language, sign out, delete account — M08). The web wordmark's link to the homepage has no counterpart. Hidden during onboarding, as on web. Sign-out ordering per §7.5. |
-| — (no web screen yet) | `(parent)/settings/delete-account` | Account deletion over the existing two-step API (FR-AUTH-05). Mobile is the first client to build it; both stores require it. |
+| `ParentTopBar` (all `(parent)` pages) | `(parent)/_layout` header + tabs | Web's persistent bar — Dashboard / Children / Reports, language switch, *Back to kid mode* (→ profile picker) and an avatar menu with name, email, settings and sign out (FR-AUTH-07). On native: a bottom tab bar for the three sections, a header with the kid-mode button, and the account menu as an ActionSheet leading to Settings (language, sign out, delete account — M08). The web wordmark's link to the homepage has no counterpart. Hidden during onboarding, as on web. Sign-out ordering per §7.5. |
+| `/parent/settings` | `(parent)/settings/delete-account` | Account deletion over the existing two-step API (FR-AUTH-05). Both stores require it. |
 | `/parent/reports` | `(parent)/reports` | `GET /api/children/:id/reports`; generated weekly by the server job, read-only here. The encouraging note is AI-written from aggregates on the server (spec 49), rule-based as fallback — the app renders a string either way. |
 | `(admin)` — CMS, review queue, analytics, AI assistants (MCP access tokens), admin guide, `/admin/login` | — | Not ported, ever (§3.2). |
 
@@ -518,8 +518,8 @@ calendar lead time that code cannot compress.
   complete the **Data Safety** form honestly (child first name and age *are* personal
   data), complete the IARC content-rating questionnaire, and meet the ads policy (none).
 - **Account deletion**: both stores require in-app deletion plus a web URL. The endpoints exist
-  (`POST /api/parent/account/delete-request`, `DELETE /api/parent/account`) but web has no deletion
-  screen — M08 builds the in-app path, and the public URL is a new web requirement to add before M30.
+  (`POST /api/parent/account/delete-request`, `DELETE /api/parent/account`) and web has the
+  screen at `/parent/settings` (sign-in required) — M08 builds the in-app path.
 - **Guideline 4.8** — an equivalent privacy-focused login beside Google, i.e. Sign in with Apple. Covered in §7.2 because it is engineering work,
   not paperwork.
 - **COPPA/GDPR-K posture** is unchanged: the parent holds the account, children have

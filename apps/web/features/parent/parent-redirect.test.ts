@@ -136,6 +136,31 @@ describe("resolveParentRedirect — fully onboarded", () => {
   });
 });
 
+describe("resolveParentRedirect — settings", () => {
+  it("opens for any signed-in parent, so erasure never waits on consent or a child profile", () => {
+    const sessions = [
+      { parent: parent({ hasCurrentConsent: false }), childCount: 0 },
+      { parent: parent({ hasCurrentConsent: false }), childCount: 2 },
+      { parent: parent(), childCount: 0 },
+      { parent: parent(), childCount: 2 },
+    ];
+    for (const session of sessions) {
+      expect(
+        resolveParentRedirect(session, PARENT_ROUTES.settings),
+      ).toBeUndefined();
+    }
+  });
+
+  it("still needs a signed-in parent", () => {
+    expect(
+      resolveParentRedirect(
+        { parent: undefined, childCount: undefined },
+        PARENT_ROUTES.settings,
+      ),
+    ).toBe(PARENT_ROUTES.login);
+  });
+});
+
 describe("resolveParentRedirect — profiles not loaded yet", () => {
   it("renders rather than guessing that there are none", () => {
     // Guessing "no children" would bounce every returning parent through the

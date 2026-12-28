@@ -32,6 +32,8 @@ export const DeletionRequestSchema = z
   })
   .strict();
 
+export type DeletionRequestResponse = z.infer<typeof DeletionRequestSchema>;
+
 export const DeletedSchema = z.object({ deleted: z.literal(true) }).strict();
 
 export const ConsentRecordResponseSchema = ok(ConsentRecordSchema);
