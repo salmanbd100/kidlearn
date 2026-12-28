@@ -157,7 +157,7 @@ function toMediaSummary(asset: MediaAsset | null): MediaSummary | null {
   return asset ? { id: asset.id, url: asset.url, kind: asset.kind } : null;
 }
 
-function toWorldSummary(
+export function toWorldSummary(
   world: {
     id: string;
     slug: string;
@@ -179,15 +179,6 @@ function toWorldSummary(
 }
 
 // Worlds carry no grade tagging, so only the status gate applies.
-export async function listWorlds(child: ChildProfile): Promise<WorldSummary[]> {
-  const worlds = await prisma.world.findMany({
-    where: publishedOnly,
-    orderBy: { slug: "asc" },
-    include: { mascotAsset: true, translations: true },
-  });
-  return worlds.map((world) => toWorldSummary(world, child.preferredLanguage));
-}
-
 // The `topics.some.lessons.some` check keeps a dead tile off the home screen when every lesson is still draft.
 export async function listSubjectsForChild(
   child: ChildProfile,
@@ -282,7 +273,7 @@ function toLessonListItem(
 }
 
 // An unreadable explainer is logged when the lesson itself is opened; the list only goes without the picture.
-function toLessonThumbnail(
+export function toLessonThumbnail(
   storedExplainer: Prisma.JsonValue,
 ): LessonThumbnail | null {
   if (storedExplainer === null) return null;

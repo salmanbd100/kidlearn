@@ -11,7 +11,15 @@
     "switchProfile": "Switch player",
     "pickWorld": "Pick a world!",
     "open": "Go to {{name}}",
-    "empty": "New worlds are coming soon!"
+    "empty": "New worlds are coming soon!",
+    "next": "Next lesson",
+    "openNext": "Play {{title}} — your next lesson",
+    "play": "Play",
+    "allDone": "You finished them all!",
+    "again": "Play again",
+    "openAgain": "You finished them all! Play {{title}} again",
+    "comingSoon": "Coming soon",
+    "openProgress": "Go to {{name}} — {{done, number}} of {{total, number}} done"
   },
   "stories": {
     "title": "Story Time",

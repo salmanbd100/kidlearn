@@ -607,6 +607,12 @@ The world page also reads each lesson's `thumbnail` from the same endpoint. Agai
 web shows the world's mascot on every card instead. There is no migration; deploy and roll back in the order
 given for the world banner above.
 
+### 2026-12-29 — home page: the API goes out before the web
+
+The home page reads each world's lesson counts, `nextLesson` and `hasStories` from `GET /api/content/worlds`.
+Against the previous API it shows the worlds and Story Time as before, without the next-lesson card or progress.
+There is no migration; deploy and roll back in the order given for the world banner above.
+
 ---
 
 ## 4. Where every value lives

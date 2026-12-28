@@ -171,8 +171,33 @@ export const WorldTopicLessonsSchema = TopicSummarySchema.extend({
   lessons: z.array(WorldLessonSchema),
 }).strict();
 
+/** A world on the home screen, counting only the lessons this child can open. */
+export const HomeWorldSchema = WorldSummarySchema.extend({
+  /** `0` is a world with nothing published for the child's class yet. */
+  lessonsTotal: z.number().int().nonnegative(),
+  lessonsDone: z.number().int().nonnegative(),
+}).strict();
+
+export const NextLessonSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    worldId: z.string(),
+    /** True only when every lesson is finished, and this one is offered again. */
+    completed: z.boolean(),
+    thumbnail: LessonThumbnailSchema.nullable(),
+  })
+  .strict();
+
 export const WorldListResponseSchema = ok(
-  z.object({ worlds: z.array(WorldSummarySchema) }).strict(),
+  z
+    .object({
+      worlds: z.array(HomeWorldSchema),
+      /** `null` when nothing is published for the child's class. */
+      nextLesson: NextLessonSchema.nullable(),
+      hasStories: z.boolean(),
+    })
+    .strict(),
 );
 export const WorldLessonsResponseSchema = ok(
   z
@@ -196,6 +221,11 @@ export const LessonDetailResponseSchema = ok(
 );
 
 export type WorldSummaryResponse = z.infer<typeof WorldSummarySchema>;
+export type HomeWorldResponse = z.infer<typeof HomeWorldSchema>;
+export type NextLessonResponse = z.infer<typeof NextLessonSchema>;
+export type StudentHomeResponse = z.infer<
+  typeof WorldListResponseSchema
+>["data"];
 export type TopicSummaryResponse = z.infer<typeof TopicSummarySchema>;
 export type LessonListItemResponse = z.infer<typeof LessonListItemSchema>;
 export type LessonThumbnail = z.infer<typeof LessonThumbnailSchema>;

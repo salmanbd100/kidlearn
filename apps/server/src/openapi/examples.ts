@@ -50,6 +50,8 @@ export const WORLD_LIST_EXAMPLE = {
           url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/worlds/jungle-mascot.png",
           kind: "image",
         },
+        lessonsTotal: 8,
+        lessonsDone: 3,
       },
       {
         id: "clx8k2p9a0006qz7f8k1l3m5n",
@@ -62,8 +64,22 @@ export const WORLD_LIST_EXAMPLE = {
         },
         // Artwork not landed yet; the client draws a placeholder keyed on `slug`.
         mascot: null,
+        // Nothing published for this child's class yet: shown as "coming soon".
+        lessonsTotal: 0,
+        lessonsDone: 0,
       },
     ],
+    nextLesson: {
+      id: LESSON_ID,
+      title: "Count to Five",
+      worldId: WORLD_ID,
+      completed: false,
+      thumbnail: {
+        kind: "diagram",
+        diagram: { kind: "ten-frame", frames: 1, filled: 5 },
+      },
+    },
+    hasStories: true,
   },
 };
 

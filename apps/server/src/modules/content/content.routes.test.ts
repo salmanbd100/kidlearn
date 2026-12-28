@@ -35,6 +35,7 @@ const db = vi.hoisted(() => ({
   topicFindFirst: vi.fn(),
   lessonFindMany: vi.fn(),
   lessonFindFirst: vi.fn(),
+  storyFindFirst: vi.fn(),
   sessionEventFindMany: vi.fn(),
   lessonProgressFindUnique: vi.fn(),
 }));
@@ -48,6 +49,7 @@ vi.mock("../../config/prisma.js", () => ({
     subject: { findMany: db.subjectFindMany, findFirst: db.subjectFindFirst },
     topic: { findMany: db.topicFindMany, findFirst: db.topicFindFirst },
     lesson: { findMany: db.lessonFindMany, findFirst: db.lessonFindFirst },
+    story: { findFirst: db.storyFindFirst },
     sessionEvent: { findMany: db.sessionEventFindMany },
     lessonProgress: { findUnique: db.lessonProgressFindUnique },
   },
@@ -265,6 +267,7 @@ beforeEach(() => {
   db.subjectFindFirst.mockResolvedValue({ id: SUBJECT_ID });
   db.topicFindFirst.mockResolvedValue({ id: TOPIC_ID });
   db.lessonFindFirst.mockResolvedValue(null);
+  db.storyFindFirst.mockResolvedValue(null);
   db.sessionEventFindMany.mockResolvedValue([]);
   db.lessonProgressFindUnique.mockResolvedValue(null);
 });
@@ -328,8 +331,38 @@ describe("GET /api/content/worlds", () => {
           url: "https://cdn.kidlearn.test/images/monkey.png",
           kind: "image",
         },
+        lessonsTotal: 0,
+        lessonsDone: 0,
       },
     ]);
+    expect(res.body.data.nextLesson).toBeNull();
+    expect(res.body.data.hasStories).toBe(false);
+  });
+
+  it("counts the child's lessons and names the next one, with its picture", async () => {
+    signInAs(childProfile());
+    db.worldFindMany.mockResolvedValue([JUNGLE_WORLD]);
+    const progress = [{ completedAt: new Date(), updatedAt: new Date() }];
+    db.lessonFindMany.mockResolvedValue([
+      { ...lessonRow(), progress },
+      { ...lessonRow({ id: "lesson_2" }), progress: [] },
+    ]);
+    db.lessonFindFirst.mockResolvedValue({ explainer: validExplainer });
+    db.storyFindFirst.mockResolvedValue({ id: "story_1" });
+
+    const res = await request(app).get("/api/content/worlds");
+
+    assertContract(
+      WorldListResponseSchema,
+      res.body,
+      "GET /api/content/worlds",
+    );
+    expect(res.body.data).toMatchObject({
+      worlds: [{ lessonsTotal: 2, lessonsDone: 1 }],
+      nextLesson: { id: "lesson_2", title: "The Letter A", completed: false },
+      hasStories: true,
+    });
+    expect(res.body.data.nextLesson.thumbnail).not.toBeNull();
   });
 
   it("asks Prisma only for published worlds", async () => {

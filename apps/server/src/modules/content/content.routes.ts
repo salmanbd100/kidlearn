@@ -11,12 +11,11 @@ import {
   listSubjectsForChild,
   listTopicsForChild,
   listWorldLessonsForChild,
-  listWorlds,
   type SubjectSummary,
   type TopicSummary,
   type WorldLessons,
-  type WorldSummary,
 } from "./content.service.js";
+import { getHomeForChild, type StudentHome } from "./home.service.js";
 import { storiesRouter } from "./stories.routes.js";
 
 export const contentRouter = Router();
@@ -33,8 +32,8 @@ function idParam(req: Request): string {
 
 contentRouter.get("/worlds", async (req, res, next) => {
   try {
-    const body: SuccessEnvelope<{ worlds: WorldSummary[] }> = {
-      data: { worlds: await listWorlds(activeChild(req)) },
+    const body: SuccessEnvelope<StudentHome> = {
+      data: await getHomeForChild(activeChild(req)),
     };
     res.json(body);
   } catch (error) {
