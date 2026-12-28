@@ -6,6 +6,7 @@ import {
   QUIZ_SERVED_BY_CLASS,
   QUIZ_TIER_MINIMUM_BY_CLASS,
 } from "@kidlearn/types";
+import { TriangleAlert } from "lucide-react";
 import { DIFFICULTY_LABELS, GRADE_LABELS } from "../ui/admin-labels";
 
 /**
@@ -50,15 +51,21 @@ export function QuizPoolSummary({
           : `A ${GRADE_LABELS[grade]} child is asked all of these; past ${served}, the server picks a mix.`}
       </p>
       {isPool && thin.length > 0 ? (
-        <p className="text-warning text-xs">
-          Fewer than {minimum}{" "}
-          {thin
-            .map(({ difficulty }) =>
-              DIFFICULTY_LABELS[difficulty].toLowerCase(),
-            )
-            .join(" and ")}{" "}
-          questions, so the mix cannot adapt fully. You can still publish.
-        </p>
+        <div className="flex items-start gap-1.5 text-foreground text-xs">
+          <TriangleAlert
+            aria-hidden="true"
+            className="size-4 shrink-0 text-warning"
+          />
+          <p>
+            Fewer than {minimum}{" "}
+            {thin
+              .map(({ difficulty }) =>
+                DIFFICULTY_LABELS[difficulty].toLowerCase(),
+              )
+              .join(" and ")}{" "}
+            questions, so the mix cannot adapt fully. You can still publish.
+          </p>
+        </div>
       ) : null}
     </div>
   );

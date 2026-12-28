@@ -562,6 +562,27 @@ Lessons published before this keep playing with an empty Explain step until an
 admin adds 3–6 cards; a lesson cannot be published again without them
 (`409 EXPLAINER_REQUIRED`).
 
+### 2026-12-28 — spec 48 Phase B: the API goes out before the web
+
+Vercel ships the web as soon as the pull request merges, minutes before an API
+deployed by hand. In this release that gap loses data: the previous API refuses
+`hintsUsed` with `400`, so a quiz in which a child opened a hint is not recorded
+at all. The new API accepts the old web, so for dev and then prod:
+
+1. **Deploy the API with `--migrate` before merging.** Any pushed SHA deploys to
+   either environment. For dev, build the images from the feature branch. For
+   prod, use the `dev` commit about to be released:
+
+   ```bash
+   /opt/kidlearn/deploy/deploy.sh prod a1b2c3d --migrate     # or: dev a1b2c3d --migrate
+   ```
+
+   `20261228020000_quiz_response_hints_used` only adds a column with a default,
+   so the previous API keeps working against the new schema.
+2. **Merge once step 1 prints `deploy complete`.** Vercel then ships the web.
+
+**Rolling back:** put the frontend back first, then the API, for the same reason.
+
 ---
 
 ## 4. Where every value lives

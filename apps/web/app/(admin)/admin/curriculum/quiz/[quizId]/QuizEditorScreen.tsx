@@ -128,7 +128,8 @@ export function QuizEditorScreen({ quizId, jobId }: QuizEditorScreenProps) {
           </p>
           <QuizPoolSummary
             questions={quiz.questions}
-            gradeLevels={quiz.gradeLevels}
+            // Absent, whatever the type says, while the web is live ahead of an API from before spec 48 Phase B.
+            gradeLevels={quiz.gradeLevels ?? []}
           />
         </div>
 
