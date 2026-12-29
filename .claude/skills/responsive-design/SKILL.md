@@ -18,7 +18,7 @@ with [`create-component`](../create-component/SKILL.md) when building a componen
 | Principle | What it means here |
 | --- | --- |
 | **Mobile-first** | Author base styles for the smallest phone; add `sm:`/`md:`/`lg:` to enhance upward. Never desktop-down. |
-| **Touch-first** | Design for a 3-year-old's finger, not a mouse. No hover-only affordances; no tiny tap zones. |
+| **Touch-first** | Design for a 6-year-old's finger, not a mouse. No hover-only affordances; no tiny tap zones. |
 | **Both orientations** | Phones are often **portrait**, tablets often **landscape**. Every kid screen must work in both — never lock or break. |
 | **Real device chrome** | Address bars, notches, home indicators eat space. Use `dvh`/safe-area insets, not `vh`. |
 | **Low-end reality** | Cheap Android tablets are common. Keep it light; animate transform/opacity only. |

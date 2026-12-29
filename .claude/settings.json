@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Read(//Users/salmanrahman/Documents/Me/kidlearn/**)",
+      "Read(//Users/salmanrahman/Documents/projects/personal/kidlearn/**)",
       "Glob",
       "Grep",
       "Edit",
@@ -96,7 +96,7 @@
   },
   "autoMode": {
     "environment": [
-      "**Project**: kidlearn — personal pnpm + Turborepo monorepo at /Users/salmanrahman/Documents/Me/kidlearn (NOT the Veyt/GreenfactAS repo described in the user-level settings)",
+      "**Project**: kidlearn — personal pnpm + Turborepo monorepo at /Users/salmanrahman/Documents/projects/personal/kidlearn (NOT the work repo described in the user-level settings)",
       "**Repository**: public GitHub repo `salmanbd100/kidlearn`; two long-lived branches — `dev` is the integration branch (feature branches are cut from it and merged back via PR) and `main` the release branch `dev` is promoted to. Branch names match the implementation filename. **Every PR targets `dev` (`gh pr create --base dev`); only `dev` itself opens a PR into `main`, and only when the user asks for a release PR** — `.claude/hooks/pr-base-guard.sh` blocks anything else",
       "**Package manager**: pnpm 9 (never switch); task runner Turborepo; linter/formatter Biome (no ESLint); test runner Vitest",
       "**Stack**: apps/web = Next.js 16 App Router + React 19 + Tailwind v4; apps/server = Express 5 ESM on port 4000; packages/db = Prisma 6 against Supabase PostgreSQL; packages/ui and packages/types are shared workspaces",
@@ -115,6 +115,28 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pr-base-guard.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/generated-file-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/biome-format.sh",
+            "timeout": 15
           }
         ]
       }

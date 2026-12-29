@@ -177,7 +177,7 @@ a finding on whichever lacks it.
 Also:
 
 - A route under `app/(student)/` with no valid-child-session check; `app/(parent)/` exposing data
-  without the PIN gate; `app/(admin)/` without an admin-role check.
+  without a signed-in parent session; `app/(admin)/` without an admin-role check.
 - **Fail-open on a guard state that could not be read.** The most repeated defect in this
   repository: a gate enforced in the browser but not on the route (`3d433a2`), and a client whose
   `isLocked` stayed at its initial `false` when the gate-status request failed, so one network
@@ -482,7 +482,7 @@ Judged against the code around the diff, not an abstract ideal.
 - **Language.** US spelling in prose, comments, docs or UI copy — British English throughout
   (`colour`, `behaviour`, `organise`), matching the `en-GB` locale.
 - **Error messages and UX copy** a parent could not act on, or a kid-surface string above the
-  reading level of a 5-year-old's carer.
+  reading level of a Class 1 child (age 6).
 
 ---
 
