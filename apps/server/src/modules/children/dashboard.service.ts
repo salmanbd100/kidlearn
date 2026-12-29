@@ -205,10 +205,8 @@ export async function getDashboardSummary(
 ): Promise<DashboardData> {
   const visible = publishedForChild(child);
   const visibleLesson = visibleLessonWhere(child);
-  // The feed's gate: status and world, deliberately no grade, so it outlives a grade change.
-  const publishedLesson = {
-    is: { ...publishedOnly, world: publishedRelation },
-  };
+  // The feed's gate: status, deliberately no grade, so it outlives a grade change.
+  const publishedLesson = publishedRelation;
 
   const [
     [minutesToday, minutesWeek, minutesMonth],
@@ -303,7 +301,6 @@ export async function getDashboardSummary(
           where: {
             id: { in: storyRows.map((row) => row.sourceId) },
             ...publishedOnly,
-            world: publishedRelation,
           },
           select: {
             id: true,

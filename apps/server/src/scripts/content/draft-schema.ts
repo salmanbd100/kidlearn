@@ -77,7 +77,6 @@ export const LessonDraftSchema = LessonCreateSchema.pick({
     kind: z.literal("lesson"),
     subject: ReferenceSlugSchema,
     topic: ReferenceSlugSchema,
-    world: ReferenceSlugSchema,
     explainer: ExplainerSchema,
     activity: ActivityDraftSchema,
     quiz: QuizDraftSchema,
@@ -100,7 +99,6 @@ export const StoryDraftSchema = z
     slug: ReferenceSlugSchema,
     title: z.string().min(1).max(200),
     theme: z.string().min(1).max(200),
-    world: ReferenceSlugSchema,
     gradeLevels: LessonCreateSchema.shape.gradeLevels,
     cover: PictureUrlSchema.optional(),
     translations: z

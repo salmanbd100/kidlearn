@@ -1,6 +1,23 @@
+import type { AdminSubject } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ContentForm } from "./ContentForm";
+
+const SUBJECT: AdminSubject = {
+  id: "bbbbbbbb-0000-4000-8000-000000000001",
+  slug: "bangla",
+  name: "Bangla",
+  status: "draft",
+  palette: { primary: "#2e7d32", secondary: "#a5d6a7" },
+  icon: "bangla",
+  mascotAssetId: null,
+  sortOrder: 0,
+  gradeLevels: ["CLASS_1"],
+  translations: { en: "Bangla", bn: "বাংলা" },
+  updatedBy: null,
+  createdAt: "2026-08-01T00:00:00.000Z",
+  updatedAt: "2026-08-01T00:00:00.000Z",
+};
 
 function renderForm(
   overrides: Partial<Parameters<typeof ContentForm>[0]> = {},
@@ -104,20 +121,44 @@ describe("ContentForm", () => {
 
   it("locks the slug on edit — it is in the URL of anything published", () => {
     renderForm({
-      existing: {
-        id: "s1",
-        slug: "letters",
-        name: "Letters",
-        status: "published",
-        gradeLevels: ["CLASS_2"],
-        translations: { en: "Letters", bn: "অক্ষর" },
-        sortOrder: 0,
-        updatedBy: null,
-        createdAt: "2026-08-01T00:00:00.000Z",
-        updatedAt: "2026-08-01T00:00:00.000Z",
-      },
+      existing: { ...SUBJECT, status: "published" },
     });
 
     expect(screen.getByLabelText("Slug")).toBeDisabled();
+  });
+
+  it("sends the colours and picture a subject was given", () => {
+    const onSubmit = renderForm({ existing: SUBJECT });
+
+    expect(screen.getByLabelText("First colour")).toHaveValue("#2e7d32");
+    fill("Second colour", "#ffcc80");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Picture" }), {
+      key: "Enter",
+    });
+    fireEvent.click(screen.getByRole("option", { name: "Light bulb" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        palette: { primary: "#2e7d32", secondary: "#ffcc80" },
+        icon: "idea",
+      }),
+    );
+  });
+
+  it("asks for no colours on a topic, and sends none", () => {
+    const onSubmit = renderForm({ resource: "topics", subjectId: SUBJECT.id });
+
+    expect(screen.queryByLabelText("First colour")).toBeNull();
+    fill("Slug", "vowels");
+    fill("Internal name", "Vowels");
+    fill("Name a child sees (English)", "Vowels");
+    fill("Name a child sees (Bangla)", "স্বরবর্ণ");
+    fireEvent.click(screen.getByRole("button", { name: "Class 1" }));
+    submit();
+
+    const [draft] = onSubmit.mock.calls[0];
+    expect(draft).not.toHaveProperty("palette");
+    expect(draft).not.toHaveProperty("icon");
   });
 });

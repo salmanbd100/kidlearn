@@ -1,4 +1,4 @@
-import type { ChildProfile, MediaAsset, Prisma } from "@kidlearn/db";
+import type { ChildProfile, Prisma } from "@kidlearn/db";
 import {
   type Locale,
   type NarrationTimings,
@@ -10,24 +10,12 @@ import {
 } from "@kidlearn/types";
 import { prisma } from "../../config/prisma.js";
 import { ApiError } from "../../shared/errors/errors.js";
-import {
-  publishedForChild,
-  publishedRelation,
-} from "../../shared/utils/published-for-child.js";
+import { publishedForChild } from "../../shared/utils/published-for-child.js";
 import type { GrantSource } from "../rewards/reward.service.js";
 
 // Read here, written by the reward grant; pinned to `GrantSource` so the two
 // strings cannot drift into a flag that is silently always `false`.
 const STORY_COMPLETION: GrantSource = "story_completion";
-
-type StoryWorld = {
-  id: string;
-  slug: string;
-  name: string;
-  palette: Prisma.JsonValue;
-  mascotAsset: MediaAsset | null;
-  translations?: { language: Locale; name: string }[];
-};
 
 type StoryTranslationRow = {
   language: Locale;
@@ -43,23 +31,8 @@ type StoryRow = {
   slug: string;
   title: string;
   coverAsset: { url: string } | null;
-  world: StoryWorld;
   translations: StoryTranslationRow[];
 };
-
-// Narrowed by conversion, not an `as` cast, because `World.palette` is free-form
-// JSONB: a non-string entry is dropped and the card falls back to the theme's
-// surface instead of emitting `linear-gradient(undefined, …)`.
-function toPalette(value: Prisma.JsonValue): Record<string, string> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return {};
-  }
-  const palette: Record<string, string> = {};
-  for (const [token, colour] of Object.entries(value)) {
-    if (typeof colour === "string") palette[token] = colour;
-  }
-  return palette;
-}
 
 // Narrowed by validation, not an `as` cast: `narrationTimings` is free-form JSONB
 // from the voice pipeline, and a malformed blob must render an unhighlighted
@@ -69,29 +42,6 @@ function toNarrationTimings(value: Prisma.JsonValue): NarrationTimings | null {
   const parsed = NarrationTimingsSchema.safeParse(value);
   if (!parsed.success || parsed.data.spans.length === 0) return null;
   return parsed.data;
-}
-
-function toWorldSummary(
-  world: StoryWorld,
-  language: Locale,
-): StorySummaryResponse["world"] {
-  return {
-    id: world.id,
-    slug: world.slug,
-    name:
-      pickLocale(
-        toLocaleMap(world.translations, (row) => row.name),
-        language,
-      ).value ?? world.name,
-    palette: toPalette(world.palette),
-    mascot: world.mascotAsset
-      ? {
-          id: world.mascotAsset.id,
-          url: world.mascotAsset.url,
-          kind: world.mascotAsset.kind,
-        }
-      : null,
-  };
 }
 
 function pickTitle(story: StoryRow, language: Locale) {
@@ -118,7 +68,6 @@ function toSummary(
       language,
     ).value,
     locale: title.locale,
-    world: toWorldSummary(story.world, language),
     coverImageUrl: story.coverAsset?.url ?? null,
     pageCount: story._count.pages,
     completed: isCompleted,
@@ -130,15 +79,10 @@ export async function listStoriesForChild(
 ): Promise<StorySummaryResponse[]> {
   const [stories, completions] = await Promise.all([
     prisma.story.findMany({
-      where: { ...publishedForChild(child), world: publishedRelation },
-      orderBy: [
-        { world: { slug: "asc" } },
-        { createdAt: "asc" },
-        { id: "asc" },
-      ],
+      where: publishedForChild(child),
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       include: {
         coverAsset: true,
-        world: { include: { mascotAsset: true, translations: true } },
         translations: { include: { titleAudioAsset: true } },
         _count: { select: { pages: true } },
       },
@@ -164,7 +108,6 @@ export async function requireVisibleStoryId(
     where: {
       id: storyId,
       ...publishedForChild(child),
-      world: publishedRelation,
     },
     select: { id: true },
   });
@@ -186,11 +129,9 @@ export async function getStoryForChild(
       where: {
         id: storyId,
         ...publishedForChild(child),
-        world: publishedRelation,
       },
       include: {
         coverAsset: true,
-        world: { include: { mascotAsset: true, translations: true } },
         translations: {
           include: { titleAudioAsset: true, moralAudioAsset: true },
         },
@@ -233,7 +174,6 @@ export async function getStoryForChild(
       toLocaleMap(story.translations, (row) => row.moralAudioAsset?.url),
       language,
     ).value,
-    world: toWorldSummary(story.world, language),
     coverImageUrl: story.coverAsset?.url ?? null,
     locale: title.locale,
     // `sortOrder` is the stored ordering; `pageNumber` is 1-based and contiguous, so a deleted page leaves no gap the reader skips.

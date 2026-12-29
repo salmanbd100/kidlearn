@@ -5,8 +5,8 @@ import { cva } from "class-variance-authority";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { motion } from "motion/react";
 
-// Full width rather than a lone square tile: it lines up with the world grid above it, and is
-// shorter, so it reads as a second choice after the worlds.
+// Full width rather than a lone square tile: it lines up with the subject grid above it, and is
+// shorter, so it reads as a second choice after the subjects.
 const storyTimeCardVariants = cva(
   "flex min-h-24 w-full items-center gap-4 rounded-xl border-2 border-border p-4 text-left text-card-foreground",
   {

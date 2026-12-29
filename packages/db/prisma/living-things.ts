@@ -8,7 +8,7 @@ import {
 } from "@kidlearn/types";
 
 /**
- * The Space World Science lesson's activity and quiz (Class 3). Text-only and without narration, unlike `journey.ts`'s
+ * The Primary Science lesson's activity and quiz (Class 3). Text-only and without narration, unlike `journey.ts`'s
  * Class 1 payloads: read-aloud is off by default at this class. The pool is larger than the six questions served, with
  * two or more of each tier, so the server's mix has something to pick from.
  */

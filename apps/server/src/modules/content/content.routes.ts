@@ -8,12 +8,12 @@ import {
   type LessonDetail,
   type LessonListItem,
   listLessonsForChild,
+  listSubjectLessonsForChild,
   listSubjectsForChild,
   listTopicsForChild,
-  listWorldLessonsForChild,
+  type SubjectLessons,
   type SubjectSummary,
   type TopicSummary,
-  type WorldLessons,
 } from "./content.service.js";
 import { getHomeForChild, type StudentHome } from "./home.service.js";
 import { storiesRouter } from "./stories.routes.js";
@@ -30,7 +30,7 @@ function idParam(req: Request): string {
   return req.params.id as string;
 }
 
-contentRouter.get("/worlds", async (req, res, next) => {
+contentRouter.get("/home", async (req, res, next) => {
   try {
     const body: SuccessEnvelope<StudentHome> = {
       data: await getHomeForChild(activeChild(req)),
@@ -42,12 +42,12 @@ contentRouter.get("/worlds", async (req, res, next) => {
 });
 
 contentRouter.get(
-  "/worlds/:id/lessons",
+  "/subjects/:id/lessons",
   validate({ params: ContentIdParamsSchema }),
   async (req, res, next) => {
     try {
-      const body: SuccessEnvelope<WorldLessons> = {
-        data: await listWorldLessonsForChild(activeChild(req), idParam(req)),
+      const body: SuccessEnvelope<SubjectLessons> = {
+        data: await listSubjectLessonsForChild(activeChild(req), idParam(req)),
       };
       res.json(body);
     } catch (error) {

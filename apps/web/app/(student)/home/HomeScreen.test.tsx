@@ -2,13 +2,13 @@ import type {
   ChildProfileResponse,
   StudentHomeResponse,
 } from "@kidlearn/types";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
-const content = vi.hoisted(() => ({ listWorlds: vi.fn() }));
+const content = vi.hoisted(() => ({ getHome: vi.fn() }));
 const CHILD: ChildProfileResponse = vi.hoisted(() => ({
   id: "child_1",
   firstName: "Afra",
@@ -33,22 +33,33 @@ vi.mock("@/features/children/active-child", () => ({
 
 const { HomeScreen } = await import("./HomeScreen");
 
-const world = (slug: string, lessonsDone: number, lessonsTotal: number) => ({
+const subject = (
+  slug: string,
+  name: string,
+  lessonsDone: number,
+  lessonsTotal: number,
+) => ({
   id: slug,
   slug,
-  name: `${slug} world`,
+  name,
+  sortOrder: 0,
   palette: {},
+  icon: "book" as const,
   mascot: null,
   lessonsDone,
   lessonsTotal,
 });
 
 const HOME: StudentHomeResponse = {
-  worlds: [world("jungle", 0, 0), world("ocean", 1, 3), world("space", 2, 2)],
+  subjects: [
+    subject("bangla", "Bangla", 0, 0),
+    subject("mathematics", "Mathematics", 1, 3),
+    subject("english", "English", 2, 2),
+  ],
   nextLesson: {
     id: "lesson_2",
     title: "Count 6 to 10",
-    worldId: "ocean",
+    subjectId: "mathematics",
     completed: false,
     thumbnail: null,
   },
@@ -56,7 +67,7 @@ const HOME: StudentHomeResponse = {
 };
 
 function renderHome(result: unknown) {
-  content.listWorlds.mockResolvedValue(result);
+  content.getHome.mockResolvedValue(result);
   render(
     <Providers locale="en">
       <HomeScreen />
@@ -80,7 +91,7 @@ describe("HomeScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/lesson/lesson_2");
   });
 
-  it("pictures the next lesson with its world's mascot when it has no picture", async () => {
+  it("pictures the next lesson with its subject's character when it has no picture", async () => {
     const mascot = {
       id: "mascot_1",
       url: "/dev/dolphin.svg",
@@ -90,8 +101,8 @@ describe("HomeScreen", () => {
       ok: true,
       data: {
         ...HOME,
-        worlds: HOME.worlds.map((item) =>
-          item.id === "ocean" ? { ...item, mascot } : item,
+        subjects: HOME.subjects.map((item) =>
+          item.id === "mathematics" ? { ...item, mascot } : item,
         ),
       },
     });
@@ -103,31 +114,34 @@ describe("HomeScreen", () => {
     );
   });
 
-  it("does not ask for a pick when no world has a lesson for the class", async () => {
+  it("does not ask for a pick when no subject has a lesson for the class", async () => {
     renderHome({
       ok: true,
       data: {
-        worlds: [world("jungle", 0, 0), world("ocean", 0, 0)],
+        subjects: [
+          subject("bangla", "Bangla", 0, 0),
+          subject("mathematics", "Mathematics", 0, 0),
+        ],
         nextLesson: null,
         hasStories: false,
       },
     });
 
     expect(
-      await screen.findByText("New worlds are coming soon!"),
+      await screen.findByText("New lessons are coming soon!"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Pick a world!")).toBeNull();
-    expect(screen.getByText("jungle world")).toBeInTheDocument();
+    expect(screen.queryByText("Pick a subject!")).toBeNull();
+    expect(screen.getByText("Bangla")).toBeInTheDocument();
   });
 
-  it("shows each world's progress, and offers no way into an empty one", async () => {
+  it("shows each subject's progress, and offers no way into an empty one", async () => {
     renderHome({ ok: true, data: HOME });
 
     expect(await screen.findByText("1 of 3 done")).toBeInTheDocument();
     expect(screen.getAllByTestId("finished-badge")).toHaveLength(1);
-    expect(screen.getByText("jungle world")).toBeInTheDocument();
+    expect(screen.getByText("Bangla")).toBeInTheDocument();
     expect(screen.getByText("Coming soon")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /jungle world/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Bangla/ })).toBeNull();
   });
 
   it("closes story time only when the server says there are no stories", async () => {
@@ -138,7 +152,7 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("button", { name: /Story Time/ })).toBeNull();
   });
 
-  it("keeps story time open when the worlds cannot be read", async () => {
+  it("keeps story time open when the subjects cannot be read", async () => {
     renderHome({ ok: false, error: { code: "INTERNAL" } });
 
     await screen.findByRole("alert");
@@ -147,20 +161,26 @@ describe("HomeScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("still opens every world against an older API that sends no counts", async () => {
-    const {
-      lessonsDone: _done,
-      lessonsTotal: _total,
-      ...older
-    } = world("ocean", 0, 0);
-    renderHome({ ok: true, data: { worlds: [older] } });
+  it("opens a subject", async () => {
+    renderHome({ ok: true, data: HOME });
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Go to ocean world" }),
+      await screen.findByRole("button", { name: /^Go to Mathematics/ }),
     );
 
-    expect(router.push).toHaveBeenCalledWith("/world/ocean");
-    expect(screen.queryByText("Coming soon")).toBeNull();
+    expect(router.push).toHaveBeenCalledWith("/subject/mathematics");
+  });
+
+  it("lays four subjects out two by two, and six in threes", async () => {
+    const six = ["a", "b", "c", "d", "e", "f"].map((slug) =>
+      subject(slug, slug, 0, 1),
+    );
+    renderHome({ ok: true, data: { ...HOME, subjects: six.slice(0, 4) } });
+    expect(await screen.findByRole("list")).not.toHaveClass("sm:grid-cols-3");
+    cleanup();
+
+    renderHome({ ok: true, data: { ...HOME, subjects: six } });
+    expect(await screen.findByRole("list")).toHaveClass("sm:grid-cols-3");
   });
 
   it("switches player from the child's own picture", () => {

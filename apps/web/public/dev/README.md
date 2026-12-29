@@ -30,9 +30,9 @@ unconfigured host is a **thrown error**, not a broken image.
 
 | File | Used by |
 |---|---|
-| `mascot-jungle-monkey.png` | Jungle world card (home screen) |
-| `mascot-ocean-dolphin.png` | Ocean world card |
-| `mascot-space-rocket.png` | Space world card |
+| `mascot-jungle-monkey.png` | Bangla, English and Bangladesh & Global Studies character (lesson intro and reward) |
+| `mascot-ocean-dolphin.png` | Mathematics character |
+| `mascot-space-rocket.png` | Primary Science character |
 | `letter-a-intro.en.mp3` | `letter-a-sounds` intro narration |
 | `{trace-letter-a,meet-the-dolphin,count-the-fish}-intro.{en,bn}.mp3` | intro narration |
 | `story-sharing-monkey.png` | story cover in the library grid |

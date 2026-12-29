@@ -2,7 +2,6 @@
   "kind": "lesson",
   "subject": "mathematics",
   "topic": "math-numbers",
-  "world": "ocean",
   "slug": "example-count-to-five",
   "title": "Count to five",
   "gradeLevels": ["CLASS_1"],

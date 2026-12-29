@@ -14,7 +14,7 @@ Replacing one is a data change: drop in a real clip under the same name.
 | Key | Screen | English line to record |
 | --- | --- | --- |
 | `selectProfile` | `/select-profile` | "Who's learning today?" |
-| `home` | `/home` | "Pick a world!" |
-| `world` | `/world/[worldId]` | "Pick something to play!" |
+| `home` | `/home` | "Pick a subject!" |
+| `subject` | `/subject/[subjectId]` | "Pick something to play!" |
 
 Each key needs one file per locale (`en`, `bn`).

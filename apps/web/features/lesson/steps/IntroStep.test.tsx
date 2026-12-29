@@ -54,11 +54,12 @@ function lessonDetail(
     id: "33333333-3333-4333-8333-333333333333",
     slug: "letter-a-sounds",
     title: "The Letter A",
-    worldId: "world_jungle",
-    world: {
-      id: "world_jungle",
-      slug: "jungle",
-      name: "Jungle World",
+    subject: {
+      id: "subject_bangla",
+      slug: "bangla",
+      name: "Bangla",
+      sortOrder: 0,
+      icon: "bangla",
       palette: { primary: "#2E7D32" },
       mascot: { id: "asset_mascot", url: MASCOT_URL, kind: "image" },
     },
@@ -222,15 +223,15 @@ describe("IntroStep", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders the world's mascot as the visual anchor", () => {
+  it("renders the subject's character as the visual anchor", () => {
     renderIntro();
 
     expect(screen.getByTestId("intro-mascot")).toBeInTheDocument();
   });
 
-  it("survives a world with no mascot asset", () => {
+  it("survives a subject with no character", () => {
     const lesson = lessonDetail();
-    renderIntro({ world: { ...lesson.world, mascot: null } });
+    renderIntro({ subject: { ...lesson.subject, mascot: null } });
 
     expect(screen.queryByTestId("intro-mascot")).not.toBeInTheDocument();
     expect(

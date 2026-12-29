@@ -1,4 +1,4 @@
-import type { WorldLessonResponse } from "@kidlearn/types";
+import type { SubjectLessonResponse } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,13 +15,12 @@ vi.mock("@/shared/components/AudioProvider", () => ({
 const { LessonTile } = await import("./LessonTile");
 
 function lesson(
-  overrides: Partial<WorldLessonResponse> = {},
-): WorldLessonResponse {
+  overrides: Partial<SubjectLessonResponse> = {},
+): SubjectLessonResponse {
   return {
     id: "lesson_1",
     slug: "letter-a-sounds",
     title: "The Letter A",
-    worldId: "world_jungle",
     sortOrder: 1,
     thumbnailUrl: null,
     durationEstimateSec: null,
@@ -34,7 +33,7 @@ function lesson(
 }
 
 function renderTile(
-  item: WorldLessonResponse,
+  item: SubjectLessonResponse,
   props: { isNext?: boolean; mascotUrl?: string } = {},
 ) {
   const onOpen = vi.fn();
@@ -134,7 +133,7 @@ describe("LessonTile", () => {
     expect(tile.querySelector("svg")).not.toBe(drawing);
   });
 
-  it("falls back to the world's mascot, even against an API that sends no thumbnail", () => {
+  it("falls back to the subject's character, even against an API that sends no thumbnail", () => {
     renderTile(lesson({ thumbnail: undefined }), {
       mascotUrl: "/dev/dolphin.svg",
     });

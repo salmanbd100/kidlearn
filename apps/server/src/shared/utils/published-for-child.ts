@@ -15,10 +15,10 @@ export function publishedForChild(child: ChildGrade): PublishedForChildWhere {
   return { status: PUBLISHED_STATUS, gradeLevels: { has: child.gradeLevel } };
 }
 
-/** For status-only content (`World`, a theming surface shared by every grade); its lessons are what get filtered. */
+/** Status without a class, for history that must outlive a change of class. */
 export const publishedOnly = { status: PUBLISHED_STATUS } as const;
 
-/** To-one relation form: a published lesson on a draft world would otherwise serve unreviewed content. */
+/** To-one relation form: a published row's draft relation would otherwise serve unreviewed content. */
 export const publishedRelation = { is: publishedOnly } as const;
 
 export function publishedRelationForChild(child: ChildGrade): {
@@ -27,12 +27,11 @@ export function publishedRelationForChild(child: ChildGrade): {
   return { is: publishedForChild(child) };
 }
 
-/** Every gate a lesson is subject to: its own, its world's, its topic's and that subject's. Applied in one place because
- * `getLessonForChild` once checked only the first two, so a withdrawn topic's bookmarked lesson still played and paid out. */
+/** Every gate a lesson is subject to: its own, its topic's and that subject's. Applied in one place because
+ * `getLessonForChild` once checked only the first, so a withdrawn topic's bookmarked lesson still played and paid out. */
 export function visibleLessonWhere(child: ChildGrade): {
   readonly status: typeof PUBLISHED_STATUS;
   readonly gradeLevels: { readonly has: GradeLevel };
-  readonly world: typeof publishedRelation;
   readonly topic: {
     readonly is: PublishedForChildWhere & {
       readonly subject: { readonly is: PublishedForChildWhere };
@@ -42,7 +41,6 @@ export function visibleLessonWhere(child: ChildGrade): {
   const visible = publishedForChild(child);
   return {
     ...visible,
-    world: publishedRelation,
     topic: { is: { ...visible, subject: publishedRelationForChild(child) } },
   };
 }

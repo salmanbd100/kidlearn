@@ -1,4 +1,4 @@
-import type { ChildProfile, ContentStatus } from "@kidlearn/db";
+import type { ChildProfile, ContentStatus, Prisma } from "@kidlearn/db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma.js";
 import {
@@ -7,7 +7,7 @@ import {
   createParent,
 } from "../../shared/testing/factories.js";
 import { reportLessonStep } from "../progress/lesson-progress.service.js";
-import { listWorldLessonsForChild } from "./content.service.js";
+import { listSubjectLessonsForChild } from "./content.service.js";
 import { getHomeForChild } from "./home.service.js";
 
 let child: ChildProfile;
@@ -36,18 +36,17 @@ function play(
   });
 }
 
-/** Two worlds whose slugs fix their order on the home screen, with two lessons in the first. */
-async function twoWorlds() {
+/** Two subjects in a fixed order on the home screen, with two lessons in the first. */
+async function twoSubjects() {
   const first = await createCurriculum("published", {
-    world: { slug: "a-world" },
+    subject: { sortOrder: 0 },
   });
   const second = await createCurriculum("published", {
-    world: { slug: "b-world" },
+    subject: { sortOrder: 1 },
   });
   const later = await prisma.lesson.create({
     data: {
       topicId: first.topic.id,
-      worldId: first.world.id,
       slug: "later",
       title: "Later",
       sortOrder: 1,
@@ -59,16 +58,16 @@ async function twoWorlds() {
 }
 
 describe("the next lesson", () => {
-  it("starts a new child on the first lesson of the first world", async () => {
-    const { first } = await twoWorlds();
+  it("starts a new child on the first lesson of the first subject", async () => {
+    const { first } = await twoSubjects();
 
     const { nextLesson } = await getHomeForChild(child);
 
     expect(nextLesson).toMatchObject({ id: first.lesson.id, completed: false });
   });
 
-  it("stays in the world the child played last", async () => {
-    const { first, second } = await twoWorlds();
+  it("stays in the subject the child played last", async () => {
+    const { first, second } = await twoSubjects();
     await play(first.lesson.id, 1, true);
     await play(second.lesson.id, 2, false);
 
@@ -77,8 +76,8 @@ describe("the next lesson", () => {
     expect(nextLesson?.id).toBe(second.lesson.id);
   });
 
-  it("moves to another world once the last one is finished", async () => {
-    const { first, second, later } = await twoWorlds();
+  it("moves to another subject once the last one is finished", async () => {
+    const { first, second, later } = await twoSubjects();
     await play(first.lesson.id, 1, true);
     await play(second.lesson.id, 2, true);
 
@@ -88,7 +87,7 @@ describe("the next lesson", () => {
   });
 
   it("offers the lesson played longest ago when nothing is left", async () => {
-    const { first, second, later } = await twoWorlds();
+    const { first, second, later } = await twoSubjects();
     await play(first.lesson.id, 3, true);
     await play(second.lesson.id, 1, true);
     await play(later.id, 2, true);
@@ -99,7 +98,7 @@ describe("the next lesson", () => {
   });
 
   it("offers a different lesson once the offered one has been replayed", async () => {
-    const { first, second, later } = await twoWorlds();
+    const { first, second, later } = await twoSubjects();
     await play(second.lesson.id, 1, true);
     await play(later.id, 2, true);
     await play(first.lesson.id, 3, true);
@@ -113,12 +112,15 @@ describe("the next lesson", () => {
     expect(nextLesson).toMatchObject({ id: later.id, completed: true });
   });
 
-  it("is the lesson the world page marks as next", async () => {
-    const { first, later } = await twoWorlds();
+  it("is the lesson the subject page marks as next", async () => {
+    const { first, later } = await twoSubjects();
     await play(first.lesson.id, 1, true);
 
     const { nextLesson } = await getHomeForChild(child);
-    const { topics } = await listWorldLessonsForChild(child, first.world.id);
+    const { topics } = await listSubjectLessonsForChild(
+      child,
+      first.subject.id,
+    );
     const marked = topics
       .flatMap(({ lessons }) => lessons)
       .find(({ completed }) => !completed);
@@ -130,7 +132,7 @@ describe("the next lesson", () => {
 
 describe("what the home screen counts", () => {
   it("counts this child's finished lessons, not started ones or a sibling's", async () => {
-    const { first, later } = await twoWorlds();
+    const { first, later } = await twoSubjects();
     const sibling = await createChild(child.parentId, {
       gradeLevel: "CLASS_1",
     });
@@ -138,10 +140,10 @@ describe("what the home screen counts", () => {
     await play(later.id, 2, false);
     await play(later.id, 2, true, sibling.id);
 
-    const { worlds } = await getHomeForChild(child);
+    const { subjects } = await getHomeForChild(child);
 
     expect(
-      worlds.map(({ lessonsTotal, lessonsDone }) => [
+      subjects.map(({ lessonsTotal, lessonsDone }) => [
         lessonsTotal,
         lessonsDone,
       ]),
@@ -151,15 +153,27 @@ describe("what the home screen counts", () => {
     ]);
   });
 
-  it.each(["subject", "topic", "lesson"] as const)(
-    "lists a world as empty when its only %s is not for this child",
+  it.each(["topic", "lesson"] as const)(
+    "lists a subject as empty when its only %s is not for this child",
     async (level) => {
       await createCurriculum("published", { [level]: { status: "draft" } });
 
       expect(await getHomeForChild(child)).toMatchObject({
-        worlds: [{ lessonsTotal: 0, lessonsDone: 0 }],
+        subjects: [{ lessonsTotal: 0, lessonsDone: 0 }],
         nextLesson: null,
       });
+    },
+  );
+
+  it.each([
+    ["a draft", { status: "draft" }],
+    ["for another class", { gradeLevels: ["CLASS_3"] }],
+  ] satisfies [string, Partial<Prisma.SubjectUncheckedCreateInput>][])(
+    "leaves out a subject that is %s",
+    async (_, subject) => {
+      await createCurriculum("published", { subject });
+
+      expect((await getHomeForChild(child)).subjects).toEqual([]);
     },
   );
 
@@ -170,13 +184,11 @@ describe("what the home screen counts", () => {
   ] as const)(
     "for a %s story tagged %s, hasStories is %s",
     async (status, gradeLevel, expected) => {
-      const { world } = await createCurriculum();
       await prisma.story.create({
         data: {
           slug: "a-story",
           title: "A story",
           theme: "kindness",
-          worldId: world.id,
           gradeLevels: [gradeLevel],
           status: status satisfies ContentStatus,
         },
@@ -185,22 +197,4 @@ describe("what the home screen counts", () => {
       expect((await getHomeForChild(child)).hasStories).toBe(expected);
     },
   );
-
-  it("has no stories when the only one belongs to a draft world", async () => {
-    const { world } = await createCurriculum("published", {
-      world: { status: "draft" },
-    });
-    await prisma.story.create({
-      data: {
-        slug: "a-story",
-        title: "A story",
-        theme: "kindness",
-        worldId: world.id,
-        gradeLevels: ["CLASS_1"],
-        status: "published",
-      },
-    });
-
-    expect((await getHomeForChild(child)).hasStories).toBe(false);
-  });
 });

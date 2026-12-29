@@ -3,6 +3,7 @@ import {
   ExplainerSchema,
   GradeLevelSchema,
   PaletteSchema,
+  SubjectIconSchema,
 } from "@kidlearn/types";
 import { z } from "zod";
 
@@ -64,7 +65,6 @@ export const AdminLessonListQuerySchema = z
   .object({
     includeArchived: IncludeArchivedSchema,
     topicId: z.string().uuid().optional(),
-    worldId: z.string().uuid().optional(),
   })
   .strict();
 
@@ -72,20 +72,13 @@ export type AdminContentListQuery = z.infer<typeof AdminContentListQuerySchema>;
 export type AdminTopicListQuery = z.infer<typeof AdminTopicListQuerySchema>;
 export type AdminLessonListQuery = z.infer<typeof AdminLessonListQuerySchema>;
 
-export const WorldCreateSchema = z
-  .object({
-    slug: SlugSchema,
-    name: AdminLabelSchema,
-    palette: PaletteSchema,
-    mascotAssetId: z.string().uuid().nullable().optional(),
-    translations: LocalizedNameSchema,
-  })
-  .strict();
-
 export const SubjectCreateSchema = z
   .object({
     slug: SlugSchema,
     name: AdminLabelSchema,
+    palette: PaletteSchema.optional(),
+    icon: SubjectIconSchema.optional(),
+    mascotAssetId: z.string().uuid().nullable().optional(),
     gradeLevels: GradeLevelsSchema,
     translations: LocalizedNameSchema,
   })
@@ -104,7 +97,6 @@ export const TopicCreateSchema = z
 export const LessonCreateSchema = z
   .object({
     topicId: z.string().uuid(),
-    worldId: z.string().uuid(),
     slug: SlugSchema,
     title: AdminLabelSchema,
     gradeLevels: GradeLevelsSchema,
@@ -135,10 +127,6 @@ const atLeastOneField = <TSchema extends z.ZodTypeAny>(schema: TSchema) =>
     message: "Provide at least one field to update",
   });
 
-export const WorldUpdateSchema = atLeastOneField(
-  WorldCreateSchema.partial().strict(),
-);
-
 export const SubjectUpdateSchema = atLeastOneField(
   SubjectCreateSchema.partial().strict(),
 );
@@ -151,11 +139,9 @@ export const LessonUpdateSchema = atLeastOneField(
   LessonCreateSchema.omit({ topicId: true }).partial().strict(),
 );
 
-export type WorldCreateBody = z.infer<typeof WorldCreateSchema>;
 export type SubjectCreateBody = z.infer<typeof SubjectCreateSchema>;
 export type TopicCreateBody = z.infer<typeof TopicCreateSchema>;
 export type LessonCreateBody = z.infer<typeof LessonCreateSchema>;
-export type WorldUpdateBody = z.infer<typeof WorldUpdateSchema>;
 export type SubjectUpdateBody = z.infer<typeof SubjectUpdateSchema>;
 export type TopicUpdateBody = z.infer<typeof TopicUpdateSchema>;
 export type LessonUpdateBody = z.infer<typeof LessonUpdateSchema>;

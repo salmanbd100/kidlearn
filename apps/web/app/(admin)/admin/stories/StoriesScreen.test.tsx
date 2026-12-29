@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   fetchStories: vi.fn(),
   fetchStory: vi.fn(),
-  fetchWorlds: vi.fn(),
   transitionStory: vi.fn(),
 }));
 
@@ -18,7 +17,6 @@ const STORY: AdminStory = {
   slug: "the-kind-crab",
   title: "The kind crab",
   theme: "sharing",
-  worldId: "bbbbbbbb-0000-4000-8000-000000000001",
   gradeLevels: ["CLASS_1"],
   status: "in_review",
   translations: { en: "The kind crab", bn: "দয়ালু কাঁকড়া" },
@@ -46,10 +44,6 @@ const {
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset();
   api.fetchStories.mockResolvedValue({ ok: true, data: [SUMMARY] });
-  api.fetchWorlds.mockResolvedValue({
-    ok: true,
-    data: [{ id: STORY.worldId, name: "Ocean World" }],
-  });
   api.fetchStory.mockResolvedValue({ ok: true, data: STORY });
 });
 
@@ -60,12 +54,10 @@ async function openStory() {
 }
 
 describe("StoriesScreen", () => {
-  it("lists each story with its world, class and length", async () => {
+  it("lists each story with its class and length", async () => {
     render(<StoriesScreen />);
 
-    expect(
-      await screen.findByText("Ocean World · Class 1 · 1 page"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Class 1 · 1 page")).toBeInTheDocument();
   });
 
   it("shows every page in both languages before anything is published", async () => {

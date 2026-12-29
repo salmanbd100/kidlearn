@@ -6,7 +6,7 @@ import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 
 const LESSON_ID = "33333333-3333-4333-8333-333333333333";
-const WORLD_ID = "world_jungle";
+const SUBJECT_ID = "subject_bangla";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const content = vi.hoisted(() => ({ getLesson: vi.fn() }));
@@ -52,11 +52,12 @@ function lessonDetail(): LessonDetailResponse {
     id: LESSON_ID,
     slug: "letter-a-sounds",
     title: "The Letter A",
-    worldId: WORLD_ID,
-    world: {
-      id: WORLD_ID,
-      slug: "jungle",
-      name: "Jungle World",
+    subject: {
+      id: SUBJECT_ID,
+      slug: "bangla",
+      name: "Bangla",
+      sortOrder: 0,
+      icon: "bangla",
       palette: { primary: "#2E7D32" },
       mascot: null,
     },
@@ -507,7 +508,7 @@ describe("leaving (FR-LSN-06, Pillar A)", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("Leave returns to the world screen", async () => {
+  it("Leave returns to the subject screen", async () => {
     renderPlayer();
     await waitFor(() => expect(currentStep()).toBe("intro"));
 
@@ -515,7 +516,7 @@ describe("leaving (FR-LSN-06, Pillar A)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
 
     await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith(`/world/${WORLD_ID}`),
+      expect(router.push).toHaveBeenCalledWith(`/subject/${SUBJECT_ID}`),
     );
   });
 
@@ -534,16 +535,16 @@ describe("leaving (FR-LSN-06, Pillar A)", () => {
     expect(progress.reportStep).toHaveBeenCalledTimes(1);
   });
 
-  it("goes back to the world from the finish screen", async () => {
+  it("goes back to the subject from the finish screen", async () => {
     renderPlayer();
     await waitFor(() => expect(currentStep()).toBe("intro"));
     await walkTheLesson();
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Back to the world" }),
+      await screen.findByRole("button", { name: "Back to the lessons" }),
     );
 
-    expect(router.push).toHaveBeenCalledWith(`/world/${WORLD_ID}`);
+    expect(router.push).toHaveBeenCalledWith(`/subject/${SUBJECT_ID}`);
   });
 });
 

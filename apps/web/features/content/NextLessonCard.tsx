@@ -11,12 +11,12 @@ import { LessonThumbnail } from "./LessonThumbnail";
 
 export interface NextLessonCardProps {
   lesson: NextLessonResponse;
-  /** The lesson's world, for a lesson with no picture of its own. */
+  /** The subject's character, for a lesson with no picture of its own. */
   mascotUrl?: string;
   onOpen: (lessonId: string) => void;
 }
 
-/** One tap from home into a lesson, for a child who cannot yet choose a world and then a topic. */
+/** One tap from home into a lesson, for a child who cannot yet choose a subject and then a topic. */
 export function NextLessonCard({
   lesson,
   mascotUrl,

@@ -253,7 +253,7 @@ export function RewardStep({
       ) : null}
 
       {phase === "mascot" ? (
-        <MascotCheer url={lesson.world.mascot?.url} />
+        <MascotCheer url={lesson.subject.mascot?.url} />
       ) : null}
 
       {rewards === undefined ? null : <Totals totals={rewards.totals} />}

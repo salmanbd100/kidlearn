@@ -23,15 +23,7 @@ export interface Entry<TFields> {
   fields: TFields;
 }
 
-export interface WorldFields {
-  slug: string;
-  name: string;
-  palette: Prisma.JsonValue;
-  mascot: string | null;
-  translations: PerLanguage<string>;
-}
-
-export interface SubjectFields {
+interface NamedFields {
   slug: string;
   name: string;
   sortOrder: number;
@@ -39,7 +31,13 @@ export interface SubjectFields {
   translations: PerLanguage<string>;
 }
 
-export interface TopicFields extends SubjectFields {
+export interface SubjectFields extends NamedFields {
+  palette: Prisma.JsonValue;
+  icon: string;
+  mascot: string | null;
+}
+
+export interface TopicFields extends NamedFields {
   subject: string;
 }
 
@@ -66,7 +64,6 @@ export interface QuizFields {
 
 export interface LessonFields {
   topic: string;
-  world: string;
   slug: string;
   title: string;
   sortOrder: number;
@@ -87,7 +84,6 @@ export interface StoryFields {
   slug: string;
   title: string;
   theme: string;
-  world: string;
   gradeLevels: GradeLevel[];
   cover: string | null;
   translations: PerLanguage<{
@@ -114,7 +110,6 @@ export interface MediaFields {
 }
 
 export interface ContentSnapshot {
-  worlds: Entry<WorldFields>[];
   subjects: Entry<SubjectFields>[];
   topics: Entry<TopicFields>[];
   activities: Entry<ActivityFields>[];
@@ -144,12 +139,8 @@ const URL_ONLY = { select: { url: true } } as const;
 
 /** Content only: nothing here reads a parent, a child or their progress, beyond which questions were ever answered. */
 export async function readContent(db: Reader): Promise<ContentSnapshot> {
-  const worlds = await db.world.findMany({
-    include: { translations: true, mascotAsset: URL_ONLY },
-    orderBy: { slug: "asc" },
-  });
   const subjects = await db.subject.findMany({
-    include: { translations: true },
+    include: { translations: true, mascotAsset: URL_ONLY },
     orderBy: { sortOrder: "asc" },
   });
   const topics = await db.topic.findMany({
@@ -170,14 +161,12 @@ export async function readContent(db: Reader): Promise<ContentSnapshot> {
   const lessons = await db.lesson.findMany({
     include: {
       topic: { select: { slug: true, subject: { select: { slug: true } } } },
-      world: { select: { slug: true } },
       translations: { include: { introAudioAsset: URL_ONLY } },
     },
     orderBy: { sortOrder: "asc" },
   });
   const stories = await db.story.findMany({
     include: {
-      world: { select: { slug: true } },
       coverAsset: URL_ONLY,
       translations: {
         include: { titleAudioAsset: URL_ONLY, moralAudioAsset: URL_ONLY },
@@ -201,26 +190,20 @@ export async function readContent(db: Reader): Promise<ContentSnapshot> {
   });
 
   return {
-    worlds: worlds.map((row) => ({
-      ...identity(row),
-      key: row.slug,
-      fields: {
-        slug: row.slug,
-        name: row.name,
-        palette: row.palette,
-        mascot: row.mascotAsset?.url ?? null,
-        translations: perLanguage(row.translations, ({ name }) => name),
-      },
-    })),
     subjects: subjects.map((row) => ({
       ...identity(row),
       key: row.slug,
-      fields: subjectFields(row),
+      fields: {
+        ...namedFields(row),
+        palette: row.palette,
+        icon: row.icon,
+        mascot: row.mascotAsset?.url ?? null,
+      },
     })),
     topics: topics.map((row) => ({
       ...identity(row),
       key: `${row.subject.slug}/${row.slug}`,
-      fields: { ...subjectFields(row), subject: row.subject.slug },
+      fields: { ...namedFields(row), subject: row.subject.slug },
     })),
     activities: activities.map((row) => ({
       ...identity({ ...row, updatedBy: null }),
@@ -257,7 +240,6 @@ export async function readContent(db: Reader): Promise<ContentSnapshot> {
       key: `${row.topic.subject.slug}/${row.topic.slug}/${row.slug}`,
       fields: {
         topic: `${row.topic.subject.slug}/${row.topic.slug}`,
-        world: row.world.slug,
         slug: row.slug,
         title: row.title,
         sortOrder: row.sortOrder,
@@ -281,7 +263,6 @@ export async function readContent(db: Reader): Promise<ContentSnapshot> {
         slug: row.slug,
         title: row.title,
         theme: row.theme,
-        world: row.world.slug,
         gradeLevels: row.gradeLevels,
         cover: row.coverAsset?.url ?? null,
         translations: perLanguage(row.translations, (one) => ({
@@ -315,13 +296,13 @@ function identity(row: {
   return { id, status, updatedBy, updatedAt };
 }
 
-function subjectFields(row: {
+function namedFields(row: {
   slug: string;
   name: string;
   sortOrder: number;
   gradeLevels: GradeLevel[];
   translations: { language: Language; name: string }[];
-}): SubjectFields {
+}): NamedFields {
   return {
     slug: row.slug,
     name: row.name,

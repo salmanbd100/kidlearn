@@ -8,8 +8,8 @@ import {
 } from "../components.js";
 import {
   LESSON_DETAIL_EXAMPLE,
-  WORLD_LESSONS_EXAMPLE,
-  WORLD_LIST_EXAMPLE,
+  STUDENT_HOME_EXAMPLE,
+  SUBJECT_LESSONS_EXAMPLE,
 } from "../examples.js";
 import { pathParam, type RouteDoc } from "../route-doc.js";
 
@@ -42,26 +42,26 @@ const contentNotFound = (what: string) =>
 export const CONTENT_ROUTES: RouteDoc[] = [
   {
     method: "get",
-    path: "/api/content/worlds",
+    path: "/api/content/home",
     operation: {
-      operationId: "listWorlds",
+      operationId: "getStudentHome",
       tags: ["Content"],
       summary:
-        "List published worlds, with the child's progress and next lesson",
+        "The home screen: subjects with the child's progress, and the next lesson",
       description: [
-        "The themed worlds the home screen renders (FR-WORLD-01..03, FR-WORLD-05).",
+        `The subjects of the child's class, as the home screen renders them (FR-CURR-01, FR-CURR-05). ${FILTERED}`,
         "",
-        "`palette` and `mascot` are what make theming data-driven: the client reads its tokens from the response rather than hard-coding a world's colours.",
+        "`palette` and `icon` are the card's look: the client reads its colours from the response rather than hard-coding a subject's.",
         "",
-        "Worlds carry no grade tagging of their own, so every published world is listed. `lessonsTotal` and `lessonsDone` count the lessons this child can open, under the same gates as `/worlds/{id}/lessons`; a `lessonsTotal` of `0` is a world with nothing for their class yet.",
+        "Unlike `/subjects`, a subject with nothing to open is listed. `lessonsTotal` and `lessonsDone` count the lessons this child can open, under the same gates as `/subjects/{id}/lessons`; a `lessonsTotal` of `0` is a subject with nothing for their class yet.",
         "",
-        "`nextLesson` is the first unfinished lesson of the world the child played last, then of the other worlds in order. Once every lesson is finished it is the one played longest ago, with `completed: true`. It is `null` when no lesson is published for the child's class. `hasStories` says whether the story library holds anything for them.",
+        "`nextLesson` is the first unfinished lesson of the subject the child played last, then of the other subjects in order. Once every lesson is finished it is the one played longest ago, with `completed: true`. It is `null` when no lesson is published for the child's class. `hasStories` says whether the story library holds anything for them.",
       ].join("\n"),
       responses: {
         "200": jsonResponse(
-          "Published worlds, ordered by slug.",
-          "WorldListResponse",
-          WORLD_LIST_EXAMPLE,
+          "The class's published subjects, ordered by `sortOrder`.",
+          "StudentHomeResponse",
+          STUDENT_HOME_EXAMPLE,
         ),
         "401": UNAUTHORIZED_RESPONSE,
         "403": NO_ACTIVE_CHILD_RESPONSE,
@@ -71,37 +71,31 @@ export const CONTENT_ROUTES: RouteDoc[] = [
   },
   {
     method: "get",
-    path: "/api/content/worlds/{id}/lessons",
+    path: "/api/content/subjects/{id}/lessons",
     operation: {
-      operationId: "listWorldLessons",
+      operationId: "listSubjectLessons",
       tags: ["Content"],
-      summary: "List a world's lessons, grouped by topic",
+      summary: "List a subject's lessons, grouped by topic",
       description: [
-        `Everything the child can do inside one world — the world screen's only request. ${FILTERED}`,
-        "",
-        "`World` and `Topic` are orthogonal: a lesson has one topic (its curriculum position, authored subject → topic → lesson) and one world (its setting). Navigating by world therefore crosses the subject tree sideways, which is why this endpoint exists rather than the client walking `/subjects → /topics → /lessons` and keeping the rows whose `worldId` matched — that client would be deciding content visibility for itself.",
+        `Everything the child can do inside one subject — the subject screen's only request. ${FILTERED}`,
         "",
         "Three status and grade gates apply, not one: the lesson's own, its topic's, and its subject's. A lesson tagged for this child can still sit under a topic tagged for another grade or a subject still in draft, and in both cases its curriculum position says it is not for this child.",
         "",
-        "Topics are ordered by `sortOrder`, lessons by `sortOrder` within each. A topic with no visible lesson in this world is absent entirely — there are no empty sections.",
+        "Topics are ordered by `sortOrder`, lessons by `sortOrder` within each. A topic with no visible lesson is absent entirely — there are no empty sections.",
         "",
-        "`world` is the same summary `/worlds` returns, so the screen can show its name and mascot when opened directly. `completed` is true once this child has finished the lesson, and stays true through a replay; `thumbnail` is the first picture or diagram among the lesson's explainer cards, `null` when it has none. `progress` remains reserved, because the resume point is still read from `GET /api/progress/lessons/{id}`.",
+        "`subject` is the same summary `/home` returns, so the screen can show its name and colours when opened directly. `completed` is true once this child has finished the lesson, and stays true through a replay; `thumbnail` is the first picture or diagram among the lesson's explainer cards, `null` when it has none. `progress` remains reserved, because the resume point is still read from `GET /api/progress/lessons/{id}`.",
       ].join("\n"),
-      parameters: [CONTENT_ID_PARAM("world")],
+      parameters: [CONTENT_ID_PARAM("subject")],
       responses: {
         "200": jsonResponse(
-          "The world, and its topic sections each with their lessons. `topics` is empty when the world is published but holds nothing for this child's grade.",
-          "WorldLessonsResponse",
-          WORLD_LESSONS_EXAMPLE,
+          "The subject, and its topic sections each with their lessons. `topics` is empty when the subject is for this child's class but has no lesson yet.",
+          "SubjectLessonsResponse",
+          SUBJECT_LESSONS_EXAMPLE,
         ),
         "400": VALIDATION_RESPONSE,
         "401": UNAUTHORIZED_RESPONSE,
         "403": NO_ACTIVE_CHILD_RESPONSE,
-        // Not `contentNotFound`: worlds carry no grade tagging, so only two of its three causes apply.
-        "404": errorResponse(
-          "No such world, **or** it is not published. Both are the same `404`, for the same reason as everywhere else in this tag: a `403` would confirm the row exists. A *published* world holding nothing for this child's grade is not a 404 — it answers `200` with an empty `topics` array.",
-          ["NOT_FOUND"],
-        ),
+        "404": contentNotFound("subject"),
         "500": INTERNAL_RESPONSE,
       },
     },
@@ -116,9 +110,7 @@ export const CONTENT_ROUTES: RouteDoc[] = [
       description: [
         `Subjects with at least one published lesson for the child's grade (FR-CURR-01). ${FILTERED}`,
         "",
-        "The existence check is the point: a subject whose every lesson is still in draft is omitted, so the home screen never renders a tile that opens onto nothing.",
-        "",
-        "`iconAsset` is a reserved field and is always `null` — the settled schema has no such column.",
+        "The existence check is the point: a subject whose every lesson is still in draft is omitted, so a client never renders a tile that opens onto nothing.",
       ].join("\n"),
       responses: {
         "200": jsonResponse(
@@ -163,7 +155,7 @@ export const CONTENT_ROUTES: RouteDoc[] = [
       description: [
         `Lessons of the topic, as list tiles. ${FILTERED}`,
         "",
-        "A lesson in an unpublished world is omitted here as well as from the detail endpoint, so the two agree: a tile that appears must open.",
+        "A lesson this child cannot open is omitted here as well as from the detail endpoint, so the two agree: a tile that appears must open.",
         "",
         "`thumbnailUrl`, `durationEstimateSec`, `nameAudioUrl` and `progress` are reserved fields, always `null`. `nameAudioUrl` is where the voice pipeline (file 36) attaches the child's-locale reading of `title`. `progress` stays reserved: file 16 shipped `GET /api/progress/lessons/{id}` rather than a per-lesson join, so that a tile's progress and the player's resume point cannot disagree by being read from two places.",
       ].join("\n"),
@@ -238,7 +230,7 @@ export const CONTENT_ROUTES: RouteDoc[] = [
       ],
       responses: {
         "200": jsonResponse(
-          "The lesson, its world, and its activity and quiz payloads.",
+          "The lesson, its subject, and its activity and quiz payloads.",
           "LessonDetailResponse",
           LESSON_DETAIL_EXAMPLE,
         ),
@@ -246,7 +238,7 @@ export const CONTENT_ROUTES: RouteDoc[] = [
         "401": UNAUTHORIZED_RESPONSE,
         "403": NO_ACTIVE_CHILD_RESPONSE,
         "404": errorResponse(
-          "No such lesson, **or** any one of its four gates is shut: the lesson's own `status` and grade tags, its world's `status`, its topic's `status` and grade tags, or that topic's subject's. All of them are the same `404`, for the reason every `404` in this tag gives — a `403` would confirm the row exists (spec §7.3.4).\n\n**The topic and subject gates are not redundant.** A lesson tagged for this child can sit under a topic tagged for another grade or a subject still in draft, and in both cases its curriculum position says it is not for this child — the same reasoning `/worlds/{id}/lessons` gives. They were missing here until file 40: withdrawing a topic to draft removed its lessons from every list and left a bookmarked lesson URL playing, recording progress and paying out against unreviewed curriculum. `POST /api/progress/lessons/{id}/*` applies the identical clause, because the two disagreeing is the failure mode.",
+          "No such lesson, **or** any one of its three gates is shut: the lesson's own `status` and grade tags, its topic's `status` and grade tags, or that topic's subject's. All of them are the same `404`, for the reason every `404` in this tag gives — a `403` would confirm the row exists (spec §7.3.4).\n\n**The topic and subject gates are not redundant.** A lesson tagged for this child can sit under a topic tagged for another grade or a subject still in draft, and in both cases its curriculum position says it is not for this child — the same reasoning `/subjects/{id}/lessons` gives. They were missing here until file 40: withdrawing a topic to draft removed its lessons from every list and left a bookmarked lesson URL playing, recording progress and paying out against unreviewed curriculum. `POST /api/progress/lessons/{id}/*` applies the identical clause, because the two disagreeing is the failure mode.",
           ["NOT_FOUND"],
         ),
         "500": errorResponse(

@@ -106,7 +106,7 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="mental-model"
-            lead="The curriculum is a tree with a theme attached. Choose any part to see what it is for and where it is made."
+            lead="The curriculum is a tree. Choose any part to see what it is for and where it is made."
           >
             <ContentTreeDiagram />
             <GuideCallout
@@ -115,7 +115,7 @@ export function CurriculumGuideScreen() {
             >
               <p>
                 Every row has its own status — publishing a lesson does not
-                publish its topic, world, activity or quiz.
+                publish its topic, activity or quiz.
               </p>
               <p>
                 Everything a child reads exists in English and Bangla. The forms
@@ -130,14 +130,14 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="the-screen"
-            lead="The Curriculum page is four columns and a detail panel. Choose a numbered part to see what it does."
+            lead="The Curriculum page is three columns and a detail panel. Choose a numbered part to see what it does."
           >
             <ScreenMap />
           </GuideSection>
 
           <GuideSection
             id="status-workflow"
-            lead="Every subject, topic, lesson, world, activity and quiz moves through the same statuses. The buttons below are the real ones from the CMS — try them."
+            lead="Every subject, topic, lesson, activity and quiz moves through the same statuses. The buttons below are the real ones from the CMS — try them."
           >
             <StatusSimulator />
             <GuideCallout
@@ -158,13 +158,13 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="child-visibility"
-            lead="Publishing the lesson is not enough. Four conditions must all hold — toggle them to see the result."
+            lead="Publishing the lesson is not enough. Three conditions must all hold — toggle them to see the result."
           >
             <VisibilityChecker />
             <p className="max-w-prose text-muted-foreground text-sm">
               <span className="font-medium text-foreground">Preview</span>, on a
               selected lesson, shows it with every part whatever that part's
-              status — it does not apply these four conditions. A quiz you can
+              status — it does not apply these three conditions. A quiz you can
               preview is not live until the quiz itself is published.
             </p>
           </GuideSection>

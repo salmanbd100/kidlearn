@@ -47,7 +47,10 @@ export function IntroStep({ lesson, onComplete }: LessonStepProps) {
       data-step="intro"
       className="flex flex-1 flex-col items-center justify-between gap-6 py-4 text-center short:flex-row short:py-0"
     >
-      <MascotGreeting url={lesson.world.mascot?.url} name={lesson.world.name} />
+      <MascotGreeting
+        url={lesson.subject.mascot?.url}
+        name={lesson.subject.name}
+      />
 
       {/* Beside the mascot on a sideways phone, where stacked it pushed the button off the screen. */}
       <div className="flex w-full flex-col items-center gap-6 short:flex-1 short:gap-4">

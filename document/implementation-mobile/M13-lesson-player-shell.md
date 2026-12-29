@@ -45,7 +45,7 @@ Build the container every lesson runs inside: the five-step flow (`intro → exp
 8. **Completion.** The reward step (M21) owns the call: as it mounts it awaits `pendingWrites.settled()` (every step report and the quiz-responses write), then `POST /api/progress/lessons/:id/complete` (`isIdempotent: true`). The shell's part is to hand the step `pendingWrites` and not to report `reward` itself. On `409 LESSON_NOT_PLAYED` or any failure, the reward step celebrates without numbers and logs; never grant locally and never loop. Cover the wait with a celebratory loading state, not a spinner.
 9. **Exit guard — the native-only requirement.** Android hardware back and iOS edge-swipe both attempt to leave the route. Intercept both:
    - On `intro`, exiting is free (nothing has happened yet). (Web confirms on every step; skipping it on `intro` is a deliberate native simplification.)
-   - On any later step, dispatch `EXIT` and show a `Sheet` in the *kid* register: two big buttons, an icon each, ≤4 words ("Keep playing" / "Stop"). Confirming exits to the world screen; the finished steps were reported as they finished, so nothing is lost.
+   - On any later step, dispatch `EXIT` and show a `Sheet` in the *kid* register: two big buttons, an icon each, ≤4 words ("Keep playing" / "Stop"). Confirming exits to the subject screen; the finished steps were reported as they finished, so nothing is lost.
    - Use `usePreventRemove` (or `beforeRemove` on the navigation event) so the guard covers gestures, not just the hardware button — a back-swipe that bypasses a `BackHandler` listener is the classic bug here.
 10. **No parent door on the player.** The student layout's `ParentCorner` counterpart is hidden on this route, as on web; the shell's exit control takes that corner.
 11. **Progress indicator.** Five dots mirroring web's `StepContainer.tsx`: every dot ringed, completed / current / upcoming distinguished by shape and fill as well as colour, one accessible progress element (`accessibilityRole="progressbar"` with "step n of 5") rather than five announced dots, ≥44px each, out of the primary interaction area. (`ProgressFruit` is the *quiz's* indicator — M19.)
@@ -97,7 +97,7 @@ usePreventRemove(isMidLesson && !exitConfirmed, () => dispatch({ type: "EXIT" })
 
 `BackHandler` alone catches Android's button but not iOS's edge swipe or the router's own `back()`. Using the navigation-level guard is what makes all three paths land on the same sheet.
 
-Keep `StepShell` responsible for the frame (safe area, world-coloured background, progress dots, exit control) and nothing else, so each step component owns its whole canvas.
+Keep `StepShell` responsible for the frame (safe area, subject-coloured background, progress dots, exit control) and nothing else, so each step component owns its whole canvas.
 
 ## Step-by-Step Plan
 

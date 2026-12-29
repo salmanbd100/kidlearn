@@ -3,7 +3,6 @@
   "slug": "example-kind-crow",
   "title": "The kind crow",
   "theme": "Sharing",
-  "world": "jungle",
   "gradeLevels": ["CLASS_1", "CLASS_2"],
   "translations": {
     "en": {

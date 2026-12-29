@@ -18,7 +18,6 @@ const LESSON: AdminLesson = {
   title: "Counting on",
   status: "draft",
   topicId: "cccccccc-0000-4000-8000-000000000001",
-  worldId: "aaaaaaaa-0000-4000-8000-000000000001",
   gradeLevels: ["CLASS_1"],
   conceptsIntroduced: [],
   activityId: null,
@@ -38,7 +37,6 @@ function renderForm() {
   render(
     <LessonEditForm
       lessonId={LESSON.id}
-      worlds={[]}
       isBusy={false}
       onSubmit={vi.fn()}
       onCancel={vi.fn()}

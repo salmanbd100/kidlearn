@@ -25,30 +25,6 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    title: "World",
-    where: "Worlds column → New",
-    summary:
-      "Once per theme. A lesson cannot be saved without a world to play in.",
-    fields: [
-      {
-        name: "Slug",
-        isRequired: true,
-        hint: "jungle — permanent once created",
-      },
-      {
-        name: "Internal name",
-        isRequired: true,
-        hint: "What admins see: Jungle",
-      },
-      {
-        name: "Name a child sees (English / Bangla)",
-        isRequired: true,
-        hint: "Jungle / জঙ্গল",
-      },
-    ],
-    tip: "Publish it straight away — a lesson in a draft world is invisible even once the lesson is published. Attach a mascot later from Media → Attach…",
-  },
-  {
     title: "Subject and topic",
     where: "Subjects → New, then select it and Topics → New",
     summary: "The shelf the lesson sits on.",
@@ -65,8 +41,13 @@ const STEPS: Step[] = [
         isRequired: true,
         hint: "Class 1 to Class 5 — tick every grade that should see anything inside",
       },
+      {
+        name: "Colours and picture",
+        isRequired: false,
+        hint: "Subjects only — how the card looks on a child's home page",
+      },
     ],
-    tip: "Publish both. A topic's grades should be a subset of its subject's.",
+    tip: "Publish both. A topic's grades should be a subset of its subject's. Attach the subject's character from Media → Attach…",
   },
   {
     title: "Lesson",
@@ -76,7 +57,6 @@ const STEPS: Step[] = [
     fields: [
       { name: "Slug", isRequired: true, hint: "letter-a" },
       { name: "Internal title", isRequired: true, hint: "The letter A" },
-      { name: "World", isRequired: true, hint: "The theme it plays in" },
       {
         name: "Grade levels",
         isRequired: true,
@@ -173,7 +153,7 @@ const STEPS: Step[] = [
         hint: "Live for every child in the ticked grades",
       },
     ],
-    tip: "Not showing up? Run through the four conditions in “What a child can see”.",
+    tip: "Not showing up? Run through the three conditions in “What a child can see”.",
   },
 ];
 

@@ -145,7 +145,7 @@ function LessonPlayerContent({
   }, [resumeAt, lessonId, isPreview]);
 
   // The audio provider outlives the player; without this, leaving mid-narration keeps it talking
-  // over the world screen.
+  // over the subject screen.
   const { stop } = useAudio();
   useEffect(() => stop, [stop]);
 
@@ -178,7 +178,7 @@ function LessonPlayerContent({
   }
 
   const { lesson } = load;
-  const backToWorld = () => router.push(`/world/${lesson.worldId}`);
+  const backToSubject = () => router.push(`/subject/${lesson.subject.id}`);
 
   if (state.status === "finished") {
     return (
@@ -189,7 +189,7 @@ function LessonPlayerContent({
         <BigButton
           size="lg"
           icon={<ArrowLeft aria-hidden="true" />}
-          onPress={backToWorld}
+          onPress={backToSubject}
         >
           {t("finished.back")}
         </BigButton>
@@ -209,7 +209,7 @@ function LessonPlayerContent({
         // the explainer's Next button runs along the bottom.
         mascotUrl={
           state.step === "activity" || state.step === "quiz"
-            ? lesson.world.mascot?.url
+            ? lesson.subject.mascot?.url
             : undefined
         }
         onExit={() => dispatch({ type: "EXIT" })}
@@ -229,7 +229,7 @@ function LessonPlayerContent({
         onLeave={() => {
           // Nothing to save: the finished step was reported when it finished.
           dispatch({ type: "EXIT_CONFIRM" });
-          backToWorld();
+          backToSubject();
         }}
       />
     </>

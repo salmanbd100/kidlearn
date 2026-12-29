@@ -18,7 +18,7 @@
    - [5.1 Authentication & Parent Accounts](#51-authentication--parent-accounts-fr-auth)
    - [5.2 Child Profiles](#52-child-profiles-fr-prof)
    - [5.3 Curriculum Structure](#53-curriculum-structure-fr-curr)
-   - [5.4 Learning Worlds & Theming](#54-learning-worlds--theming-fr-world)
+   - [5.4 Learning Worlds — retired](#54-learning-worlds--retired-fr-world)
    - [5.5 Lesson Experience](#55-lesson-experience-fr-lsn)
    - [5.6 Interactive Activities](#56-interactive-activities-fr-act)
    - [5.7 Quiz System](#57-quiz-system-fr-quiz)
@@ -49,7 +49,7 @@ This is the **single master document** for the KidLearn platform ("Learning Adve
 - If a new requirement emerges, **add it here first**, then implement.
 - MVP-scoped requirements are marked **[MVP]**; **[MVP — architectural]** means the MVP must not rule it out, even if nothing user-visible ships. Unmarked requirements are post-MVP unless stated otherwise.
 - **IDs are never renumbered or reused.** A dropped requirement is struck through and marked *Retired* with a date (FR-AUTH-04), or noted above its table (FR-TIME-01..05); gaps such as FR-AUTH-01 and FR-GAM-03 are requirements removed before this document's first version.
-- **Glossary:** a *world* is a themed setting (Jungle, Ocean, Space) that lessons and stories live in (§5.4); *grade levels* are Class 1 to Class 5 of Bangladeshi primary school (§5.3); *explainer cards* are the illustrated text cards that teach a lesson's concept (FR-LSN-02).
+- **Glossary:** a *subject* is what a child picks on the home page and what every lesson belongs to (§5.3); *grade levels* are Class 1 to Class 5 of Bangladeshi primary school (§5.3); *explainer cards* are the illustrated text cards that teach a lesson's concept (FR-LSN-02).
 
 ---
 
@@ -159,20 +159,17 @@ Content hierarchy: **Subject → Topic → Lesson**. Every piece of content is t
 
 | ID         | Requirement                                                                                                                                                                                                                                                                                                               | Scope                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| FR-CURR-01 | The curriculum follows the Bangladesh **NCTB** primary syllabus. Subjects: **Bangla**, **English**, **Mathematics** (Class 1–5), and **Primary Science** and **Bangladesh & Global Studies** (Class 3–5, as in NCTB). Topics are the NCTB textbook chapters. The former Social Skills subject is retired; its themes (sharing, respect, hygiene, safety) live in Bangladesh & Global Studies and in story morals. Revised 2026-12-16. | [MVP: subset — see §10] |
+| FR-CURR-01 | The curriculum follows the Bangladesh **NCTB** primary syllabus. Subjects: **Bangla**, **English**, **Mathematics** (Class 1–5), and **Primary Science** and **Bangladesh & Global Studies** (Class 3–5, as in NCTB). Topics are the NCTB textbook chapters. The former Social Skills subject is retired; its themes (sharing, respect, hygiene, safety) live in Bangladesh & Global Studies and in story morals. **General Knowledge** (Class 1–5) is KidLearn's own addition, not an NCTB subject. Revised 2026-12-29. | [MVP: subset — see §10] |
 | FR-CURR-02 | All content is tagged to one or more grade levels: **Class 1** (age 6) to **Class 5** (age 10). Only content tagged to a child's class is shown to them. Revised 2026-12-16 (was Nursery / KG-1 / KG-2). | [MVP: Class 1–3] |
 | FR-CURR-03 | The curriculum data model is grade-agnostic: new classes (Class 6, …) or another syllabus can be added as data without code changes. | [MVP — architectural] |
 | FR-CURR-04 | Admins can create, edit, reorder, and archive subjects, topics, and lessons.                                                                                                                                                                                                                                              | [MVP]                   |
+| FR-CURR-05 | A child chooses by subject. Each subject carries its own look as data — two colours, a picture from a fixed set, and an optional character that greets and cheers in its lessons — so a new subject needs no code change. Added 2026-12-29. | [MVP — architectural] |
 
-### 5.4 Learning Worlds & Theming (FR-WORLD)
+### 5.4 Learning Worlds — retired (FR-WORLD)
 
-| ID          | Requirement                                                                                                          | Scope                                       |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| FR-WORLD-01 | Every lesson is set inside one of three themed worlds that determine its characters, backgrounds, and story setting. | [MVP]                                       |
-| FR-WORLD-02 | **Jungle World** hosts Bangla, English and Bangladesh & Global Studies lessons. | [MVP] |
-| FR-WORLD-03 | **Ocean World** hosts Mathematics lessons. | [MVP] |
-| FR-WORLD-04 | **Space World** hosts Primary Science lessons. Promoted to MVP 2026-12-16, with Science. | [MVP] |
-| FR-WORLD-05 | World theming is data-driven (assets, palette, mascot per world) so new worlds can be added without code changes.    | [MVP — architectural]                       |
+FR-WORLD-01 to FR-WORLD-05 set every lesson in a Jungle, Ocean or Space world. They were retired on 2026-12-29
+(spec 54): the world told a child nothing about what they would learn, and every lesson already had a subject.
+FR-CURR-05 carries the look instead. The IDs are not reused.
 
 ### 5.5 Lesson Experience (FR-LSN)
 
@@ -225,7 +222,7 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-STORY-01 | A dedicated story library is accessible from the main menu at any time, separate from lessons. | [MVP] |
 | FR-STORY-02 | Each story is short, illustrated, and written for the child's class; every page has text, and narration plays on demand (automatically when read-aloud is on, FR-PROF-08). | [MVP] |
 | FR-STORY-03 | Each story has a simple moral or learning theme (sharing, kindness, curiosity, …).             | [MVP] |
-| FR-STORY-04 | Stories feature characters from the learning worlds (jungle, ocean, space).                    | [MVP] |
+| FR-STORY-04 | Stories belong to no subject and are listed oldest first. Revised 2026-12-29 (was: stories feature characters from the learning worlds). | [MVP] |
 | FR-STORY-05 | Every story is available in all supported languages: text always, narration where a clip has been uploaded (resolution 12). | [MVP] |
 | FR-STORY-06 | Stories can be replayed unlimited times.                                                       | [MVP] |
 | FR-STORY-07 | Completing a story earns the child a small reward.                                             | [MVP] |
@@ -357,7 +354,7 @@ AI may help write content on the author's own computer; a person gates everythin
 
 | ID           | Requirement                                                                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NFR-SCALE-01 | The database and system architecture are symmetric/modular: higher grades, new subjects, new worlds, and new languages roll out as **data**, not code rewrites. |
+| NFR-SCALE-01 | The database and system architecture are symmetric/modular: higher grades, new subjects, and new languages roll out as **data**, not code rewrites. |
 | NFR-SCALE-02 | Activity and quiz engines render from versioned JSON schemas; schema changes are additive and versioned.                                                        |
 | NFR-SCALE-03 | The entire system (frontend + backend + shared packages) runs locally with a single command (`pnpm dev` via Turborepo).                                         |
 
@@ -384,7 +381,7 @@ The repo is a **pnpm + Turborepo** monorepo: `apps/web` (Next.js — student por
 
 ### 7.3 Architectural Principles
 
-1. **Content as data.** Lessons, activities, quizzes, badges, worlds, and languages are database rows + JSON payloads + media URLs. The frontend ships generic engines (lesson player, activity engine, quiz engine) that render whatever the data describes.
+1. **Content as data.** Lessons, activities, quizzes, badges, and languages are database rows + JSON payloads + media URLs. The frontend ships generic engines (lesson player, activity engine, quiz engine) that render whatever the data describes.
 2. **Shared schemas.** JSON schemas / TypeScript types for activities and quizzes live in `packages/types`, shared by the frontend renderer, the backend validator, and `content:load` — one definition, three consumers.
 3. **Server-authoritative progress.** Rewards, streaks, learning time, and completion are computed/recorded server-side; the client reports events.
 4. **Review-gated publishing.** Content rows carry a status (`draft → in_review → approved/rejected → published`); student queries only ever see `published`.
@@ -396,7 +393,7 @@ The repo is a **pnpm + Turborepo** monorepo: `apps/web` (Next.js — student por
 The schema, its relations and its cascade rules are in [`database-design.md`](./database-design.md); [`packages/db/prisma/schema.prisma`](../packages/db/prisma/schema.prisma) is the source of truth. In outline:
 
 - **Identity** — `Parent` (Google sign-in, consent record), `ChildProfile` (≤5 per parent), `AdminUser`; credentials and sessions belong to better-auth.
-- **Curriculum** — `World`, `Subject → Topic → Lesson`, each with per-language `*Translation` rows.
+- **Curriculum** — `Subject → Topic → Lesson`, each with per-language `*Translation` rows.
 - **Content engines** — `Activity`, `Quiz → QuizQuestion`, `Story → StoryPage`: versioned `JSONB` definitions plus per-language text and audio.
 - **Progress & rewards** — `LessonProgress`, `QuizResponse`, `RewardLedger` (balances are sums, never stored counters), `Badge`, `Character` / `ChildCharacter`, `Streak`, `SessionEvent` (learning time is aggregated from these events — there is no `LearningTime` table), `WeeklyReport`.
 - **Media** — `MediaAsset` (linked from the owning row by a named foreign key).

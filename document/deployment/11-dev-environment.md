@@ -44,7 +44,7 @@ at the end of this page. Each step below also starts with a **When** line.
 | 31a | DNS record for `api.dev` | **Once** |
 | 31b | Caddy fetches the HTTPS certificate | **Once.** Caddy renews it by itself — never after a code change |
 | 32 | First start of the dev API and database | **Once** in this form. Later deploys use the routine at the end |
-| 32b | Starter data (avatars, worlds, badges) | **Once**, and again after every wipe (33a) |
+| 32b | Starter data (avatars, subjects, badges) | **Once**, and again after every wipe (33a) |
 | 32c | Dev admin account | **Once**, and again after every wipe (33a) |
 | 33 | Wipe / restore rehearsal | **Once** as a rehearsal. Later only when you need to undo a bad migration or want fresh data |
 | 34 | Dev website on Vercel | **Once.** Afterwards Vercel rebuilds it on every merge into `dev` |
@@ -298,7 +298,7 @@ docker exec prod-api getent hosts dev-postgres || echo "✔ production cannot re
 docker exec dev-api sh -c 'env | grep -ci supabase'  # 0 — dev holds no Supabase credential
 ```
 
-**32b. Add the starting structure** (worlds, subjects, characters, badges) — the
+**32b. Add the starting structure** (subjects, topics, characters, badges) — the
 dev equivalent of [Step 8d](04-database-and-services.md).
 
 **When:** once, right after the first deploy above. Again after every wipe
@@ -878,7 +878,7 @@ sudo su -
 ### 5. Only if the release adds starter data
 
 If the update added new rows to `packages/db/prisma/seed.ts` — a new avatar,
-badge or world — run Step 32b above again. Otherwise skip it.
+badge or subject — run Step 32b above again. Otherwise skip it.
 
 ### 6. 💻 Quick check
 

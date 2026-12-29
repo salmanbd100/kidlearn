@@ -68,7 +68,7 @@ describe("meetsUnlockCriteria", () => {
     // child who has not done the thing the admin meant.
     expect(
       meetsUnlockCriteria(
-        { stars: 10, lessonsInJungleWorld: 4 },
+        { stars: 10, lessonsInMathematics: 4 },
         totals({ stars: 100 }),
       ),
     ).toBe(false);
@@ -126,7 +126,6 @@ describe("findNewlyEarnedBadges", () => {
 
     const where = lessonFindMany.mock.calls[0]?.[0].where;
     expect(where.gradeLevels).toEqual({ has: "CLASS_2" });
-    expect(where.world).toBeDefined();
     expect(where.topic.is.status).toBe("published");
     expect(where.topic.is.subject).toBeDefined();
     expect(where.topic.is.slug).toEqual({ in: ["colours"] });

@@ -44,11 +44,12 @@ function lessonWithQuiz(
     id: LESSON_ID,
     slug: "letter-a-sounds",
     title: "The Letter A",
-    worldId: "world_jungle",
-    world: {
-      id: "world_jungle",
-      slug: "jungle",
-      name: "Jungle World",
+    subject: {
+      id: "subject_bangla",
+      slug: "bangla",
+      name: "Bangla",
+      sortOrder: 0,
+      icon: "bangla",
       palette: { primary: "#2E7D32" },
       mascot: null,
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminBadge, AdminWorld, MediaAsset } from "@kidlearn/types";
+import type { AdminBadge, AdminSubject, MediaAsset } from "@kidlearn/types";
 import { isContentEditable } from "@kidlearn/types";
 import {
   Button,
@@ -12,19 +12,19 @@ import {
   SelectMenuTrigger,
 } from "@kidlearn/ui";
 import { useEffect, useState } from "react";
-import { fetchWorlds, updateContent } from "@/features/admin/api/content-api";
+import { fetchSubjects, updateContent } from "@/features/admin/api/content-api";
 import { fetchBadges, updateBadge } from "@/features/admin/api/editors-api";
 import { optionValue } from "@/features/admin/ui/select-option";
 
-type Target = "world-mascot" | "badge-icon";
+type Target = "subject-character" | "badge-icon";
 
 const TARGET_LABELS: Record<Target, string> = {
-  "world-mascot": "World mascot",
+  "subject-character": "Subject character",
   "badge-icon": "Badge icon",
 };
 
 const TARGETS_BY_KIND: Record<MediaAsset["kind"], Target[]> = {
-  image: ["world-mascot", "badge-icon"],
+  image: ["subject-character", "badge-icon"],
   audio: [],
 };
 
@@ -38,7 +38,7 @@ export function AttachDialog({
   const available = TARGETS_BY_KIND[asset.kind];
   const [target, setTarget] = useState<Target | undefined>(available[0]);
   const [rowId, setRowId] = useState("");
-  const [worlds, setWorlds] = useState<AdminWorld[]>([]);
+  const [subjects, setSubjects] = useState<AdminSubject[]>([]);
   const [badges, setBadges] = useState<AdminBadge[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -46,10 +46,10 @@ export function AttachDialog({
   useEffect(() => {
     let isCurrent = true;
 
-    void Promise.all([fetchWorlds(), fetchBadges()]).then(
-      ([worldResult, badgeResult]) => {
+    void Promise.all([fetchSubjects(), fetchBadges()]).then(
+      ([subjectResult, badgeResult]) => {
         if (!isCurrent) return;
-        if (worldResult.ok) setWorlds(worldResult.data);
+        if (subjectResult.ok) setSubjects(subjectResult.data);
         if (badgeResult.ok) setBadges(badgeResult.data);
       },
     );
@@ -64,12 +64,12 @@ export function AttachDialog({
       <p className="text-muted-foreground text-sm">
         Audio is attached from inside a quiz or activity editor, where it
         belongs to one prompt in one locale — there is no single column on a
-        lesson or a world to point at it.
+        lesson or a subject to point at it.
       </p>
     );
   }
 
-  const rows = editableRows({ target, worlds, badges });
+  const rows = editableRows({ target, subjects, badges });
 
   async function handleAttach() {
     if (target === undefined || rowId === "") return;
@@ -153,15 +153,15 @@ export function AttachDialog({
 
 function editableRows(input: {
   target: Target | undefined;
-  worlds: AdminWorld[];
+  subjects: AdminSubject[];
   badges: AdminBadge[];
 }): Array<{ id: string; label: string }> {
-  const editable = <TRow extends { status: AdminWorld["status"] }>(
+  const editable = <TRow extends { status: AdminSubject["status"] }>(
     rows: TRow[],
   ) => rows.filter((row) => isContentEditable(row.status));
 
-  if (input.target === "world-mascot") {
-    return editable(input.worlds).map((row) => ({
+  if (input.target === "subject-character") {
+    return editable(input.subjects).map((row) => ({
       id: row.id,
       label: row.name,
     }));
@@ -176,8 +176,8 @@ function editableRows(input: {
 }
 
 function attach(input: { target: Target; rowId: string; asset: MediaAsset }) {
-  if (input.target === "world-mascot") {
-    return updateContent("worlds", input.rowId, {
+  if (input.target === "subject-character") {
+    return updateContent("subjects", input.rowId, {
       mascotAssetId: input.asset.id,
     });
   }

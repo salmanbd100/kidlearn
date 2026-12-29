@@ -1,6 +1,10 @@
+import type { SubjectIcon } from "@kidlearn/types";
 import type { GradeLevel } from "@prisma/client";
 
-/** The NCTB subjects and their classes (FR-CURR-01), with the starter topics for Class 1–3 (FR-CURR-02). */
+/**
+ * The NCTB subjects and KidLearn's own General Knowledge, with their classes (FR-CURR-01) and the starter topics for
+ * Class 1–3 (FR-CURR-02).
+ */
 
 export interface TopicSeed {
   slug: string;
@@ -13,6 +17,9 @@ export interface SubjectSeed {
   slug: string;
   en: string;
   bn: string;
+  /** A `SUBJECT_ICONS` key. */
+  icon: SubjectIcon;
+  palette: { primary: string; secondary: string };
   gradeLevels: GradeLevel[];
   topics: TopicSeed[];
 }
@@ -40,6 +47,8 @@ export const SUBJECTS: SubjectSeed[] = [
     slug: "bangla",
     en: "Bangla",
     bn: "বাংলা",
+    icon: "bangla",
+    palette: { primary: "#2E7D32", secondary: "#A5D6A7" },
     gradeLevels: CLASS_1_TO_5,
     topics: [
       {
@@ -66,6 +75,8 @@ export const SUBJECTS: SubjectSeed[] = [
     slug: "english",
     en: "English",
     bn: "ইংরেজি",
+    icon: "english",
+    palette: { primary: "#0277BD", secondary: "#80DEEA" },
     gradeLevels: CLASS_1_TO_5,
     topics: [
       {
@@ -92,6 +103,8 @@ export const SUBJECTS: SubjectSeed[] = [
     slug: "mathematics",
     en: "Mathematics",
     bn: "গণিত",
+    icon: "numbers",
+    palette: { primary: "#E65100", secondary: "#FFCC80" },
     gradeLevels: CLASS_1_TO_5,
     topics: [
       {
@@ -124,6 +137,8 @@ export const SUBJECTS: SubjectSeed[] = [
     slug: "science",
     en: "Primary Science",
     bn: "প্রাথমিক বিজ্ঞান",
+    icon: "science",
+    palette: { primary: "#6A1B9A", secondary: "#CE93D8" },
     gradeLevels: CLASS_3_TO_5,
     topics: [
       {
@@ -150,6 +165,8 @@ export const SUBJECTS: SubjectSeed[] = [
     slug: "bangladesh-global-studies",
     en: "Bangladesh & Global Studies",
     bn: "বাংলাদেশ ও বিশ্বপরিচয়",
+    icon: "globe",
+    palette: { primary: "#C62828", secondary: "#FFAB91" },
     gradeLevels: CLASS_3_TO_5,
     topics: [
       {
@@ -169,6 +186,41 @@ export const SUBJECTS: SubjectSeed[] = [
         en: "Our country",
         bn: "আমাদের দেশ",
         gradeLevels: CLASS_3,
+      },
+    ],
+  },
+  {
+    // Not an NCTB subject: KidLearn's own, so it has no textbook chapters to match.
+    slug: "general-knowledge",
+    en: "General Knowledge",
+    bn: "সাধারণ জ্ঞান",
+    icon: "idea",
+    palette: { primary: "#F9A825", secondary: "#FFF59D" },
+    gradeLevels: CLASS_1_TO_5,
+    topics: [
+      {
+        slug: "gk-around-us",
+        en: "Things around us",
+        bn: "আমাদের চারপাশ",
+        gradeLevels: CLASS_1_TO_3,
+      },
+      {
+        slug: "gk-animals-birds",
+        en: "Animals and birds",
+        bn: "পশুপাখি",
+        gradeLevels: CLASS_1_TO_3,
+      },
+      {
+        slug: "gk-bangladesh",
+        en: "Know Bangladesh",
+        bn: "বাংলাদেশকে জানি",
+        gradeLevels: CLASS_1_TO_3,
+      },
+      {
+        slug: "gk-our-world",
+        en: "Our world",
+        bn: "আমাদের পৃথিবী",
+        gradeLevels: CLASS_2_AND_3,
       },
     ],
   },

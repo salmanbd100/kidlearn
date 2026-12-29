@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { NarrationTimingsSchema } from "../domain/narration.js";
 import { LocaleSchema } from "../primitives.js";
-import { WorldSummarySchema } from "./content.js";
 import { ok } from "./envelope.js";
 
 /** `/api/content/stories` — the Story Library read API (FR-STORY-01, 04, 05, 08). */
@@ -19,8 +18,6 @@ export const StorySummarySchema = z
     titleAudioUrl: z.string().nullable(),
     /** Which locale supplied `title`. `titleAudioUrl` falls back independently. */
     locale: LocaleSchema,
-    /** The world the story is set in — the cover's theming comes from here. */
-    world: WorldSummarySchema,
     /** `null` while the story has no cover art. */
     coverImageUrl: z.string().nullable(),
     pageCount: z.number().int(),
@@ -70,7 +67,6 @@ export const StoryDetailSchema = z
     moral: z.string().nullable(),
     /** The moral read aloud, for the reader's finish screen (FR-STORY-03). */
     moralAudioUrl: z.string().nullable(),
-    world: WorldSummarySchema,
     coverImageUrl: z.string().nullable(),
     /** Which locale supplied `title` and `moral`; pages resolve independently. */
     locale: LocaleSchema,

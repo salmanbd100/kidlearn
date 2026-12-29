@@ -1,16 +1,16 @@
 "use client";
 
 import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
-import type { HomeWorldResponse } from "@kidlearn/types";
+import type { HomeSubjectResponse } from "@kidlearn/types";
 import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import { motion } from "motion/react";
-import Image from "next/image";
 import { useTranslation } from "react-i18next";
 import { FinishedBadge } from "@/features/content/FinishedBadge";
-import { worldGradientStyle } from "@/features/content/worlds";
+import { SubjectIcon } from "@/features/content/SubjectIcon";
+import { subjectGradientStyle } from "@/features/content/subject-gradient";
 
-const worldCardVariants = cva(
+const subjectCardVariants = cva(
   "relative flex min-h-44 w-full flex-col items-center justify-end gap-3 rounded-xl border-2 p-3 shadow-md sm:p-4",
   {
     variants: {
@@ -24,29 +24,25 @@ const worldCardVariants = cva(
   },
 );
 
-const MASCOT_PX = 128;
-
-export interface WorldCardProps {
-  world: HomeWorldResponse;
+export interface SubjectCardProps {
+  subject: HomeSubjectResponse;
   onPress: () => void;
 }
 
-export function WorldCard({ world, onPress }: WorldCardProps) {
+export function SubjectCard({ subject, onPress }: SubjectCardProps) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const isMotionReduced = useIsMotionReduced();
-  const style = worldGradientStyle(world.palette);
-  // Both counts are missing while the web app is live ahead of the API; the world then opens as it always did.
-  const { lessonsTotal, lessonsDone } = world;
-  const hasProgress = lessonsTotal > 0;
+  const style = subjectGradientStyle(subject.palette);
+  const { lessonsTotal, lessonsDone } = subject;
   const state =
     lessonsTotal === 0
       ? "empty"
-      : hasProgress && lessonsDone === lessonsTotal
+      : lessonsDone === lessonsTotal
         ? "done"
         : "open";
   const counts = { done: lessonsDone, total: lessonsTotal };
   const className = cn(
-    worldCardVariants({ state }),
+    subjectCardVariants({ state }),
     style === undefined && "bg-card",
   );
 
@@ -54,30 +50,20 @@ export function WorldCard({ world, onPress }: WorldCardProps) {
     <>
       {state === "done" ? <FinishedBadge /> : null}
       <span className="flex flex-1 items-center justify-center">
-        {world.mascot === null ? null : (
-          <Image
-            src={world.mascot.url}
-            alt=""
-            width={MASCOT_PX}
-            height={MASCOT_PX}
-            className="h-20 w-auto rounded-2xl object-contain sm:h-28 short:h-20"
-          />
-        )}
+        <SubjectIcon icon={subject.icon} />
       </span>
 
       {/* On its own plate: the gradient is content data and cannot be trusted to
           contrast with any text laid directly over it (design.md §2.3). */}
       <span className="flex max-w-full flex-col items-center rounded-2xl bg-card px-3 py-2 text-center text-card-foreground sm:px-5">
         <span className="font-display text-lg leading-tight sm:text-xl">
-          {world.name}
+          {subject.name}
         </span>
-        {state === "empty" || hasProgress ? (
-          <span className="font-body text-lg leading-tight">
-            {state === "empty"
-              ? t("home.comingSoon")
-              : t("world.progress", counts)}
-          </span>
-        ) : null}
+        <span className="font-body text-lg leading-tight">
+          {state === "empty"
+            ? t("home.comingSoon")
+            : t("subject.progress", counts)}
+        </span>
       </span>
     </>
   );
@@ -93,11 +79,7 @@ export function WorldCard({ world, onPress }: WorldCardProps) {
   return (
     <motion.button
       type="button"
-      aria-label={
-        hasProgress
-          ? t("home.openProgress", { name: world.name, ...counts })
-          : t("home.open", { name: world.name })
-      }
+      aria-label={t("home.openProgress", { name: subject.name, ...counts })}
       className={className}
       style={style}
       whileTap={isMotionReduced ? undefined : { scale: 0.97 }}

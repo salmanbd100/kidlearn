@@ -15,7 +15,7 @@
 3. [High-level domain map](#3-high-level-domain-map)
 4. [Enum catalog](#4-enum-catalog)
 5. [Domain A — Identity & Auth](#5-domain-a--identity--auth)
-6. [Domain B — Curriculum & Worlds](#6-domain-b--curriculum--worlds)
+6. [Domain B — Curriculum](#6-domain-b--curriculum)
 7. [Domain C — Content engines (Activity / Quiz / Story)](#7-domain-c--content-engines-activity--quiz--story)
 8. [Domain D — Progress & Gamification](#8-domain-d--progress--gamification)
 9. [Domain E — Media](#9-domain-e--media)
@@ -31,7 +31,7 @@
 - **"File NN"** is the implementation spec that introduced a field (the *File* columns and *(file NN)* tags). Specs 01–37a have shipped and were deleted from `document/implementation/` — `git log -- document/implementation` has them — so treat the number as provenance, not a link. Untagged fields arrived with the core schema (files 03–06).
 - **"(spec NN)"** marks a change made by the v2.0 retarget of 2026-12-16 (Class 1–5, explainer cards instead of video; requirements §12 resolutions 9–10) or by the removal of in-app AI (resolution 12): specs 42–50 in [`implementation/`](./implementation/). All of them are in `schema.prisma`.
 - **`FR-*` / `NFR-*`** are requirement IDs from [`project-requirement-details.md`](./project-requirement-details.md); "spec §N" means a section of that document.
-- **Terms used throughout:** a *content root* is a row an admin publishes (`World`, `Subject`, `Topic`, `Lesson`, `Activity`, `Quiz`, `Story`, `Badge`, `Character`); a *child-owned* row hangs off a `ChildProfile` and dies with it; a *translation row* (`*Translation`) holds one language's copy of a content row.
+- **Terms used throughout:** a *content root* is a row an admin publishes (`Subject`, `Topic`, `Lesson`, `Activity`, `Quiz`, `Story`, `Badge`, `Character`); a *child-owned* row hangs off a `ChildProfile` and dies with it; a *translation row* (`*Translation`) holds one language's copy of a content row.
 
 ---
 
@@ -43,10 +43,10 @@
 | **Timestamps** | Content/identity models carry `createdAt @default(now())` and `updatedAt @updatedAt`. Event/ledger rows carry only the relevant event timestamp. |
 | **Enums over free strings** | Closed sets are Postgres enums (`GradeLevel`, `ContentStatus`, …). Open/extensible rule keys (`Badge.ruleType`) stay `String`. |
 | **Locale codes** | `Language` enum values are lowercase `en` / `bn` to match i18next codes end-to-end — no mapping layer. |
-| **i18n = translation tables** | Per-language content lives in child `*Translation` tables keyed `(parentId, language)`, never as JSON blobs of all locales. Pattern: `WorldTranslation`, `SubjectTranslation`, `TopicTranslation`, `LessonTranslation`, `ActivityTranslation`, `QuizQuestionTranslation`, `StoryTranslation`, `StoryPageTranslation`. |
-| **Display names are translated; the row's own `name`/`title` is the admin label** | `World.name`, `Subject.name`, `Topic.name` and `Lesson.title` are the **internal** label — what the CMS list, an audit log and a slug are built from. They are deliberately not the child-facing string: a tile a Bangla learner reads comes from the matching `*Translation` row, resolved server-side with an `en` fallback exactly as `LessonTranslation.introScript` is. Both exist because they answer different questions, and collapsing them means either an admin list that changes language or a child who cannot read their own curriculum. |
+| **i18n = translation tables** | Per-language content lives in child `*Translation` tables keyed `(parentId, language)`, never as JSON blobs of all locales. Pattern: `SubjectTranslation`, `TopicTranslation`, `LessonTranslation`, `ActivityTranslation`, `QuizQuestionTranslation`, `StoryTranslation`, `StoryPageTranslation`. |
+| **Display names are translated; the row's own `name`/`title` is the admin label** | `Subject.name`, `Topic.name` and `Lesson.title` are the **internal** label — what the CMS list, an audit log and a slug are built from. They are deliberately not the child-facing string: a tile a Bangla learner reads comes from the matching `*Translation` row, resolved server-side with an `en` fallback exactly as `LessonTranslation.introScript` is. Both exist because they answer different questions, and collapsing them means either an admin list that changes language or a child who cannot read their own curriculum. |
 | **Content-as-data** | Activity/quiz payloads are opaque, **versioned `Json`** columns (`definition` + `schemaVersion Int`). The DB never interprets them; `packages/types` Zod schemas (file 07) own their shape. |
-| **Media linkage is explicit, never polymorphic** | `MediaAsset` is referenced by **named optional FKs from the owning side** (`World.mascotAssetId`, `LessonTranslation.introAudioAssetId`, …) — full referential integrity + Prisma type safety, no `entityType`+`entityId`. |
+| **Media linkage is explicit, never polymorphic** | `MediaAsset` is referenced by **named optional FKs from the owning side** (`Subject.mascotAssetId`, `LessonTranslation.introAudioAssetId`, …) — full referential integrity + Prisma type safety, no `entityType`+`entityId`. |
 | **Publishing workflow** | Every content root carries `status ContentStatus @default(draft)`. Student-facing queries **always** filter `status = published`. Transition legality is enforced in code (`ALLOWED_TRANSITIONS`, file 32), not a DB table. |
 | **Server-authoritative** | Rewards, streaks, completion, and learning-time are **derived server-side** from append-only rows (`RewardLedger`, `SessionEvent`). Balances are `SUM(amount)` aggregates — never stored counters — so they can't be spoofed and have no purchase path (FR-GAM-08). |
 | **Ownership** | Every child-owned table FKs to `ChildProfile` with `onDelete: Cascade`. Owner-only visibility (FR-PROF-07) is enforced at the API layer by always filtering on `parentId` / session. The one exception is the admin panel (NFR-SAFE-02), whose queries filter on the parent's current consent instead. |
@@ -64,8 +64,7 @@ flowchart TB
         AdminUser
         ChildProfile
     end
-    subgraph B["B · Curriculum & Worlds"]
-        World
+    subgraph B["B · Curriculum"]
         Subject --> Topic --> Lesson
         LessonTranslation
     end
@@ -94,7 +93,6 @@ flowchart TB
     Lesson -->|activityId/quizId| Activity & Quiz
     Lesson --> LessonProgress
     ChildProfile --> D
-    World --> Lesson & Story
     MediaAsset -.named FKs.-> B & C & Badge & Character
     ChildProfile -.avatar.-> Character
 ```
@@ -109,7 +107,7 @@ flowchart TB
 |---|---|---|---|
 | `GradeLevel` | `CLASS_1`, `CLASS_2`, `CLASS_3`, `CLASS_4`, `CLASS_5` (spec 42; `NURSERY`, `KG1`, `KG2` before it) | 03, 42 | ChildProfile, Subject, Topic, Lesson, Story |
 | `Language` | `en`, `bn` | 03 | ChildProfile, all `*Translation`, MediaAsset |
-| `ContentStatus` | `draft`, `in_review`, `approved`, `rejected`, `published`, `archived` | 04 | World, Subject, Topic, Lesson, Activity, Quiz, Story, Badge, Character |
+| `ContentStatus` | `draft`, `in_review`, `approved`, `rejected`, `published`, `archived` | 04 | Subject, Topic, Lesson, Activity, Quiz, Story, Badge, Character |
 | `MediaKind` | `audio`, `image` — `video` dropped (spec 44) | 04, 44 | MediaAsset |
 | `ActivityType` | `drag_drop`, `trace`, `match`, `puzzle` | 05 | Activity |
 | `QuizQuestionFormat` | `mcq`, `match_pair`, `drag_answer`, `picture_select` | 05 | QuizQuestion |
@@ -215,30 +213,23 @@ erDiagram
 
 ---
 
-## 6. Domain B — Curriculum & Worlds
+## 6. Domain B — Curriculum
 
 ```mermaid
 erDiagram
     Subject ||--o{ Topic : "contains"
     Topic ||--o{ Lesson : "contains"
-    World ||--o{ Lesson : "themes"
-    World ||--o{ Story : "themes"
     Lesson ||--o{ LessonTranslation : "per language"
-    MediaAsset ||--o| World : "mascot"
+    MediaAsset ||--o{ Subject : "lesson character"
     MediaAsset ||--o{ LessonTranslation : "intro audio"
 
-    World {
-        string id PK
-        string slug UK "jungle, ocean, space"
-        string name
-        json palette "theme tokens"
-        string mascotAssetId FK
-        ContentStatus status
-    }
     Subject {
         string id PK
         string slug UK
         string name
+        json palette "card and banner colours"
+        string icon "one of SUBJECT_ICONS"
+        string mascotAssetId FK
         int sortOrder
         GradeLevel gradeLevels "array"
         ContentStatus status
@@ -254,7 +245,6 @@ erDiagram
     Lesson {
         string id PK
         string topicId FK
-        string worldId FK
         string slug "unique per topic"
         string title
         int sortOrder
@@ -277,13 +267,13 @@ erDiagram
     }
 ```
 
-**Cross-domain FKs:** `Lesson.activityId` → `Activity`, `Lesson.quizId` → `Quiz` (Domain C, nullable — a lesson is authorable before its activity/quiz exists; publish-time completeness is an API rule, file 32). `Lesson.quizId` is **unique**: a quiz belongs to at most one lesson, because `POST /api/progress/quizzes/:quizId/responses` resolves the lesson from the quiz alone (migration `20260912000000_lesson_quiz_unique`). `Lesson.aiJobId` → `AIGenerationJob` (Domain E). `Story.worldId` → `World`.
+**Cross-domain FKs:** `Lesson.activityId` → `Activity`, `Lesson.quizId` → `Quiz` (Domain C, nullable — a lesson is authorable before its activity/quiz exists; publish-time completeness is an API rule, file 32). `Lesson.quizId` is **unique**: a quiz belongs to at most one lesson, because `POST /api/progress/quizzes/:quizId/responses` resolves the lesson from the quiz alone (migration `20260912000000_lesson_quiz_unique`). `Lesson.aiJobId` → `AIGenerationJob` (Domain E).
 
 **Notes**
-- **`World` is delete-restricted** (Prisma default for the required `Lesson.worldId`/`Story.worldId`): you cannot delete a world that still hosts lessons or stories — archive it (`status: archived`) instead.
+- **A subject carries its own look (spec 54, FR-CURR-05).** `palette` is opaque JSON and `icon` is free text to the database; the closed list is `SUBJECT_ICONS` in `packages/types`, and a key the API does not know is served as `book`. Worlds, which used to hold the colours and mascot, are gone.
 - **Grade tags are native enum arrays** (`GradeLevel[]`) on Subject/Topic/Lesson/Story — query with `gradeLevels: { has: child.gradeLevel }`. Chosen over a join table for simpler queries and additive new grades.
 - **A published lesson is only servable in a language if a matching `LessonTranslation` row exists.** The read API (file 12) joins by the child's `preferredLanguage` and falls back to `en`.
-- **Curriculum display names are translated too** (`WorldTranslation`, `SubjectTranslation`, `TopicTranslation`, and `LessonTranslation.title`), so a `bn` learner reads Bangla on every tile, not only inside the lesson. The resolution order is `preferredLanguage → en → the row's own name/title`; the last step keeps content authored before a translation existed servable instead of nameless.
+- **Curriculum display names are translated too** (`SubjectTranslation`, `TopicTranslation`, and `LessonTranslation.title`), so a `bn` learner reads Bangla on every tile, not only inside the lesson. The resolution order is `preferredLanguage → en → the row's own name/title`; the last step keeps content authored before a translation existed servable instead of nameless.
 - **`Story.title` is translated too**, by `StoryTranslation` (file 25). Same split and same resolution order as the curriculum names: `Story.title`/`Story.theme` stay as the admin label and the authoring label for the moral, and the child reads `StoryTranslation.title`/`.moral`. `moral` is nullable and does **not** fall back to `theme` — an admin note is not a sentence to read to a child.
 - **`sortOrder` has no composite-unique** — reordering would collide mid-transaction; the admin API renumbers (file 32). It is indexed for ordered reads.
 - **`Lesson.conceptsIntroduced` is deprecated (spec 49).** The weekly report was its only consumer; it now reads key terms from the explainer cards of the lessons completed that week (`cards[].keyTerm`). The admin content API still reads and writes the column, but nothing a parent or child sees reads it. A later migration drops it together with the admin field — spec 49 does not.
@@ -298,16 +288,11 @@ erDiagram
 | | kind | MediaKind | | 04 |
 | | language | Language? | null = neutral | 04 |
 | | createdAt | DateTime | | 04 |
-| **World** | id / slug / name | String | slug UK; `name` = admin label | 04 |
-| | palette | Json | theme tokens (FR-WORLD-05) | 04 |
-| | mascotAssetId | String? | FK → MediaAsset | 04 |
-| | status | ContentStatus | @default(draft) | 04 |
-| | updatedBy | String? | acting admin id (also on `Subject`, `Topic`, `Lesson`) | 32 |
-| **WorldTranslation** | id | String | PK | 04 |
-| | worldId | String | FK → World (cascade) | 04 |
-| | language | Language | UK `(worldId, language)` | 04 |
-| | name | String | child-facing world name | 04 |
 | **Subject** | id / slug / name | String | slug UK; `name` = admin label | 04 |
+| | palette | Json | @default({}); `primary` and `secondary` colours (FR-CURR-05) | 54 |
+| | icon | String | @default("book"); one of `SUBJECT_ICONS` | 54 |
+| | mascotAssetId | String? | FK → MediaAsset (`SET NULL`) | 54 |
+| | updatedBy | String? | acting admin id (also on `Topic`, `Lesson`) | 32 |
 | | sortOrder | Int | @default(0), indexed | 04 |
 | | gradeLevels | GradeLevel[] | | 04 |
 | | status | ContentStatus | @default(draft) | 04 |
@@ -325,9 +310,8 @@ erDiagram
 | | name | String | child-facing topic name | 04 |
 | **Lesson** | id | String | PK | 04 |
 | | topicId | String | FK → Topic (cascade) | 04 |
-| | worldId | String | FK → World (restrict) | 04 |
 | | slug / title | String | UK `(topicId, slug)`; `title` = admin label | 04 |
-| | sortOrder / gradeLevels / status | — | indexed `(topicId, sortOrder)`, `(worldId)` | 04 |
+| | sortOrder / gradeLevels / status | — | indexed `(topicId, sortOrder)` | 04 |
 | | activityId / quizId | String? | FK → Activity / Quiz; `quizId` UK | 05 |
 | | conceptsIntroduced | String[] | @default([]) — `letter:A`/`word:apple`/`number:7`; no longer read by the weekly report from spec 49 (see note) | 30 |
 | | updatedBy | String? | acting admin id | 32 |
@@ -340,9 +324,6 @@ erDiagram
 | | introScript | String | step-1 spoken greeting (FR-LSN-01) | 04 |
 | | introAudioAssetId | String? | FK → MediaAsset | 04 |
 | | ~~videoAssetId~~ / ~~videoPosterAssetId~~ | String? | FK → MediaAsset — **dropped by spec 44** (`20261217000000_explainer_cards`) | 04 / 17 |
-| | worldId | String? | FK → World (`SET NULL`), indexed | 36 |
-| | description | String | stable visual description | 36 |
-| | createdAt / updatedAt | DateTime | | 36 |
 
 ---
 
@@ -396,7 +377,6 @@ erDiagram
         string slug UK
         string title "admin label"
         string theme "moral authoring label (FR-STORY-03)"
-        string worldId FK
         GradeLevel gradeLevels "array"
         string coverAssetId FK
         ContentStatus status
@@ -428,7 +408,7 @@ erDiagram
     }
 ```
 
-**Cross-domain FKs:** all `*AssetId` columns → `MediaAsset` (Domain B). `Story.worldId` → `World`. `Lesson` (Domain B) points **into** here via `activityId`/`quizId`. `QuizQuestion` is referenced by `QuizResponse` (Domain D).
+**Cross-domain FKs:** all `*AssetId` columns → `MediaAsset` (Domain B). `Lesson` (Domain B) points **into** here via `activityId`/`quizId`. `QuizQuestion` is referenced by `QuizResponse` (Domain D).
 
 **Notes**
 - **`definition Json` is opaque & versioned.** The DB stores it verbatim with a sibling `schemaVersion Int @default(1)`; writes are validated strictly at the current version; reads go through `readActivityDefinition` / `readQuizQuestion`, which migrate an older payload up to `SCHEMA_VERSION` and drop keys the reading code does not know, so a rollback or an older client still plays the step (NFR-SCALE-02). Stored rows are never rewritten in place. Shapes and the versioning rule are owned by `packages/types` (file 07; rule in `src/primitives.ts`).
@@ -446,7 +426,7 @@ erDiagram
 | **QuizQuestion** | `quizId`, `format`, `definition Json`, `schemaVersion`, `sortOrder` | UK `(quizId, sortOrder)`, cascade on Quiz | 05 |
 | | `definition.difficulty`, `definition.hints` | **(spec 48)** optional payload fields within `schemaVersion` 1 — no column, no default written | 48 |
 | **QuizQuestionTranslation** | `questionId`, `language`, `audioAssetId?` | UK `(questionId, language)`, cascade on QuizQuestion | 05 |
-| **Story** | `slug UK`, `title`, `theme`, `worldId`, `gradeLevels[]`, `coverAssetId?`, `status` | worldId restrict | 05 |
+| **Story** | `slug UK`, `title`, `theme`, `gradeLevels[]`, `coverAssetId?`, `status` | — | 05 |
 | **StoryTranslation** | `storyId`, `language`, `title`, `moral?`, `titleAudioAssetId?` | UK `(storyId, language)`, cascade on Story | 25 |
 | | `moralAudioAssetId?` | FK → MediaAsset — the moral read aloud on the finish screen | 26 |
 | **StoryPage** | `storyId`, `sortOrder`, `illustrationAssetId?` | UK `(storyId, sortOrder)`, cascade on Story | 05 |
@@ -591,9 +571,9 @@ erDiagram
 
 ## 9. Domain E — Media
 
-`MediaAsset` is the media library: one row per picture or clip, with its delivery `url`, `kind` and `language` (field list in [§6](#6-domain-b--curriculum--worlds)). The row that uses a file points at it by a named foreign key, or by its URL inside a JSON payload. Publishing refuses a payload URL the library does not hold (`UNREGISTERED_ASSET`).
+`MediaAsset` is the media library: one row per picture or clip, with its delivery `url`, `kind` and `language` (field list in [§6](#6-domain-b--curriculum)). The row that uses a file points at it by a named foreign key, or by its URL inside a JSON payload. Publishing refuses a payload URL the library does not hold (`UNREGISTERED_ASSET`).
 
-**Two databases, one set of ids.** Content is written in the local database and copied to production by `content:push` (FR-AI-10). Lessons, stories, activities, quizzes and questions carry the same `id` in both, so progress stays attached. Worlds, subjects and topics are matched by slug, because each database may have been seeded separately; media is matched by URL. A push writes `updatedBy = NULL` and the local row's `updatedAt`, which is how the next one recognises an edit made in production.
+**Two databases, one set of ids.** Content is written in the local database and copied to production by `content:push` (FR-AI-10). Lessons, stories, activities, quizzes and questions carry the same `id` in both, so progress stays attached. Subjects and topics are matched by slug, because each database may have been seeded separately; media is matched by URL. A push writes `updatedBy = NULL` and the local row's `updatedAt`, which is how the next one recognises an edit made in production.
 
 ---
 
@@ -607,7 +587,6 @@ erDiagram
 | **Delete `Lesson`** | `LessonTranslation` | **Restricted** while any child has `LessonProgress` on it; `Activity`/`Quiz` survive (referenced, not owned) |
 | **Delete `Quiz`** | `QuizQuestion` → `QuizQuestionTranslation`; `QuizServing` (spec 48) | **Restricted** per question while any `QuizResponse` references it (the editor answers `409 QUESTION_HAS_RESPONSES` first) |
 | **Delete `Story`** | `StoryPage` → `StoryPageTranslation` | — |
-| **Delete `World`** | — | **Restricted**: fails if any `Lesson`/`Story` references it → archive instead |
 
 > **GDPR / COPPA:** parent-account deletion is **synchronous and complete** (no soft-delete of child PII), satisfying NFR-SAFE-05/06 right-to-erasure. The compliance mapping is recorded in [`implementation/notes/compliance-consent-deletion.md`](./implementation/notes/compliance-consent-deletion.md).
 
@@ -654,7 +633,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 33 | `reward_ledger_source_id_check` → `_validate` → `_not_null` (—) | `RewardLedger.sourceId` becomes `NOT NULL` in three lock-friendly steps — a `NULL` would escape the row-24 unique, because Postgres treats `NULL`s as distinct. |
 | 34 | `enable_row_level_security` (—) | RLS on every table, with no policies. Supabase's Data API serves `public` to anyone holding the (public) anon key; RLS without policies refuses every role but the owner, and Prisma connects as the owner. **A new table needs the same `ENABLE ROW LEVEL SECURITY` line.** |
 
-**The 2026-12-16 retarget and the removal of in-app AI (specs 42–50).** All migrated.
+**The 2026-12-16 retarget and the removal of in-app AI (specs 42–50), and subjects in place of worlds (spec 54).** All migrated.
 
 | Spec | Migration | Changes |
 |---|---|---|
@@ -666,6 +645,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 48 | `quiz_servings`, `quiz_response_hints_used` | **Shipped.** The `QuizServing` table with RLS; `QuizResponse.hintsUsed Int @default(0)`. `difficulty`/`hints` need no migration — optional fields within quiz `schemaVersion` 1. |
 | 49 | `weekly_report_ai_note` | `WeeklyReport.aiNote Json?`. `Lesson.conceptsIntroduced` is not dropped. |
 | 50 | `remove_ai_authoring` | Drops `AIGenerationJob`, `AIProviderCall`, `AdminAccessToken`, `CharacterSheet`, their enums, every `aiJobId`, `StoryPage.illustrationPrompt` and `WeeklyReport.aiNote`. Refuses to run while linked content still awaits AI review. Reverses rows 12–15, 29, 45–47 and 49. |
+| 54 | `subjects_replace_worlds` | `Subject` gains `palette`, `icon` and `mascotAssetId`, filled for the five seeded subjects; `World`, `WorldTranslation`, `Lesson.worldId` and `Story.worldId` are dropped. Refuses to run while a published lesson or story sits in a world that is not published, because dropping the world would show it. Reverses the world parts of rows 4, 11 and 22. |
 
 > **Ordering note:** rows are numbered in the order this table grew, not the order Prisma applies them. Prisma applies migrations by the timestamp prefix of their directory names — `auth_profile_schema` (2026-06-17) runs before `curriculum_world_schema` (2026-07-03), which runs before `add_better_auth_tables` (2026-08-04). The **end state** is what the sections above describe.
 

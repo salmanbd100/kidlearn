@@ -33,14 +33,14 @@ const NOT_FOUND_RESPONSE = errorResponse(
 );
 
 const SLUG_CONFLICT_RESPONSE = errorResponse(
-  "The slug is already taken (`error.details.code` is `DUPLICATE_SLUG`), or — on a lesson — the quiz is already linked to another lesson (`QUIZ_IN_USE`). Slugs are unique per model for worlds and subjects, and unique *within a parent* for topics and lessons; a quiz belongs to at most one lesson.",
+  "The slug is already taken (`error.details.code` is `DUPLICATE_SLUG`), or — on a lesson — the quiz is already linked to another lesson (`QUIZ_IN_USE`). Slugs are unique per model for subjects, and unique *within a parent* for topics and lessons; a quiz belongs to at most one lesson.",
   ["CONFLICT"],
 );
 
 /** An edit has two ways to conflict; `error.details.code` tells them apart on one status. */
 const EDIT_CONFLICT_RESPONSE = errorResponse(
   [
-    'Either the slug is taken (`code: "DUPLICATE_SLUG"` — unique per model for worlds and subjects, unique *within a parent* for topics and lessons), the quiz is already linked to another lesson (`code: "QUIZ_IN_USE"`, lessons only), or the row is `in_review`, `approved` or `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
+    'Either the slug is taken (`code: "DUPLICATE_SLUG"` — unique per model for subjects, unique *within a parent* for topics and lessons), the quiz is already linked to another lesson (`code: "QUIZ_IN_USE"`, lessons only), or the row is `in_review`, `approved` or `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
     "",
     "**A published row refuses an edit.** The transition matrix guards the act of publishing, not the content that stays published afterwards, so without this a `PATCH` could rewrite a live lesson and reach a child without passing a reviewer again. Withdraw first — `published → draft` — then edit, then come back through `draft → in_review → approved → published`. `allowed` carries those first hops so a client can offer the withdrawal rather than only reporting the refusal.",
   ].join("\n"),
@@ -90,8 +90,6 @@ const REORDER_DESCRIPTION = [
   "Restated here because Zod refinements are lost in JSON Schema conversion: `parentId` is **required** for topics (the subject) and lessons (the topic), and must be omitted or ignored for subjects, which have no parent.",
   "",
   "**`includeArchived` says which sibling set the payload claims to be**, and must match the list the administrator dragged — it is the body's counterpart to `?includeArchived=true` on the list operations. Omitted or `false`, archived siblings are excluded from the expected set and left untouched, so their `sortOrder` may tie with a live row's — which costs nothing, since an archived row appears in no ordered list and in no student query. Sent as `true`, they are expected in `orderedIds` and renumbered like any other sibling. Sending the wrong one is a `400`, not a partial write.",
-  "",
-  "`World` has no `sortOrder` column, so there is no `/worlds/reorder`.",
 ].join("\n");
 
 const AT_LEAST_ONE_FIELD =
@@ -134,20 +132,6 @@ function parentFilterParam(
 
 const RESOURCES: ResourceDoc[] = [
   {
-    segment: "worlds",
-    singular: "world",
-    itemSchema: "AdminWorld",
-    listSchema: "AdminWorldListResponse",
-    createBodySchema: "AdminWorldCreateBody",
-    updateBodySchema: "AdminWorldUpdateBody",
-    summary:
-      "Worlds — the themed settings lessons are placed in (FR-WORLD-05).",
-    notes:
-      "A world carries a `palette`, the flat token→colour map the student UI themes itself from, and a `mascotAssetId`. It has **no `sortOrder`**: worlds are chosen on a map rather than listed in sequence, so there is no `/worlds/reorder`.",
-    listQueryParams: [INCLUDE_ARCHIVED_PARAM],
-    isOrderable: false,
-  },
-  {
     segment: "subjects",
     singular: "subject",
     itemSchema: "AdminSubject",
@@ -156,7 +140,7 @@ const RESOURCES: ResourceDoc[] = [
     updateBodySchema: "AdminSubjectUpdateBody",
     summary: "Subjects — the top level of the curriculum tree.",
     notes:
-      "Subjects have no parent, so `PATCH /subjects/reorder` orders the whole set and takes no `parentId`.",
+      "Subjects have no parent, so `PATCH /subjects/reorder` orders the whole set and takes no `parentId`. A subject carries its own look (FR-CURR-05): `palette`, a flat token→colour map whose `primary` and `secondary` make the card's gradient; `icon`, one of a closed list; and `mascotAssetId`, the character its lessons show.",
     listQueryParams: [INCLUDE_ARCHIVED_PARAM],
     isOrderable: true,
   },
@@ -185,7 +169,7 @@ const RESOURCES: ResourceDoc[] = [
     updateBodySchema: "AdminLessonUpdateBody",
     summary: "Lessons — the leaf a child actually plays.",
     notes: [
-      "The authored shape (FR-CMS-01): a title and intro script **in both locales**, a world, one or more grade levels, the explainer cards of its Explain step, and the ids of the activity and quiz that make up the rest of its steps.",
+      "The authored shape (FR-CMS-01): a title and intro script **in both locales**, one or more grade levels, the explainer cards of its Explain step, and the ids of the activity and quiz that make up the rest of its steps.",
       "",
       "`activityId`, `quizId` and `explainer` are all nullable, because a lesson has to be draftable before its parts exist. `explainer` is one language-neutral payload with both locales inside (spec 44) — see the `Explainer` schema; it is validated strictly on write, and `null` clears it. Restated because Zod refinements are lost in JSON Schema conversion: 3–6 cards with **unique `id`s**; a title and body in both locales that are **not blank**, and ≤ 60 words of body per locale; an image or a diagram as the layout requires (`example` may have neither); a card image's `alt` in **both locales**; narration timing spans that lie **inside that locale's body**; and each diagram within its kind's bounds — a number line's `marks` and `highlight` sit **on a tick**. Its card images and narration are library URLs, not `MediaAsset` ids, which is why publishing looks them up (below).",
       "",
@@ -198,7 +182,6 @@ const RESOURCES: ResourceDoc[] = [
     listQueryParams: [
       INCLUDE_ARCHIVED_PARAM,
       parentFilterParam("topicId", "topic"),
-      parentFilterParam("worldId", "world"),
     ],
     isOrderable: true,
   },

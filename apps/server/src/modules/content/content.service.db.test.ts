@@ -19,8 +19,8 @@ import {
   getLessonForChild,
   getLessonForPreview,
   listLessonsForChild,
+  listSubjectLessonsForChild,
   listSubjectsForChild,
-  listWorldLessonsForChild,
 } from "./content.service.js";
 
 const log = { error: vi.fn(), warn: vi.fn() };
@@ -32,7 +32,7 @@ beforeEach(async () => {
   child = await createChild(parent.id, { gradeLevel: "CLASS_1" });
 });
 
-async function reach({ world, topic, lesson }: Curriculum) {
+async function reach({ subject, topic, lesson }: Curriculum) {
   const detail = await getLessonForChild(child, lesson.id, log).then(
     () => true,
     () => false,
@@ -41,12 +41,12 @@ async function reach({ world, topic, lesson }: Curriculum) {
     (lessons) => lessons.some(({ id }) => id === lesson.id),
     () => false,
   );
-  const inWorld = await listWorldLessonsForChild(child, world.id).then(
+  const inSubject = await listSubjectLessonsForChild(child, subject.id).then(
     ({ topics }) =>
       topics.some((group) => group.lessons.some(({ id }) => id === lesson.id)),
     () => false,
   );
-  return { detail, inTopic, inWorld };
+  return { detail, inTopic, inSubject };
 }
 
 describe("the student visibility gate against Postgres", () => {
@@ -56,11 +56,11 @@ describe("the student visibility gate against Postgres", () => {
     expect(await reach(curriculum)).toEqual({
       detail: true,
       inTopic: true,
-      inWorld: true,
+      inSubject: true,
     });
   });
 
-  it.each(["world", "subject", "topic", "lesson"] as const)(
+  it.each(["subject", "topic", "lesson"] as const)(
     "hides the lesson everywhere when its %s is a draft",
     async (level) => {
       const curriculum = await createCurriculum("published", {
@@ -70,7 +70,7 @@ describe("the student visibility gate against Postgres", () => {
       expect(await reach(curriculum)).toEqual({
         detail: false,
         inTopic: false,
-        inWorld: false,
+        inSubject: false,
       });
     },
   );
@@ -110,9 +110,44 @@ describe("the student visibility gate against Postgres", () => {
   });
 });
 
-describe("finished marks on the world screen", () => {
-  async function isMarked({ world }: Curriculum) {
-    const { topics } = await listWorldLessonsForChild(child, world.id);
+describe("a subject's look", () => {
+  it("reaches the child, and an icon this version does not know becomes a book", async () => {
+    const { subject, lesson } = await createCurriculum("published", {
+      subject: { palette: { primary: "#E65100", broken: 3 }, icon: "abacus" },
+    });
+    const look = { palette: { primary: "#E65100" }, icon: "book" };
+
+    expect(await listSubjectsForChild(child)).toMatchObject([look]);
+    expect(await getLessonForChild(child, lesson.id, log)).toMatchObject({
+      subject: { id: subject.id, ...look, mascot: null },
+    });
+  });
+
+  it("does not open for a child of another class", async () => {
+    const { subject } = await createCurriculum("published", {
+      subject: { gradeLevels: ["CLASS_3"] },
+    });
+
+    await expect(
+      listSubjectLessonsForChild(child, subject.id),
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("holds only its own lessons", async () => {
+    const mine = await createCurriculum();
+    await createCurriculum();
+
+    const { topics } = await listSubjectLessonsForChild(child, mine.subject.id);
+
+    expect(topics.flatMap(({ lessons }) => lessons)).toMatchObject([
+      { id: mine.lesson.id },
+    ]);
+  });
+});
+
+describe("finished marks on the subject screen", () => {
+  async function isMarked({ subject }: Curriculum) {
+    const { topics } = await listSubjectLessonsForChild(child, subject.id);
     return topics[0].lessons[0].completed;
   }
 
@@ -157,7 +192,7 @@ describe("finished marks on the world screen", () => {
   });
 });
 
-describe("lesson pictures on the world screen", () => {
+describe("lesson pictures on the subject screen", () => {
   const text = (en: string) => ({ en, bn: en });
   const example = (id: string) => ({
     id,
@@ -178,10 +213,10 @@ describe("lesson pictures on the world screen", () => {
   };
 
   async function thumbnailOf(explainer: Prisma.InputJsonValue | undefined) {
-    const { world } = await createCurriculum("published", {
+    const { subject } = await createCurriculum("published", {
       lesson: { explainer },
     });
-    const { topics } = await listWorldLessonsForChild(child, world.id);
+    const { topics } = await listSubjectLessonsForChild(child, subject.id);
     return topics[0].lessons[0].thumbnail;
   }
 
@@ -336,11 +371,9 @@ describe("the served mix (spec 48)", () => {
       },
       include: { questions: true },
     });
-    const { world } = await createCurriculum();
     await prisma.lesson.create({
       data: {
         topicId,
-        worldId: world.id,
         slug: `history-${quiz.id}`,
         title: "Earlier lesson",
         gradeLevels: ["CLASS_1"],

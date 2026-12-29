@@ -19,7 +19,7 @@ journey, and what happens after you, is in
 
 ## Steps
 
-1. **Find the place.** The playbook's §3 lists every subject, topic slug and world, §4 the planned lessons, §5 the
+1. **Find the place.** The playbook's §3 lists every subject and topic slug, §4 the planned lessons, §5 the
    planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel.
 2. **Read the class rules** in `apps/server/src/scripts/content/class-rules.ts`. A lesson for several classes is held to
    the youngest one's.
@@ -42,7 +42,7 @@ The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": 
 
 | Part | Rules | Schema |
 | --- | --- | --- |
-| `subject`, `topic`, `world` | slugs that already exist; the topic and subject must include every class in `gradeLevels` | — |
+| `subject`, `topic` | slugs that already exist; the topic and subject must include every class in `gradeLevels` | — |
 | `slug`, `title`, `translations` | the slug is unique in its topic; `introScript` is what the mascot says | `admin-content.schema.ts` |
 | `conceptsIntroduced` | `letter:…`, `word:…` or `number:…` | same |
 | `explainer.cards` | count and words per card from the class rules; ids unique | `lesson/explainer.ts`, `lesson/diagram.ts` |

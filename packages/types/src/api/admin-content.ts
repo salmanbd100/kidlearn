@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ExplainerSchema } from "../lesson/explainer.js";
 import { GradeLevelSchema } from "./children.js";
-import { PaletteSchema } from "./content.js";
+import { PaletteSchema, SubjectIconSchema } from "./content.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
 
 /** `/api/admin/content/*` — the curriculum as an **author** sees it (FR-CURR-04, FR-CMS-01, FR-CMS-06). */
@@ -16,13 +16,8 @@ export const CONTENT_STATUSES = [
 export const ContentStatusSchema = z.enum(CONTENT_STATUSES);
 export type ContentStatusValue = z.infer<typeof ContentStatusSchema>;
 
-/** The four resources the CMS manages, spelled as they appear in the path. */
-export const CONTENT_RESOURCES = [
-  "worlds",
-  "subjects",
-  "topics",
-  "lessons",
-] as const;
+/** The three resources the CMS manages, spelled as they appear in the path. */
+export const CONTENT_RESOURCES = ["subjects", "topics", "lessons"] as const;
 export const ContentResourceSchema = z.enum(CONTENT_RESOURCES);
 export type ContentResourceName = z.infer<typeof ContentResourceSchema>;
 
@@ -81,23 +76,14 @@ export const LocalizedNameSchema = z
   .object({ en: z.string(), bn: z.string() })
   .strict();
 
-export const AdminWorldSchema = AuditFieldsSchema.extend({
-  id: z.string(),
-  slug: z.string(),
-  /** The internal label, distinct from `translations` — see `World.name`. */
-  name: z.string(),
-  palette: PaletteSchema,
-  mascotAssetId: z.string().nullable(),
-  status: ContentStatusSchema,
-  translations: LocalizedNameSchema,
-}).strict();
-
-export type AdminWorld = z.infer<typeof AdminWorldSchema>;
-
 export const AdminSubjectSchema = AuditFieldsSchema.extend({
   id: z.string(),
   slug: z.string(),
+  /** The internal label, distinct from `translations`. */
   name: z.string(),
+  palette: PaletteSchema,
+  icon: SubjectIconSchema,
+  mascotAssetId: z.string().nullable(),
   /**
    * Position among siblings, written only by `PATCH /subjects/reorder`; contiguous from 0 after one,
    * though a newer row may share the tail index until the next.
@@ -134,7 +120,6 @@ export const AdminLessonTranslationSchema = z
 export const AdminLessonSchema = AuditFieldsSchema.extend({
   id: z.string(),
   topicId: z.string(),
-  worldId: z.string(),
   slug: z.string(),
   /** The internal label. Per-locale titles live under `translations`. */
   title: z.string(),
@@ -178,7 +163,6 @@ export const AdminStorySummarySchema = z
     /** The internal label. Per-locale titles live under `translations`. */
     title: z.string(),
     theme: z.string(),
-    worldId: z.string(),
     gradeLevels: z.array(GradeLevelSchema),
     status: ContentStatusSchema,
     translations: LocalizedNameSchema,
@@ -215,8 +199,6 @@ export const AdminStoryListResponseSchema = ok(
   z.array(AdminStorySummarySchema),
 );
 
-export const AdminWorldResponseSchema = ok(AdminWorldSchema);
-export const AdminWorldListResponseSchema = ok(z.array(AdminWorldSchema));
 export const AdminSubjectResponseSchema = ok(AdminSubjectSchema);
 export const AdminSubjectListResponseSchema = ok(z.array(AdminSubjectSchema));
 export const AdminTopicResponseSchema = ok(AdminTopicSchema);
@@ -226,7 +208,6 @@ export const AdminLessonListResponseSchema = ok(
   z.array(AdminLessonSummarySchema),
 );
 
-export type AdminWorldResponse = z.infer<typeof AdminWorldResponseSchema>;
 export type AdminSubjectResponse = z.infer<typeof AdminSubjectResponseSchema>;
 export type AdminTopicResponse = z.infer<typeof AdminTopicResponseSchema>;
 export type AdminLessonResponse = z.infer<typeof AdminLessonResponseSchema>;

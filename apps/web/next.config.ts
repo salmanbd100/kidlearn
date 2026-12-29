@@ -83,6 +83,10 @@ const nextConfig: NextConfig = {
     remotePatterns: mediaRemotePatterns(),
   },
   headers: siteHeaders,
+  /** Worlds became subjects (spec 54); a bookmark or an open tab still holds the old address. */
+  redirects: async () => [
+    { source: "/world/:path*", destination: "/home", permanent: false },
+  ],
 };
 
 /**

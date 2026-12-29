@@ -3,7 +3,6 @@
 import type {
   AdminStory,
   AdminStorySummary,
-  AdminWorld,
   ContentStatusValue,
 } from "@kidlearn/types";
 import { Button, cn } from "@kidlearn/ui";
@@ -13,7 +12,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   fetchStories,
   fetchStory,
-  fetchWorlds,
   transitionStory,
 } from "@/features/admin/api/content-api";
 import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
@@ -25,7 +23,6 @@ import { LoadingState } from "@/shared/components/LoadingState";
 
 export function StoriesScreen() {
   const [stories, setStories] = useState<AdminStorySummary[]>([]);
-  const [worlds, setWorlds] = useState<AdminWorld[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -37,17 +34,12 @@ export function StoriesScreen() {
   const [error, setError] = useState<string>();
 
   const load = useCallback(async () => {
-    const [storyResult, worldResult] = await Promise.all([
-      fetchStories({ includeArchived }),
-      // Archived worlds included: a story keeps its world after the world is retired.
-      fetchWorlds({ includeArchived: true }),
-    ]);
-    if (!storyResult.ok || !worldResult.ok) {
+    const storyResult = await fetchStories({ includeArchived });
+    if (!storyResult.ok) {
       setStatus("error");
       return;
     }
     setStories(storyResult.data);
-    setWorlds(worldResult.data);
     setStatus("ready");
   }, [includeArchived]);
 
@@ -189,14 +181,11 @@ export function StoriesScreen() {
                   </span>
                   <span className="text-muted-foreground text-xs">
                     {[
-                      worlds.find((world) => world.id === one.worldId)?.name,
                       one.gradeLevels
                         .map((grade) => GRADE_LABELS[grade])
                         .join(", "),
                       `${one.pageCount} ${one.pageCount === 1 ? "page" : "pages"}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    ].join(" · ")}
                   </span>
                 </button>
               </li>

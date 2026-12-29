@@ -8,21 +8,16 @@ import { app } from "../../../app.js";
 import { auth } from "../../../config/auth.js";
 import { prisma } from "../../../config/prisma.js";
 import { assertContract } from "../../../openapi/assert-contract.js";
-import {
-  createCurriculum,
-  createSignedInAdmin,
-} from "../../../shared/testing/factories.js";
+import { createSignedInAdmin } from "../../../shared/testing/factories.js";
 
 const BASE = "/api/admin/content/stories";
 
 async function createStory(slug: string, status: "draft" | "archived") {
-  const { world } = await createCurriculum();
   return prisma.story.create({
     data: {
       slug,
       title: `Title of ${slug}`,
       theme: "Sharing",
-      worldId: world.id,
       gradeLevels: ["CLASS_1"],
       status,
       translations: {

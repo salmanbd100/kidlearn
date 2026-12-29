@@ -23,13 +23,6 @@ function story(
     title: "The Sharing Monkey",
     titleAudioUrl: "/dev/story-sharing-monkey.title.en.mp3",
     locale: "en",
-    world: {
-      id: "world_jungle",
-      slug: "jungle",
-      name: "Jungle World",
-      palette: { primary: "#2E7D32" },
-      mascot: null,
-    },
     coverImageUrl: null,
     pageCount: 5,
     completed: false,

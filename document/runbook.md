@@ -613,6 +613,39 @@ The home page reads each world's lesson counts, `nextLesson` and `hasStories` fr
 Against the previous API it shows the worlds and Story Time as before, without the next-lesson card or progress.
 There is no migration; deploy and roll back in the order given for the world banner above.
 
+### 2026-12-29 — subjects replace worlds: back up first, there is no rollback (spec 54)
+
+`20261229020000_subjects_replace_worlds` drops `World`, and the endpoints both sides use change, so the old API cannot
+run after it and neither version of the web works with the other version of the API. Between steps 2 and 3 a child's
+home page shows its error state with a retry. This release carries the three above, if they have not gone out yet.
+For dev and then prod:
+
+1. **Back up production by hand** and read the last line it prints (§8):
+
+   ```bash
+   /opt/kidlearn/deploy/backup.sh
+   ```
+
+2. **Deploy the API with `--migrate`:**
+
+   ```bash
+   /opt/kidlearn/deploy/deploy.sh prod a1b2c3d --migrate     # or: dev a1b2c3d --migrate
+   ```
+
+3. **Merge as soon as step 2 prints `deploy complete`.** Vercel then ships the web.
+4. **Run the reference seed** as in [`deployment/` step 8d](deployment/04-database-and-services.md). It adds General
+   Knowledge and its topics, and changes no existing row. `content:push` alone would not send them until General
+   Knowledge has a published lesson.
+
+**If step 2 fails on `… are hidden only by their world`**, a published lesson or story sits in a world that is not
+published, and dropping the world would show it to children. The migration changed nothing and the previous API is still
+running. Decide on each one in the admin panel: publish the world, or take the lesson or story back to draft. Prisma has
+recorded the failure, so mark `20261229020000_subjects_replace_worlds` rolled back with the `migrate resolve` command in
+the `explainer_cards` note above, then repeat step 2.
+
+**Going back** means restoring the backup from step 1 (§8) and then the previous web and API. The `ROLL BACK WITH` line
+`deploy.sh` prints is not enough on its own.
+
 ---
 
 ## 4. Where every value lives

@@ -23,8 +23,6 @@ import {
   TopicCreateSchema,
   TopicUpdateSchema,
   TransitionSchema,
-  WorldCreateSchema,
-  WorldUpdateSchema,
 } from "../admin-content.schema.js";
 import {
   type AdminContentDto,
@@ -32,22 +30,18 @@ import {
   createLesson,
   createSubject,
   createTopic,
-  createWorld,
   getLesson,
   getSubject,
   getTopic,
-  getWorld,
   listLessons,
   listSubjects,
   listTopics,
-  listWorlds,
   type OrderableResource,
   reorderContent,
   transitionContent,
   updateLesson,
   updateSubject,
   updateTopic,
-  updateWorld,
 } from "./content.service.js";
 import {
   type AdminStoryDto,
@@ -173,23 +167,6 @@ function mountResource<TCreate, TUpdate>(
 }
 
 adminContentRouter.get(
-  "/worlds",
-  validate({ query: AdminContentListQuerySchema }),
-  async (_req, res, next) => {
-    try {
-      const { includeArchived } = validatedQuery<AdminContentListQuery>(res);
-
-      const payload: SuccessEnvelope<AdminContentDto[]> = {
-        data: await listWorlds({ includeArchived }),
-      };
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
-
-adminContentRouter.get(
   "/subjects",
   validate({ query: AdminContentListQuerySchema }),
   async (_req, res, next) => {
@@ -238,12 +215,6 @@ adminContentRouter.get(
       next(error);
     }
   },
-);
-
-mountResource(
-  "worlds",
-  { create: WorldCreateSchema, update: WorldUpdateSchema },
-  { create: createWorld, read: getWorld, update: updateWorld },
 );
 
 mountResource(

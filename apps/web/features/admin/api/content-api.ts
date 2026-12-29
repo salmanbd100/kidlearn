@@ -5,7 +5,6 @@ import type {
   AdminStorySummary,
   AdminSubject,
   AdminTopic,
-  AdminWorld,
   ContentResourceName,
   ContentStatusValue,
   OrderableContentResourceName,
@@ -18,21 +17,14 @@ import {
 } from "@/features/admin/shell/admin-url";
 import { type ApiResult, apiFetch } from "@/shared/api/api-client";
 
-/** `onColdStart` is on this call only: the four lists load together, so wiring all four would fire the message four times. */
-export function fetchWorlds(
-  options: ListOptions & { onColdStart?: () => void } = {},
-): Promise<ApiResult<AdminWorld[]>> {
-  const { onColdStart, ...query } = options;
-  return apiFetch<AdminWorld[]>(`${CONTENT_BASE}/worlds${listQuery(query)}`, {
-    onColdStart,
-  });
-}
-
+/** `onColdStart` is on this call only: the three lists load together, so wiring all three would fire the message three times. */
 export function fetchSubjects(
-  options: ListOptions = {},
+  options: ListOptions & { onColdStart?: () => void } = {},
 ): Promise<ApiResult<AdminSubject[]>> {
+  const { onColdStart, ...query } = options;
   return apiFetch<AdminSubject[]>(
-    `${CONTENT_BASE}/subjects${listQuery(options)}`,
+    `${CONTENT_BASE}/subjects${listQuery(query)}`,
+    { onColdStart },
   );
 }
 

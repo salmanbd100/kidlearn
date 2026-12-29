@@ -26,19 +26,15 @@ type SubjectRow = StatusRow & {
 
 type TopicRow = StatusRow & { id: string; subjectId: string };
 
-type WorldRow = { id: string; status: string };
-
 type LessonRow = StatusRow & {
   id: string;
   topicId: string;
-  worldId: string;
   title: string;
   translations: { language: string; title: string }[];
 };
 
 type StoryRow = {
   id: string;
-  worldId: string;
   title: string;
   status: string;
   translations: { language: string; title: string }[];
@@ -63,7 +59,6 @@ type LedgerRow = {
 const store = vi.hoisted(() => ({
   subjects: [] as unknown[],
   topics: [] as unknown[],
-  worlds: [] as unknown[],
   lessons: [] as unknown[],
   progress: [] as unknown[],
   ledger: [] as unknown[],
@@ -161,16 +156,7 @@ const PUBLISHED_FOR_CHILD: StatusRow = {
   gradeLevels: ["CLASS_2", "CLASS_1"],
 };
 
-// `World` carries its own `status`: fixtures need a reviewed world and one pulled back for revision.
-const LIVE_WORLD = "world_meadow";
-const DRAFT_WORLD = "world_unreviewed";
-
 function seedCurriculum() {
-  store.worlds = [
-    { id: LIVE_WORLD, status: "published" },
-    { id: DRAFT_WORLD, status: "draft" },
-  ] satisfies WorldRow[];
-
   store.subjects = [
     {
       id: "subject_language",
@@ -226,7 +212,6 @@ function lessonRow(
   return {
     id,
     topicId,
-    worldId: LIVE_WORLD,
     title,
     translations: [
       { language: "en", title },
@@ -257,7 +242,6 @@ function seedMinutes(minutes: number) {
 type WhereNode = {
   status?: string;
   gradeLevels?: { has: string };
-  world?: { is: { status?: string } };
   topic?: { is: WhereNode };
   subject?: { is: WhereNode };
 };
@@ -268,10 +252,6 @@ function subjectsById(): Map<string, SubjectRow> {
 
 function topicsById(): Map<string, TopicRow> {
   return new Map((store.topics as TopicRow[]).map((row) => [row.id, row]));
-}
-
-function worldsById(): Map<string, WorldRow> {
-  return new Map((store.worlds as WorldRow[]).map((row) => [row.id, row]));
 }
 
 function matchesStatus(
@@ -285,13 +265,6 @@ function matchesStatus(
   return true;
 }
 
-function matchesWorld(worldId: string, node: WhereNode): boolean {
-  if (node.world === undefined) return true;
-  const world = worldsById().get(worldId);
-  if (world === undefined) return false;
-  return matchesStatus(world, node.world.is);
-}
-
 function matchesTopic(topic: TopicRow, node: WhereNode): boolean {
   if (!matchesStatus(topic, node)) return false;
   if (node.subject === undefined) return true;
@@ -301,7 +274,6 @@ function matchesTopic(topic: TopicRow, node: WhereNode): boolean {
 
 function matchesLesson(lesson: LessonRow, node: WhereNode): boolean {
   if (!matchesStatus(lesson, node)) return false;
-  if (!matchesWorld(lesson.worldId, node)) return false;
   if (node.topic === undefined) return true;
   const topic = topicsById().get(lesson.topicId);
   return topic !== undefined && matchesTopic(topic, node.topic.is);
@@ -316,7 +288,6 @@ function lessonsMatching(node: WhereNode): LessonRow[] {
 beforeEach(() => {
   store.subjects = [];
   store.topics = [];
-  store.worlds = [];
   store.lessons = [];
   store.progress = [];
   store.ledger = [];
@@ -366,7 +337,7 @@ beforeEach(() => {
       where: { childId: string; lesson: { is: WhereNode } };
       take?: number;
     }) => {
-      // Both calls gate through `lesson.is` but differ in what the node asks for (grade vs status and world).
+      // Both calls gate through `lesson.is` but differ in what the node asks for (status and grade vs status alone).
       const visible = new Map(
         lessonsMatching(args.where.lesson.is).map((lesson) => [
           lesson.id,
@@ -468,9 +439,8 @@ beforeEach(() => {
         .filter(
           (story) =>
             where.id.in.includes(story.id) &&
-            // Status and world come from the query, not this stub, so removing the guard makes it leak.
-            matchesStatus(story, where) &&
-            matchesWorld(story.worldId, where),
+            // Status comes from the query, not this stub, so removing the guard makes it leak.
+            matchesStatus(story, where),
         )
         .map((story) => ({
           id: story.id,
@@ -698,7 +668,6 @@ describe("GET /api/children/:id/dashboard — subject progress", () => {
     expect(db.lessonGroupBy.mock.calls[0][0].where).toMatchObject({
       status: "published",
       gradeLevels: { has: "CLASS_2" },
-      world: { is: { status: "published" } },
       topic: {
         is: {
           status: "published",
@@ -777,29 +746,6 @@ describe("GET /api/children/:id/dashboard — subject progress", () => {
     // A published lesson under an unreviewed topic is neither counted nor credited.
     expect(language).toMatchObject({ completed: 0, total: 4 });
   });
-
-  it("excludes a lesson in an unreviewed world from both halves of the fraction", async () => {
-    signInAs();
-    seedCurriculum();
-    store.lessons = [
-      ...(store.lessons as LessonRow[]),
-      lessonRow("lesson_curtained", "topic_alphabet", "Hidden", "গোপন", {
-        worldId: DRAFT_WORLD,
-      }),
-    ];
-
-    const res = await request(app).get(`/api/children/${CHILD_ID}/dashboard`);
-
-    const language = res.body.data.subjects.find(
-      (subject: { slug: string }) => subject.slug === "language",
-    );
-    // `requireVisibleLessonId` gates on the world, so this lesson can never be
-    // completed; counting it would cap Language below 100%.
-    expect(language).toMatchObject({ completed: 0, total: 4 });
-    expect(db.lessonGroupBy.mock.calls[0][0].where.world).toEqual({
-      is: { status: "published" },
-    });
-  });
 });
 
 describe("GET /api/children/:id/dashboard — recent activity", () => {
@@ -811,7 +757,6 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
     store.stories = [
       {
         id: "story_fox",
-        worldId: LIVE_WORLD,
         title: "The Clever Fox",
         status: "published",
         translations: [
@@ -821,17 +766,8 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
       },
       {
         id: "story_hidden",
-        worldId: LIVE_WORLD,
         title: "Not Yet",
         status: "draft",
-        translations: [],
-      },
-      {
-        // Published, but its world was pulled back, so the child cannot open it.
-        id: "story_withdrawn_world",
-        worldId: DRAFT_WORLD,
-        title: "Behind The Curtain",
-        status: "published",
         translations: [],
       },
     ] satisfies StoryRow[];
@@ -939,37 +875,6 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
     expect(res.body.data.recentActivity).toEqual([]);
   });
 
-  it("keeps a lesson in an unreviewed world out of the feed", async () => {
-    signInAs();
-    seedCurriculum();
-    seedFeed();
-    store.lessons = [
-      ...(store.lessons as LessonRow[]),
-      lessonRow("lesson_curtained", "topic_alphabet", "Hidden", "গোপন", {
-        worldId: DRAFT_WORLD,
-      }),
-    ];
-    store.progress = [
-      completed("lesson_curtained", "2026-08-18T10:00:00.000Z"),
-    ] satisfies ProgressRow[];
-
-    const res = await request(app).get(`/api/children/${CHILD_ID}/dashboard`);
-
-    expect(res.body.data.recentActivity).toEqual([]);
-  });
-
-  it("omits an entry whose story sits in an unreviewed world", async () => {
-    signInAs();
-    seedCurriculum();
-    seedFeed();
-    store.ledger = [ledger({ sourceId: "story_withdrawn_world" })];
-
-    const res = await request(app).get(`/api/children/${CHILD_ID}/dashboard`);
-
-    // The story is published; its world is not, which takes it down (as in `requireVisibleStoryId`).
-    expect(res.body.data.recentActivity).toEqual([]);
-  });
-
   it("asks the database for the story and badge gates, not just the right answer", async () => {
     signInAs();
     seedCurriculum();
@@ -989,7 +894,6 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
     // Rule 2: the stub honours whatever `where` it is handed, so assert the two feed gates directly.
     expect(db.storyFindMany.mock.calls[0][0].where).toMatchObject({
       status: "published",
-      world: { is: { status: "published" } },
     });
     expect(db.ledgerFindMany.mock.calls[0][0].where.OR).toEqual([
       { rewardType: "badge", badge: { is: { status: "published" } } },
@@ -1004,7 +908,6 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
 
     const readable = Array.from({ length: 21 }, (_, index) => ({
       id: `story_${index}`,
-      worldId: LIVE_WORLD,
       title: `Story ${index}`,
       status: "published",
       translations: [],
@@ -1013,7 +916,6 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
       ...readable,
       {
         id: "story_pulled",
-        worldId: LIVE_WORLD,
         title: "Pulled",
         status: "draft",
         translations: [],
@@ -1056,7 +958,7 @@ describe("GET /api/children/:id/dashboard — recent activity", () => {
     expect(res.body.data.recentActivity).toHaveLength(1);
     expect(res.body.data.subjects).toEqual([]);
     expect(db.progressFindMany.mock.calls[1][0].where.lesson).toEqual({
-      is: { status: "published", world: { is: { status: "published" } } },
+      is: { status: "published" },
     });
   });
 

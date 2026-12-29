@@ -92,7 +92,7 @@ describe("StepContainer", () => {
     expect(screen.getByText("step body")).toBeInTheDocument();
   });
 
-  it("omits the mascot rather than rendering a broken image when the world has none", () => {
+  it("omits the mascot rather than rendering a broken image when the subject has none", () => {
     renderContainer("intro");
 
     expect(screen.queryByRole("presentation")).toBeNull();

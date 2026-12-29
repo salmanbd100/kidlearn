@@ -16,6 +16,8 @@ import {
   readActivityDefinition,
   readExplainer,
   readQuizQuestion,
+  readSubjectIcon,
+  type SubjectIcon,
   toLocaleMap,
 } from "@kidlearn/types";
 import { prisma } from "../../config/prisma.js";
@@ -23,7 +25,6 @@ import { ApiError } from "../../shared/errors/errors.js";
 import {
   isPublished,
   publishedForChild,
-  publishedOnly,
   visibleLessonWhere,
 } from "../../shared/utils/published-for-child.js";
 import { serveQuizQuestions } from "./quiz-serving.service.js";
@@ -40,21 +41,14 @@ export type MediaSummary = {
   kind: MediaAsset["kind"];
 };
 
-export type WorldSummary = {
-  id: string;
-  slug: string;
-  name: string;
-  palette: Prisma.JsonValue;
-  mascot: MediaSummary | null;
-};
-
 export type SubjectSummary = {
   id: string;
   slug: string;
   name: string;
   sortOrder: number;
-  /** Reserved: always `null`, so adding a `Subject.iconAsset` column later is not breaking. */
-  iconAsset: MediaSummary | null;
+  palette: Record<string, string>;
+  icon: SubjectIcon;
+  mascot: MediaSummary | null;
 };
 
 export type TopicSummary = {
@@ -68,7 +62,6 @@ export type LessonListItem = {
   id: string;
   slug: string;
   title: string;
-  worldId: string;
   sortOrder: number;
   /**
    * Reserved, always `null`: `thumbnailUrl`, `durationEstimateSec` (no such
@@ -81,21 +74,23 @@ export type LessonListItem = {
   progress: null;
 };
 
-export type WorldLesson = LessonListItem & {
+export type SubjectLesson = LessonListItem & {
   completed: boolean;
   thumbnail: LessonThumbnail | null;
 };
 
-export type WorldTopicLessons = TopicSummary & { lessons: WorldLesson[] };
+export type SubjectTopicLessons = TopicSummary & { lessons: SubjectLesson[] };
 
-export type WorldLessons = { world: WorldSummary; topics: WorldTopicLessons[] };
+export type SubjectLessons = {
+  subject: SubjectSummary;
+  topics: SubjectTopicLessons[];
+};
 
 export type LessonDetail = {
   id: string;
   slug: string;
   title: string;
-  worldId: string;
-  world: WorldSummary;
+  subject: SubjectSummary;
   locale: Locale;
   introScript: string | null;
   introAudioUrl: string | null;
@@ -157,26 +152,54 @@ function toMediaSummary(asset: MediaAsset | null): MediaSummary | null {
   return asset ? { id: asset.id, url: asset.url, kind: asset.kind } : null;
 }
 
-export function toWorldSummary(
-  world: {
+// Narrowed by conversion, not an `as` cast, because `Subject.palette` is free-form
+// JSONB: a non-string entry is dropped and the card falls back to the theme's
+// surface instead of emitting `linear-gradient(undefined, …)`.
+function toPalette(value: Prisma.JsonValue): Record<string, string> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const palette: Record<string, string> = {};
+  for (const [token, colour] of Object.entries(value)) {
+    if (typeof colour === "string") palette[token] = colour;
+  }
+  return palette;
+}
+
+/** The relations `toSubjectSummary` reads. */
+export const SUBJECT_SUMMARY_INCLUDE = {
+  mascotAsset: true,
+  translations: true,
+} satisfies Prisma.SubjectInclude;
+
+export function toSubjectSummary(
+  subject: {
     id: string;
     slug: string;
     name: string;
+    sortOrder: number;
     palette: Prisma.JsonValue;
-  } & {
+    icon: string;
     mascotAsset: MediaAsset | null;
     translations?: { language: Locale; name: string }[];
   },
   language: Locale,
-): WorldSummary {
+): SubjectSummary {
   return {
-    id: world.id,
-    slug: world.slug,
-    name: pickName(world.translations, world.name, language),
-    palette: world.palette,
-    mascot: toMediaSummary(world.mascotAsset),
+    id: subject.id,
+    slug: subject.slug,
+    name: pickName(subject.translations, subject.name, language),
+    sortOrder: subject.sortOrder,
+    palette: toPalette(subject.palette),
+    icon: readSubjectIcon(subject.icon),
+    mascot: toMediaSummary(subject.mascotAsset),
   };
 }
+
+export const SUBJECT_ORDER = [
+  { sortOrder: "asc" },
+  { id: "asc" },
+] satisfies Prisma.SubjectOrderByWithRelationInput[];
 
 // The `topics.some.lessons.some` check keeps a dead tile off the home screen when every lesson is still draft.
 export async function listSubjectsForChild(
@@ -188,17 +211,13 @@ export async function listSubjectsForChild(
       ...visible,
       topics: { some: { ...visible, lessons: { some: visible } } },
     },
-    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-    include: { translations: true },
+    orderBy: SUBJECT_ORDER,
+    include: SUBJECT_SUMMARY_INCLUDE,
   });
 
-  return subjects.map((subject) => ({
-    id: subject.id,
-    slug: subject.slug,
-    name: pickName(subject.translations, subject.name, child.preferredLanguage),
-    sortOrder: subject.sortOrder,
-    iconAsset: null,
-  }));
+  return subjects.map((subject) =>
+    toSubjectSummary(subject, child.preferredLanguage),
+  );
 }
 
 export async function listTopicsForChild(
@@ -248,7 +267,6 @@ function toLessonListItem(
     id: string;
     slug: string;
     title: string;
-    worldId: string;
     sortOrder: number;
     translations?: { language: Locale; title: string }[];
   },
@@ -262,7 +280,6 @@ function toLessonListItem(
         toLocaleMap(lesson.translations, (row) => row.title),
         language,
       ).value ?? lesson.title,
-    worldId: lesson.worldId,
     sortOrder: lesson.sortOrder,
     thumbnailUrl: null,
     durationEstimateSec: null,
@@ -316,30 +333,34 @@ export async function listLessonsForChild(
   );
 }
 
-/** Shared with the home screen, so the next lesson it names is the one the world page marks. */
-export const WORLD_LESSON_ORDER = [
+/** Shared with the home screen, so the next lesson it names is the one the subject page marks. */
+export const SUBJECT_LESSON_ORDER = [
   { topic: { sortOrder: "asc" } },
   { topic: { id: "asc" } },
   { sortOrder: "asc" },
   { id: "asc" },
 ] satisfies Prisma.LessonOrderByWithRelationInput[];
 
-export async function listWorldLessonsForChild(
+export async function listSubjectLessonsForChild(
   child: ChildProfile,
-  worldId: string,
-): Promise<WorldLessons> {
-  // Resolved separately so an unknown *or* unpublished world 404s, as in `listTopicsForChild`.
-  const world = await prisma.world.findFirst({
-    where: { id: worldId, ...publishedOnly },
-    include: { mascotAsset: true, translations: true },
+  subjectId: string,
+): Promise<SubjectLessons> {
+  // Resolved separately so an unknown *or* invisible subject 404s, as in `listTopicsForChild`.
+  const subject = await prisma.subject.findFirst({
+    where: { id: subjectId, ...publishedForChild(child) },
+    include: SUBJECT_SUMMARY_INCLUDE,
   });
-  if (!world) {
-    throw ApiError.notFound("World not found");
+  if (!subject) {
+    throw ApiError.notFound("Subject not found");
   }
 
+  const visible = visibleLessonWhere(child);
   const lessons = await prisma.lesson.findMany({
-    where: { worldId: world.id, ...visibleLessonWhere(child) },
-    orderBy: WORLD_LESSON_ORDER,
+    where: {
+      ...visible,
+      topic: { is: { ...visible.topic.is, subjectId: subject.id } },
+    },
+    orderBy: SUBJECT_LESSON_ORDER,
     include: {
       topic: { include: { translations: true } },
       translations: { select: { language: true, title: true } },
@@ -352,7 +373,7 @@ export async function listWorldLessonsForChild(
 
   // Insertion order is already topic-then-lesson from the `orderBy`; a Map avoids
   // a query per topic and keeps equal-`sortOrder` topics stable.
-  const byTopic = new Map<string, WorldTopicLessons>();
+  const byTopic = new Map<string, SubjectTopicLessons>();
   for (const lesson of lessons) {
     let group = byTopic.get(lesson.topicId);
     if (group === undefined) {
@@ -370,7 +391,7 @@ export async function listWorldLessonsForChild(
   }
 
   return {
-    world: toWorldSummary(world, child.preferredLanguage),
+    subject: toSubjectSummary(subject, child.preferredLanguage),
     topics: [...byTopic.values()],
   };
 }
@@ -423,8 +444,12 @@ function findLessonRow(where: Prisma.LessonWhereInput) {
   return prisma.lesson.findFirst({
     where,
     include: {
-      world: { include: { mascotAsset: true, translations: true } },
-      topic: { select: { subjectId: true } },
+      topic: {
+        select: {
+          subjectId: true,
+          subject: { include: SUBJECT_SUMMARY_INCLUDE },
+        },
+      },
       translations: {
         include: { introAudioAsset: true },
       },
@@ -557,8 +582,7 @@ function toLessonDetail(
     id: lesson.id,
     slug: lesson.slug,
     title: title.value ?? lesson.title,
-    worldId: lesson.worldId,
-    world: toWorldSummary(lesson.world, language),
+    subject: toSubjectSummary(lesson.topic.subject, language),
     locale: intro.locale,
     introScript: intro.value,
     introAudioUrl: introAudio.value,

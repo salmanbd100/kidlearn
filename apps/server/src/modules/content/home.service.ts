@@ -8,18 +8,18 @@ import {
 import { prisma } from "../../config/prisma.js";
 import {
   publishedForChild,
-  publishedOnly,
-  publishedRelation,
   visibleLessonWhere,
 } from "../../shared/utils/published-for-child.js";
 import {
+  SUBJECT_LESSON_ORDER,
+  SUBJECT_ORDER,
+  SUBJECT_SUMMARY_INCLUDE,
+  type SubjectSummary,
   toLessonThumbnail,
-  toWorldSummary,
-  WORLD_LESSON_ORDER,
-  type WorldSummary,
+  toSubjectSummary,
 } from "./content.service.js";
 
-export type HomeWorld = WorldSummary & {
+export type HomeSubject = SubjectSummary & {
   lessonsTotal: number;
   lessonsDone: number;
 };
@@ -27,47 +27,48 @@ export type HomeWorld = WorldSummary & {
 export type NextLesson = {
   id: string;
   title: string;
-  worldId: string;
+  subjectId: string;
   completed: boolean;
   thumbnail: LessonThumbnail | null;
 };
 
 export type StudentHome = {
-  worlds: HomeWorld[];
+  subjects: HomeSubject[];
   nextLesson: NextLesson | null;
   hasStories: boolean;
 };
 
-type LessonRow = Pick<Lesson, "id" | "title" | "worldId"> & {
+type LessonRow = Pick<Lesson, "id" | "title"> & {
+  topic: { subjectId: string };
   translations: { language: Locale; title: string }[];
   progress: { completedAt: Date | null; updatedAt: Date }[];
 };
 
 /**
- * The first unfinished lesson of the world this child touched last, then of the other worlds in the order the home
+ * The first unfinished lesson of the subject this child touched last, then of the other subjects in the order the home
  * screen shows them. With nothing left, the lesson played longest ago: a replay moves `updatedAt` but never
  * `completedAt`, so going by the latter would offer the same lesson for ever.
- * `lessons` must arrive in `WORLD_LESSON_ORDER`, so home and the world page point at the same one.
+ * `lessons` must arrive in `SUBJECT_LESSON_ORDER`, so home and the subject page point at the same one.
  */
 export function pickNextLesson<T extends LessonRow>(
   lessons: T[],
-  worldOrder: string[],
+  subjectOrder: string[],
 ): T | undefined {
-  const lastTouched = (worldId: string) =>
+  const lastTouched = (subjectId: string) =>
     Math.max(
       0,
       ...lessons
-        .filter((lesson) => lesson.worldId === worldId)
+        .filter((lesson) => lesson.topic.subjectId === subjectId)
         .flatMap(({ progress }) => progress.map((p) => p.updatedAt.getTime())),
     );
-  // The sort is stable, so worlds never touched keep the screen's order.
-  const byRecency = [...worldOrder].sort(
+  // The sort is stable, so subjects never touched keep the screen's order.
+  const byRecency = [...subjectOrder].sort(
     (a, b) => lastTouched(b) - lastTouched(a),
   );
 
-  for (const worldId of byRecency) {
+  for (const subjectId of byRecency) {
     const unfinished = lessons.find(
-      (lesson) => lesson.worldId === worldId && !isFinished(lesson),
+      (lesson) => lesson.topic.subjectId === subjectId && !isFinished(lesson),
     );
     if (unfinished) return unfinished;
   }
@@ -84,20 +85,19 @@ export async function getHomeForChild(
   child: ChildProfile,
 ): Promise<StudentHome> {
   const language = child.preferredLanguage;
-  const [worlds, lessons, story] = await Promise.all([
-    // Worlds carry no grade tagging, so only the status gate applies.
-    prisma.world.findMany({
-      where: publishedOnly,
-      orderBy: { slug: "asc" },
-      include: { mascotAsset: true, translations: true },
+  const [subjects, lessons, story] = await Promise.all([
+    prisma.subject.findMany({
+      where: publishedForChild(child),
+      orderBy: SUBJECT_ORDER,
+      include: SUBJECT_SUMMARY_INCLUDE,
     }),
     prisma.lesson.findMany({
       where: visibleLessonWhere(child),
-      orderBy: WORLD_LESSON_ORDER,
+      orderBy: SUBJECT_LESSON_ORDER,
       select: {
         id: true,
         title: true,
-        worldId: true,
+        topic: { select: { subjectId: true } },
         translations: { select: { language: true, title: true } },
         progress: {
           where: { childId: child.id },
@@ -106,14 +106,14 @@ export async function getHomeForChild(
       },
     }),
     prisma.story.findFirst({
-      where: { ...publishedForChild(child), world: publishedRelation },
+      where: publishedForChild(child),
       select: { id: true },
     }),
   ]);
 
   const next = pickNextLesson(
     lessons,
-    worlds.map(({ id }) => id),
+    subjects.map(({ id }) => id),
   );
   // Read for the one lesson that shows a picture; a class's worth of explainers is too much to load for this.
   const pictured =
@@ -124,10 +124,12 @@ export async function getHomeForChild(
     }));
 
   return {
-    worlds: worlds.map((world) => {
-      const own = lessons.filter((lesson) => lesson.worldId === world.id);
+    subjects: subjects.map((subject) => {
+      const own = lessons.filter(
+        (lesson) => lesson.topic.subjectId === subject.id,
+      );
       return {
-        ...toWorldSummary(world, language),
+        ...toSubjectSummary(subject, language),
         lessonsTotal: own.length,
         lessonsDone: own.filter(isFinished).length,
       };
@@ -140,7 +142,7 @@ export async function getHomeForChild(
               toLocaleMap(next.translations, (row) => row.title),
               language,
             ).value ?? next.title,
-          worldId: next.worldId,
+          subjectId: next.topic.subjectId,
           completed: isFinished(next),
           thumbnail: toLessonThumbnail(pictured?.explainer ?? null),
         }

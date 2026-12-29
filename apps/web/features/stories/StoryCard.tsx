@@ -8,7 +8,6 @@ import { BookOpen, Star } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
-import { worldGradientStyle } from "@/features/content/worlds";
 
 const storyCardVariants = cva(
   "group relative flex w-full flex-col items-stretch gap-3 overflow-hidden rounded-xl border-4 bg-card p-3 text-card-foreground shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
@@ -34,7 +33,6 @@ export interface StoryCardProps {
 export function StoryCard({ story, isSelected, onPress }: StoryCardProps) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const isMotionReduced = useIsMotionReduced();
-  const accent = worldGradientStyle(story.world.palette);
 
   // The completion has to live in the button's own label: an explicit
   // `aria-label` replaces the subtree in the accessible-name computation, so the
@@ -54,22 +52,11 @@ export function StoryCard({ story, isSelected, onPress }: StoryCardProps) {
       onClick={onPress}
     >
       {/* min-h-24 keeps the cover above 96px before an illustration exists; the whole card is the hit target. */}
-      <span
-        className={cn(
-          "relative flex min-h-24 flex-1 items-center justify-center overflow-hidden rounded-lg",
-          accent === undefined && "bg-muted",
-        )}
-        style={accent}
-      >
+      <span className="relative flex min-h-24 flex-1 items-center justify-center overflow-hidden rounded-lg bg-muted">
         {story.coverImageUrl === null ? (
           <BookOpen
             aria-hidden="true"
-            className={cn(
-              "size-12",
-              // On the world's own gradient the card surface reads as a cut-out;
-              // on the fallback `bg-muted` band it would be invisible.
-              accent === undefined ? "text-muted-foreground" : "text-card",
-            )}
+            className="size-12 text-muted-foreground"
           />
         ) : (
           <Image
@@ -78,16 +65,6 @@ export function StoryCard({ story, isSelected, onPress }: StoryCardProps) {
             width={COVER_PX}
             height={COVER_PX}
             className="h-28 w-full object-cover sm:h-36"
-          />
-        )}
-
-        {story.world.mascot === null ? null : (
-          <Image
-            src={story.world.mascot.url}
-            alt=""
-            width={64}
-            height={64}
-            className="absolute bottom-1 left-1 size-10 object-contain drop-shadow-md"
           />
         )}
 

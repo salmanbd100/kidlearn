@@ -20,11 +20,12 @@ function lessonDetail(
     id: "33333333-3333-4333-8333-333333333333",
     slug: "letter-a-sounds",
     title: "The Letter A",
-    worldId: "world_jungle",
-    world: {
-      id: "world_jungle",
-      slug: "jungle",
-      name: "Jungle World",
+    subject: {
+      id: "subject_bangla",
+      slug: "bangla",
+      name: "Bangla",
+      sortOrder: 0,
+      icon: "bangla",
       palette: { primary: "#2E7D32" },
       mascot: null,
     },

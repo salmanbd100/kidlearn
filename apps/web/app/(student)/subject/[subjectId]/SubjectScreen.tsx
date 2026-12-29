@@ -7,44 +7,44 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
 import {
-  listWorldLessons,
-  type WorldLessons,
+  listSubjectLessons,
+  type SubjectLessons,
 } from "@/features/content/content-api";
 import { LessonTile } from "@/features/content/LessonTile";
-import { WorldBanner } from "@/features/content/WorldBanner";
+import { SubjectBanner } from "@/features/content/SubjectBanner";
 import { IconControl } from "@/shared/components/kid/IconControl";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 import { useScreenNarration } from "@/shared/hooks/use-screen-narration";
 
-export function WorldScreen({ worldId }: { worldId: string }) {
+export function SubjectScreen({ subjectId }: { subjectId: string }) {
   return (
     <Retryable>
-      {(retry) => <WorldContent worldId={worldId} onRetry={retry} />}
+      {(retry) => <SubjectContent subjectId={subjectId} onRetry={retry} />}
     </Retryable>
   );
 }
 
-function WorldContent({
-  worldId,
+function SubjectContent({
+  subjectId,
   onRetry,
 }: {
-  worldId: string;
+  subjectId: string;
   onRetry: () => void;
 }) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const router = useRouter();
-  const [content, setContent] = useState<WorldLessons>();
+  const [content, setContent] = useState<SubjectLessons>();
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "gone">(
     "loading",
   );
   const [isWakingUp, setIsWakingUp] = useState(false);
 
-  useScreenNarration("world", useReadAloud());
+  useScreenNarration("subject", useReadAloud());
 
   useEffect(() => {
     let isCurrent = true;
-    void listWorldLessons(worldId, {
+    void listSubjectLessons(subjectId, {
       onColdStart: () => {
         if (isCurrent) setIsWakingUp(true);
       },
@@ -56,13 +56,13 @@ function WorldContent({
         setStatus("ready");
         return;
       }
-      // A world unpublished while the child looked at home is a `404`: a closed door, not a failure to apologise for.
+      // A subject unpublished while the child looked at home is a `404`: a closed door, not a failure to apologise for.
       setStatus(result.error.code === "NOT_FOUND" ? "gone" : "error");
     });
     return () => {
       isCurrent = false;
     };
-  }, [worldId]);
+  }, [subjectId]);
 
   const topics = content?.topics ?? [];
   const lessons = topics.flatMap((topic) => topic.lessons);
@@ -75,16 +75,15 @@ function WorldContent({
           screen's corner, which this row reaches until the page is wider than its content. */}
       <div className="flex min-h-16 items-center gap-3 pr-12 sm:gap-4 xl:pr-0">
         <IconControl
-          label={t("world.back")}
+          label={t("subject.back")}
           size="primary"
           onPress={() => router.push("/home")}
         >
           <ArrowLeft aria-hidden="true" className="size-8" />
         </IconControl>
-        {/* `world` is missing while the web app is live ahead of the API: lose the banner, not the lessons. */}
-        {content?.world === undefined ? null : (
-          <WorldBanner
-            world={content.world}
+        {content === undefined ? null : (
+          <SubjectBanner
+            subject={content.subject}
             lessonsDone={lessons.filter((lesson) => lesson.completed).length}
             lessonsTotal={lessons.length}
           />
@@ -100,9 +99,9 @@ function WorldContent({
           {t("status.error")}
         </StudentStatus>
       ) : status === "gone" ? (
-        <StudentStatus tone="status">{t("world.notFound")}</StudentStatus>
+        <StudentStatus tone="status">{t("subject.notFound")}</StudentStatus>
       ) : !hasLessons ? (
-        <StudentStatus tone="status">{t("world.empty")}</StudentStatus>
+        <StudentStatus tone="status">{t("subject.empty")}</StudentStatus>
       ) : (
         topics.map((topic) => (
           <section key={topic.id} className="flex flex-col gap-4">
@@ -116,7 +115,7 @@ function WorldContent({
                   <LessonTile
                     lesson={lesson}
                     isNext={lesson.id === nextLessonId}
-                    mascotUrl={content?.world?.mascot?.url}
+                    mascotUrl={content?.subject.mascot?.url}
                     onOpen={(lessonId) => router.push(`/lesson/${lessonId}`)}
                   />
                 </li>

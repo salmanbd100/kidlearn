@@ -8,7 +8,7 @@ import { NextLessonCard } from "./NextLessonCard";
 const LESSON: NextLessonResponse = {
   id: "lesson_1",
   title: "Count 1 to 5",
-  worldId: "world_ocean",
+  subjectId: "subject_maths",
   completed: false,
   thumbnail: null,
 };

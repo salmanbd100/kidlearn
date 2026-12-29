@@ -233,11 +233,10 @@ describe("GET /api/admin/analytics/progress", () => {
   });
 
   it("totals a class's completions, starts and scores by subject", async () => {
-    const { subject, topic, world, lesson } = await createCurriculum();
+    const { subject, topic, lesson } = await createCurriculum();
     const second = await prisma.lesson.create({
       data: {
         topicId: topic.id,
-        worldId: world.id,
         slug: "second",
         title: "Second",
         gradeLevels: ["CLASS_1"],
@@ -401,7 +400,7 @@ describe("GET /api/admin/analytics/progress", () => {
     });
   });
 
-  it.each(["world", "subject", "topic", "lesson"] as const)(
+  it.each(["subject", "topic", "lesson"] as const)(
     "leaves out a lesson whose %s is not published",
     async (level) => {
       const { lesson } = await createCurriculum("published", {

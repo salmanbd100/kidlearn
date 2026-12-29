@@ -35,17 +35,6 @@ async function seedStory(
   prisma: PrismaClient,
   fixture: StoryFixture,
 ): Promise<void> {
-  const world = await prisma.world.findUnique({
-    where: { slug: fixture.worldSlug },
-    select: { id: true },
-  });
-  if (!world) {
-    throw new Error(
-      `No world with slug "${fixture.worldSlug}" — run \`pnpm db:seed\` first, ` +
-        "which creates the worlds these stories are set in.",
-    );
-  }
-
   const coverAssetId = fixture.cover
     ? await upsertAsset(prisma, fixture.cover)
     : null;
@@ -55,7 +44,6 @@ async function seedStory(
     update: {
       title: fixture.title,
       theme: fixture.theme,
-      worldId: world.id,
       gradeLevels: fixture.gradeLevels,
       coverAssetId,
       // Published on purpose to make the library walkable in dev; real content is never auto-published (human review first).
@@ -65,7 +53,6 @@ async function seedStory(
       slug: fixture.slug,
       title: fixture.title,
       theme: fixture.theme,
-      worldId: world.id,
       gradeLevels: fixture.gradeLevels,
       coverAssetId,
       status: "published",
