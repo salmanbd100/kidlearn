@@ -4,10 +4,10 @@ import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import type { HomeWorldResponse } from "@kidlearn/types";
 import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
-import { Check } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useTranslation } from "react-i18next";
+import { FinishedBadge } from "@/features/content/FinishedBadge";
 import { worldGradientStyle } from "@/features/content/worlds";
 
 const worldCardVariants = cva(
@@ -52,15 +52,7 @@ export function WorldCard({ world, onPress }: WorldCardProps) {
 
   const content = (
     <>
-      {state === "done" ? (
-        <span
-          aria-hidden="true"
-          data-testid="world-finished"
-          className="absolute -top-2 -right-2 z-10 flex size-10 items-center justify-center rounded-pill border-2 border-card bg-success text-success-foreground shadow-md"
-        >
-          <Check className="size-6" strokeWidth={3} />
-        </span>
-      ) : null}
+      {state === "done" ? <FinishedBadge /> : null}
       <span className="flex flex-1 items-center justify-center">
         {world.mascot === null ? null : (
           <Image

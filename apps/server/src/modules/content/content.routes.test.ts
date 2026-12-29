@@ -247,6 +247,7 @@ function everyWhereClause(): unknown[] {
     db.topicFindFirst,
     db.lessonFindMany,
     db.lessonFindFirst,
+    db.storyFindFirst,
   ].flatMap((fn) =>
     fn.mock.calls.map((call) => {
       const [args] = call as [{ where?: unknown } | undefined];

@@ -83,11 +83,13 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
 
   const worlds = home?.worlds ?? [];
   const nextLesson = home?.nextLesson;
+  // An older API sends no count, and its worlds all open.
+  const hasOpenWorld = worlds.some(({ lessonsTotal }) => lessonsTotal !== 0);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
-      {/* Right-padded past the parent-corner lock, until the page is wider than its content. */}
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 pr-12 xl:pr-0">
+      {/* Whatever ends the top row is right-padded past the parent-corner lock, until the page is wider than its content. */}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:pr-12 xl:pr-0">
         {/* The child's own face is the way to say "that is not me"; the small badge hints that it changes players. */}
         <button
           type="button"
@@ -103,14 +105,14 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
             <Users className="size-4" />
           </span>
         </button>
-        <h1 className="min-w-0 flex-1 font-display text-2xl text-foreground leading-tight wrap-anywhere sm:text-4xl">
+        <h1 className="min-w-0 flex-1 pr-12 font-display text-2xl text-foreground leading-tight wrap-anywhere sm:text-4xl lg:pr-0">
           {t("home.greeting", { name: child.firstName })}
         </h1>
-        {/* Its own row on a phone, where the name needs the width. */}
-        <div className="order-last w-full md:order-none md:w-auto">
+        {/* Its own row up to a portrait tablet: beside them, a long name has too little width and breaks mid-word. */}
+        <div className="flex w-full items-center justify-between gap-4 lg:w-auto">
           <RewardStrip stats={stats} />
+          <SoundToggle />
         </div>
-        <SoundToggle />
       </header>
 
       {status === "error" ? (
@@ -136,7 +138,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
             />
           ) : null}
           <h2 className="font-display text-2xl text-foreground">
-            {t("home.pickWorld")}
+            {t(hasOpenWorld ? "home.pickWorld" : "home.empty")}
           </h2>
           {/* Two across on a phone, where a last odd world takes the whole row rather than leaving a hole. */}
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">

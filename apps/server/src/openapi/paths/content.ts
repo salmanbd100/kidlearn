@@ -55,7 +55,7 @@ export const CONTENT_ROUTES: RouteDoc[] = [
         "",
         "Worlds carry no grade tagging of their own, so every published world is listed. `lessonsTotal` and `lessonsDone` count the lessons this child can open, under the same gates as `/worlds/{id}/lessons`; a `lessonsTotal` of `0` is a world with nothing for their class yet.",
         "",
-        "`nextLesson` is the first unfinished lesson of the world the child played last, then of the other worlds in order. Once every lesson is finished it is the one finished longest ago, with `completed: true`. It is `null` when no lesson is published for the child's class. `hasStories` says whether the story library holds anything for them.",
+        "`nextLesson` is the first unfinished lesson of the world the child played last, then of the other worlds in order. Once every lesson is finished it is the one played longest ago, with `completed: true`. It is `null` when no lesson is published for the child's class. `hasStories` says whether the story library holds anything for them.",
       ].join("\n"),
       responses: {
         "200": jsonResponse(

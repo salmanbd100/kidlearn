@@ -178,7 +178,6 @@ export function toWorldSummary(
   };
 }
 
-// Worlds carry no grade tagging, so only the status gate applies.
 // The `topics.some.lessons.some` check keeps a dead tile off the home screen when every lesson is still draft.
 export async function listSubjectsForChild(
   child: ChildProfile,
@@ -317,6 +316,14 @@ export async function listLessonsForChild(
   );
 }
 
+/** Shared with the home screen, so the next lesson it names is the one the world page marks. */
+export const WORLD_LESSON_ORDER = [
+  { topic: { sortOrder: "asc" } },
+  { topic: { id: "asc" } },
+  { sortOrder: "asc" },
+  { id: "asc" },
+] satisfies Prisma.LessonOrderByWithRelationInput[];
+
 export async function listWorldLessonsForChild(
   child: ChildProfile,
   worldId: string,
@@ -332,12 +339,7 @@ export async function listWorldLessonsForChild(
 
   const lessons = await prisma.lesson.findMany({
     where: { worldId: world.id, ...visibleLessonWhere(child) },
-    orderBy: [
-      { topic: { sortOrder: "asc" } },
-      { topic: { id: "asc" } },
-      { sortOrder: "asc" },
-      { id: "asc" },
-    ],
+    orderBy: WORLD_LESSON_ORDER,
     include: {
       topic: { include: { translations: true } },
       translations: { select: { language: true, title: true } },

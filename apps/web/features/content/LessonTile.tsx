@@ -2,9 +2,10 @@
 
 import { STUDENT_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { WorldLessonResponse } from "@kidlearn/types";
-import { Check, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FinishedBadge } from "./FinishedBadge";
 import { IconTile } from "./IconTile";
 import { LessonThumbnail } from "./LessonThumbnail";
 
@@ -32,17 +33,7 @@ export function LessonTile({
       label={lesson.title}
       accessibleLabel={t(ACCESSIBLE_LABEL[state], { title: lesson.title })}
       // A tick and a word as well as the green, so "finished" never rests on colour (design.md §2.3).
-      badge={
-        state === "done" ? (
-          <span
-            aria-hidden="true"
-            data-testid="lesson-finished"
-            className="absolute -top-2 -right-2 z-10 flex size-10 items-center justify-center rounded-pill border-2 border-card bg-success text-success-foreground shadow-md"
-          >
-            <Check className="size-6" strokeWidth={3} />
-          </span>
-        ) : null
-      }
+      badge={state === "done" ? <FinishedBadge /> : null}
       icon={
         <LessonThumbnail
           thumbnail={lesson.thumbnail}

@@ -15,6 +15,7 @@ import {
 import {
   toLessonThumbnail,
   toWorldSummary,
+  WORLD_LESSON_ORDER,
   type WorldSummary,
 } from "./content.service.js";
 
@@ -44,8 +45,9 @@ type LessonRow = Pick<Lesson, "id" | "title" | "worldId"> & {
 
 /**
  * The first unfinished lesson of the world this child touched last, then of the other worlds in the order the home
- * screen shows them. With nothing left, the lesson finished longest ago, which is the one most worth another go.
- * `lessons` arrive in the world page's order, so both screens point at the same one.
+ * screen shows them. With nothing left, the lesson played longest ago: a replay moves `updatedAt` but never
+ * `completedAt`, so going by the latter would offer the same lesson for ever.
+ * `lessons` must arrive in `WORLD_LESSON_ORDER`, so home and the world page point at the same one.
  */
 export function pickNextLesson<T extends LessonRow>(
   lessons: T[],
@@ -70,9 +72,8 @@ export function pickNextLesson<T extends LessonRow>(
     if (unfinished) return unfinished;
   }
 
-  const finishedAt = ({ progress }: T) =>
-    progress[0]?.completedAt?.getTime() ?? 0;
-  return [...lessons].sort((a, b) => finishedAt(a) - finishedAt(b))[0];
+  const playedAt = ({ progress }: T) => progress[0]?.updatedAt.getTime() ?? 0;
+  return [...lessons].sort((a, b) => playedAt(a) - playedAt(b))[0];
 }
 
 function isFinished({ progress }: LessonRow): boolean {
@@ -84,6 +85,7 @@ export async function getHomeForChild(
 ): Promise<StudentHome> {
   const language = child.preferredLanguage;
   const [worlds, lessons, story] = await Promise.all([
+    // Worlds carry no grade tagging, so only the status gate applies.
     prisma.world.findMany({
       where: publishedOnly,
       orderBy: { slug: "asc" },
@@ -91,12 +93,7 @@ export async function getHomeForChild(
     }),
     prisma.lesson.findMany({
       where: visibleLessonWhere(child),
-      orderBy: [
-        { topic: { sortOrder: "asc" } },
-        { topic: { id: "asc" } },
-        { sortOrder: "asc" },
-        { id: "asc" },
-      ],
+      orderBy: WORLD_LESSON_ORDER,
       select: {
         id: true,
         title: true,

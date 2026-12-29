@@ -6,6 +6,8 @@ import {
   createCurriculum,
   createParent,
 } from "../../shared/testing/factories.js";
+import { reportLessonStep } from "../progress/lesson-progress.service.js";
+import { listWorldLessonsForChild } from "./content.service.js";
 import { getHomeForChild } from "./home.service.js";
 
 let child: ChildProfile;
@@ -85,7 +87,7 @@ describe("the next lesson", () => {
     expect(nextLesson?.id).toBe(later.id);
   });
 
-  it("offers the lesson finished longest ago when nothing is left", async () => {
+  it("offers the lesson played longest ago when nothing is left", async () => {
     const { first, second, later } = await twoWorlds();
     await play(first.lesson.id, 3, true);
     await play(second.lesson.id, 1, true);
@@ -94,6 +96,35 @@ describe("the next lesson", () => {
     const { nextLesson } = await getHomeForChild(child);
 
     expect(nextLesson).toMatchObject({ id: second.lesson.id, completed: true });
+  });
+
+  it("offers a different lesson once the offered one has been replayed", async () => {
+    const { first, second, later } = await twoWorlds();
+    await play(second.lesson.id, 1, true);
+    await play(later.id, 2, true);
+    await play(first.lesson.id, 3, true);
+
+    await reportLessonStep(child, second.lesson.id, {
+      step: "intro",
+      completed: false,
+    });
+    const { nextLesson } = await getHomeForChild(child);
+
+    expect(nextLesson).toMatchObject({ id: later.id, completed: true });
+  });
+
+  it("is the lesson the world page marks as next", async () => {
+    const { first, later } = await twoWorlds();
+    await play(first.lesson.id, 1, true);
+
+    const { nextLesson } = await getHomeForChild(child);
+    const { topics } = await listWorldLessonsForChild(child, first.world.id);
+    const marked = topics
+      .flatMap(({ lessons }) => lessons)
+      .find(({ completed }) => !completed);
+
+    expect(nextLesson?.id).toBe(later.id);
+    expect(marked?.id).toBe(later.id);
   });
 });
 
@@ -154,4 +185,22 @@ describe("what the home screen counts", () => {
       expect((await getHomeForChild(child)).hasStories).toBe(expected);
     },
   );
+
+  it("has no stories when the only one belongs to a draft world", async () => {
+    const { world } = await createCurriculum("published", {
+      world: { status: "draft" },
+    });
+    await prisma.story.create({
+      data: {
+        slug: "a-story",
+        title: "A story",
+        theme: "kindness",
+        worldId: world.id,
+        gradeLevels: ["CLASS_1"],
+        status: "published",
+      },
+    });
+
+    expect((await getHomeForChild(child)).hasStories).toBe(false);
+  });
 });

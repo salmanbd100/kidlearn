@@ -80,11 +80,51 @@ describe("HomeScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/lesson/lesson_2");
   });
 
+  it("pictures the next lesson with its world's mascot when it has no picture", async () => {
+    const mascot = {
+      id: "mascot_1",
+      url: "/dev/dolphin.svg",
+      kind: "image" as const,
+    };
+    renderHome({
+      ok: true,
+      data: {
+        ...HOME,
+        worlds: HOME.worlds.map((item) =>
+          item.id === "ocean" ? { ...item, mascot } : item,
+        ),
+      },
+    });
+
+    const card = await screen.findByRole("button", { name: /Count 6 to 10/ });
+
+    expect(card.querySelector("img")?.getAttribute("src")).toContain(
+      "dolphin.svg",
+    );
+  });
+
+  it("does not ask for a pick when no world has a lesson for the class", async () => {
+    renderHome({
+      ok: true,
+      data: {
+        worlds: [world("jungle", 0, 0), world("ocean", 0, 0)],
+        nextLesson: null,
+        hasStories: false,
+      },
+    });
+
+    expect(
+      await screen.findByText("New worlds are coming soon!"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Pick a world!")).toBeNull();
+    expect(screen.getByText("jungle world")).toBeInTheDocument();
+  });
+
   it("shows each world's progress, and offers no way into an empty one", async () => {
     renderHome({ ok: true, data: HOME });
 
     expect(await screen.findByText("1 of 3 done")).toBeInTheDocument();
-    expect(screen.getAllByTestId("world-finished")).toHaveLength(1);
+    expect(screen.getAllByTestId("finished-badge")).toHaveLength(1);
     expect(screen.getByText("jungle world")).toBeInTheDocument();
     expect(screen.getByText("Coming soon")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /jungle world/ })).toBeNull();
