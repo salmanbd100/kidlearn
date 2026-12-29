@@ -7,7 +7,7 @@ import type {
   Locale,
   SubjectIcon as SubjectIconKey,
 } from "@kidlearn/types";
-import { LOCALES, SUBJECT_ICONS } from "@kidlearn/types";
+import { GRADE_LEVELS, LOCALES, SUBJECT_ICONS } from "@kidlearn/types";
 import {
   Button,
   DialogFooter,
@@ -17,15 +17,18 @@ import {
   SelectMenuContent,
   SelectMenuItem,
   SelectMenuTrigger,
+  ThemeScope,
 } from "@kidlearn/ui";
 import { type FormEvent, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
 import {
+  GRADE_LABELS,
   LOCALE_LABELS,
   SUBJECT_ICON_LABELS,
 } from "@/features/admin/ui/admin-labels";
 import { optionValue } from "@/features/admin/ui/select-option";
 import { SubjectIcon } from "@/features/content/SubjectIcon";
+import { SubjectArt } from "@/features/content/subject-art/SubjectArt";
 import { subjectGradientStyle } from "@/features/content/subject-gradient";
 import { GradeLevelPicker } from "./GradeLevelPicker";
 import { LocaleTabs } from "./LocaleTabs";
@@ -38,6 +41,8 @@ export interface ContentFormProps {
   resource: NameOnlyResource;
   existing?: Existing;
   subjectId?: string;
+  /** The subjects on the page, so the form can say when a picture is already taken. */
+  subjects?: AdminSubject[];
   isBusy: boolean;
   error?: string;
   onSubmit: (draft: ContentDraft) => void;
@@ -49,10 +54,13 @@ interface SubjectLook {
   icon: SubjectIconKey;
 }
 
+/** The one picture subjects may share: it has no drawings, so its cards never show another subject's. */
+const UNDRAWN_ICON: SubjectIconKey = "book";
+
 /** Content data, not theme tokens: what a new subject starts from until its author picks. */
 const NEW_SUBJECT_LOOK: SubjectLook = {
   palette: { primary: "#00695C", secondary: "#80CBC4" },
-  icon: "book",
+  icon: UNDRAWN_ICON,
 };
 
 function initialLook(existing: Existing | undefined): SubjectLook {
@@ -69,6 +77,7 @@ export function ContentForm({
   resource,
   existing,
   subjectId,
+  subjects = [],
   isBusy,
   error,
   onSubmit,
@@ -189,7 +198,18 @@ export function ContentForm({
       />
 
       {resource === "subjects" ? (
-        <SubjectLookFields look={look} onChange={setLook} isBusy={isBusy} />
+        <SubjectLookFields
+          look={look}
+          gradeLevels={gradeLevels}
+          pictureOwner={subjects.find(
+            (subject) =>
+              subject.id !== existing?.id &&
+              subject.icon === look.icon &&
+              look.icon !== UNDRAWN_ICON,
+          )}
+          onChange={setLook}
+          isBusy={isBusy}
+        />
       ) : null}
 
       {(fieldError ?? error) ? (
@@ -221,10 +241,14 @@ const COLOURS = [
 
 function SubjectLookFields({
   look,
+  gradeLevels,
+  pictureOwner,
   onChange,
   isBusy,
 }: {
   look: SubjectLook;
+  gradeLevels: GradeLevelValue[];
+  pictureOwner: AdminSubject | undefined;
   onChange: (look: SubjectLook) => void;
   isBusy: boolean;
 }) {
@@ -263,7 +287,11 @@ function SubjectLookFields({
               })
             }
           >
-            <SelectMenuTrigger id="content-icon" size="sm" />
+            <SelectMenuTrigger
+              id="content-icon"
+              size="sm"
+              aria-describedby={pictureOwner ? "content-icon-taken" : undefined}
+            />
             <SelectMenuContent>
               {SUBJECT_ICONS.map((icon) => (
                 <SelectMenuItem key={icon} value={icon}>
@@ -282,10 +310,52 @@ function SubjectLookFields({
           <SubjectIcon icon={look.icon} size="sm" />
         </span>
       </div>
+      {pictureOwner ? (
+        <p
+          id="content-icon-taken"
+          role="status"
+          className="text-destructive text-xs"
+        >
+          {pictureOwner.name} already uses this picture, so children would see
+          the same drawings on both cards. Choose{" "}
+          {SUBJECT_ICON_LABELS[UNDRAWN_ICON]} until this subject has its own.
+        </p>
+      ) : null}
       <p className="text-muted-foreground text-xs">
-        How the subject looks on a child's home page. The character in its
-        lessons is attached from the Media page.
+        The tile shows the banner on the subject's own page. The character in
+        its lessons is attached from the Media page.
       </p>
+
+      <p className="mt-2 font-medium text-foreground text-sm">
+        Cards on a child's home page
+      </p>
+      {gradeLevels.length === 0 ? (
+        <p className="text-muted-foreground text-xs">
+          Choose a class to see its card.
+        </p>
+      ) : (
+        <ThemeScope theme="kid">
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {GRADE_LEVELS.filter((grade) => gradeLevels.includes(grade)).map(
+              (grade) => (
+                <li
+                  key={grade}
+                  className="flex flex-col gap-1 text-center text-foreground text-xs"
+                >
+                  <SubjectArt
+                    icon={look.icon}
+                    iconSize="sm"
+                    gradeLevel={grade}
+                    palette={look.palette}
+                    className="aspect-3/2 w-full rounded-md"
+                  />
+                  {GRADE_LABELS[grade]}
+                </li>
+              ),
+            )}
+          </ul>
+        </ThemeScope>
+      )}
     </div>
   );
 }

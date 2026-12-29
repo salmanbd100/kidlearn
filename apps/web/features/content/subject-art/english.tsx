@@ -73,22 +73,22 @@ function Dictionary() {
 function Conversation() {
   return (
     <>
-      <At x={58} y={132}>
+      <At x={42} y={132}>
         <Person shirt={PAINT.accent} />
       </At>
-      <At x={150} y={132}>
+      <At x={128} y={132}>
         <Person shirt={PAINT.white} />
       </At>
-      <At x={68} y={66}>
+      <At x={52} y={66}>
         <Bubble fill={PAINT.white} />
       </At>
-      <At x={90} y={30}>
+      <At x={74} y={30}>
         <Letter size={25}>Hi</Letter>
       </At>
-      <At x={162} y={66}>
+      <At x={140} y={66}>
         <Bubble fill={PAINT.tint} />
       </At>
-      <At x={184} y={30}>
+      <At x={162} y={30}>
         <Letter size={25}>?</Letter>
       </At>
     </>

@@ -146,6 +146,39 @@ describe("ContentForm", () => {
     );
   });
 
+  it("shows the home-page card of every class the subject is taught in", () => {
+    renderForm({ existing: { ...SUBJECT, gradeLevels: ["CLASS_2"] } });
+    const cards = () =>
+      screen.getAllByRole("listitem").map((card) => card.textContent);
+
+    expect(cards()).toEqual(["কখগClass 2"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Class 1" }));
+
+    expect(cards()).toEqual(["অClass 1", "কখগClass 2"]);
+  });
+
+  it("warns when another subject already has the picture", () => {
+    renderForm({
+      existing: { ...SUBJECT, id: "music", name: "Music" },
+      subjects: [SUBJECT],
+    });
+
+    expect(
+      screen.getByText(/^Bangla already uses this picture/),
+    ).toBeInTheDocument();
+  });
+
+  it("does not warn a subject about its own picture, or about the shared book", () => {
+    renderForm({ existing: SUBJECT, subjects: [SUBJECT] });
+    renderForm({
+      existing: { ...SUBJECT, id: "music", icon: "book" },
+      subjects: [{ ...SUBJECT, icon: "book" }],
+    });
+
+    expect(screen.queryByText(/already uses this picture/)).toBeNull();
+  });
+
   it("asks for no colours on a topic, and sends none", () => {
     const onSubmit = renderForm({ resource: "topics", subjectId: SUBJECT.id });
 

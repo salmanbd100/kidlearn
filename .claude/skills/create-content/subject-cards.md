@@ -39,7 +39,8 @@ one subject.
 
 [`illustration-guide.md`](illustration-guide.md) applies in full. For these drawings that means:
 
-- The box is 240 × 160 and objects stand on y = 132, in the middle, between **x 30 and 210**. Leave the backdrop visible.
+- The box is 240 × 160 and objects stand on y = 132, in the middle, between **x 16 and 224**. Leave the backdrop visible.
+- Keep the idea out of the **top right corner** (x over 193, y under 47): a finished subject's tick covers it on a phone.
 - **One idea, one to three objects.** On a phone the drawing is about 130px wide: anything under 15 units disappears.
 - **Paint is `PAINT` only:** `ink`, `white`, `accent` and `tint`. The accent comes from the subject's own colour in the
   database, softened, so never write a colour in a drawing. Put it on the part that carries the idea.

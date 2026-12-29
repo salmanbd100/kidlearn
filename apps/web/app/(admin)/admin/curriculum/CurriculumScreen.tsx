@@ -437,6 +437,7 @@ export function CurriculumScreen() {
                       : undefined
                   }
                   subjectId={selectedSubjectId}
+                  subjects={subjects}
                   isBusy={isBusy}
                   error={error}
                   onCancel={() => setDialog({ kind: "closed" })}

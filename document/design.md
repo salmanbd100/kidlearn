@@ -446,7 +446,7 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 - **Not drawn yet:** the class's place with the subject's plain icon on a disc, so a new subject is never blank. How to
   draw one: `.claude/skills/create-content/subject-cards.md`.
 - Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two until `lg`,
-  then sit four in a row.
+  then sit four in a row. On a phone held sideways (`short`) four also take one row, so a card never fills the screen.
 - **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** the same
   drawing, no shadow, "Coming soon" under the name, and not a button. *Revised 2026-12-29 — was drained of colour.*
 

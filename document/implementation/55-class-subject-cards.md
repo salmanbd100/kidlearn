@@ -27,10 +27,14 @@ to follow the same instructions.
 - `create-content` gains `subject-cards.md`, the instructions for a new subject, and `illustration-guide.md`, the same
   style for new lesson, activity, quiz and story pictures. Existing pictures are not redrawn.
 
+- The subject form in the admin panel shows the card of each chosen class, and warns when another subject already has the
+  picture, because a shared picture means shared drawings.
+
 No change to the API, the database or the subject page's banner.
 
 ## Done when
 
-- `SubjectArt.test.tsx` proves a drawing for every taught class and no two alike.
+- `SubjectArt.test.tsx` proves a drawing for every class in its `TAUGHT_IN` table, and no two alike. The table is kept in
+  step with `packages/db/prisma/curriculum.ts` by hand; a class missed there shows the plain icon, never a blank card.
 - The home page is checked at 360, 768 and 1280px with four and with six subjects.
 - `pnpm verify` passes.

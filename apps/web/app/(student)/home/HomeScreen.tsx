@@ -141,11 +141,14 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
             {t(hasOpenSubject ? "home.pickSubject" : "home.empty")}
           </h2>
           {/* Two across on a phone, where a last odd subject takes the whole row rather than leaving a hole.
-              Four (Class 1 and 2) stay two by two until they fit in one row, for the same reason. */}
+              Four (Class 1 and 2) stay two by two until they fit in one row, for the same reason. A phone on its side
+              puts them in one row at once: two by two, a single card would fill its height. */}
           <ul
             className={cn(
               "grid grid-cols-2 gap-4 sm:gap-6",
-              subjects.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3",
+              subjects.length === 4
+                ? "short:grid-cols-4 short:gap-4 lg:grid-cols-4"
+                : "sm:grid-cols-3",
             )}
           >
             {subjects.map((subject) => (

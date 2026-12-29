@@ -100,6 +100,11 @@ export function Person({ shirt }: { shirt: string }) {
         d="M-16-46Q-16-62 0-62T16-46Q6-48 0-54Q-6-48-16-46Z"
         fill={PAINT.ink}
       />
+      <g fill={PAINT.ink} stroke="none">
+        <circle cx={-6} cy={-43} r={2} />
+        <circle cx={6} cy={-43} r={2} />
+      </g>
+      <path d="M-5-37Q0-33 5-37" strokeWidth={2} />
     </>
   );
 }

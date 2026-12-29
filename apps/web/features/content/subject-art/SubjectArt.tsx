@@ -4,7 +4,10 @@ import type {
   SubjectSummaryResponse,
 } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
-import { SubjectIcon as SubjectIconDisc } from "../SubjectIcon";
+import {
+  SubjectIcon as SubjectIconDisc,
+  type SubjectIconProps,
+} from "@/features/content/SubjectIcon";
 import { BANGLA } from "./bangla";
 import { PAINT, subjectAccentStyle } from "./colours";
 import { ENGLISH } from "./english";
@@ -30,6 +33,8 @@ export interface SubjectArtProps {
   icon: SubjectIcon;
   gradeLevel: GradeLevelValue;
   palette: SubjectSummaryResponse["palette"];
+  /** The plain icon's disc, where nothing is drawn yet. */
+  iconSize?: SubjectIconProps["size"];
   className?: string;
 }
 
@@ -41,6 +46,7 @@ export function SubjectArt({
   icon,
   gradeLevel,
   palette,
+  iconSize,
   className,
 }: SubjectArtProps) {
   const Place = PLACES[gradeLevel];
@@ -72,6 +78,7 @@ export function SubjectArt({
       {Objects === undefined ? (
         <SubjectIconDisc
           icon={icon}
+          size={iconSize}
           className="absolute inset-0 m-auto shadow-md"
         />
       ) : null}

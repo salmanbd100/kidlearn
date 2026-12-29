@@ -8,7 +8,8 @@ import { SUBJECT_DRAWINGS, SubjectArt } from "./SubjectArt";
 const EVERY_CLASS = Object.keys(PLACES) as (keyof typeof PLACES)[];
 const CLASS_3_TO_5 = EVERY_CLASS.slice(2);
 
-// The classes `packages/db/prisma/curriculum.ts` teaches each subject in. `book` is the undrawn default.
+// Kept by hand to match `packages/db/prisma/curriculum.ts`, which `apps/web` may not import: a class added there needs its
+// line here and its drawing. `book` is the undrawn default.
 const TAUGHT_IN: Record<Exclude<SubjectIcon, "book">, typeof EVERY_CLASS> = {
   bangla: EVERY_CLASS,
   english: EVERY_CLASS,
