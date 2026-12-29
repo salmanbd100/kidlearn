@@ -277,8 +277,9 @@ export function StoriesScreen() {
         <DialogContent
           size="xl"
           closeLabel="Close"
-          // A stray click outside would throw away a whole story.
+          // A stray click outside, or Escape, would throw away a whole story.
           onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
         >
           {dialog.kind === "closed" ? null : (
             <>

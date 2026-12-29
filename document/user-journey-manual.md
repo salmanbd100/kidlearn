@@ -644,7 +644,7 @@ flowchart TD
     Preview -->|"--apply + type the host name"| Live["✅ Live for children"]
 ```
 
-🔒 Publishing is refused for a lesson without explainer cards, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, never deletes or unpublishes a lesson or story, and never touches a child's progress.
+🔒 Publishing is refused for a lesson without explainer cards, for a story with fewer than 6 pages or a quiz of only 1 or 2 questions, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, never deletes or unpublishes a lesson or story, and never touches a child's progress.
 
 ### 6.6 Publishing lifecycle
 

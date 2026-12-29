@@ -37,7 +37,7 @@ export function StoryQuizFields({
   return (
     <FormSection
       title="Quiz after the story"
-      hint={`Ask about what the story said: who, what, why, and what it teaches. ${STORY_QUIZ_BOUNDS.min} to ${STORY_QUIZ_BOUNDS.max} questions work best. Without any, the story ends after its last page.`}
+      hint={`Ask about what the story said: who, what, why, and what it teaches. ${STORY_QUIZ_BOUNDS.min} to ${STORY_QUIZ_BOUNDS.max} questions, or none: a story with fewer cannot be published. Without any, the story ends after its last page.`}
     >
       {questions.length === 0 ? null : (
         <ol className="flex flex-col gap-2">
@@ -115,6 +115,7 @@ export function StoryQuestionDialog({
         size="xl"
         closeLabel="Close"
         onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <DialogHeader gutter="inset">
           <DialogTitle>

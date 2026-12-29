@@ -8,6 +8,7 @@ import {
   LOCALES,
   readQuizQuestion,
   STORY_PAGE_BOUNDS,
+  STORY_QUIZ_BOUNDS,
   type StoryQuiz,
 } from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
@@ -341,6 +342,15 @@ function assertLongEnough(pageCount: number): void {
   );
 }
 
+/** No quiz is fine; one too short to be worth starting is not (FR-STORY-10). */
+function assertQuizLongEnough(questionCount: number): void {
+  if (questionCount === 0 || questionCount >= STORY_QUIZ_BOUNDS.min) return;
+  throw ApiError.conflict(
+    `A story quiz needs ${STORY_QUIZ_BOUNDS.min} to ${STORY_QUIZ_BOUNDS.max} questions, or none, before the story can be published. This one has ${questionCount}.`,
+    { code: "STORY_QUIZ_TOO_SHORT", questionCount },
+  );
+}
+
 export async function transitionStory(
   id: string,
   to: ContentStatus,
@@ -360,6 +370,7 @@ export async function transitionStory(
         assertTransition(current.status, to);
         if (to === "published") {
           assertLongEnough(current._count.pages);
+          assertQuizLongEnough(readStoryQuiz(current.quiz).length);
           assertAssetsRegistered(
             await readUnregisteredUrls([current.quiz], tx),
           );

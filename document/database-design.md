@@ -427,7 +427,7 @@ erDiagram
 | **QuizQuestion** | `quizId`, `format`, `definition Json`, `schemaVersion`, `sortOrder` | UK `(quizId, sortOrder)`, cascade on Quiz | 05 |
 | | `definition.difficulty`, `definition.hints` | **(spec 48)** optional payload fields within `schemaVersion` 1 — no column, no default written | 48 |
 | **QuizQuestionTranslation** | `questionId`, `language`, `audioAssetId?` | UK `(questionId, language)`, cascade on QuizQuestion | 05 |
-| **Story** | `slug UK`, `title`, `theme`, `gradeLevels[]`, `coverAssetId?`, `status`, `quiz` JSONB (up to 5 `QuizQuestionDefinition`, `[]` for none; answers are not stored) | — | 05 |
+| **Story** | `slug UK`, `title`, `theme`, `gradeLevels[]`, `coverAssetId?`, `status`, `quiz` JSONB (up to 5 `QuizQuestionDefinition`, `[]` for none; 3–5 or none to publish; answers are not stored) | — | 05 |
 | **StoryTranslation** | `storyId`, `language`, `title`, `moral?`, `titleAudioAssetId?` | UK `(storyId, language)`, cascade on Story | 25 |
 | | `moralAudioAssetId?` | FK → MediaAsset — the moral read aloud on the finish screen | 26 |
 | **StoryPage** | `storyId`, `sortOrder`, `illustrationAssetId?` | UK `(storyId, sortOrder)`, cascade on Story | 05 |

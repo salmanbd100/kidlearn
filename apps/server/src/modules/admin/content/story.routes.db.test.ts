@@ -176,6 +176,8 @@ describe("the admin story endpoints", () => {
             ...QUESTION,
             options: [{ ...first, image: { kind: "image", url } }, ...rest],
           },
+          QUESTION,
+          QUESTION,
         ],
       },
     });
@@ -221,6 +223,42 @@ describe("the admin story endpoints", () => {
       pageCount: 2,
     });
   });
+
+  it.each([
+    [0, 200],
+    [1, 409],
+    [2, 409],
+    [3, 200],
+    [5, 200],
+  ])(
+    "given %i quiz questions, answers a publish with %i",
+    async (questionCount, status) => {
+      const story = await createStory("kind-crow");
+      await prisma.story.update({
+        where: { id: story.id },
+        data: {
+          quiz: Array.from({ length: questionCount }, () => QUESTION),
+          pages: { create: [3, 4, 5, 6].map((sortOrder) => ({ sortOrder })) },
+        },
+      });
+
+      const res = await request(app)
+        .post(`${BASE}/${story.id}/transition`)
+        .send({ to: "published" });
+
+      expect(res.status).toBe(status);
+      if (status === 409) {
+        expect(res.body.error.details).toEqual({
+          code: "STORY_QUIZ_TOO_SHORT",
+          questionCount,
+        });
+      }
+      const stored = await prisma.story.findUniqueOrThrow({
+        where: { id: story.id },
+      });
+      expect(stored.status).toBe(status === 200 ? "published" : "draft");
+    },
+  );
 });
 
 const NEW_STORY = {

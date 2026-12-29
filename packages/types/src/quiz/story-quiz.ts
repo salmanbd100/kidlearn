@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { QuizQuestionSchema } from "./schemas.js";
 
-/** Questions in a story's quiz. A story with none ends after its last page. */
+/** Questions in a story's quiz. A draft may be saved with fewer than `min`; publishing needs `min` or none, and a story with none ends after its last page. */
 export const STORY_QUIZ_BOUNDS = { min: 3, max: 5 } as const;
 
 /** `Story.quiz`: about what the story said, in the order asked. It is practice, so no answer is recorded or rewarded. */

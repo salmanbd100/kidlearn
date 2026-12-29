@@ -228,7 +228,7 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-STORY-07 | Completing a story earns the child a small reward.                                             | [MVP] |
 | FR-STORY-08 | MVP launches with a starter library of **20 stories**.                                         | [MVP] |
 | FR-STORY-09 | Turning a story page makes no sound. Added 2026-12-30. | [MVP] |
-| FR-STORY-10 | After the last page the child can answer 3–5 questions about what the story said and what it teaches. It is practice: answers are not recorded and earn nothing. Added 2026-12-30. | [MVP] |
+| FR-STORY-10 | After the last page the child can answer 3–5 questions about what the story said and what it teaches. A story may have no quiz, but one with only 1 or 2 questions cannot be published. It is practice: answers are not recorded and earn nothing. Added 2026-12-30. | [MVP] |
 
 ### 5.9 Gamification & Rewards (FR-GAM)
 

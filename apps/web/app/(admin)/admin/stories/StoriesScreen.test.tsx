@@ -301,6 +301,23 @@ describe("StoriesScreen", () => {
     expect(screen.getByLabelText("Theme")).toHaveValue("Kindness");
   });
 
+  it("keeps an unsaved story and question when Escape is pressed", async () => {
+    render(<StoriesScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "New story" }));
+    type("Title (English)", "Half written");
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByLabelText("Title (English)")).toHaveValue(
+      "Half written",
+    );
+
+    click("Add question");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(
+      screen.getByRole("heading", { name: "New question" }),
+    ).toBeInTheDocument();
+  });
+
   it("does not offer to edit a published story", async () => {
     api.fetchStory.mockResolvedValue({
       ok: true,

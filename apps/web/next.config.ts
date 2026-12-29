@@ -21,12 +21,15 @@ const DEV_PLACEHOLDER_PATTERN = {
   hostname: "placehold.co",
 } as const;
 
-/** Hosts `next/image` may load from: the two above plus comma-separated origins in `MEDIA_ASSET_HOSTS`. */
+/** Where the CMS uploads pictures. Listed outside production only, where `MEDIA_ASSET_HOSTS` is easily left unset; deployments set it. */
+const DEV_UPLOADS_PATTERN = new URL("https://res.cloudinary.com/**");
+
+/** Hosts `next/image` may load from: the ones above plus comma-separated origins in `MEDIA_ASSET_HOSTS`. */
 function mediaRemotePatterns(): RemotePatterns {
   const defaults: RemotePatterns =
     process.env.NODE_ENV === "production"
       ? [GOOGLE_AVATAR_PATTERN]
-      : [GOOGLE_AVATAR_PATTERN, DEV_PLACEHOLDER_PATTERN];
+      : [GOOGLE_AVATAR_PATTERN, DEV_PLACEHOLDER_PATTERN, DEV_UPLOADS_PATTERN];
 
   const configured = process.env.MEDIA_ASSET_HOSTS?.trim();
   if (!configured) return defaults;

@@ -43,7 +43,7 @@ pnpm content:load content/drafts/<slug>.json
 
 **A story can also be written or corrected by hand:** local admin panel → **Stories** → **New story**, or open a draft →
 **Edit**. It has the text in both languages, the cover, a picture for each page, buttons to add, remove and move pages,
-and the quiz asked after the last page. Every picture is uploaded in the form where it is used and shown there at once. A draft can be saved with fewer than 6 pages, but not published. An edit made there is not
+and the quiz asked after the last page. Every picture is uploaded in the form where it is used and shown there at once. A draft can be saved with fewer than 6 pages or 3 questions, but not published; a story with no quiz can be. An edit made there is not
 copied back to the story's file.
 
 Better input makes a better lesson: name the chapter, and paste what the NCTB book says — its method, its terms in

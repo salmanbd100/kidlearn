@@ -168,7 +168,7 @@ arrive as drafts: read them, play them, and publish them there. The steps are in
 next push of that item, so make it locally.
 
 A story can also be created or edited by hand under **Stories**, with the text in both languages, a picture for each
-page and a quiz for the end. It needs 6 to 8 pages before it can be published.
+page and a quiz for the end. It needs 6 to 8 pages, and a quiz of 3 to 5 questions or none, before it can be published.
 
 ### 4.5 What an admin cannot do
 

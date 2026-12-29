@@ -371,7 +371,7 @@ const STORY_BODY_NOTES = [
   "",
   "**`pages` is the whole book, in reading order**, 1 to 8 of them. A draft may be short, but publishing needs at least 6.",
   "",
-  "`quiz` is the whole quiz asked after the last page, up to 5 questions in the quiz editor's format; an empty list removes it. Publishing is refused while a question links a picture or clip the media library does not hold (`UNREGISTERED_ASSET`).",
+  "`quiz` is the whole quiz asked after the last page, up to 5 questions in the quiz editor's format; an empty list removes it. A draft may have fewer than 3, but publishing needs 3 to 5 or none (`STORY_QUIZ_TOO_SHORT`). Publishing is also refused while a question links a picture or clip the media library does not hold (`UNREGISTERED_ASSET`).",
 ].join("\n");
 
 const STORY_ROUTES: RouteDoc[] = [
@@ -494,7 +494,7 @@ const STORY_ROUTES: RouteDoc[] = [
         ...GUARD_RESPONSES,
         "404": NOT_FOUND_RESPONSE,
         "409": errorResponse(
-          'The hop is not in the matrix above (`code: "INVALID_TRANSITION"`, with `from`, `to` and `allowed`), or the story has fewer than 6 pages and cannot be published (`code: "STORY_TOO_SHORT"`).',
+          'The hop is not in the matrix above (`code: "INVALID_TRANSITION"`, with `from`, `to` and `allowed`), the story has fewer than 6 pages (`code: "STORY_TOO_SHORT"`), its quiz has 1 or 2 questions (`code: "STORY_QUIZ_TOO_SHORT"`, with `questionCount`), or a quiz question links a file the media library does not hold (`code: "UNREGISTERED_ASSET"`, with `urls`).',
           ["CONFLICT"],
         ),
       },
