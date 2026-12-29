@@ -38,6 +38,8 @@ const REQUIRED_LOCALE_FIELDS = [
 
 export interface LessonFormProps {
   existing?: AdminLesson;
+  /** What a new row starts ticked with. */
+  defaultGradeLevels?: GradeLevelValue[];
   topicId?: string;
   isBusy: boolean;
   error?: string;
@@ -47,6 +49,7 @@ export interface LessonFormProps {
 
 export function LessonForm({
   existing,
+  defaultGradeLevels = [],
   topicId,
   isBusy,
   error,
@@ -58,7 +61,7 @@ export function LessonForm({
   const [slug, setSlug] = useState(existing?.slug ?? "");
   const [title, setTitle] = useState(existing?.title ?? "");
   const [gradeLevels, setGradeLevels] = useState<GradeLevelValue[]>(
-    existing?.gradeLevels ?? [],
+    existing?.gradeLevels ?? defaultGradeLevels,
   );
   const [concepts, setConcepts] = useState(
     (existing?.conceptsIntroduced ?? []).join(", "),

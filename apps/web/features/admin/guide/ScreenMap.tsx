@@ -9,7 +9,7 @@ import { type ReactNode, useState } from "react";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { swapTransition } from "./guide-sections";
 
-type RegionId = "header" | "cascade" | "detail" | "parts";
+type RegionId = "header" | "filters" | "cascade" | "detail" | "parts";
 
 const REGIONS: { id: RegionId; title: string; body: string }[] = [
   {
@@ -18,9 +18,14 @@ const REGIONS: { id: RegionId; title: string; body: string }[] = [
     body: "How this works opens this guide. Refresh reloads the tree when someone else is editing.",
   },
   {
+    id: "filters",
+    title: "Class and drafts",
+    body: "The screen starts on Class 1; pick another class, or All classes. Drafts only leaves just the rows that are drafts or have one inside. Your place is remembered until you close the tab.",
+  },
+  {
     id: "cascade",
     title: "Subjects → Topics → Lessons",
-    body: "Pick a subject and its topics appear; pick a topic and its lessons appear. New in a column is greyed out until the column to its left has a selection. Drag the grip to reorder — that order is what a child sees.",
+    body: "Pick a subject and its topics appear; pick a topic and its lessons appear. New in a column is greyed out until the column to its left has a selection. Drag the grip to reorder — that order is what a child sees, in every class the row belongs to.",
   },
   {
     id: "detail",
@@ -89,6 +94,13 @@ export function ScreenMap() {
             <FakeButton>How this works</FakeButton>
             <FakeButton>Refresh</FakeButton>
           </span>
+        </Region>
+
+        <Region {...region("filters")} className="flex flex-wrap gap-1.5 p-3">
+          <FakeButton isPrimary>Class 1</FakeButton>
+          <FakeButton>Class 2</FakeButton>
+          <FakeButton>All classes</FakeButton>
+          <FakeButton>Drafts only</FakeButton>
         </Region>
 
         <Region

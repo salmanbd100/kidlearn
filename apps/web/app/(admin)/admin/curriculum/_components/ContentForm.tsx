@@ -40,6 +40,8 @@ type Existing = AdminSubject | AdminTopic;
 export interface ContentFormProps {
   resource: NameOnlyResource;
   existing?: Existing;
+  /** What a new row starts ticked with. */
+  defaultGradeLevels?: GradeLevelValue[];
   subjectId?: string;
   /** The subjects on the page, so the form can say when a picture is already taken. */
   subjects?: AdminSubject[];
@@ -76,6 +78,7 @@ function initialLook(existing: Existing | undefined): SubjectLook {
 export function ContentForm({
   resource,
   existing,
+  defaultGradeLevels = [],
   subjectId,
   subjects = [],
   isBusy,
@@ -90,7 +93,7 @@ export function ContentForm({
     bn: existing?.translations.bn ?? "",
   });
   const [gradeLevels, setGradeLevels] = useState<GradeLevelValue[]>(
-    existing?.gradeLevels ?? [],
+    existing?.gradeLevels ?? defaultGradeLevels,
   );
   const [look, setLook] = useState(() => initialLook(existing));
   const [character, setCharacter] = useState(() =>
