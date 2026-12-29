@@ -1,6 +1,6 @@
 ---
 name: create-content
-description: Use when writing kidlearn learning content — a lesson, its explainer cards, activity and quiz, or a story — for the local database, or when adding a new subject or drawing a subject's home-page card. Trigger on "write a lesson", "create content", "make a quiz", "new story", "add a Class 2 maths lesson", "new subject", "add a subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
+description: Use when writing kidlearn learning content — lessons from a textbook the owner gives, continuing a book in a later session, a lesson, its explainer cards, activity and quiz, or a story — for the local database, or when adding a new subject or drawing a subject's home-page card. Trigger on "create the content for this book", "continue the content", "make the next lesson", "what is done and what is next", "write a lesson", "create content", "make a quiz", "new story", "add a Class 2 maths lesson", "new subject", "add a subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
 ---
 
 # Create kidlearn content
@@ -8,6 +8,9 @@ description: Use when writing kidlearn learning content — a lesson, its explai
 You write one JSON file, load it into the **local** database as a draft, check it, and hand it to the owner. The whole
 journey, and what happens after you, is in
 [`document/content-authoring-playbook.md`](../../../document/content-authoring-playbook.md).
+
+**Making content from a textbook, or asked to "continue" or "make the next lesson"? Follow
+[`textbook-lessons.md`](textbook-lessons.md) first.** It finds what is already done and what comes next, across sessions.
 
 **A new subject, or a new class for one, starts with its cards:** follow [`subject-cards.md`](subject-cards.md) first.
 
@@ -21,8 +24,10 @@ journey, and what happens after you, is in
 
 ## Steps
 
-1. **Find the place.** The playbook's §3 lists every subject and topic slug, §4 the planned lessons, §5 the
-   planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel.
+1. **Find the place.** For a textbook lesson it is in [`document/content-plan.md`](../../../document/content-plan.md). For
+   anything else, the playbook's §3 lists every subject and topic slug, §4 the planned lessons, §5 the
+   planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel. (A planned textbook topic that is only missing from the
+   database is not a reason to stop; see `textbook-lessons.md`.)
    If it needs a new subject, do [`subject-cards.md`](subject-cards.md) before any lesson.
 2. **Read the class rules** in `apps/server/src/scripts/content/class-rules.ts`. A lesson for several classes is held to
    the youngest one's.

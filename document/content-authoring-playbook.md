@@ -21,6 +21,16 @@ is the only full copy of unpublished work: back it up ([§7](#7-back-up-the-loca
 
 ## 1. Write a lesson or story
 
+**From a textbook:** attach the book (both editions if you have them) and say:
+
+> Use the create-content skill. Continue the Class 1 maths book.
+
+A book takes many sessions. Claude first runs `node .claude/skills/create-content/status.mjs`, which compares
+[`content-plan.md`](./content-plan.md) with your local database, tells you what is done, and makes what comes next. You can
+run it too. You approve each chapter's brief and any new drawings, and create each chapter's topic in the admin panel.
+
+**Anything else:**
+
 Start the site (`docker compose up -d postgres`, then `pnpm dev`), open Claude Code in the repository, and ask:
 
 > Use the create-content skill. Write a Class 2 maths lesson on adding two-digit numbers with carrying.
@@ -81,6 +91,9 @@ creates the five NCTB subjects, KidLearn's own General Knowledge, and every topi
 topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes. A new **subject** also
 needs a home-page card drawn for each of its classes: `.claude/skills/create-content/subject-cards.md`.
 
+**A class and subject with a book in [`content-plan.md`](./content-plan.md) uses that plan's topics instead**, one per
+chapter, and not the wide topics below. Class 1 Mathematics is the first.
+
 **Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that
 class's NCTB textbook, and use the book's own chapter name in Bangla.
@@ -114,6 +127,8 @@ sharing, respect, hygiene and safety live in Bangladesh & Global Studies and in 
 ---
 
 ## 4. The lesson plan — 35 lessons, phase 1
+
+**Where [`content-plan.md`](./content-plan.md) has a book for the class and subject, follow that and skip the row here.**
 
 One lesson per topic per class. Each row is a ready **lesson focus** — give it to Claude Code as the focus.
 The "then" column is how the topic continues once phase 1 is live and tested.
@@ -269,7 +284,8 @@ Then do the same here, or the next push publishes it again.
 docker exec kidlearn-postgres pg_dump -U postgres -Fc kidlearn > ~/kidlearn-local-$(date +%F).dump
 ```
 
-Keep the file outside the repository. Everything already pushed is also in production, and in its nightly backup.
+Keep the file outside the repository. Copy `content/drafts/` there too: the chapter briefs, the lesson files and the drawing kit are
+not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
 
 ---
 
