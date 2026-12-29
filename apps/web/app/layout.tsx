@@ -1,7 +1,7 @@
 import { toLocale } from "@kidlearn/i18n";
 import { A11Y_BOOTSTRAP_SCRIPT } from "@kidlearn/ui";
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Inter, Noto_Sans_Bengali, Nunito } from "next/font/google";
+import { Baloo_Da_2, Inter, Noto_Sans_Bengali, Nunito } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/shared/components/Providers";
@@ -9,8 +9,9 @@ import { WebAnalytics } from "@/shared/components/WebAnalytics";
 import { LOCALE_COOKIE_NAME } from "@/shared/lib/locale";
 import "./globals.css";
 
-const fredoka = Fredoka({
-  variable: "--font-fredoka",
+// It draws Bengali as well; that file is not preloaded, for the reason given at `notoSansBengali`.
+const balooDa = Baloo_Da_2({
+  variable: "--font-baloo-da",
   subsets: ["latin"],
   display: "swap",
 });
@@ -34,7 +35,7 @@ const notoSansBengali = Noto_Sans_Bengali({
 });
 
 const fontVariables = [
-  fredoka.variable,
+  balooDa.variable,
   nunito.variable,
   inter.variable,
   notoSansBengali.variable,

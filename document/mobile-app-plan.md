@@ -231,7 +231,7 @@ Every web dependency that cannot cross to native, and its replacement:
 | Web (`apps/web`) | Mobile (`apps/mobile`) | Note |
 | --- | --- | --- |
 | `next` App Router | `expo-router` | File-based; route groups behave similarly. |
-| `next/font` | `expo-font` | Fredoka, Nunito, Inter loaded at boot behind the splash screen. |
+| `next/font` | `expo-font` | Baloo Da 2, Nunito, Inter loaded at boot behind the splash screen. |
 | Tailwind CSS v4 (`@theme`) | `nativewind@4` + `tailwind.config.js` (Tailwind 3.4) | Two Tailwind majors coexist because they are separate apps with separate configs. |
 | `motion` | `react-native-reanimated` | Optionally `moti` for a Motion-like declarative API. |
 | `@dnd-kit/core` | `react-native-gesture-handler` + Reanimated | Drag-drop, match and drag-answer are hand-built. Biggest single porting cost. |
@@ -565,7 +565,7 @@ merged first (§3.3); none of 42–49 has started as of 2026-12-16.
 | # | Feature | Requirement IDs | Depends on | Est. |
 | --- | --- | --- | --- | --- |
 | M01 | `apps/mobile` Expo scaffold: expo-router, TypeScript, Metro for pnpm workspaces (one React per bundle), Biome import restrictions (no admin contracts, no `site` strings), `typecheck`/`test` in Turbo and CI `gates`, dev-client build running on a device | §7.1, NFR-SCALE-03 | — | 3–4h |
-| M02 | Native scales added to `packages/tokens`; NativeWind v4 + ThemeProvider (kid/parent) + `expo-font` (Fredoka/Nunito/Inter) + type scale with the 18px kid body floor | design.md §2–4, NFR-A11Y-02 | M01, web 43 | 3–4h |
+| M02 | Native scales added to `packages/tokens`; NativeWind v4 + ThemeProvider (kid/parent) + `expo-font` (Baloo Da 2/Nunito/Inter) + type scale with the 18px kid body floor | design.md §2–4, NFR-A11Y-02 | M01, web 43 | 3–4h |
 | M03 | Wire i18next + `expo-localization` over the existing `packages/i18n`; **verify `Intl` for `bn` on Android Hermes**, polyfill if needed; `lib/format.ts` | FR-I18N-01..03 | M01 | 2–3h |
 | M04 | `lib/api-client.ts`: typed client over `packages/types`, `{ data } \| { error }` envelope, the §4.3 cross-cutting handlers (401, consent, no active child, 429), retry/backoff, offline states, NetInfo, no-`Origin` write checked on a device | §4.3, §7.5, NFR-PERF-04 | M01 | 3–4h |
 | M05 | Native primitives: BigButton, IconTile, Card, Sheet, ReadAloudButton, safe-area layout, reduced-motion hook, a11y label conventions; kid targets ≥48 | NFR-A11Y-01..06 | M02, web 43 | 2–3h |

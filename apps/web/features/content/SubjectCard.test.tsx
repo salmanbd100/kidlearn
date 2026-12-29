@@ -97,6 +97,22 @@ describe("SubjectCard", () => {
     expect(screen.getByText("অ")).toBeInTheDocument();
   });
 
+  it("ticks off one mark for each finished lesson", () => {
+    renderCard();
+
+    expect(screen.getAllByTestId("progress-done")).toHaveLength(2);
+  });
+
+  it("shows a bar once there are too many lessons to count", () => {
+    renderCard({ ...BANGLA, lessonsTotal: 20, lessonsDone: 5 });
+
+    expect(screen.queryAllByTestId("progress-done")).toHaveLength(0);
+    expect(screen.getByTestId("progress-bar").firstElementChild).toHaveStyle({
+      transform: "scaleX(0.25)",
+    });
+    expect(screen.getByText("5 of 20 done")).toBeInTheDocument();
+  });
+
   it("says a subject with no lessons is coming soon, and is not a button", () => {
     renderCard({ ...BANGLA, lessonsTotal: 0, lessonsDone: 0 });
 

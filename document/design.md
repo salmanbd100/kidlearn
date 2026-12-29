@@ -149,11 +149,11 @@ colour given in brackets.
 
 | Role | Family | Token | Notes |
 | --- | --- | --- | --- |
-| **Kid display / headings** | **Fredoka** (variable) | `--font-display` | Rounded, friendly, high personality. Headings & big numbers in the Student Portal. |
+| **Kid display / headings** | **Baloo Da 2** (variable) | `--font-display` | Rounded, sturdy, and draws Bangla and English alike, so headings have one voice in both. Student Portal and public site. *Revised 2026-12-30 — was Fredoka.* |
 | **Body (shared)** | **Nunito** (variable) | `--font-body` | Rounded humanist sans, excellent legibility, wide language coverage. Default for all reading text. |
 | **UI / dense data (parent & admin)** | **Inter** (variable) | `--font-ui` | Tight, neutral, great at small sizes and in tables/forms. |
 | **Mono** | **JetBrains Mono** | `--font-mono` | Code, IDs, debug surfaces. Loaded by the `(admin)` layout only; elsewhere `--font-mono` falls back to the system mono stack. |
-| **Bangla (all roles)** | **Noto Sans Bengali** | — | Fredoka, Nunito and Inter have no Bengali glyphs, so under `lang="bn"` every family above is prefixed with it (`globals.css`). |
+| **Bangla (body, UI)** | **Noto Sans Bengali** | — | Nunito and Inter have no Bengali glyphs, so under `lang="bn"` both are prefixed with it (`globals.css`). |
 | **Dyslexia-friendly** | **OpenDyslexic** | — | An in-app setting (NFR-A11Y-04): `.dyslexia-font` on `<html>` swaps the display, body and UI families. The font files go in `apps/web/public/fonts/`; until they are there, the chain falls through to Comic Sans MS. |
 
 Load via `next/font` (self-hosted, no layout shift) in `apps/web/app/layout.tsx`. Always declare a
@@ -188,6 +188,7 @@ utilities that exist — write them with Tailwind's scale or `clamp()` (§6), an
 
 - Max line length **~66 characters** for paragraphs; on kid surfaces aim shorter (~45–60) — an
   explainer card body is ≤60 words.
+- `font-display` is weight 700 by default (`globals.css`); a `font-*` utility overrides it.
 - Headings use `--font-display` on kid surfaces, `--font-ui` (Inter) on parent surfaces.
 - Letter-spacing: slightly tight on display (`-0.01em`), default on body.
 - Never justify; left-align (or start-align for RTL locales).
@@ -444,17 +445,28 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   reduced motion it is a cross-fade. Nothing on a card loops.
 - **Focus:** a new card moves focus to its title (`useFocusWhenDropped`, §7).
 
+### Top of home
+
+- A full-width scene of sky and hills (`HomeScenery`, game art) behind the greeting, the rewards and the next lesson.
+  It is still, and high contrast removes it.
+- **The next lesson is one button:** its picture in an ink frame, its title, and a sunshine Play pill (≥64px) that
+  takes the whole width on a phone. The subjects come below, as the second choice.
+
 ### Subject card (home)
 
-- A white card: a drawing made for the child's class, with the subject's name and "2 of 5 done" under it.
+- A tile in a pale wash of the subject's own colour (28% in white, `subjectTileStyle`): a drawing made for the child's
+  class, the subject's name, and its progress. *Revised 2026-12-30 — was a white card.*
+- **Progress:** one mark per lesson, ticked when finished, or a bar beyond six; always with "2 of 5 done" in words.
+- **The tile lays itself out by its own width** (container query): picture on top when narrow, beside the words when wide.
+- High contrast drops the wash for a plain card with a border.
 - **Every class has its own place, shared by all its subjects,** as a pale one-colour backdrop: Class 1 a village home,
   Class 2 a market stall, Class 3 a river, Class 4 a fair, Class 5 a city. In front of it stands one idea from the
   subject, in ink, white and the subject's own colour softened to one accent. No two cards in the app are alike. The
   drawings are SVG in `apps/web/features/content/subject-art/`.
 - **Not drawn yet:** the class's place with the subject's plain icon on a disc, so a new subject is never blank. How to
   draw one: `.claude/skills/create-content/subject-cards.md`.
-- Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two until `lg`,
-  then sit four in a row. On a phone held sideways (`short`) four also take one row, so a card never fills the screen.
+- Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two.
+  On a phone held sideways (`short`) four take one row, so a card never fills the screen.
 - **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** the same
   drawing, no shadow, "Coming soon" under the name, and not a button. *Revised 2026-12-29 — was drained of colour.*
 

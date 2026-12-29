@@ -119,7 +119,7 @@
    token's value into the utility, so redefining `--font-body` down the tree would do nothing; pointing
    the theme key at `--family-*` lets the utility re-resolve per element. */
 :root {
-  --family-display: var(--font-fredoka);
+  --family-display: var(--font-baloo-da);
   --family-body: var(--font-nunito);
   --family-ui: var(--font-inter);
   --family-mono: var(--font-jetbrains-mono);

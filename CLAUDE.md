@@ -196,7 +196,7 @@ sees is generated live (FR-AI-16).
 - Use semantic tokens (`bg-primary`, `text-foreground`) — never raw hex or brand hues.
 - Build components with **`cva`** (class-variance-authority) + `cn()` from `@kidlearn/ui/lib/cn`.
 - Animation via **Motion** (`motion` package). Always check `prefers-reduced-motion`. Animate only `transform` and `opacity`.
-- Fonts: `--font-display` (Fredoka) for kid headings, `--font-body` (Nunito) for body, `--font-ui` (Inter) for parent UI. Load via `next/font`.
+- Fonts: `--font-display` (Baloo Da 2, English and Bangla) for kid headings, `--font-body` (Nunito) for body, `--font-ui` (Inter) for parent UI. Load via `next/font`.
 - All strings go through `i18next` — no hard-coded user-facing text. The JSON lives in `packages/i18n/locales/{en,bn}/`, one file per namespace (`common`, `student`, `parent`, `lesson`, `site`); a key in one locale and not the other fails `@kidlearn/i18n`'s parity test.
 
 ## Workspace wiring
