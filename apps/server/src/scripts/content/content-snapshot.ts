@@ -101,6 +101,7 @@ export interface StoryFields {
       timings: Prisma.JsonValue;
     }>;
   }[];
+  quiz: Prisma.JsonValue;
 }
 
 export interface MediaFields {
@@ -279,6 +280,7 @@ export async function readContent(db: Reader): Promise<ContentSnapshot> {
             timings: one.narrationTimings,
           })),
         })),
+        quiz: row.quiz,
       },
     })),
     media,

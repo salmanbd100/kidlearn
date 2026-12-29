@@ -90,4 +90,13 @@ describe("checkDraft", () => {
       problemsOf({ ...story, pages: story.pages.slice(0, 5) }),
     ).toHaveLength(1);
   });
+
+  it("takes a story without a quiz, and refuses one that is too short", () => {
+    const { quiz = [], ...story } = exampleStory();
+
+    expect(problemsOf(story)).toEqual([]);
+    expect(problemsOf({ ...story, quiz: quiz.slice(0, 2) })).toEqual([
+      "quiz: a story quiz has 3 to 5 questions",
+    ]);
+  });
 });

@@ -405,6 +405,7 @@ async function saveStory(
     theme: draft.theme,
     gradeLevels: draft.gradeLevels,
     coverAssetId: assetIdOf(draft.cover),
+    quiz: draft.quiz ?? [],
   };
   const story = existing
     ? await tx.story.update({ where: { id: existing.id }, data })

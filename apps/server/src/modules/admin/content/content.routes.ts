@@ -16,6 +16,8 @@ import {
   LessonCreateSchema,
   LessonUpdateSchema,
   ReorderSchema,
+  StoryCreateSchema,
+  StoryUpdateSchema,
   SubjectCreateSchema,
   SubjectUpdateSchema,
   TopicCreateSchema,
@@ -44,9 +46,11 @@ import {
 import {
   type AdminStoryDto,
   type AdminStorySummaryDto,
+  createStory,
   getStory,
   listStories,
   transitionStory,
+  updateStory,
 } from "./story.service.js";
 
 export const adminContentRouter = Router();
@@ -227,7 +231,7 @@ mountResource(
   { create: createLesson, read: getLesson, update: updateLesson },
 );
 
-// Read and publish only: a story's text is written with `content:load`, which replaces it as a whole.
+// Not `mountResource`: a story carries no `updatedBy` to stamp and has no sibling order.
 adminContentRouter.get("/stories", async (_req, res, next) => {
   try {
     const payload: SuccessEnvelope<AdminStorySummaryDto[]> = {
@@ -238,6 +242,36 @@ adminContentRouter.get("/stories", async (_req, res, next) => {
     next(error);
   }
 });
+
+adminContentRouter.post(
+  "/stories",
+  validate({ body: StoryCreateSchema }),
+  async (req, res, next) => {
+    try {
+      const payload: SuccessEnvelope<AdminStoryDto> = {
+        data: await createStory(req.body),
+      };
+      res.status(201).json(payload);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminContentRouter.patch(
+  "/stories/:id",
+  validate({ params: AdminContentIdParamsSchema, body: StoryUpdateSchema }),
+  async (req, res, next) => {
+    try {
+      const payload: SuccessEnvelope<AdminStoryDto> = {
+        data: await updateStory(idParam(req), req.body),
+      };
+      res.json(payload);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 adminContentRouter.get(
   "/stories/:id",

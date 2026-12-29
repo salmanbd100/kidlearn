@@ -52,11 +52,13 @@ The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": 
 | `activity` | one of `drag_drop`, `trace`, `match`, `puzzle`, with an `instruction` | `activity/schemas.ts` |
 | `quiz` | 8–12 questions (the class sets the minimum), enough in each difficulty, each with 1–2 hints of 140 characters at most | `quiz/schemas.ts`, `quiz/pool.ts` |
 
-**Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, optional `cover` and page `picture`.
+**Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, optional `cover` and page `picture`, and a
+`quiz` of 3–5 questions. Ask what the story said, then what it teaches, answerable from the pages alone. Hints follow the
+lesson rules, and the right answer moves about.
 
 **Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or
-story: one idea, a pale background, dark line, one soft accent, nothing decorative. Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that is already in the
-media library by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
+story: one idea, a pale background, dark line, one soft accent, nothing decorative. Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that was uploaded
+before by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
 needed and there is none, leave it out where the schema allows it and give the owner the guide's brief for it.
 
 **Audio.** Leave it out. There is no narration for now.

@@ -41,6 +41,11 @@ pnpm content:load content/drafts/<slug>.json
   **use the production Cloudinary account locally for content you will push**.
 - It refuses any database that is not on this computer.
 
+**A story can also be written or corrected by hand:** local admin panel → **Stories** → **New story**, or open a draft →
+**Edit**. It has the text in both languages, the cover, a picture for each page, buttons to add, remove and move pages,
+and the quiz asked after the last page. Every picture is uploaded in the form where it is used and shown there at once. A draft can be saved with fewer than 6 pages or 3 questions, but not published; a story with no quiz can be. An edit made there is not
+copied back to the story's file.
+
 Better input makes a better lesson: name the chapter, and paste what the NCTB book says — its method, its terms in
 English and Bangla — if you have it to hand.
 
@@ -185,21 +190,35 @@ you build the image library once, early.
 
 ---
 
-## 5. Stories — 6, phase 1
+## 5. Stories — 15, three per class
 
-Stories carry the morals that used to be Social Skills. A story belongs to no subject. Reuse the
-familiar jungle, ocean and space characters across stories.
+Stories carry the morals that used to be Social Skills. A story belongs to no subject. Most are shared with the class
+above, so Class 1 sees three stories and every other class six. Reuse the familiar jungle, ocean and space characters
+across stories.
 
-| Setting | Theme | Classes | Pages | Ties to |
-| --- | --- | --- | --- | --- |
-| Jungle | Taking turns on the swing makes playtime fun for everyone | 1, 2 | 6–8 | sharing |
-| Jungle | Telling the truth after breaking a friend's clay pot | 2, 3 | 6–8 | honesty |
-| Ocean | Counting shells with a friend and sharing them fairly | 1, 2 | 6–8 | Numbers, division |
-| Ocean | Helping a lost little crab find its way home | 1, 2 | 6–8 | kindness |
-| Space | A curious robot learns why plants need sunlight and water | 2, 3 | 6–8 | Plants |
-| Space | Trying again after the model rocket falls over | 2, 3 | 6–8 | perseverance |
+| Story | What happens | Theme | Classes |
+| --- | --- | --- | --- |
+| The vine swing | Moni the monkey learns to share her swing with Tutu the squirrel | taking turns | 1, 2 |
+| The lost little crab | Doli the dolphin and Tuki the turtle follow clues to Kuti the crab's home | kindness | 1, 2 |
+| Ten shells | Tuki and Kuti work out how to split ten shells fairly | fair sharing, counting | 1, 2 |
+| The broken clay pot | Bholu the bear cub breaks Moni's pot, hides it, then owns up | honesty | 2, 3 |
+| The new girl | Runa, a shy new pupil, is left out until Shimu asks her to play | welcoming others | 2, 3 |
+| The rocket that fell over | Nila and Bip the robot's model rocket keeps falling, and each fall teaches something | trying again | 2, 3 |
+| The robot and the sad plant | Bip the robot tests why a plant is wilting | curiosity, plants | 3, 4 |
+| The kite in the tall tree | Friends find a safe way to get a kite down | safety, asking for help | 3, 4 |
+| Tuntuni | A gentle version of the Bengali folk tale about a clever little bird | wit over strength | 3, 4 |
+| The honest woodcutter | The classic tale, retold beside a Bangladeshi river | honesty when it costs you | 4, 5 |
+| The missing library book | The class blames one boy until two friends check the facts | fairness, evidence | 4, 5 |
+| The green pond | Children find out why their pond turned green | clean water, teamwork | 4, 5 |
+| Rokeya by candlelight | Begum Rokeya learns in secret, then opens a school | perseverance | 5 |
+| The man who listened to plants | Jagadish Chandra Bose shows that plants respond to the world | scientific curiosity | 5 |
+| The school fair stall | Friends plan costs, prices and profit for a stall | planning, money | 5 |
 
-Class 1 pages carry 1–3 short sentences; Class 3 pages 3–5. One illustration per page.
+Every story has 6–8 pages, one illustration per page, and is written for the youngest class it is shown to. Class 1
+pages carry 1–3 short sentences; Class 3 pages 3–5; Class 5 pages about 35 words, so the text and picture fit a phone.
+Check every fact in a story about a real person against two sources.
+
+**Order to write them in:** finish Class 1 with its pictures first, then go up a class at a time.
 
 ---
 

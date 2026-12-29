@@ -7,7 +7,6 @@ export const ADMIN_ROUTES = {
   parents: "/admin/parents",
   curriculum: "/admin/curriculum",
   stories: "/admin/stories",
-  media: "/admin/media",
   badges: "/admin/badges",
   guide: "/admin/guide",
 } as const;
@@ -30,7 +29,6 @@ export const ADMIN_NAV_GROUP_LABELS: Record<AdminNavGroup, string> = {
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: ADMIN_ROUTES.curriculum, label: "Curriculum", group: "content" },
   { href: ADMIN_ROUTES.stories, label: "Stories", group: "content" },
-  { href: ADMIN_ROUTES.media, label: "Media", group: "content" },
   { href: ADMIN_ROUTES.badges, label: "Badges", group: "content" },
   { href: ADMIN_ROUTES.analytics, label: "Analytics", group: "insights" },
   { href: ADMIN_ROUTES.parents, label: "Parents", group: "insights" },

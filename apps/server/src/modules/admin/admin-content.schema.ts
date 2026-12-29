@@ -3,6 +3,8 @@ import {
   ExplainerSchema,
   GradeLevelSchema,
   PaletteSchema,
+  STORY_PAGE_BOUNDS,
+  StoryQuizSchema,
   SubjectIconSchema,
 } from "@kidlearn/types";
 import { z } from "zod";
@@ -107,6 +109,38 @@ export const LessonCreateSchema = z
   })
   .strict();
 
+const storyText = (max: number) => {
+  const text = z.string().trim().min(1).max(max);
+  return z.object({ en: text, bn: text }).strict();
+};
+
+const StoryPageCreateSchema = z
+  .object({
+    illustrationAssetId: z.string().uuid().nullable().optional(),
+    text: storyText(1000),
+  })
+  .strict();
+
+const StoryPageUpdateSchema = StoryPageCreateSchema.extend({
+  /** An existing page. Omitted for a new one. */
+  id: z.string().uuid().optional(),
+}).strict();
+
+export const StoryCreateSchema = z
+  .object({
+    slug: SlugSchema,
+    theme: z.string().trim().min(1).max(200),
+    gradeLevels: GradeLevelsSchema,
+    coverAssetId: z.string().uuid().nullable().optional(),
+    title: storyText(200),
+    moral: storyText(500),
+    /** In reading order. A short draft may be saved; publishing asks for `STORY_PAGE_BOUNDS.min`. */
+    pages: z.array(StoryPageCreateSchema).min(1).max(STORY_PAGE_BOUNDS.max),
+    /** The whole quiz, in the order asked. An empty list removes it. */
+    quiz: StoryQuizSchema.optional(),
+  })
+  .strict();
+
 // The create shape, all optional, minus parent pointers: moving content between parents is a separate operation.
 const atLeastOneField = <TSchema extends z.ZodTypeAny>(schema: TSchema) =>
   // Cast: refine's z.infer<TSchema> is unresolved while TSchema is generic; every caller passes a
@@ -127,6 +161,18 @@ export const LessonUpdateSchema = atLeastOneField(
   LessonCreateSchema.omit({ topicId: true }).partial().strict(),
 );
 
+/** `content:load` finds a story by its slug, so the slug is fixed once created. */
+const StoryUpdateFieldsSchema = StoryCreateSchema.omit({ slug: true })
+  .extend({
+    pages: z.array(StoryPageUpdateSchema).min(1).max(STORY_PAGE_BOUNDS.max),
+  })
+  .partial()
+  .strict();
+
+export const StoryUpdateSchema = atLeastOneField(StoryUpdateFieldsSchema);
+
+export type StoryCreateBody = z.infer<typeof StoryCreateSchema>;
+export type StoryUpdateBody = z.infer<typeof StoryUpdateFieldsSchema>;
 export type SubjectCreateBody = z.infer<typeof SubjectCreateSchema>;
 export type TopicCreateBody = z.infer<typeof TopicCreateSchema>;
 export type LessonCreateBody = z.infer<typeof LessonCreateSchema>;

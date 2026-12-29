@@ -72,6 +72,7 @@ function story(
       narrationUrl: `/dev/sharing-monkey-${pageNumber}.en.mp3`,
       narrationTimings: null,
     })),
+    quiz: [],
     completed: false,
     ...overrides,
   };
@@ -284,14 +285,13 @@ describe("sound", () => {
     expect(audio.play).not.toHaveBeenCalled();
   });
 
-  it("rustles once for each page turned, and not on arrival", async () => {
+  it("turns a page without a sound of its own", async () => {
     await renderReader();
-    expect(effects.play).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /next page/i }));
     await waitFor(() => expect(currentPage()).toBe("2"));
 
-    expect(effects.play.mock.calls).toEqual([["page"]]);
+    expect(effects.play).not.toHaveBeenCalled();
   });
 });
 
@@ -716,6 +716,64 @@ describe("stories that cannot be read", () => {
     // No speaker button to tap when there is nothing to hear.
     expect(
       screen.queryByRole("button", { name: /hear this page/i }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("the quiz after the story", () => {
+  const question = (id: string, prompt: string) => ({
+    id,
+    definition: {
+      schemaVersion: 1 as const,
+      type: "mcq" as const,
+      prompt: { en: prompt, bn: prompt },
+      options: ["Sharing", "Running", "Sleeping"].map((text) => ({
+        id: text,
+        text: { en: text, bn: text },
+      })),
+      correctOptionId: "Sharing",
+    },
+  });
+
+  async function readToTheEnd() {
+    await renderReader();
+    fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+    fireEvent.click(screen.getByRole("button", { name: /finish the story/i }));
+    await screen.findByTestId("story-finish");
+  }
+
+  it("asks each question, then goes back to the library", async () => {
+    content.getStory.mockResolvedValue({
+      ok: true,
+      data: {
+        story: story({
+          quiz: [question("q1", "What was fun?"), question("q2", "And then?")],
+        }),
+      },
+    });
+    await readToTheEnd();
+    fireEvent.click(screen.getByRole("button", { name: "Answer questions" }));
+
+    for (const prompt of ["What was fun?", "And then?"]) {
+      expect(await screen.findByText(prompt)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Sharing" }));
+      await act(async () => {
+        audio.finishCurrentClip();
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+    }
+
+    expect(await screen.findByTestId("quiz-score")).toBeInTheDocument();
+    expect(progress.completeStory).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Yay!" }));
+    expect(router.push).toHaveBeenCalledWith("/stories");
+  });
+
+  it("offers none when the story has no questions", async () => {
+    await readToTheEnd();
+
+    expect(
+      screen.queryByRole("button", { name: "Answer questions" }),
     ).not.toBeInTheDocument();
   });
 });

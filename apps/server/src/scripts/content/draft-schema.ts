@@ -15,12 +15,12 @@ import {
   QUIZ_TIER_MINIMUM_BY_CLASS,
   type QuizQuestionDefinition,
   quizGenerationQuestionSchema,
+  STORY_PAGE_BOUNDS,
+  STORY_QUIZ_BOUNDS,
 } from "@kidlearn/types";
 import { z } from "zod";
 import { LessonCreateSchema } from "../../modules/admin/admin-content.schema.js";
 import { CLASS_RULES } from "./class-rules.js";
-
-export const STORY_PAGE_BOUNDS = { min: 6, max: 8 } as const;
 
 const ReferenceSlugSchema = LessonCreateSchema.shape.slug;
 
@@ -115,6 +115,13 @@ export const StoryDraftSchema = z
       )
       .min(STORY_PAGE_BOUNDS.min)
       .max(STORY_PAGE_BOUNDS.max),
+    quiz: QuizDraftSchema.refine(
+      ({ length }) =>
+        length >= STORY_QUIZ_BOUNDS.min && length <= STORY_QUIZ_BOUNDS.max,
+      {
+        message: `a story quiz has ${STORY_QUIZ_BOUNDS.min} to ${STORY_QUIZ_BOUNDS.max} questions`,
+      },
+    ).optional(),
   })
   .strict();
 export type StoryDraft = z.infer<typeof StoryDraftSchema>;

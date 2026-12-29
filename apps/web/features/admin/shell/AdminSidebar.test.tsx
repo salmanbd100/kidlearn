@@ -4,14 +4,13 @@ import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminSidebar } from "./AdminSidebar";
 
 describe("AdminSidebar", () => {
-  it("renders exactly the seven CMS sections, in order", () => {
+  it("renders exactly the six CMS sections, in order", () => {
     render(<AdminSidebar pathname={ADMIN_ROUTES.analytics} />);
 
     const links = screen.getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Curriculum",
       "Stories",
-      "Media",
       "Badges",
       "Analytics",
       "Parents",
@@ -71,9 +70,9 @@ describe("AdminSidebar", () => {
   });
 
   it("does not treat a sibling route as a section match", () => {
-    render(<AdminSidebar pathname="/admin/media-library" />);
+    render(<AdminSidebar pathname="/admin/stories-archive" />);
 
-    // `startsWith` without the boundary check would light up Media here.
+    // `startsWith` without the boundary check would light up Stories here.
     expect(
       screen.queryByRole("link", { current: "page" }),
     ).not.toBeInTheDocument();

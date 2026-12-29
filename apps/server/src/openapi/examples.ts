@@ -456,6 +456,26 @@ export const STORY_DETAIL_EXAMPLE = {
           narrationTimings: null,
         },
       ],
+      quiz: [
+        {
+          // A position, not a stored id: answers to a story quiz are not recorded.
+          id: "question-1",
+          definition: {
+            schemaVersion: 1,
+            type: "mcq",
+            prompt: {
+              en: "Who helped Popo?",
+              bn: "পোপোকে কারা সাহায্য করেছিল?",
+            },
+            options: [
+              { id: "option-1", text: { en: "The monkeys", bn: "বানরেরা" } },
+              { id: "option-2", text: { en: "The fish", bn: "মাছেরা" } },
+              { id: "option-3", text: { en: "Nobody", bn: "কেউ না" } },
+            ],
+            correctOptionId: "option-1",
+          },
+        },
+      ],
       // Unlike a lesson, a story carries the active child's completion here (a single boolean).
       completed: false,
     },

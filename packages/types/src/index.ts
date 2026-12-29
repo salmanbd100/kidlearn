@@ -40,4 +40,5 @@ export * from "./quiz/evaluate.js";
 export * from "./quiz/parse.js";
 export * from "./quiz/pool.js";
 export * from "./quiz/schemas.js";
+export * from "./quiz/story-quiz.js";
 export { hintRevealsAnswer } from "./refinements.js";

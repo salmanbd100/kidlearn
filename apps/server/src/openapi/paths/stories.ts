@@ -73,6 +73,7 @@ export const STORIES_ROUTES: RouteDoc[] = [
         "",
         "`moral` is the story's learning theme (FR-STORY-03) and is `null` when no locale has a translated one. It deliberately does **not** fall back to the untranslated `Story.theme` column: that is an authoring label, not a sentence to read to a child.",
         "",
+        "`quiz` is asked after the last page and is empty when the story has none. It is practice on what was just read: the reader marks it itself, and no answer is recorded or rewarded.",
       ].join("\n"),
       parameters: [
         pathParam("id", "The story id. Must be a uuid.", {

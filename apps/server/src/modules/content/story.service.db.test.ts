@@ -77,4 +77,26 @@ describe("the story visibility gate against Postgres", () => {
 
     expect(await reach(story.id)).toEqual({ listed: false, opened: false });
   });
+
+  it("serves the quiz in order, leaving out a question that does not parse", async () => {
+    const question = (prompt: string) => ({
+      schemaVersion: 1,
+      type: "mcq",
+      prompt: { en: prompt, bn: prompt },
+      options: ["a", "b", "c"].map((id) => ({ id, text: { en: id, bn: id } })),
+      correctOptionId: "a",
+    });
+    const story = await createStory();
+    await prisma.story.update({
+      where: { id: story.id },
+      data: { quiz: [question("One?"), { type: "gone" }, question("Two?")] },
+    });
+
+    const { quiz } = await getStoryForChild(child, story.id);
+
+    expect(quiz.map((one) => [one.id, one.definition.prompt.en])).toEqual([
+      ["question-1", "One?"],
+      ["question-3", "Two?"],
+    ]);
+  });
 });

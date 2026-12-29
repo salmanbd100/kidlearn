@@ -394,7 +394,7 @@ Web route → mobile route, with the porting note that matters:
 | — quiz step | `components/quiz/*` | Same: engine ports, four renderers rewritten. Responses go up without `isCorrect` — the server grades with the shared `evaluateAnswer`; the client's own grading is instant feedback only. 5–8 questions; the server picks the difficulty mix (FR-QUIZ-10) and the client renders what it gets. A hint from the payload appears after a wrong attempt (FR-QUIZ-09, spec 48). |
 | — reward step | `components/rewards/*` | Lottie/Reanimated celebration, coin count-up, badge reveal, streak. |
 | `/stories` | `(student)/stories` | Library grid. |
-| `/stories/[id]` | `(student)/stories/[id]` | Page-turn gesture instead of buttons-only; keep the narration sync and completion reward. Narration plays on demand, and on its own only when the child's read-aloud setting is on (FR-STORY-02). A `story_start` event must precede completion (`STORY_NOT_STARTED`). |
+| `/stories/[id]` | `(student)/stories/[id]` | Page-turn gesture instead of buttons-only; keep the narration sync and completion reward. Narration plays on demand, and on its own only when the child's read-aloud setting is on (FR-STORY-02). A `story_start` event must precede completion (`STORY_NOT_STARTED`). Pages turn silently (FR-STORY-09), and the ending offers the story's quiz as unrecorded practice (FR-STORY-10). |
 | `/parent/onboarding/{consent,child}` | `(parent)/onboarding/*` | Consent text must be legible on a phone. Two steps: consent, then first child. Routing by the shared `resolveParentRedirect` (§4.2). |
 | `/parent/children`, `/new`, `/[id]/edit` | `(parent)/children/*` | Max-5 rule is server-enforced; surface the error, do not re-implement. |
 | `/parent` (dashboard) | `(parent)/index` | One `GET /api/children/:id/dashboard` call, as on web. Pure-CSS bars become `<View>` widths. Child switcher becomes a native segmented control; the `?child=` URL param becomes a router param. |
@@ -585,7 +585,7 @@ merged first (§3.3); none of 42–49 has started as of 2026-12-16.
 | M20 | Match-pair + drag-answer formats with hints, response submission (server-graded, hint use reported), score screen | FR-QUIZ-02..03, 06, 08..09 | M19, M18, web 48 | 3–4h |
 | M21 | Reward step: star burst, coin count-up (hint-adjusted coins from the server), badge reveal, streak celebration (Lottie/Reanimated), reduced-motion variants | FR-LSN-05, FR-GAM-01..08, FR-QUIZ-09 | M15, M20, web 48 | 3–4h |
 | M22 | Story library | FR-STORY-01, 04..05, 08 | M12 | 3–4h |
-| M23 | Story reader: page-turn gestures, narration sync on demand (auto-advance follows read-aloud), completion reward | FR-STORY-02..03, 06..07, FR-PROF-08 | M21, M22, M15, web 43 | 3–4h |
+| M23 | Story reader: page-turn gestures, narration sync on demand (auto-advance follows read-aloud), completion reward, practice quiz | FR-STORY-02..03, 06..07, 09..10, FR-PROF-08 | M21, M22, M15, web 43 | 3–4h |
 | M24 | Learning-time heartbeats driven by `AppState` (30 s, consent-gated, server de-duplicates) | FR-TIME-06, FR-LSN-07 | M13 | 3–4h |
 | M26 | Parent dashboard: child switcher, minute cards, subject bars, activity timeline, empty states; the `(parent)` navigation header + account menu (sign out, back to kid mode) | FR-DASH-01..04, FR-AUTH-07 | M08, M09, M10, M24 | 4–5h |
 | M27 | Weekly reports screen (rule-based note) | FR-DASH-05..06 | M26, web 49 | 3–4h |

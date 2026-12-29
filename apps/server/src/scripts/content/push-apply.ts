@@ -242,6 +242,7 @@ async function writeStories(plan: PushPlan, tx: Tx, assetId: AssetIdOf) {
       theme: fields.theme,
       gradeLevels: fields.gradeLevels,
       coverAssetId: assetId(fields.cover),
+      quiz: json(fields.quiz),
     } as const;
     await tx.story.upsert({
       where: { id },

@@ -53,7 +53,7 @@
 | M20 | `M20-quiz-match-drag-and-scoring.md` | Match-pair + drag-answer, server-graded response submission (with hint count), score screen | FR-QUIZ-02..03, 06, 08..09 | M19, M18, web 48 | 3–4h | ⬜ Not started |
 | M21 | `M21-rewards-and-celebration.md` | Star burst, coin count-up (hint-adjusted by the server), badge reveal, streak celebration, reduced-motion variants | FR-LSN-05, FR-GAM-01..08, FR-QUIZ-09 | M15, M20, web 48 | 3–4h | ⬜ Not started |
 | M22 | `M22-story-library.md` | Story library browsing | FR-STORY-01, 04..05, 08 | M12 | 3–4h | ⬜ Not started |
-| M23 | `M23-story-reader.md` | Page-turn gestures, narration on demand (auto-advance follows read-aloud), completion reward | FR-STORY-02..03, 06..07, FR-PROF-08 | M21, M22, M15, web 43 | 3–4h | ⬜ Not started |
+| M23 | `M23-story-reader.md` | Page-turn gestures, narration on demand (auto-advance follows read-aloud), completion reward, practice quiz | FR-STORY-02..03, 06..07, 09..10, FR-PROF-08 | M21, M22, M15, web 43 | 3–4h | ⬜ Not started |
 | M24 | `M24-learning-time-heartbeat.md` | Heartbeats driven by `AppState` (30 s, consent-gated) | FR-TIME-06, FR-LSN-07 | M13 | 3–4h | ⬜ Not started |
 | M26 | `M26-parent-dashboard.md` | Child switcher, minute cards, subject bars, activity timeline, empty states; parent tabs + account menu (back to kid mode, sign out) | FR-DASH-01..04, FR-AUTH-07 | M08, M09, M10, M24 | 4–5h | ⬜ Not started |
 | M27 | `M27-weekly-reports.md` | Weekly report list + detail (`GET /api/children/:id/reports`, shipped); AI-written note from aggregates, rule-based fallback | FR-DASH-05..06, FR-AI-15 | M26, web 49 | 3–4h | ⬜ Not started |

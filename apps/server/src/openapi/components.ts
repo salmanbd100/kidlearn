@@ -135,6 +135,8 @@ import {
   LessonCreateSchema,
   LessonUpdateSchema,
   ReorderSchema,
+  StoryCreateSchema,
+  StoryUpdateSchema,
   SubjectCreateSchema,
   SubjectUpdateSchema,
   TopicCreateSchema,
@@ -281,6 +283,8 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   // Request schemas are the objects `validate()` runs, so a `.strict()` body rejecting `status` is rejected in the document too.
   AdminSubjectCreateBody: SubjectCreateSchema,
   AdminSubjectUpdateBody: SubjectUpdateSchema,
+  AdminStoryCreateBody: StoryCreateSchema,
+  AdminStoryUpdateBody: StoryUpdateSchema,
   AdminTopicCreateBody: TopicCreateSchema,
   AdminTopicUpdateBody: TopicUpdateSchema,
   AdminLessonCreateBody: LessonCreateSchema,

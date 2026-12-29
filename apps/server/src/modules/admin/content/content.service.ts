@@ -59,6 +59,7 @@ export type AdminSubjectDto = AdminNamedDto & {
   palette: Record<string, string>;
   icon: SubjectIcon;
   mascotAssetId: string | null;
+  mascotImageUrl: string | null;
 };
 
 export type AdminTopicDto = AdminNamedDto & { subjectId: string };
@@ -121,6 +122,7 @@ const subjectSelect = {
   palette: true,
   icon: true,
   mascotAssetId: true,
+  mascotAsset: { select: { url: true } },
 } satisfies Prisma.SubjectSelect;
 
 type SubjectRow = Prisma.SubjectGetPayload<{ select: typeof subjectSelect }>;
@@ -151,6 +153,7 @@ function toAdminSubject(row: SubjectRow): AdminSubjectDto {
     palette: (row.palette ?? {}) as Record<string, string>,
     icon: readSubjectIcon(row.icon),
     mascotAssetId: row.mascotAssetId,
+    mascotImageUrl: row.mascotAsset?.url ?? null,
   };
 }
 

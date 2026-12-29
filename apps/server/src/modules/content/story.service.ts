@@ -4,6 +4,7 @@ import {
   type NarrationTimings,
   NarrationTimingsSchema,
   pickLocale,
+  readQuizQuestion,
   type StoryDetailResponse,
   type StorySummaryResponse,
   toLocaleMap,
@@ -42,6 +43,16 @@ function toNarrationTimings(value: Prisma.JsonValue): NarrationTimings | null {
   const parsed = NarrationTimingsSchema.safeParse(value);
   if (!parsed.success || parsed.data.spans.length === 0) return null;
   return parsed.data;
+}
+
+/** Ids are positions: a story's answers are not recorded, so nothing refers back to one. */
+function toQuizQuestions(value: Prisma.JsonValue): StoryDetailResponse["quiz"] {
+  return (Array.isArray(value) ? value : []).flatMap((one, index) => {
+    const parsed = readQuizQuestion(one);
+    return parsed.success
+      ? [{ id: `question-${index + 1}`, definition: parsed.data }]
+      : [];
+  });
 }
 
 function pickTitle(story: StoryRow, language: Locale) {
@@ -204,6 +215,7 @@ export async function getStoryForChild(
         narrationTimings: narration.value?.timings ?? null,
       };
     }),
+    quiz: toQuizQuestions(story.quiz),
     completed: completion !== null,
   };
 }

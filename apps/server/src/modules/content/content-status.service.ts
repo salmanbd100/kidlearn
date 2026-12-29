@@ -124,7 +124,8 @@ export function collectAssetUrls(
   return into;
 }
 
-async function readUnregisteredUrls(
+/** Asset URLs inside these payloads that the media library does not hold. */
+export async function readUnregisteredUrls(
   definitions: readonly unknown[],
   tx: Pick<typeof prisma, "mediaAsset">,
 ): Promise<string[]> {

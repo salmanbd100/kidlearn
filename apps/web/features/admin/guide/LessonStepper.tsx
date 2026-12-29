@@ -47,7 +47,7 @@ const STEPS: Step[] = [
         hint: "Subjects only — how the card looks on a child's home page",
       },
     ],
-    tip: "Publish both. A topic's grades should be a subset of its subject's. Attach the subject's character from Media → Attach…",
+    tip: "Publish both. A topic's grades should be a subset of its subject's. Upload the subject's character in its form.",
   },
   {
     title: "Lesson",
@@ -90,10 +90,10 @@ const STEPS: Step[] = [
     ],
   },
   {
-    title: "Media",
-    where: "Media → Upload, then Attach…",
+    title: "Pictures and audio",
+    where: "Every form with a picture or clip → Upload",
     summary:
-      "Pictures and audio live in the media library. The server refuses to publish a link to anything outside it.",
+      "Upload a file in the field that needs it and it shows there straight away. Use an earlier one picks a file you have already uploaded.",
     fields: [
       {
         name: "Image",
@@ -103,10 +103,10 @@ const STEPS: Step[] = [
       {
         name: "Audio",
         isRequired: false,
-        hint: "mp3, m4a, aac, wav, ogg — picked from inside the activity or quiz editor",
+        hint: "mp3, m4a, aac, wav, ogg — uploaded inside the activity or quiz editor",
       },
     ],
-    tip: "Files go straight from your browser to Cloudinary. Card pictures are picked from inside the lesson's explainer editor.",
+    tip: "Files go straight from your browser to Cloudinary. Card pictures are uploaded inside the lesson's explainer editor.",
   },
   {
     title: "Activity and quiz",

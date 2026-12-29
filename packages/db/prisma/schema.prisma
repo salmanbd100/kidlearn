@@ -323,6 +323,8 @@ model Story {
   coverAsset   MediaAsset?        @relation("StoryCover", fields: [coverAssetId], references: [id])
   status       ContentStatus      @default(draft)
   pages        StoryPage[]
+  /// Questions asked after the last page, `StoryQuizSchema` in `@kidlearn/types`.
+  quiz         Json               @default("[]")
   translations StoryTranslation[]
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt

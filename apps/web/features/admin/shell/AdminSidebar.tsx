@@ -5,7 +5,6 @@ import {
   BookOpen,
   ChartColumn,
   GraduationCap,
-  Image,
   LifeBuoy,
   type LucideIcon,
   Shapes,
@@ -30,7 +29,6 @@ export interface AdminSidebarProps {
 const ICON_BY_HREF: Record<string, LucideIcon> = {
   [ADMIN_ROUTES.curriculum]: GraduationCap,
   [ADMIN_ROUTES.stories]: BookOpen,
-  [ADMIN_ROUTES.media]: Image,
   [ADMIN_ROUTES.badges]: Award,
   [ADMIN_ROUTES.analytics]: ChartColumn,
   [ADMIN_ROUTES.parents]: Users,

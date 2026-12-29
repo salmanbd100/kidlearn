@@ -5,15 +5,27 @@ import type {
   AdminStorySummary,
   ContentStatusValue,
 } from "@kidlearn/types";
-import { Button, cn } from "@kidlearn/ui";
-import { BookOpen, TriangleAlert } from "lucide-react";
+import { isContentEditable } from "@kidlearn/types";
+import {
+  Button,
+  cn,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@kidlearn/ui";
+import { BookOpen, Pencil, Plus, TriangleAlert } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import {
+  type ContentDraft,
+  createStory,
   deleteContent,
   fetchStories,
   fetchStory,
   transitionStory,
+  updateStory,
 } from "@/features/admin/api/content-api";
 import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
 import {
@@ -25,6 +37,12 @@ import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
 import { GRADE_LABELS } from "@/features/admin/ui/admin-labels";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { StoryForm } from "./StoryForm";
+
+type DialogState =
+  | { kind: "closed" }
+  | { kind: "create" }
+  | { kind: "edit"; story: AdminStory };
 
 export function StoriesScreen() {
   const [stories, setStories] = useState<AdminStorySummary[]>([]);
@@ -33,6 +51,7 @@ export function StoriesScreen() {
   );
   const [selectedId, setSelectedId] = useState<string>();
   const [story, setStory] = useState<AdminStory>();
+  const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
   const [isBusy, setIsBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
@@ -95,6 +114,38 @@ export function StoriesScreen() {
     setIsBusy(false);
   }
 
+  function openDialog(next: DialogState) {
+    setNotice(undefined);
+    setError(undefined);
+    setDialog(next);
+  }
+
+  function closeDialog() {
+    setError(undefined);
+    setDialog({ kind: "closed" });
+  }
+
+  async function handleSubmit(body: ContentDraft) {
+    setIsBusy(true);
+    setNotice(undefined);
+    setError(undefined);
+
+    const result =
+      dialog.kind === "edit"
+        ? await updateStory(dialog.story.id, body)
+        : await createStory(body);
+    if (result.ok) {
+      setSelectedId(result.data.id);
+      setStory(result.data);
+      setDialog({ kind: "closed" });
+      await load();
+      setNotice(dialog.kind === "edit" ? "Saved." : "Created as a draft.");
+    } else {
+      setError(result.error.message);
+    }
+    setIsBusy(false);
+  }
+
   if (status === "error") {
     return (
       <div className="flex flex-col gap-6">
@@ -126,6 +177,12 @@ export function StoriesScreen() {
       <AdminPageHeader
         title="Stories"
         description="Read a story in both languages, then publish it. Publishing makes it visible to children immediately."
+        actions={
+          <Button type="button" onClick={() => openDialog({ kind: "create" })}>
+            <Plus aria-hidden="true" className="size-4!" />
+            New story
+          </Button>
+        }
       />
 
       {notice ? (
@@ -137,7 +194,7 @@ export function StoriesScreen() {
         </p>
       ) : null}
 
-      {error ? (
+      {error && dialog.kind === "closed" ? (
         <p
           role="alert"
           className="rounded-(--radius) border border-destructive bg-destructive/10 px-3 py-2 text-destructive text-sm"
@@ -152,7 +209,7 @@ export function StoriesScreen() {
         <AdminEmptyState
           icon={BookOpen}
           title="No stories yet."
-          description="Write one with Claude Code and load it with pnpm content:load. It arrives here as a draft."
+          description="Create one here, or write it with Claude Code and load it with pnpm content:load. Either way it starts as a draft."
         />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -203,12 +260,49 @@ export function StoriesScreen() {
             <StoryDetail
               story={story}
               isBusy={isBusy}
+              onEdit={() => openDialog({ kind: "edit", story })}
               onTransition={(to) => void handleTransition(story.id, to)}
               onDelete={() => void handleDelete(story)}
             />
           )}
         </div>
       )}
+
+      <Dialog
+        open={dialog.kind !== "closed"}
+        onOpenChange={(open) => {
+          if (!open) closeDialog();
+        }}
+      >
+        <DialogContent
+          size="xl"
+          closeLabel="Close"
+          // A stray click outside, or Escape, would throw away a whole story.
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
+        >
+          {dialog.kind === "closed" ? null : (
+            <>
+              <DialogHeader gutter="inset">
+                <DialogTitle>
+                  {dialog.kind === "create" ? "New story" : "Edit story"}
+                </DialogTitle>
+                <DialogDescription>
+                  Saved as a draft. Children see it only once it is published.
+                </DialogDescription>
+              </DialogHeader>
+              <StoryForm
+                key={dialog.kind === "edit" ? dialog.story.id : "new"}
+                existing={dialog.kind === "edit" ? dialog.story : undefined}
+                isBusy={isBusy}
+                error={error}
+                onCancel={closeDialog}
+                onSubmit={(body) => void handleSubmit(body)}
+              />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -216,11 +310,13 @@ export function StoriesScreen() {
 function StoryDetail({
   story,
   isBusy,
+  onEdit,
   onTransition,
   onDelete,
 }: {
   story: AdminStory;
   isBusy: boolean;
+  onEdit: () => void;
   onTransition: (to: ContentStatusValue) => void;
   onDelete: () => void;
 }) {
@@ -240,6 +336,15 @@ function StoryDetail({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!isContentEditable(story.status) || isBusy}
+          onClick={onEdit}
+        >
+          <Pencil aria-hidden="true" className="size-4!" />
+          Edit
+        </Button>
         <TransitionButtons
           status={story.status}
           isBusy={isBusy}
@@ -255,6 +360,23 @@ function StoryDetail({
           onDelete={onDelete}
         />
       </div>
+
+      {isContentEditable(story.status) ? null : (
+        <p className="text-muted-foreground text-xs">
+          A published story cannot be edited. Move it back to draft first.
+        </p>
+      )}
+
+      {story.coverImageUrl ? (
+        <Image
+          alt=""
+          src={story.coverImageUrl}
+          width={320}
+          height={180}
+          unoptimized
+          className="max-h-40 w-auto self-start rounded-(--radius) border border-border"
+        />
+      ) : null}
 
       <ol className="flex flex-col gap-3">
         {story.pages.map((page) => (
@@ -298,6 +420,24 @@ function StoryDetail({
           </p>
         </div>
       ) : null}
+
+      <div className="flex flex-col gap-1 text-sm">
+        <h3 className="font-medium text-foreground">Quiz</h3>
+        {story.quiz.length === 0 ? (
+          <p className="text-muted-foreground">
+            No questions yet. Add some with Edit, so a child is asked about the
+            story after reading it.
+          </p>
+        ) : (
+          <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted-foreground">
+            {story.quiz.map(({ prompt }) => (
+              <li key={prompt.en}>
+                {prompt.en} <span lang="bn">{prompt.bn}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }
