@@ -37,7 +37,7 @@ const DESCRIPTION = [
   "",
   "### Authentication",
   "",
-  "Google OAuth only, with an httpOnly cookie session — there is no password login, no bearer token, and no sign-up step. Send credentials with every request (`fetch(..., { credentials: 'include' })`); the API accepts one origin only.",
+  "Google OAuth for parents, with an httpOnly cookie session — there is no bearer token and no sign-up step. Administrators alone sign in with a password, and hold a separate cookie (see the `Admin` tag). Send credentials with every request (`fetch(..., { credentials: 'include' })`); the API accepts one origin only.",
   "",
   "The usual sequence is: `GET /api/auth/google` → `POST /api/parent/consent` → `POST /api/children` → `POST /api/children/{id}/activate` → the `Content` endpoints.",
   "",

@@ -297,13 +297,18 @@ const STATUS_FALLBACK_CODES: Record<number, ErrorCode> = {
   409: "CONFLICT",
 };
 
+/** Where each side's better-auth is mounted. Two cookies, so ending one session leaves the other signed in. */
+export type AuthBasePath = "/api/auth" | "/api/admin-auth";
+
 /**
- * Revoke the session cookie, bypassing `apiFetch` (better-auth answers with its own body). Callers must act on
+ * Revoke one side's session cookie, bypassing `apiFetch` (better-auth answers with its own body). Callers must act on
  * `false`: the cookie is still live, so going to login bounces back off `resolveParentRedirect`.
  */
-export async function signOut(): Promise<boolean> {
+export async function signOut(
+  basePath: AuthBasePath = "/api/auth",
+): Promise<boolean> {
   try {
-    const response = await fetch(`${apiBaseUrl()}/api/auth/sign-out`, {
+    const response = await fetch(`${apiBaseUrl()}${basePath}/sign-out`, {
       method: "POST",
       credentials: "include",
       headers: { Accept: "application/json" },

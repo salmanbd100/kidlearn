@@ -95,7 +95,7 @@ What this file deliberately does **not** do: add a `?client=` parameter or a cal
    make before starting; it adds a `packages/db` migration to this file. Tests: an Apple-only user is provisioned as a `Parent`; an admin user is still refused
    with the same 403; a `credential`-only user is refused.
 6. **Admin stays web-only.** Nothing here makes password sign-in reachable from the app: the native client never calls
-   `/api/auth/sign-in/email`, and no mobile-specific admin route exists. The 12-hour admin cap and the revocation of other
+   `/api/admin-auth/sign-in/email`, and no mobile-specific admin route exists. The 12-hour admin cap and the revocation of other
    sessions and MCP access tokens on a password change are untouched.
 7. **Cookies, consent and active child unchanged.** `httpOnly`/`sameSite: "lax"`/`secure` stay pinned; `requireConsent`,
    `requireActiveChild`, `loadOwnedChild` and `activeChildProfileId`'s `input: false` are untouched. Sign-out

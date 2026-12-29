@@ -40,11 +40,16 @@ describe("request log", () => {
     );
   });
 
-  it("drops a token on any other better-auth link", async () => {
-    const line = await logLineFor("/api/auth/verify-email?token=live-token");
+  it.each(["/api/auth", "/api/admin-auth"])(
+    "drops a token on any other better-auth link under %s",
+    async (basePath) => {
+      const line = await logLineFor(
+        `${basePath}/verify-email?token=live-token`,
+      );
 
-    expect(line).not.toContain("live-token");
-  });
+      expect(line).not.toContain("live-token");
+    },
+  );
 
   it("drops what an admin searched the parents list for", async () => {
     const line = await logLineFor("/api/admin/parents?q=ava%40example.test");

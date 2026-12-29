@@ -148,6 +148,14 @@ describe("cross-origin writes", () => {
     expect(res.body.error.code).toBe("UNAUTHORIZED");
   });
 
+  it("refuses a foreign sign-in on the admin's side", async () => {
+    const res = await request(app)
+      .post("/api/admin-auth/sign-in/email")
+      .set("Origin", FOREIGN);
+
+    expect(res.status).toBe(403);
+  });
+
   it("does not refuse a read from a foreign origin", async () => {
     const res = await request(app)
       .get("/api/not-a-resource")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auth } from "../config/auth.js";
+import { adminAuth } from "../config/auth.js";
 import { prisma } from "../config/prisma.js";
 import { describeDatabase, runAdminAccount } from "./admin-account.js";
 
@@ -25,7 +25,7 @@ async function run(answers: string[]) {
 
 async function canSignIn(password: string): Promise<boolean> {
   try {
-    await auth.api.signInEmail({ body: { email: EMAIL, password } });
+    await adminAuth.api.signInEmail({ body: { email: EMAIL, password } });
     return true;
   } catch {
     return false;

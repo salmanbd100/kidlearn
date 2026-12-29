@@ -75,18 +75,18 @@ vi.mock("../../config/prisma.js", () => ({
 }));
 
 const { app } = await import("../../app.js");
-const { auth } = await import("../../config/auth.js");
+const { adminAuth, auth } = await import("../../config/auth.js");
 
 function mockSession(userId: string, createdAt: Date | null = new Date()) {
   // Only the fields the guards read are supplied; the deep better-auth return type is narrowed here.
-  vi.spyOn(auth.api, "getSession").mockResolvedValue({
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue({
     user: { id: userId, email: "someone@example.com", name: "Someone" },
     session: { id: `session_${userId}`, userId, createdAt },
-  } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+  } as unknown as Awaited<ReturnType<typeof adminAuth.api.getSession>>);
 }
 
 function mockNoSession() {
-  vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue(null);
 }
 
 beforeEach(() => {
@@ -286,7 +286,12 @@ describe("GET /api/admin/me", () => {
 describe("principal separation (§4.3)", () => {
   it("refuses an admin session on a parent-only route", async () => {
     store.admins = [ADMIN_ROW];
-    mockSession(ADMIN_USER_ID);
+    // An admin's token moved into the parent's cookie: the session resolves, so only the guard is left to refuse it.
+    vi.spyOn(auth.api, "getSession").mockResolvedValue({
+      user: { id: ADMIN_USER_ID, email: ADMIN_ROW.email, name: ADMIN_ROW.name },
+      session: { id: "session_1", userId: ADMIN_USER_ID },
+      // Only the fields the guard reads, narrowing the deep better-auth return type.
+    } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
     db.parentFindUnique.mockResolvedValue(null);
     db.accountFindFirst.mockResolvedValue(null);
 
@@ -316,8 +321,8 @@ describe("principal separation (§4.3)", () => {
 });
 
 describe("no self-service admin signup", () => {
-  it("rejects POST /api/auth/sign-up/email for everybody", async () => {
-    const res = await request(app).post("/api/auth/sign-up/email").send({
+  it("rejects POST /api/admin-auth/sign-up/email for everybody", async () => {
+    const res = await request(app).post("/api/admin-auth/sign-up/email").send({
       email: "someone@example.com",
       password: "a-long-enough-admin-password",
       name: "Someone",

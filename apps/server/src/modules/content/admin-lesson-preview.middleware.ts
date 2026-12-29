@@ -1,7 +1,7 @@
 import type { Locale } from "@kidlearn/types";
 import { fromNodeHeaders } from "better-auth/node";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { auth } from "../../config/auth.js";
+import { adminAuth } from "../../config/auth.js";
 import { prisma } from "../../config/prisma.js";
 import type { SuccessEnvelope } from "../../shared/errors/errors.js";
 import {
@@ -49,7 +49,7 @@ export const adminLessonPreview: RequestHandler = async (
 
 // Also null for a session past `requireAdmin`'s age limit, which falls through like any non-admin.
 async function findAdminForSession(req: Request) {
-  const authenticated = await auth.api.getSession({
+  const authenticated = await adminAuth.api.getSession({
     headers: fromNodeHeaders(req.headers),
   });
   if (!authenticated || isAdminSessionExpired(authenticated.session)) {

@@ -6,7 +6,7 @@ import {
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../../app.js";
-import { auth } from "../../config/auth.js";
+import { adminAuth } from "../../config/auth.js";
 import { prisma } from "../../config/prisma.js";
 import { assertContract } from "../../openapi/assert-contract.js";
 import {
@@ -28,10 +28,10 @@ const CONSENTED = {
 
 function signInAs(userId: string) {
   // Only the fields the guards read are supplied; the deep better-auth return type is narrowed here.
-  vi.spyOn(auth.api, "getSession").mockResolvedValue({
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue({
     user: { id: userId, email: "someone@example.test", name: "Someone" },
     session: { id: `session-${userId}`, userId, createdAt: new Date() },
-  } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+  } as unknown as Awaited<ReturnType<typeof adminAuth.api.getSession>>);
 }
 
 beforeEach(async () => {
@@ -59,7 +59,7 @@ describe("who may read family data", () => {
   it.each([PARENTS_PATH, PROGRESS_PATH])(
     "refuses a request with no session on %s",
     async (path) => {
-      vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+      vi.spyOn(adminAuth.api, "getSession").mockResolvedValue(null);
 
       const res = await request(app).get(path);
 

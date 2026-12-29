@@ -1,4 +1,4 @@
-import { betterAuth } from "better-auth";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { createAuthMiddleware } from "better-auth/api";
 import { env } from "./env.js";
@@ -35,25 +35,14 @@ function adminSessionCap(createdAt: Date | string | undefined): Date {
   return new Date(start + ADMIN_SESSION_MAX_AGE_MS);
 }
 
-export const auth = betterAuth({
+/** Common to both sign-ins. They share one `user` and one `session` table, so every rule on a session row belongs here. */
+const sharedOptions = {
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   // Locks the OAuth origin check and cookie usage to the one browser origin
   // this API answers, matching the CORS allowlist in app.ts.
   trustedOrigins: [env.WEB_ORIGIN],
-  /** The only thing in this API that authenticates with a password. */
-  emailAndPassword: {
-    enabled: true,
-    disableSignUp: true,
-    minPasswordLength: ADMIN_MIN_PASSWORD_LENGTH,
-  },
-  socialProviders: {
-    google: {
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
-    },
-  },
   // Off, not just implicit: the seeded admin is `emailVerified`, so a Google sign-in on the admin's address
   // would otherwise be linked onto the admin user and hand out an admin session without the password.
   account: {
@@ -86,7 +75,7 @@ export const auth = betterAuth({
       };
     }),
   },
-  // The cap lives on the row itself so better-auth's own `/api/auth/*` endpoints honour it, not just `requireAdmin`.
+  // The cap lives on the row itself so better-auth's own endpoints honour it, not just `requireAdmin`.
   databaseHooks: {
     session: {
       create: {
@@ -120,4 +109,34 @@ export const auth = betterAuth({
       secure: env.NODE_ENV === "production",
     },
   },
+} satisfies BetterAuthOptions;
+
+/** Parents: Google alone, at `/api/auth`. */
+export const auth = betterAuth({
+  ...sharedOptions,
+  socialProviders: {
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    },
+  },
+});
+
+/** Not under `/api/admin`: that router sits behind `requireAdmin`, which nobody signing in can pass yet. */
+export const ADMIN_AUTH_BASE_PATH = "/api/admin-auth";
+
+/**
+ * Admins: a password alone. An instance of its own because a browser keeps one value per cookie name: sharing the
+ * parents' cookie meant each sign-in replaced the other.
+ */
+export const adminAuth = betterAuth({
+  ...sharedOptions,
+  basePath: ADMIN_AUTH_BASE_PATH,
+  /** The only thing in this API that authenticates with a password. */
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: ADMIN_MIN_PASSWORD_LENGTH,
+  },
+  advanced: { ...sharedOptions.advanced, cookiePrefix: "kidlearn-admin" },
 });

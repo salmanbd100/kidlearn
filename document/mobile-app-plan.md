@@ -290,12 +290,13 @@ The existing model — better-auth, httpOnly cookie session, social sign-in for 
 `activeChildProfileId` stored *on the session* — survives intact. What exists today
 (`apps/server/src/config/auth.ts`, better-auth 1.7): Google only, no plugins,
 `trustedOrigins: [WEB_ORIGIN]`, account linking **off**, OAuth tokens encrypted at rest
-(`encryptOAuthTokens`), a 30-day sliding parent session, a 12-hour non-sliding admin session, and an
-`emailAndPassword` provider that only admins use — a password change there revokes every other session.
+(`encryptOAuthTokens`), a 30-day sliding parent session, a 12-hour non-sliding admin session, and a
+second instance, `adminAuth` at `/api/admin-auth`, whose password sign-in only admins use — a password change there
+revokes every other session. The app uses `auth` alone.
 
 ### 7.1 Server: register the Expo plugin (M06)
 
-`plugins: [expo()]` and `kidlearn://` added to `trustedOrigins`. The native client calls better-auth's
+`plugins: [expo()]` and `kidlearn://` added to `trustedOrigins`, on `auth` and not on `adminAuth`. The native client calls better-auth's
 own `POST /api/auth/sign-in/social` with a **relative** `callbackURL`, which `expoClient` turns into
 `kidlearn://…`; the plugin copies the client's `expo-origin` header into `origin` so the scheme passes
 `trustedOrigins`, and hands the session cookie back through the deep link. The web-only

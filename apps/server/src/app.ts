@@ -1,7 +1,7 @@
 import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express, { type Express } from "express";
-import { auth } from "./config/auth.js";
+import { ADMIN_AUTH_BASE_PATH, adminAuth, auth } from "./config/auth.js";
 import { env, isDocsEnabled } from "./config/env.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { docsRouter } from "./modules/docs/docs.routes.js";
@@ -48,6 +48,7 @@ export function buildApp(): Express {
   // `{*any}` is Express 5's named-wildcard syntax; a bare `*` no longer matches.
 
   app.all("/api/auth/{*any}", toNodeHandler(auth));
+  app.all(`${ADMIN_AUTH_BASE_PATH}/{*any}`, toNodeHandler(adminAuth));
 
   // Editors send one item per request; stated explicitly so the 100 KB default is not raised by accident.
   app.use(express.json({ limit: "100kb" }));

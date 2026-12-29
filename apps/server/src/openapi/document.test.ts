@@ -136,10 +136,10 @@ describe("openapi document", () => {
       "GET /api/auth/google",
       "GET /health",
       "GET /ready",
+      "POST /api/admin-auth/sign-in/email",
+      "POST /api/admin-auth/sign-up/email",
       // Public because they are the sign-in; `sign-up/email` is disabled for every caller.
-      "POST /api/auth/sign-in/email",
       "POST /api/auth/sign-in/social",
-      "POST /api/auth/sign-up/email",
     ]);
   });
 
@@ -240,16 +240,33 @@ describe("openapi document", () => {
     expect(schemas).toHaveProperty("QuizQuestion");
   });
 
-  it("describes the session cookie and the job secret, and nothing else", () => {
-    // Everything human under `/api` is the cookie; the bearer belongs to a scheduler.
+  it("describes the two session cookies and the job secret, and nothing else", () => {
+    // Everything human under `/api` is a cookie, one for parents and one for admins; the bearer belongs to a scheduler.
     expect(document.components.securitySchemes).toEqual({
       sessionCookie: expect.objectContaining({
         type: "apiKey",
         in: "cookie",
         name: "better-auth.session_token",
       }),
+      adminSessionCookie: expect.objectContaining({
+        type: "apiKey",
+        in: "cookie",
+        name: "kidlearn-admin.session_token",
+      }),
       cronSecret: expect.objectContaining({ type: "http", scheme: "bearer" }),
     });
+  });
+
+  it("asks for the admin's cookie on every admin route and on no other", () => {
+    const usesAdminCookie = (operation: { security?: unknown }) =>
+      JSON.stringify(operation.security) === '[{"adminSessionCookie":[]}]';
+    const needsAdminCookie = (id: string) =>
+      (id.includes(" /api/admin/") && !id.includes(" /api/admin/jobs/")) ||
+      id === "POST /api/admin-auth/sign-out";
+
+    for (const { id, operation } of operations) {
+      expect(usesAdminCookie(operation), id).toBe(needsAdminCookie(id));
+    }
   });
 
   it("applies the session cookie by default and the job secret only to jobs", () => {

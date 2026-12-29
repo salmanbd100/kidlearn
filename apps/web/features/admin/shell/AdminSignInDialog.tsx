@@ -15,18 +15,14 @@ import { CircleAlert, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useQueryDialog } from "@/shared/hooks/use-query-dialog";
-import { adminSignIn, adminSignOut } from "../api/admin-api";
+import { adminSignIn } from "../api/admin-api";
 import { ADMIN_ROUTES, ADMIN_SIGN_IN_PARAM } from "./admin-routes";
 
 /**
  * The CMS sign-in form, as a dialog over the homepage; `ADMIN_ROUTES.login` opens it. English-only
  * like the rest of the CMS (`frontend.md §4`), though it renders on a translated page.
  */
-export function AdminSignInDialog({
-  isParentSignedIn = false,
-}: {
-  isParentSignedIn?: boolean;
-}) {
+export function AdminSignInDialog() {
   const router = useRouter();
   const { isOpen, onOpenChange } = useQueryDialog(ADMIN_SIGN_IN_PARAM);
   const [email, setEmail] = useState("");
@@ -40,10 +36,6 @@ export function AdminSignInDialog({
     if (isSubmitting) return;
     setIsSubmitting(true);
     setHasFailed(false);
-
-    // Signing in only overwrites the cookie, which would leave the parent's session row live and
-    // unreachable until it expired; revoke it first, while the browser still holds its token.
-    if (isParentSignedIn) await adminSignOut();
 
     const { ok } = await adminSignIn(email, password);
     if (ok) {
@@ -83,11 +75,6 @@ export function AdminSignInDialog({
             <DialogDescription className="text-base">
               Sign in with your administrator account.
             </DialogDescription>
-            {isParentSignedIn ? (
-              <p className="text-muted-foreground text-sm">
-                This signs you out of your parent account.
-              </p>
-            ) : null}
           </DialogHeader>
           <form
             onSubmit={handleSubmit}
