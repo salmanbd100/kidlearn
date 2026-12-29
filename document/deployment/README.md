@@ -7,15 +7,19 @@
 > script does work for you, a **"Behind the scenes"** box says what it did, so
 > nothing is magic.
 
-**Time:** about one full day for production, half a day for dev, half a day for
-automatic deploys. You can stop between any two steps.
+**The result:** you merge a pull request into `dev`, and the website, the API and
+the database on `kidlearn.net` update by themselves. There is one long-lived
+branch that matters (`dev`) and one environment (production).
+
+**Time:** about one full day for production, and about two hours for automatic
+deploys. You can stop between any two steps.
 **Cost:** about **$14 per month** (AWS), plus your domain. Everything else is free —
 the service-by-service breakdown is [0.12](00-understand.md#012-what-it-costs).
 
 ## The journey
 
-Three stages. Stop between them for as long as you like — each one ends in a
-working system. Step numbers run through the whole journey, so "Step 31" always
+Two stages, and an optional part. Stop between them for as long as you like —
+each one ends in a working system. Step numbers run through the whole journey, so "Step 31" always
 means the same step whichever file mentions it.
 
 | # | File | Steps | Where you work | Status |
@@ -28,14 +32,14 @@ means the same step whichever file mentions it.
 | 4 | [Database and outside services](04-database-and-services.md) | 8–11 | 🌐 💻 | ✅ |
 | 5 | [AWS: storage, secrets and images](05-aws-storage-secrets-images.md) | 12–16 | 🌐 💻 | ✅ |
 | 6 | [The server](06-server.md) | 17–23 | 🌐 🖥️ | 🟨 17–20c done · **next: Step 21** |
-| 7 | [The website on Vercel](07-website-vercel.md) | 24–26 | 🌐 | ⬜ |
+| 7 | [The website on Vercel](07-website-vercel.md) | 24–26 | 🌐 | 🟨 `kidlearn.net` is up (checked 2026-12-30) · `www` has no DNS record yet; still to do: production branch `dev` ([Step 40](12-automatic-deploys.md)) |
 | 8 | [Backups, scheduled jobs, final test](08-backups-and-smoke-test.md) | 27–28 | 🖥️ 💻 📱 | ⬜ |
 | 9 | [Finish the paperwork](09-paperwork.md) | — | notes | ⬜ |
 | 10 | [Living with it: the release life cycle](10-release-life-cycle.md) | — | read, then use | ⬜ |
-| | **Stage 2 — Dev environment at `dev.kidlearn.net`, same server** (file 38) | | | |
-| 11 | [The dev environment](11-dev-environment.md) | 29–36 | 🌐 💻 🖥️ | ⬜ |
-| | **Stage 3 — Automatic API deploys from GitHub Actions** (file 38a) | | | |
-| 12 | [Automatic API deploys](12-automatic-deploys.md) | 37–46 | 🌐 💻 | ⬜ |
+| | **Stage 2 — Merge to `dev` = live** (file 38a) | | | |
+| 12 | [Automatic deploys](12-automatic-deploys.md) | 37–43 | 🌐 💻 | ⬜ code is in the repository, switched off |
+| | **Optional — not part of the current setup** | | | |
+| 11 | [A separate dev environment](11-dev-environment.md) | 29–36 | 🌐 💻 🖥️ | skipped |
 | | [Troubleshooting](troubleshooting.md) — what you see, what to check; and what costs money or locks you out | | | |
 
 Update the **Status** column as you go — it is the one place that says where you
@@ -66,7 +70,7 @@ it with your own value, and do not type the `< >` themselves.
 3. Write every value you create into your values sheet ([0.11](00-understand.md#011-your-values-sheet)).
 4. When something does not match, stop and open [Troubleshooting](troubleshooting.md)
    before trying anything clever.
-5. Re-read the golden rules ([0.10](00-understand.md#010-golden-rules--read-these-twice)) before Parts 6, 11 and 12.
+5. Re-read the golden rules ([0.10](00-understand.md#010-golden-rules--read-these-twice)) before Parts 6 and 12.
 
 ## Related documents
 
@@ -74,6 +78,7 @@ it with your own value, and do not type the `< >` themselves.
 - [`38-deployment-aws-docker.md`](../implementation/38-deployment-aws-docker.md) — the
   design decisions (why EC2 and not Fargate, why Mumbai, the cost table).
 - [`38a-github-actions-continuous-deployment.md`](../implementation/38a-github-actions-continuous-deployment.md)
-  — the automation [Part 12](12-automatic-deploys.md) sets up.
+  — the original plan for the automation. [Part 12](12-automatic-deploys.md) is what was
+  built: simpler, with production on `dev` instead of `main`.
 
 You do not need any of them to follow this guide.

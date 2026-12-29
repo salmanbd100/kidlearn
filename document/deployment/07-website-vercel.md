@@ -9,7 +9,7 @@
 **How Vercel works, in one picture:**
 
 ```
- GitHub push to main ──webhook──► Vercel
+ GitHub push to dev ──webhook───► Vercel
                                     │ 1. clone the repo
                                     │ 2. pnpm install --frozen-lockfile
                                     │ 3. cd ../.. && pnpm turbo run build --filter=web
@@ -21,8 +21,9 @@
  GitHub push to any other branch ──► a "preview" deployment at a *.vercel.app link
 ```
 
-You never upload anything to Vercel yourself. Merging to `main` **is** the
-website deploy.
+You never upload anything to Vercel yourself. Merging to `dev` **is** the
+website deploy. After [Step 42](12-automatic-deploys.md), Vercel also waits for the API to be updated
+first.
 
 ## Step 24 · 🌐 Create the Vercel project
 
@@ -63,7 +64,7 @@ website's JavaScript when it is built. If you change one later, nothing happens
 until you **redeploy**.
 
 > **Do not add `SITE_NOINDEX` or `DEV_SITE_BASIC_AUTH`.** Those are only for the
-> dev site ([Step 34](11-dev-environment.md)). On production they would hide
+> optional dev site ([Step 34](11-dev-environment.md)). On production they would hide
 > your site from Google or lock it with a password.
 
 ✅ **Check:** the deploy finishes. Open the build log and confirm you see
@@ -77,9 +78,9 @@ In the project → **Settings**:
    the root directory in the Build Step** is **on**. *Why:* the shared packages
    live outside `apps/web`.
 2. **Build and Deployment → Node.js Version:** **22.x**.
-3. **Environments → Production → Branch Tracking → Branch:** `main`. *Why:*
-   only `main` goes live; pushes to `dev` make preview links only. Vercel moved
-   this setting out of **Git**: the page says "Every commit pushed to the `main`
+3. **Environments → Production → Branch Tracking → Branch:** `dev`. *Why:*
+   what is merged into `dev` goes live; feature branches get preview links only.
+   Vercel moved this setting out of **Git**: the page says "Every commit pushed to the `dev`
    branch will create a Production Deployment". Leave **Auto-assign Custom
    Production Domains** on, so `kidlearn.net` follows each production deploy.
 4. **Functions → Function Region:** **Mumbai, India (bom1)**. *Why:* close to
@@ -92,13 +93,13 @@ After changing settings, go to **Deployments** → the latest one → **⋯ →
 Redeploy** so they take effect.
 
 ✅ **Check:** the redeploy finishes with **Ready**, and its row in
-**Deployments** says **Production** and branch `main`.
+**Deployments** says **Production** and branch `dev`.
 
-> **About preview links.** Pushes to `dev` and feature branches still get a
+> **About preview links.** Pushes to feature branches get a
 > preview at a `…vercel.app` address. Those previews load, but **sign-in and data
 > do not work there**: the API only accepts requests from `https://kidlearn.net`
-> (`WEB_ORIGIN`). That is the API protecting itself, not a bug. The proper dev
-> site is [Part 11](11-dev-environment.md) of this guide.
+> (`WEB_ORIGIN`). That is the API protecting itself, not a bug. Try a change
+> properly on your own machine (`pnpm dev`) before you merge it.
 
 ## Step 26 · 🌐 Connect `kidlearn.net` to Vercel
 

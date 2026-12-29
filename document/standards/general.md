@@ -1,6 +1,6 @@
 # kidlearn — General Standards
 
-> **What this is:** the rules that apply to every file in the repository — where code lives, TypeScript and import conventions, naming, testing, what enforces each rule, and how a change travels from branch to `main`.
+> **What this is:** the rules that apply to every file in the repository — where code lives, TypeScript and import conventions, naming, testing, what enforces each rule, and how a change travels from branch to production.
 >
 > **When to read it:** at the start of every task, whatever layer it touches. [`engineering-standards.md`](../engineering-standards.md) is the index across all three standards documents.
 >
@@ -334,6 +334,8 @@ In order:
 
 `pnpm verify` runs steps 1–5 locally in the same order.
 
+On a push to `dev` a second job, `deploy`, releases to production once `gates` passes ([`deployment/` Part 12](../deployment/12-automatic-deploys.md)). It is not a required check: it runs after the merge.
+
 The repository ruleset "Protect Main Branch" (17802318) covers `main` and `dev`. On both it forbids deletion and force-pushes, requires changes to arrive as a pull request (no approval count — a solo maintainer approving their own PR is theatre), and requires `gates` to pass. It is not strict: a PR need not be rebased onto the branch tip before merging.
 
 One caveat, stated rather than glossed: **the ruleset keeps the repository-admin bypass**, which is the account doing the work. `[CI]` therefore means *blocks merge unless someone deliberately overrides it* — a speed bump, not a wall. A solo maintainer locked out of their own `main` mid-incident is the worse failure. That is still categorically stronger than `[REVIEW]`, where nothing has to be overridden because nothing is checked. The same bypass is what lets an admin push straight to `dev`; use it for the rare docs-only fix, not as the default.
@@ -386,11 +388,14 @@ Use the `/start-implementation <filename-without-extension>` skill. It will:
 
 Spec-driven work starts on its feature branch, and its branch name matches the implementation filename exactly. Ad-hoc work may begin in a `dev` working tree; it moves to its own branch before the first commit (`git checkout -b <name>` carries the uncommitted changes across). Nothing is committed directly to `dev` or `main` — the ruleset refuses the push anyway.
 
-**`dev` is the integration branch; `main` is the release branch.** Feature branches are cut from
-`dev` and merge back into `dev`. `main` accepts pull requests only from `dev` — by convention
-today; the `promotion-guard` check that will enforce it is planned in
-[file 38a](../implementation/38a-github-actions-continuous-deployment.md), not built. See [`project-requirement-details.md §9`](../project-requirement-details.md#9-deployment-strategy-vercel-frontend--single-aws-box). Changed 2026-09-06; before that, feature
-branches used `main` as their base, which is why older implementation files say so.
+**`dev` is the production branch.** Feature branches are cut from `dev` and merge back into it, and
+a merge **is** a release: the `deploy` job migrates the production database and restarts the API,
+then Vercel publishes the website ([`deployment/` Part 12](../deployment/12-automatic-deploys.md)).
+There is no environment in between, so a migration must be safe for the release before it
+([`runbook.md` §3](../runbook.md#migrations-are-a-flag-deliberately)) and tried locally first.
+`main` was the release branch until 2026-12-30; nothing deploys from it now and nothing is merged
+into it. Before 2026-09-06 feature branches used `main` as their base, which is why older
+implementation files say so.
 
 ### Committing
 
@@ -400,7 +405,7 @@ The engineer reviews the changes, then commits manually. Claude does not commit 
 
 Use the `/pr` skill after implementation is complete. It runs the four gates, commits, pushes, and opens the pull request **against `dev`** with a structured description. It refuses to claim a gate it did not run.
 
-However the PR is opened — `/pr`, another skill, or a hand-written `gh pr create` — its base is `dev`, passed explicitly as `--base dev` rather than left to the repository default (which has been `dev` since 2026-11-16). The only PR into `main` is a `dev` → `main` release PR. `.claude/hooks/pr-base-guard.sh` refuses any other `gh pr create` from a Claude Code session.
+However the PR is opened — `/pr`, another skill, or a hand-written `gh pr create` — its base is `dev`, passed explicitly as `--base dev` rather than left to the repository default (which has been `dev` since 2026-11-16). `.claude/hooks/pr-base-guard.sh` refuses a `gh pr create` with any other base from a Claude Code session, except `dev` → `main`, which is no longer needed.
 
 `/code-review <branch>` diffs against the same base, so what is reviewed is what the PR proposes.
 
@@ -412,7 +417,7 @@ Then watch the pipeline: `gh pr checks` (or `gh run watch`). A PR is not ready f
 |---|---|
 | Work in progress | Feature branch, no commits yet (engineer reviews) |
 | Ready for review | Feature branch pushed, PR opened against `dev` by `/pr`, `gates` green |
-| Merged | PR squash-merged to `dev`; feature branch deleted. `dev` reaches `main` through its own release PR. |
+| Merged | PR squash-merged to `dev`; feature branch deleted. The merge deploys to production; watch the `deploy` job. |
 
 ### Progress tracking — mandatory for spec-driven work
 

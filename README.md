@@ -10,7 +10,7 @@
 
 > **v2 in progress (December 2026).** The product is moving from ages 3–6 with video lessons to Class 1–5 with illustrated explainer cards. The documents describe the target; the code catches up spec by spec ([`implementation/42–50`](document/implementation/00-progress-tracker.md)). Why, and what it shows: [**case study**](document/case-study.md).
 
-**[kidlearn.net](https://kidlearn.net)** · [API reference](https://api.dev.kidlearn.net/docs) · [Engineering guide](https://kidlearn.net/guide/engineering)
+**[kidlearn.net](https://kidlearn.net)** · [Engineering guide](https://kidlearn.net/guide/engineering)
 
 <p align="center">
   <img src="document/assets/readme/homepage-en.jpg" alt="KidLearn homepage in English" width="49%">
@@ -20,12 +20,11 @@
 
 ## Live
 
-| Environment | Website | API | Deploys from |
-|---|---|---|---|
-| **Production** | <https://kidlearn.net> | <https://api.kidlearn.net> | `main` |
-| **Dev** | <https://dev.kidlearn.net> | <https://api.dev.kidlearn.net> · [API reference](https://api.dev.kidlearn.net/docs) | `dev` |
+| Website | API | Deploys from |
+|---|---|---|
+| <https://kidlearn.net> | <https://api.kidlearn.net> | `dev`, on every merge |
 
-Dev runs unreviewed builds against its own database and is not listed by search engines. The API reference is served on dev only.
+The API reference is off in production; run the server locally and open `/docs`.
 
 ---
 
@@ -93,7 +92,7 @@ It started as a pre-school app for ages 3–6. Two decisions reshaped it: three 
 | Backend | Express 5 + TypeScript (ESM) |
 | Database | PostgreSQL — Supabase in deployment, a local Docker container for development. Relational data + `JSONB` for quiz/activity schemas |
 | ORM | Prisma (`packages/db`) |
-| API docs | OpenAPI 3.0 generated from Zod schemas → Scalar API reference at [`/docs`](https://api.dev.kidlearn.net/docs) |
+| API docs | OpenAPI 3.0 generated from Zod schemas → Scalar API reference at `/docs` (outside production) |
 | Validation | Zod — one schema per contract, shared between the API and the web app (`packages/types`) |
 | Testing | Vitest — Supertest for API routes, React Testing Library for components |
 | i18n | i18next on frontend + per-language asset refs in DB |

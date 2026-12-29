@@ -114,7 +114,7 @@ Created admin salman.admin@example.com.
 Then sign in on https://kidlearn.net with **Admin sign-in** — type the password;
 do not let the browser fill in an old saved one.
 
-**Development (https://dev.kidlearn.net).** Changing `--path` to `/kidlearn/dev/`
+**Development (https://dev.kidlearn.net)** — only if the optional dev environment is running. Changing `--path` to `/kidlearn/dev/`
 is **not** enough: dev's `DATABASE_URL` points at `dev-postgres`, a name that
 exists only inside Docker on the server. The script goes through an SSH tunnel to
 `localhost:15432` instead — follow [deployment Step 32c](./deployment/11-dev-environment.md),

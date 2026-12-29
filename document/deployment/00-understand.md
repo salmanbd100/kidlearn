@@ -87,7 +87,8 @@ would block that cookie — so the domain and DNS come first, the deploys after.
 ## 0.4 Inside the server
 
 One small computer runs everything server-side. You will build this up piece by
-piece in [Part 6](06-server.md); here is the finished picture.
+piece in [Part 6](06-server.md); here is the finished picture. The `kidlearn-dev` half is the
+optional [Part 11](11-dev-environment.md) and **does not exist today**.
 
 ```
 ┌─────────────────────── EC2 t4g.small · Amazon Linux 2023 (Arm) · Elastic IP 13.x.x.x ───────────────────────┐
@@ -129,7 +130,7 @@ piece in [Part 6](06-server.md); here is the finished picture.
 │                          │ (both APIs also call Cloudinary and Google over HTTPS, outbound :443)            │
 │                                                                                                             │
 │  /opt/kidlearn/                                              cron (the server's alarm clock)                │
-│    deploy/        copied from Git (runbook §3)                 01:30 daily   backup.sh → S3  (prod only)    │
+│    deploy/        refreshed on each deploy                     01:30 daily   backup.sh → S3  (prod only)    │
 │      app/         compose.yml, compose.dev.yml                 02:00 Monday  weekly-reports.sh              │
 │      edge/        compose.yml, Caddyfile                                     → https://api.kidlearn.net     │
 │      *.sh         deploy, bootstrap, backup, weekly-reports    weekly        docker image prune (keeps 4)   │
@@ -198,29 +199,28 @@ This is the journey of every line of code from your editor to a child's phone.
 Parts 1 to 8 set it up once; [Part 10](10-release-life-cycle.md) is how you live with it.
 
 ```
- ① WRITE            ② CHECK                ③ INTEGRATE        ④ PROMOTE            ⑤ SHIP
- ───────            ───────                ───────────        ─────────            ──────
- your Mac           GitHub Actions         branch dev         branch main
- feature/x ──PR──►  "gates" job:   green ─► merge ──PR dev→main──► merge ─┬─► AUTOMATIC: Vercel builds
-                    lint, build,   ✅                    (gates again)    │   apps/web → kidlearn.net
-                    typecheck,                                            │
-                    tests, docker                                         └─► MANUAL (for now): you
-                    builds                                                    build the 2 images on
-                    red ❌ = cannot                                            your Mac → push to ECR →
-                    merge                                                     deploy.sh on the server
-                                                                              → api.kidlearn.net
- ⑥ RUN                                ⑦ PROTECT                        ⑧ UNDO
+ ① WRITE            ② CHECK              ③ MERGE = RELEASE     ④ SHIP (automatic)
+ ───────            ───────              ─────────────────     ──────────────────
+ your Mac           GitHub Actions       branch dev            GitHub Actions "deploy":
+ feature/x ──PR──►  "gates" job:  green ─► merge ──(gates ──►    build 2 images → ECR
+                    lint, build,   ✅           again)           back up + migrate the database
+                    typecheck,                                   restart the API → api.kidlearn.net
+                    tests, docker                                        │ green
+                    builds                                               ▼
+                    red ❌ = cannot                             Vercel publishes the website
+                    merge                                       → kidlearn.net
+ ⑤ RUN                                ⑥ PROTECT                        ⑦ UNDO
  ─────                                ─────────                        ──────
- Caddy renews HTTPS by itself         01:30 every night: database      API:  deploy.sh prod <old sha>
- Docker restarts a crashed API        → S3 (kept 30 days)               Web:  Vercel "Instant Rollback"
+ Caddy renews HTTPS by itself         01:30 every night: database      API:  Actions → Rollback
+ Docker restarts a crashed API        → S3 (kept 30 days)              Web:  Vercel "Instant Rollback"
  Supabase stores the data             healthchecks.io emails you if
                                       a backup does not arrive
 ```
 
-Today step ⑤ is half automatic (Vercel) and half by hand (the API). File 38a
-will make the API half automatic too — [Part 10.5](10-release-life-cycle.md) shows how. **Doing it by hand
-first is deliberate**: an automated pipeline for a deploy nobody has ever done
-manually fails on something its author never saw.
+Step ④ is automatic once [Part 12](12-automatic-deploys.md) is switched on. Until
+then you do its API half by hand, in [Steps 16 and 23](06-server.md). **Doing it
+by hand first is deliberate**: an automated pipeline for a deploy nobody has ever
+done manually fails on something its author never saw.
 
 ## 0.7 What you click, what you type, what a script does
 
@@ -230,11 +230,11 @@ manually fails on something its author never saw.
 | Point the domain at Cloudflare, add DNS records | 🌐 **You** | Steps 6–7, 19, 26 (dev: 31, 34) |
 | Store secrets | 🌐 **You**, in Parameter Store | [Step 13](05-aws-storage-secrets-images.md) |
 | Create database tables | 💻 **You** run one Prisma command | [Step 8c](04-database-and-services.md) |
-| Build and upload the API images | 💻 **You** run `docker build` / `docker push` | [Step 16](05-aws-storage-secrets-images.md) |
+| Build and upload the API images | 💻 **You**, the first time; then ⚙️ the **`deploy`** job on every merge | [Step 16](05-aws-storage-secrets-images.md), [Part 12](12-automatic-deploys.md) |
 | Install Docker, cron, swap, folders on the server | ⚙️ **`bootstrap.sh`**, automatically on first boot | [Step 18](06-server.md) |
 | Get and renew HTTPS certificates | ⚙️ **Caddy**, forever, by itself | [Step 21](06-server.md) |
-| Fetch secrets, pull images, migrate, start, health-check | ⚙️ **`deploy.sh`**, when you run it | [Step 23](06-server.md) |
-| Build and host the website | ⚙️ **Vercel**, on every push to `main` | Steps 24–26 |
+| Fetch secrets, pull images, migrate, start, health-check | ⚙️ **`deploy.sh`**, run by you the first time, then by the `deploy` job | [Step 23](06-server.md), [Part 12](12-automatic-deploys.md) |
+| Build and host the website | ⚙️ **Vercel**, on every merge into `dev` | Steps 24–26 |
 | Nightly backup, weekly reports | ⚙️ **`backup.sh`, `weekly-reports.sh`** via cron | [Step 27](08-backups-and-smoke-test.md) |
 | Delete old images so the disk never fills | ⚙️ a weekly cron job `bootstrap.sh` installed | [Step 18](06-server.md) |
 | Check every pull request | ⚙️ **GitHub Actions** (`gates`) | [Part 1.5](01-prepare-mac-and-github.md) |
@@ -269,7 +269,7 @@ manually fails on something its author never saw.
 | **Let's Encrypt / ACME** | The free service that gives HTTPS certificates; ACME is the protocol Caddy speaks to it. |
 | **cron** | The server's alarm clock: runs a command at a set time. |
 | **CI** | "Continuous integration" — GitHub running checks on every pull request. Ours is the `gates` job. |
-| **CD** | "Continuous deployment" — the checks passing *also* ships the code. Vercel does this for the website; [Part 12](12-automatic-deploys.md) (file 38a) does it for the API. |
+| **CD** | "Continuous deployment" — the checks passing *also* ships the code. Vercel does this for the website; the `deploy` job ([Part 12](12-automatic-deploys.md)) does it for the API and the database. |
 
 ## 0.9 Three places you will work
 

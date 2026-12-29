@@ -1,6 +1,6 @@
 # Part 10 — Living with it: the release life cycle
 
-[← Previous](09-paperwork.md) · [Guide index](README.md) · [Next →](11-dev-environment.md)
+[← Previous](09-paperwork.md) · [Guide index](README.md) · [Next →](12-automatic-deploys.md)
 
 > **Where you work:** Read now, use on every release.  
 > **You finish with:** how to ship, migrate safely, roll back, and what keeps running without you.  
@@ -11,46 +11,40 @@ Everything above happens **once**. This part is what you do every week.
 ## 10.1 · Ship a new version
 
 ```
- 💻 feature branch ──PR──► dev ──(gates ✅, merge)──► PR dev → main ──(gates ✅, merge)
-                                                                   │
-                     ┌─────────────────────────────────────────────┴───────────────┐
-                     ▼ AUTOMATIC                                                    ▼ BY HAND
-          Vercel builds main → kidlearn.net                 💻 Step 16 on main → new SHA
-          (2–3 minutes, watch Deployments)                  🖥️ deploy.sh prod <new SHA> [--migrate]
+ 💻 feature branch ──pull request──► gates ✅ ──merge──► dev ──► live on kidlearn.net
 ```
 
-1. **Website:** merge the `dev → main` pull request. Vercel deploys by itself.
-2. **API images:** 💻 `git checkout main && git pull`, then run
-   [Step 16](05-aws-storage-secrets-images.md) again. It ends with
-   `IMAGE TAG = b2c3d4e` — that is the new SHA.
-3. **Only if `deploy/` files changed in this release:** 🖥️ repeat
-   [Step 20c](06-server.md) now, so the server runs the new scripts.
-4. **API deploy:** 🖥️ as root, with the SHA from step 2:
+1. Open a pull request into `dev`. Wait for `gates` to go green.
+2. If it adds a folder under `packages/db/prisma/migrations/`, read 10.2 first.
+3. **Merge.** That is the release.
+4. ✅ Watch **Actions → CI** until `deploy` is green (`gh run watch`), then click
+   through the site.
+
+There is no second branch and no second approval. The pipeline builds the API
+images, backs up and migrates the database when there is something to migrate,
+restarts the API, and then Vercel publishes the website —
+[Part 12](12-automatic-deploys.md) has the whole picture.
+
+**Two merges close together** run one after the other. If a third arrives while
+one is waiting, GitHub drops the waiting one: the newest commit contains it.
+
+**A red `deploy`** means the new version is **not** live and the old one still
+is, unless the log ends in `API is DOWN`. Read the log, fix it in a new pull
+request, merge again. A failed **migration** blocks every later deploy until it is
+resolved — [runbook §3](../runbook.md#a-failed-migration-blocks-every-later-deploy).
+
+### By hand — before Part 12 is on, or when GitHub is down
+
+1. 💻 On `dev`, run [Step 16](05-aws-storage-secrets-images.md). It ends with
+   `IMAGE TAG = b2c3d4e`.
+2. 🖥️ If `deploy/` changed since the last deploy, repeat [Step 20c](06-server.md).
+3. 🖥️ As root:
 
    ```bash
-   /opt/kidlearn/deploy/deploy.sh prod b2c3d4e
+   /opt/kidlearn/deploy/deploy.sh prod b2c3d4e --migrate
    ```
 
-   Add ` --migrate` at the end if the release adds folders under
-   `packages/db/prisma/migrations/` (see below how to tell). It applies them
-   before restarting the API.
-5. ✅ The deploy ends `deploy complete at b2c3d4e`; then 💻
-   `curl -s https://api.kidlearn.net/health` prints `{"data":{"status":"ok",…}}`.
-   Click through the site.
-
-**Which half goes first?** Vercel finishes before you have built the images, so
-for a few minutes the **new website talks to the old API**. That is fine as long
-as every change keeps working against the version before it — the same rule as
-migrations, below.
-
-**How to know whether a release has migrations** — 💻 in the repo, with the
-SHA production runs now (`cat /opt/kidlearn/prod/last-good-tag` on the server,
-e.g. `a1b2c3d`) and the new one:
-
-```bash
-git diff --name-only a1b2c3d b2c3d4e -- packages/db/prisma/migrations/
-# prints anything → use --migrate · prints nothing → leave it off
-```
+   `--migrate` is safe every time: with nothing new, it applies nothing.
 
 ## 10.2 · Database changes safely — "expand, then contract"
 
@@ -64,26 +58,34 @@ database shape. So a migration must never break the version before it:
  Release 2 (CONTRACT)  drop the old column, once nothing running uses it
 ```
 
+**With automatic deploys this is not optional advice.** The migration runs on
+real data minutes after you merge, and if the new API then fails its health
+check, `deploy.sh` puts the **old** API back on the **new** structure.
+
 Never edit a migration that has already run, and never `prisma migrate dev`
 against production. A bad migration is fixed by a *new* migration. Details:
 [`runbook.md` §3](../runbook.md).
 
 ## 10.3 · Undo a bad release
 
-Undo **both** halves — they are separate systems:
+A release that **fails its health checks** is undone for you. This is for one that
+deployed fine and is wrong. Undo **both** halves — they are separate systems:
 
 ```
- API      🖥️ /opt/kidlearn/deploy/deploy.sh prod a1b2c3d     ← the previous SHA
-          (no --migrate: migrations only go forward)
- Website  🌐 Vercel → project → Deployments → the last good one → ⋯ → Instant Rollback
+ API      🌐 GitHub → Actions → Rollback → Run workflow → the previous SHA
+ Website  🌐 Vercel → Deployments → the previous one → ⋯ → Instant Rollback
 ```
 
-**Finding the previous SHA:** `cat /opt/kidlearn/prod/last-good-tag` *before*
-you deploy the new one, your values sheet, the ECR console (images sorted by
-date), or — after a failed deploy — the `ROLL BACK WITH:` line `deploy.sh`
-printed. ECR keeps the newest 10 images per repository, **dev's builds
-included**; anything older has to be rebuilt from its commit before you can
-roll back to it.
+Then fix the bug in a new pull request. After it is live, **promote the newest
+deployment in Vercel** — an Instant Rollback stops new merges from publishing
+until you do ([Step 43](12-automatic-deploys.md)).
+
+**Finding the previous SHA:** the commit of an older green `CI` run on `dev`, or
+the ECR console, images sorted by date. ECR keeps the newest 10 images per
+repository; anything older has to be rebuilt from its commit first.
+
+**GitHub is down?** 🖥️ `/opt/kidlearn/deploy/deploy.sh prod <previous SHA>`,
+without `--migrate`.
 
 ## 10.4 · What keeps running without you
 
@@ -93,24 +95,17 @@ roll back to it.
 | HTTPS for `kidlearn.net` | automatic | Vercel → Settings → Domains |
 | Database backup → S3 | daily 01:30 | healthchecks.io email; `/var/log/kidlearn-backup.log` |
 | Weekly parent reports | Monday 02:00 | healthchecks.io email; `/var/log/kidlearn-weekly-reports.log` |
-| Old image clean-up | weekly | `df -h /` — disk should stay well below 80% |
+| Old image clean-up | after every deploy, and weekly | `df -h /` — disk should stay well below 80% |
 | Old backup expiry | after 30 days | S3 lifecycle rule `expire-30-days` |
 | API restart after a crash or reboot | immediately | `restart: unless-stopped` in Compose |
 | Dependency update PRs | weekly | GitHub → Pull requests (Dependabot) |
 
 Things that **do** need you: Supabase pauses a free project after 7 days with
-no traffic (only before launch); a secret change needs `deploy.sh` re-run with
-the same tag; a Vercel `NEXT_PUBLIC_*` change needs a redeploy; and security
+no traffic (only before launch); a secret change needs a deploy
+(**Actions → Rollback** with the current SHA does it); a Vercel `NEXT_PUBLIC_*` change needs a redeploy; and security
 updates for the server itself (`dnf upgrade` now and then, then reboot during a
 quiet hour).
 
-## 10.5 · Where this is going — automatic API deploys
-
-Today the API half of a release is steps 2–4 above, by hand. [Part 12](12-automatic-deploys.md) (file 38a)
-turns them into a GitHub Actions job that runs the **same `deploy.sh`** — which
-is exactly why you do it by hand first. Until [Part 12](12-automatic-deploys.md) is done, keep the access
-key from [Step 3d](02-accounts.md): it is what pushes images.
-
 ---
 
-[← Previous](09-paperwork.md) · [Guide index](README.md) · [Next →](11-dev-environment.md)
+[← Previous](09-paperwork.md) · [Guide index](README.md) · [Next →](12-automatic-deploys.md)

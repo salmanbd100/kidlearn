@@ -65,7 +65,7 @@ every month, every weekday. `0 2 * * 1` = 02:00 on weekday 1 (Monday).
 >
 > `--schema=public` is everything KidLearn owns. Supabase's own internal schemas
 > are skipped because they cannot be restored into plain Postgres. The restore
-> procedure is [`runbook.md` §8](../runbook.md) — rehearse it once ([Step 33](11-dev-environment.md) does).
+> procedure is [`runbook.md` §8](../runbook.md) — rehearse it once.
 >
 > **Behind the scenes — `weekly-reports.sh`**
 >
@@ -176,7 +176,8 @@ curl -s https://api.kidlearn.net/health          # still {"data":{"status":"ok",
 
 🌐 The website half: Vercel → project → **Deployments** → the previous
 production deployment → **⋯ → Instant Rollback**. Check the site, then on the
-newest deployment **⋯ → Promote to Production** to go forward again.
+newest deployment **⋯ → Promote to Production** to go forward again. Do not skip that: after
+an Instant Rollback, Vercel stops publishing new merges until you promote one.
 
 > # 🎉 You are live!
 

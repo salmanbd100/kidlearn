@@ -15,7 +15,7 @@ Most likely first.
 | `dig` shows `104.…` or `172.67.…` | The Cloudflare cloud is **orange** — make it grey |
 | `curl` to the API **times out** | DNS ([Step 19](06-server.md)) points at the wrong IP, or ports 80/443 missing in the security group |
 | Caddy never gets a certificate | Grey cloud? `dig` shows your Elastic IP? Port **80** open? |
-| Caddy logs errors about `api.dev.kidlearn.net` | Expected until [Step 31](11-dev-environment.md) — that name has no DNS record yet |
+| Caddy logs errors about `api.dev.kidlearn.net`, or it answers 502 | Expected — the dev API is optional ([Part 11](11-dev-environment.md)) and does not run |
 | Session Manager will not connect | Server still starting (wait), or role `kidlearn-instance` not attached. **Never** open port 22 |
 | `deploy.sh`: "no parameters found" | Parameter name typo, wrong region, or wrong account number in the role JSON |
 | An `aws` command without `--region` finds nothing, but with `--region ap-south-1` it works | The CLI's default region is wrong: `aws configure get region` must print `ap-south-1`. Fix with `aws configure set region ap-south-1` ([Step 3](02-accounts.md)) |
@@ -40,7 +40,7 @@ Most likely first.
 | Logged out on every reload | `WEB_ORIGIN` / `BETTER_AUTH_URL` in Parameter Store, then redeploy the API |
 | GitHub will not let you merge | `gates` is red or still running — open **Checks** ([Part 1.5](01-prepare-mac-and-github.md)) |
 | Server disk full | `df -h /`, `docker system df`; the weekly prune keeps 4 images. **Never** `docker volume prune` |
-| **Dev ([Part 11](11-dev-environment.md))** | |
+| **Dev — optional ([Part 11](11-dev-environment.md))** | |
 | `deploy.sh dev`: "POSTGRES_PASSWORD is not set in SSM" | [Step 30](11-dev-environment.md)'s `/kidlearn/dev/POSTGRES_PASSWORD` is missing or misspelt |
 | `deploy.sh dev`: "up but /ready failed" on the first deploy | You left out `--migrate` — the dev database has no tables yet |
 | Dev API: "password authentication failed" | `POSTGRES_PASSWORD` and the password inside the dev `DATABASE_URL` differ — or the password has a `/`, `+` or `=` (use `openssl rand -hex`). Fix both in SSM, then wipe and redeploy ([Step 33a](11-dev-environment.md)) — Postgres only reads the password when its volume is first created |
@@ -50,15 +50,19 @@ Most likely first.
 | Dev sign-in asks for the dev password part-way through | Someone added a password to `api.dev` — the API host must stay open ([Step 36a](11-dev-environment.md)) |
 | Dev sign-in: "access blocked" / "app not verified" | The local client's consent screen is in **Testing** — add your Google account as a test user ([Step 35](11-dev-environment.md)) |
 | Restore stops at `CREATE TYPE … already exists` | The database was not empty — run [Step 33b](11-dev-environment.md) from the `DROP DATABASE` line again |
-| Every dev deploy fails after a rehearsal (`P3009`, failed migration) | Expected after [Step 43c](12-automatic-deploys.md) — wipe and restore dev ([Step 33](11-dev-environment.md)) |
+| Every dev deploy fails after a rehearsal (`P3009`, failed migration) | A migration failed halfway — wipe and restore dev ([Step 33](11-dev-environment.md)) |
 | **Automatic deploys ([Part 12](12-automatic-deploys.md))** | |
-| `deploy` job: "Could not assume role" / "Not authorized to perform sts:AssumeRoleWithWebIdentity" | Trust policy `sub` does not name the environment the job runs in (`development` / `production`), or the job lacks `permissions: id-token: write` |
+| `deploy` job: "Could not assume role" / "Not authorized to perform sts:AssumeRoleWithWebIdentity" | Trust policy `sub` does not end in `environment:production`, or the job lacks `permissions: id-token: write` |
 | `deploy` job: "Credentials could not be loaded" | `id-token: write` is missing — no OIDC token was ever made |
 | `deploy` job: `AccessDeniedException` on `ssm:SendCommand` | `EC2_INSTANCE_ID` variable or `<INSTANCE_ID>` in the role policy is wrong |
-| `deploy` job is red but shows no reason | The SSM output was not printed before failing — read it in **Systems Manager → Run Command → Command history** |
-| A merge into `dev` or `main` did not deploy | `gates` failed (`deploy` needs it), or the `main` path is not switched on yet ([Step 46](12-automatic-deploys.md)) |
-| PRs into `dev` stuck on "promotion-guard — Expected" | The check is not being skipped-as-success; see [Step 45b](12-automatic-deploys.md) |
-| A deploy behaves like an older `deploy.sh` | The server's copy is stale — repeat [Step 20c](06-server.md); nothing updates it automatically |
+| `deploy` job: "not allowed to deploy to production" | The GitHub Environment's branch rule does not list `dev` ([Step 39](12-automatic-deploys.md)) |
+| `deploy` job is red with little output | SSM returns only the first 24,000 characters — read the rest in **Systems Manager → Run Command → Command history** |
+| `deploy` ends `… FAILED — … is serving again` | The new release did not start; the old one is back. Read the API log lines above that line |
+| `deploy` ends `the prod API is DOWN` | The old release did not start either — usually a bad Parameter Store value or a paused Supabase project. Fix it, then **Actions → Rollback** with the last good SHA |
+| `backup failed — nothing was migrated` | Pending migrations wait for a backup. Run `backup.sh` on the server to see why ([runbook §8](../runbook.md)) |
+| Every deploy fails with `P3009` | An earlier migration failed — [runbook §3](../runbook.md#a-failed-migration-blocks-every-later-deploy) |
+| A merge into `dev` shows `deploy` as **skipped** | `DEPLOY_ENABLED` is not `true` ([Step 41](12-automatic-deploys.md)), or `gates` failed |
+| The API updated but the website did not | An earlier **Instant Rollback** is still in force — promote the newest deployment ([Step 43](12-automatic-deploys.md)). Or the deployment is waiting for a red `deploy` check |
 
 **Reading logs on the server** — 🖥️, in a Session Manager terminal
 ([Step 20a](06-server.md)):
@@ -87,7 +91,8 @@ free -m && df -h /                                      # memory and disk
 - `prisma migrate dev` against the production database.
 - Opening port 22.
 - Putting any secret in Git.
-- Bypassing the `gates` check as repository admin "just this once".
+- Bypassing the `gates` check as repository admin "just this once" — a merge goes
+  straight to production.
 - A second Elastic IP for dev — it needs none; `api.dev` uses the same one ([Step 31](11-dev-environment.md)).
 - Reusing a production secret in dev ([Step 30](11-dev-environment.md)), or putting the production
   Google client into dev ([Step 35](11-dev-environment.md)).

@@ -15,18 +15,14 @@ Replaces the old `pr-description` skill, which produced text and left the engine
 
 ## The base branch is `dev`
 
-**Every pull request this skill opens targets `dev`.** `main` accepts pull requests only from
-`dev` — see `project-requirement-details.md §9`. The `promotion-guard` check that will enforce
-this on GitHub is not built yet; until it is, `.claude/hooks/pr-base-guard.sh` blocks a
-`gh pr create` without `--base dev` (or `--base main` from anything but `dev`). A feature branch
-pointed at `main` will be rejected, and pointing one there by hand is how the deployment
-pipeline gets bypassed.
+**Every pull request this skill opens targets `dev`.** `dev` is the production
+branch: merging deploys the website, the API and pending migrations
+(`project-requirement-details.md §9`), so say in the pull request when it adds a migration.
+`main` deploys nothing. `.claude/hooks/pr-base-guard.sh` blocks a `gh pr create` without
+`--base dev`.
 
 The repository's default branch is `dev`, but **always pass `--base dev`
 explicitly.** Never rely on the default.
-
-The only case for a different base is a `dev` → `main` release PR, which the user must ask for
-in those words.
 
 ---
 

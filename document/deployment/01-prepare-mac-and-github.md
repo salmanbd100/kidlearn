@@ -3,7 +3,7 @@
 [← Previous](00-understand.md) · [Guide index](README.md) · [Next →](02-accounts.md)
 
 > **Where you work:** 💻 your Mac, 🌐 GitHub. Steps 1–2.  
-> **You finish with:** the tools installed, `main` up to date with `dev`, and an understanding of how CI guards both branches.  
+> **You finish with:** the tools installed, `dev` checked out, and an understanding of how CI guards it.  
 > **Before you start:** Part 0 read once.
 
 ## Step 1 · 💻 Check your tools
@@ -38,22 +38,21 @@ If something is missing:
 ## 1.5 · How GitHub fits in (read, nothing to do yet)
 
 GitHub is not only where the code is stored. It is the **gatekeeper** that
-decides what code is allowed to reach `main`, and `main` is what goes live.
+decides what code is allowed to reach `dev`, and `dev` is what goes live.
 
-**Two long-lived branches:**
+**One branch that matters:**
 
 ```
    feature/42-something ─┐
-   feature/43-other ─────┼──PR──► dev ──PR──► main ──► production
-   dependabot/... ───────┘        │                    (Vercel + EC2)
-                                  └──► (Part 11) the dev environment
+   feature/43-other ─────┼──PR──► dev ──► production
+   dependabot/... ───────┘               (Vercel + EC2 + database)
 ```
 
-- **`dev`** — the integration branch. Every feature branch and every Dependabot
-  update merges here first.
-- **`main`** — the release branch. Only `dev` should be merged into it. Vercel
-  publishes `main` to `kidlearn.net`, and the API images you build come from
-  `main`.
+- **`dev`** — every feature branch and every Dependabot update merges here, and
+  what is on it is what `kidlearn.net` runs. **Merging is releasing** once
+  [Part 12](12-automatic-deploys.md) is switched on.
+- **`main`** — the release branch until 2026-12-30. Nothing deploys from it any
+  more, and nothing needs to be merged into it.
 
 **The `gates` check** — `.github/workflows/ci.yml`. On every pull request into
 `dev` or `main`, and on every push to them, GitHub starts a fresh Linux machine
@@ -73,8 +72,9 @@ docker build  apps/server/Dockerfile --target migrate ┘ in the PR, not at depl
 
 The web image is a spare kept in working order in case the site ever has to
 leave Vercel. Those Docker builds are **never uploaded** — CI builds them only to prove they
-still work. The images that actually run on the server you build yourself in
-[Step 16](05-aws-storage-secrets-images.md) (until [Part 12](12-automatic-deploys.md) automates it).
+still work. The images that actually run on the server are built after the merge
+by the `deploy` job ([Part 12](12-automatic-deploys.md)); the first ones you build yourself in
+[Step 16](05-aws-storage-secrets-images.md).
 
 **The branch rules — ruleset 17802318** (GitHub → repo → **Settings → Rules →
 Rulesets**). Already set up; you do not need to change anything. On both `main`
@@ -98,34 +98,25 @@ green.
 Each command is its own step, so the step name tells you *what* broke (lint,
 types, a test). From your Mac, `gh pr checks` shows the same.
 
-## Step 2 · 🌐 Bring `main` up to date with `dev`
+## Step 2 · 💻 Get the latest `dev`
 
-**Why:** the live website and the live server are built from the **`main`**
-branch. If `deploy/` or recent fixes exist only on `dev`, Vercel builds an old
-website and the server gets old deploy scripts.
-
-1. Go to <https://github.com/salmanbd100/kidlearn>.
-2. **Pull requests → New pull request**. Set **base: `main`**, **compare: `dev`**.
-3. Create the pull request. Wait for the **`gates`** check to turn green ✅.
-   (About 5 minutes. If it goes red, fix it on `dev` first — Part 1.5.)
-4. Click **Merge pull request**.
-
-Then 💻 on your Mac:
+**Why:** the live website and the live server are built from the **`dev`**
+branch.
 
 ```bash
 cd ~/Documents/Me/kidlearn     # go into the repo
-git checkout main              # switch to the main branch
-git pull                       # download what you just merged
+git checkout dev               # switch to the dev branch
+git pull                       # download the latest version
 ls deploy                      # list the deploy folder
 pnpm install                   # install dependencies
 pnpm db:generate               # generate the Prisma database client
 ```
 
-✅ **Check:** `git branch --show-current` prints `main`, and `ls deploy` prints
+✅ **Check:** `git branch --show-current` prints `dev`, and `ls deploy` prints
 `app  backup.sh  bootstrap.sh  deploy.sh  edge  weekly-reports.sh`.
 
 > From now on, when this guide says "on your Mac, in the repo", be on the
-> **`main`** branch.
+> **`dev`** branch.
 
 ## 2.5 · What is in `deploy/` (read, nothing to do)
 
@@ -141,7 +132,7 @@ deploy/
 │   ├── compose.yml     Starts Caddy. Opens ports 80/443. Creates the shared
 │   │                   "kidlearn-edge" network. Keeps certificates in caddy_data.
 │   └── Caddyfile       "api.kidlearn.net → send to prod-api:4000" (and the
-│                       same for api.dev.kidlearn.net, used in Part 11).
+│                       same for api.dev.kidlearn.net, optional Part 11).
 ├── app/
 │   ├── compose.yml     Describes the API container (and the migrate job) for
 │   │                   ANY environment — the environment name is a variable.

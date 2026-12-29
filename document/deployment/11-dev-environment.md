@@ -2,6 +2,13 @@
 
 [← Previous](10-release-life-cycle.md) · [Guide index](README.md) · [Next →](12-automatic-deploys.md)
 
+> ⏸️ **Optional, and not used today (since 2026-12-30).** `dev` now deploys to
+> **production** ([Part 12](12-automatic-deploys.md)), so there is no separate dev
+> site: skip to Part 12. This page is kept for the day you want a rehearsal
+> environment again. It would then need its **own branch**: wherever this page
+> says "the `dev` branch", read that branch, and wherever it says `main`, read
+> `dev`. The pipeline never deploys this environment; it is always by hand.
+
 > **Where you work:** 🌐 browser, 💻 Mac, 🖥️ server. Steps 29–36.  
 > **You finish with:** `dev.kidlearn.net` and `api.dev.kidlearn.net` on the same server, isolated from production, with both database procedures rehearsed.  
 > **Before you start:** Parts 1–10 — production is live.
@@ -752,9 +759,8 @@ ending the same pipeline with `grep -c '<password>'` — it must print `0`.
 ## Every time you update dev
 
 **When:** each time you want new `dev` code running on `api.dev.kidlearn.net`,
-usually after merging a pull request into `dev`. Until
-[Part 12](12-automatic-deploys.md) is set up, this is done by hand; after it,
-GitHub does steps 2–4 for you.
+usually after merging a pull request into its branch. It is always done by hand:
+[Part 12](12-automatic-deploys.md) deploys production only.
 
 The website (`dev.kidlearn.net`) already updated itself when you merged —
 Vercel did that. This routine is for the **API** only.

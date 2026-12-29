@@ -1,0 +1,43 @@
+name: Rollback
+
+# Puts an older API image back in production. It builds nothing and does not wait
+# for `gates`, so it works when the current code is broken. The website is rolled
+# back separately, in Vercel (document/runbook.md §3).
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Commit SHA of the release to go back to
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Shared with ci.yml's deploy job: one change to production at a time.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Roll back the API
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: .github/scripts/deploy-over-ssm.sh rollback "$IMAGE_TAG"
