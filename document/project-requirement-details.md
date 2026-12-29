@@ -163,7 +163,7 @@ Content hierarchy: **Subject → Topic → Lesson**. Every piece of content is t
 | FR-CURR-02 | All content is tagged to one or more grade levels: **Class 1** (age 6) to **Class 5** (age 10). Only content tagged to a child's class is shown to them. Revised 2026-12-16 (was Nursery / KG-1 / KG-2). | [MVP: Class 1–3] |
 | FR-CURR-03 | The curriculum data model is grade-agnostic: new classes (Class 6, …) or another syllabus can be added as data without code changes. | [MVP — architectural] |
 | FR-CURR-04 | Admins can create, edit, reorder, and archive subjects, topics, and lessons.                                                                                                                                                                                                                                              | [MVP]                   |
-| FR-CURR-05 | A child chooses by subject. Each subject carries its own look as data — two colours, a picture from a fixed set, and an optional character that greets and cheers in its lessons — so a new subject needs no code change. Added 2026-12-29. | [MVP — architectural] |
+| FR-CURR-05 | A child chooses by subject. Each subject carries its own look as data — two colours, a picture from a fixed set, and an optional character that greets and cheers in its lessons — so a new subject needs no code change to appear. Its home-page card is a drawing made for each class; until one is drawn, the card shows the class's scene with the subject's icon. Added 2026-12-29. | [MVP — architectural] |
 
 ### 5.4 Learning Worlds — retired (FR-WORLD)
 

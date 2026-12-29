@@ -152,6 +152,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
               <li key={subject.id} className="flex max-sm:last:odd:col-span-2">
                 <SubjectCard
                   subject={subject}
+                  gradeLevel={child.gradeLevel}
                   onPress={() => router.push(`/subject/${subject.id}`)}
                 />
               </li>

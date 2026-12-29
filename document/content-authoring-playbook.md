@@ -57,7 +57,8 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
 2. **NCTB fit.** Does it teach what the chapter teaches, the way the book teaches it, with the book's terms?
 3. **Class fit.** Read one card as a child of that age would. Can they understand it without help?
 4. **Bangla.** Natural চলিত, the way a teacher writes for a child, spelled as the textbook spells.
-5. **Cards.** Each picture or diagram shows exactly what its text says, and the cards build in order.
+5. **Cards.** Each picture or diagram shows exactly what its text says, and the cards build in order. New pictures follow
+   `.claude/skills/create-content/illustration-guide.md`: one idea, one soft accent colour, nothing decorative.
 6. **Hints and difficulty.** No hint gives the answer away. Easy is easy; hard asks for more.
 7. **Safety.** Nothing scary, dangerous, religious, political or branded.
 8. **Play it** at phone size, in both languages: **Curriculum** → the lesson → **Preview**.
@@ -72,7 +73,8 @@ subject and topic must be published too. Children see `published` content only, 
 A lesson file names its subject and topic by slug; `content:load` never creates them. The seed (spec 42)
 creates the five NCTB subjects, KidLearn's own General Knowledge, and every topic below, published, from
 `packages/db/prisma/curriculum.ts` — change a row here and there together. Create any further
-topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes.
+topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes. A new **subject** also
+needs a home-page card drawn for each of its classes: `.claude/skills/create-content/subject-cards.md`.
 
 **Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that

@@ -1,24 +1,23 @@
 "use client";
 
 import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
-import type { HomeSubjectResponse } from "@kidlearn/types";
-import { cn, useIsMotionReduced } from "@kidlearn/ui";
+import type { GradeLevelValue, HomeSubjectResponse } from "@kidlearn/types";
+import { useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { FinishedBadge } from "@/features/content/FinishedBadge";
-import { SubjectIcon } from "@/features/content/SubjectIcon";
-import { subjectGradientStyle } from "@/features/content/subject-gradient";
+import { SubjectArt } from "@/features/content/subject-art/SubjectArt";
 
 const subjectCardVariants = cva(
-  "relative flex min-h-44 w-full flex-col items-center justify-end gap-3 rounded-xl border-2 p-3 shadow-md sm:p-4",
+  "relative flex w-full flex-col gap-1.5 rounded-xl border-2 bg-card p-1.5 text-card-foreground sm:gap-2 sm:p-2",
   {
     variants: {
       state: {
-        open: "border-border transition-[border-color,box-shadow] touch-manipulation focus-ring",
-        done: "border-success transition-[border-color,box-shadow] touch-manipulation focus-ring",
-        // Drained of colour, not faded: the words on it still have to be read.
-        empty: "border-border saturate-25 shadow-none",
+        open: "border-border shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
+        done: "border-success shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
+        // Flat and not a button, but not greyed: a grey card reads as broken, and its words say why it is shut.
+        empty: "border-border",
       },
     },
   },
@@ -26,13 +25,18 @@ const subjectCardVariants = cva(
 
 export interface SubjectCardProps {
   subject: HomeSubjectResponse;
+  /** The child's class: every class has its own picture for a subject. */
+  gradeLevel: GradeLevelValue;
   onPress: () => void;
 }
 
-export function SubjectCard({ subject, onPress }: SubjectCardProps) {
+export function SubjectCard({
+  subject,
+  gradeLevel,
+  onPress,
+}: SubjectCardProps) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const isMotionReduced = useIsMotionReduced();
-  const style = subjectGradientStyle(subject.palette);
   const { lessonsTotal, lessonsDone } = subject;
   const state =
     lessonsTotal === 0
@@ -41,21 +45,19 @@ export function SubjectCard({ subject, onPress }: SubjectCardProps) {
         ? "done"
         : "open";
   const counts = { done: lessonsDone, total: lessonsTotal };
-  const className = cn(
-    subjectCardVariants({ state }),
-    style === undefined && "bg-card",
-  );
+  const className = subjectCardVariants({ state });
 
   const content = (
     <>
       {state === "done" ? <FinishedBadge /> : null}
-      <span className="flex flex-1 items-center justify-center">
-        <SubjectIcon icon={subject.icon} />
-      </span>
+      <SubjectArt
+        icon={subject.icon}
+        gradeLevel={gradeLevel}
+        palette={subject.palette}
+        className="aspect-3/2 w-full rounded-lg"
+      />
 
-      {/* On its own plate: the gradient is content data and cannot be trusted to
-          contrast with any text laid directly over it (design.md §2.3). */}
-      <span className="flex max-w-full flex-col items-center rounded-2xl bg-card px-3 py-2 text-center text-card-foreground sm:px-5">
+      <span className="flex w-full flex-1 flex-col items-center justify-center p-2 text-center">
         <span className="font-display text-lg leading-tight sm:text-xl">
           {subject.name}
         </span>
@@ -69,11 +71,7 @@ export function SubjectCard({ subject, onPress }: SubjectCardProps) {
   );
 
   if (state === "empty") {
-    return (
-      <div className={className} style={style}>
-        {content}
-      </div>
-    );
+    return <div className={className}>{content}</div>;
   }
 
   return (
@@ -81,7 +79,6 @@ export function SubjectCard({ subject, onPress }: SubjectCardProps) {
       type="button"
       aria-label={t("home.openProgress", { name: subject.name, ...counts })}
       className={className}
-      style={style}
       whileTap={isMotionReduced ? undefined : { scale: 0.97 }}
       transition={{ type: "spring", stiffness: 400, damping: 15 }}
       onClick={onPress}
