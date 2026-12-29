@@ -88,13 +88,6 @@ function asBadgeRule(value: Prisma.JsonValue): BadgeRule {
   return value as unknown as BadgeRule;
 }
 
-const ARCHIVED: ContentStatus = "archived";
-const NOT_ARCHIVED = { status: { not: ARCHIVED } };
-
-function visibility(includeArchived: boolean) {
-  return includeArchived ? {} : NOT_ARCHIVED;
-}
-
 export type AdminQuizDto = {
   id: string;
   title: string | null;
@@ -172,12 +165,9 @@ export async function createQuiz(input: QuizCreateBody): Promise<AdminQuizDto> {
   return toAdminQuiz(row);
 }
 
-export function listQuizzes(options: {
-  includeArchived: boolean;
-}): Promise<AdminQuizDto[]> {
+export function listQuizzes(): Promise<AdminQuizDto[]> {
   return prisma.quiz
     .findMany({
-      where: visibility(options.includeArchived),
       orderBy: { createdAt: "desc" },
       select: quizSelect,
     })
@@ -431,15 +421,11 @@ export async function createActivity(
 }
 
 export function listActivities(options: {
-  includeArchived: boolean;
   type?: ActivityType;
 }): Promise<AdminActivityDto[]> {
   return prisma.activity
     .findMany({
-      where: {
-        ...(options.type ? { type: options.type } : {}),
-        ...visibility(options.includeArchived),
-      },
+      where: options.type ? { type: options.type } : {},
       orderBy: { createdAt: "desc" },
       select: activitySelect,
     })
@@ -552,12 +538,9 @@ export async function createBadge(
   return toAdminBadge(row);
 }
 
-export function listBadges(options: {
-  includeArchived: boolean;
-}): Promise<AdminBadgeDto[]> {
+export function listBadges(): Promise<AdminBadgeDto[]> {
   return prisma.badge
     .findMany({
-      where: visibility(options.includeArchived),
       orderBy: { slug: "asc" },
       select: badgeSelect,
     })

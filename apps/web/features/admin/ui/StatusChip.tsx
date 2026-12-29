@@ -9,7 +9,6 @@ export const chipVariants = cva(
     variants: {
       tone: {
         live: "bg-success/15 text-success",
-        review: "bg-warning/15 text-warning",
         quiet: "bg-muted text-muted-foreground",
       },
     },
@@ -31,20 +30,12 @@ export function Chip({
 
 const TONE_BY_STATUS: Record<ContentStatusValue, ChipTone> = {
   published: "live",
-  in_review: "review",
-  approved: "review",
   draft: "quiet",
-  rejected: "quiet",
-  archived: "quiet",
 };
 
 const LABELS: Record<ContentStatusValue, string> = {
   draft: "Draft",
-  in_review: "In review",
-  approved: "Approved",
-  rejected: "Rejected",
   published: "Published",
-  archived: "Archived",
 };
 
 export function StatusChip({ status }: { status: ContentStatusValue }) {

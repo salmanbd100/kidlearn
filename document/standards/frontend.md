@@ -83,6 +83,13 @@ prescribes; re-tinting it with our tokens breaks their brand terms and makes it 
 Covers `apps/web/features/parent/GoogleIcon.tsx` (the four Google "G" colours) and nothing else — a
 new mark is added to this list by name. The hex values stay inside the mark's own component.
 
+#### Recorded exception — subject-card drawings
+
+**Status: active as of 2026-12-29 (file 55).** The drawings on the subject cards are pictures, not interface: their ink,
+white and backdrop tones are fixed so that a class's place looks the same everywhere ([`design.md §9`](../design.md)).
+Covers `apps/web/features/content/subject-art/` and nothing else. Inside it, objects use only `PAINT` (`colours.ts`) and
+only `places.tsx` writes backdrop colours. The card around a drawing uses tokens like any other component.
+
 **Theme isolation**
 
 - Components never branch on theme in JavaScript (`if theme === 'kid'`). Theme is applied by `<ThemeScope theme="kid">` or `<ThemeScope theme="parent">` (`@kidlearn/ui`) on a layout boundary; token values cascade automatically. A hand-written `data-theme` div does not reach portalled dialogs and menus, which mount in `<body>`. **[REVIEW]**

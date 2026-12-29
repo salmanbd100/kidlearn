@@ -146,12 +146,25 @@ export function CurriculumGuideScreen() {
             >
               <p>
                 Published content cannot be edited. Back to draft → Edit →
-                Submit for review → Approve &amp; publish. Between the first and
-                last click it is hidden from children, so do it at a quiet time.
+                Publish. Between the first and last click it is hidden from
+                children, so do it at a quiet time.
               </p>
               <p>
                 Slugs never change once created — they are part of the URL of
                 anything published.
+              </p>
+            </GuideCallout>
+            <GuideCallout tone="warning" title="Deleting something">
+              <p>
+                Delete works on a draft or a published row, and there is no way
+                to get it back. The dialog first says what goes with it, and how
+                many children lose their progress or answers. The stars and
+                coins they earned stay.
+              </p>
+              <p>
+                To hide something for a while, use Back to draft instead. If you
+                write content on your own computer, delete it there too, or the
+                next push puts it back on the live site.
               </p>
             </GuideCallout>
           </GuideSection>

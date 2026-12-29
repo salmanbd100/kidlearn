@@ -34,16 +34,16 @@ async function publish(lessonId: string) {
   );
 }
 
-async function approvedLesson(explainer?: Explainer) {
+async function unpublishedLesson(explainer?: Explainer) {
   const { lesson } = await createCurriculum("published", {
-    lesson: { status: "approved", explainer },
+    lesson: { status: "draft", explainer },
   });
   return lesson;
 }
 
 describe("publishing a lesson checks its explainer against Postgres", () => {
   it("refuses a lesson with no explainer", async () => {
-    const lesson = await approvedLesson();
+    const lesson = await unpublishedLesson();
 
     expect(await publish(lesson.id)).toMatchObject({
       code: "EXPLAINER_REQUIRED",
@@ -51,7 +51,7 @@ describe("publishing a lesson checks its explainer against Postgres", () => {
   });
 
   it("refuses card media that is not in the library", async () => {
-    const lesson = await approvedLesson(validExplainer);
+    const lesson = await unpublishedLesson(validExplainer);
 
     const details = await publish(lesson.id);
 
@@ -65,13 +65,13 @@ describe("publishing a lesson checks its explainer against Postgres", () => {
         data: { url, kind: url.endsWith(".mp3") ? "audio" : "image" },
       });
     }
-    const lesson = await approvedLesson(validExplainer);
+    const lesson = await unpublishedLesson(validExplainer);
 
     expect(await publish(lesson.id)).toBeNull();
   });
 
   it("publishes a deck of diagrams and examples, which has nothing to look up", async () => {
-    const lesson = await approvedLesson(validExplainerWithoutMedia);
+    const lesson = await unpublishedLesson(validExplainerWithoutMedia);
 
     expect(await publish(lesson.id)).toBeNull();
   });
@@ -90,7 +90,7 @@ describe("the publish guard reaches media nested inside a card", () => {
 
   it("names a labelled-image diagram's picture and the Bangla narration when neither is in the library", async () => {
     await register([nested.cardImage, nested.enNarration]);
-    const lesson = await approvedLesson(explainerWithNestedMedia);
+    const lesson = await unpublishedLesson(explainerWithNestedMedia);
 
     const details = await publish(lesson.id);
 

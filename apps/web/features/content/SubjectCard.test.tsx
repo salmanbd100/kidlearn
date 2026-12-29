@@ -1,7 +1,6 @@
 import type { HomeSubjectResponse } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { subjectGradientStyle } from "@/features/content/subject-gradient";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import { SubjectCard } from "./SubjectCard";
@@ -26,23 +25,25 @@ function renderCard(
 ): { onPress: () => void } {
   render(
     <Providers locale="en">
-      <SubjectCard subject={subject} onPress={onPress} />
+      <SubjectCard subject={subject} gradeLevel="CLASS_1" onPress={onPress} />
     </Providers>,
   );
   return { onPress };
 }
 
+const accentOf = (name: string) =>
+  screen
+    .getByRole("button", { name })
+    .querySelector("svg")
+    ?.style.getPropertyValue("--art-accent");
+
 describe("SubjectCard", () => {
   beforeEach(resetI18nForTests);
 
-  it("paints itself from the palette the API sent", () => {
+  it("takes its accent from the palette the API sent", () => {
     renderCard();
 
-    expect(
-      screen.getByRole("button", { name: "Go to Bangla — 2 of 5 done" }),
-    ).toHaveStyle({
-      backgroundImage: "linear-gradient(160deg, #2E7D32, #FDD835)",
-    });
+    expect(accentOf("Go to Bangla — 2 of 5 done")).toContain("#2E7D32");
   });
 
   it("renders a subject it has never heard of", () => {
@@ -59,27 +60,7 @@ describe("SubjectCard", () => {
       lessonsDone: 2,
     });
 
-    expect(
-      screen.getByRole("button", { name: "Go to Music — 2 of 5 done" }),
-    ).toHaveStyle({
-      backgroundImage: "linear-gradient(160deg, #1A237E, #7E57C2)",
-    });
-  });
-
-  it("falls back to the theme's own surface when the palette has no colours", () => {
-    renderCard({ ...BANGLA, palette: {} });
-
-    // A malformed palette must not produce `linear-gradient(undefined, ...)`.
-    expect(subjectGradientStyle({})).toBeUndefined();
-    expect(
-      screen.getByRole("button", { name: "Go to Bangla — 2 of 5 done" }),
-    ).toHaveClass("bg-card");
-  });
-
-  it("uses one colour twice rather than dropping a half-filled palette", () => {
-    expect(subjectGradientStyle({ primary: "#0277BD" })).toEqual({
-      backgroundImage: "linear-gradient(160deg, #0277BD, #0277BD)",
-    });
+    expect(accentOf("Go to Music — 2 of 5 done")).toContain("#1A237E");
   });
 
   it("opens the subject when tapped", () => {
@@ -95,7 +76,11 @@ describe("SubjectCard", () => {
   it("names the subject in the child's language", () => {
     render(
       <Providers locale="bn">
-        <SubjectCard subject={{ ...BANGLA, name: "বাংলা" }} onPress={vi.fn()} />
+        <SubjectCard
+          subject={{ ...BANGLA, name: "বাংলা" }}
+          gradeLevel="CLASS_1"
+          onPress={vi.fn()}
+        />
       </Providers>,
     );
 

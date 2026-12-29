@@ -61,7 +61,7 @@ async function seedCurriculum(): Promise<void> {
     (await prisma.subject.count({
       where: {
         slug: { in: RETIRED_SUBJECT_SLUGS },
-        status: { not: "archived" },
+        status: "published",
       },
     })) > 0;
 
@@ -104,10 +104,10 @@ async function seedCurriculum(): Promise<void> {
   }
 
   // Last, because it ends the upgrade above: a run that fails earlier is upgraded again by the next one.
-  // `updateMany`, not an upsert: a fresh database has nothing to retire and should not gain archived rows.
+  // `updateMany`, not an upsert: a fresh database has nothing to retire and should not gain retired rows.
   await prisma.subject.updateMany({
     where: { slug: { in: RETIRED_SUBJECT_SLUGS } },
-    data: { status: "archived" },
+    data: { status: "draft" },
   });
 }
 
@@ -230,7 +230,7 @@ async function seedReference() {
 
   await prisma.badge.updateMany({
     where: { slug: { in: RETIRED_BADGE_SLUGS } },
-    data: { status: "archived" },
+    data: { status: "draft" },
   });
 
   return { characterLion };
@@ -279,7 +279,7 @@ async function adoptPreNctbLessons(): Promise<void> {
   // Emptied by the moves above, and `science` is still published, so its old topic would linger in the CMS.
   await prisma.topic.updateMany({
     where: { slug: "ocean-life", subject: { slug: "science" } },
-    data: { status: "archived" },
+    data: { status: "draft" },
   });
 }
 
@@ -667,7 +667,7 @@ async function seedDevFixtures({
     },
   });
 
-  // Awaiting human review; must never reach a child.
+  // An unfinished draft; must never reach a child.
   await prisma.lesson.upsert({
     where: { topicId_slug: { topicId: lettersTopic.id, slug: "letter-c" } },
     update: { conceptsIntroduced: ["letter:C", "word:cat"] },
@@ -676,7 +676,7 @@ async function seedDevFixtures({
       title: "The Letter C",
       sortOrder: 5,
       gradeLevels: ["CLASS_1"],
-      status: "in_review",
+      status: "draft",
       topicId: lettersTopic.id,
       conceptsIntroduced: ["letter:C", "word:cat"],
     },

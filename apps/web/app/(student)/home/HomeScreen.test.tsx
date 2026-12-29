@@ -68,7 +68,7 @@ const HOME: StudentHomeResponse = {
 
 function renderHome(result: unknown) {
   content.getHome.mockResolvedValue(result);
-  render(
+  return render(
     <Providers locale="en">
       <HomeScreen />
     </Providers>,
@@ -142,6 +142,26 @@ describe("HomeScreen", () => {
     expect(screen.getByText("Bangla")).toBeInTheDocument();
     expect(screen.getByText("Coming soon")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Bangla/ })).toBeNull();
+  });
+
+  it("draws the subjects for the child's own class", async () => {
+    const pictureFor = async (
+      gradeLevel: ChildProfileResponse["gradeLevel"],
+    ) => {
+      CHILD.gradeLevel = gradeLevel;
+      const { container } = renderHome({ ok: true, data: HOME });
+      await screen.findByText("1 of 3 done");
+      const picture = container.querySelector("li svg")?.innerHTML;
+      cleanup();
+      return picture;
+    };
+
+    const classOne = await pictureFor("CLASS_1");
+    const classTwo = await pictureFor("CLASS_2");
+    CHILD.gradeLevel = "CLASS_1";
+
+    expect(classOne).toBeDefined();
+    expect(classTwo).not.toBe(classOne);
   });
 
   it("closes story time only when the server says there are no stories", async () => {

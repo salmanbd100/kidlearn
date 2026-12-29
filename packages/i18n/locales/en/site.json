@@ -289,13 +289,13 @@
     "lifecycle": {
       "title": "The publishing lifecycle",
       "p1": "All content moves through the same statuses, however it was written. Children only ever see <code>published</code> content.",
-      "p2": "Rejected content cannot jump straight to published: it goes back to <code>draft</code> and through review again. Published content can be taken back to draft, and anything can be <code>archived</code> and restored later."
+      "p2": "A new row starts as a <code>draft</code>, and an admin publishes it with one button. Published content can be taken back to draft to change it. Anything can also be deleted for good: the CMS first says what goes with it and how many children would lose progress."
     },
     "cannot": {
       "title": "What an admin cannot do",
       "p1": "Some limits are deliberate. An admin cannot:",
       "familyData": "See how a named child is doing. Parents lists each family's names, email address and classes, and Analytics shows progress as class totals only.",
-      "publish": "Publish a draft without sending it through review first. The server refuses.",
+      "publish": "Edit published content while children can see it. The server refuses until it is back in draft.",
       "accounts": "Create another admin, or reset a password, from the CMS.",
       "google": "Sign in with Google. That is for parents only."
     }
@@ -402,7 +402,7 @@
       "review": {
         "tab": "Human review",
         "choice": "Nothing an AI drafts reaches a child until a person approves it.",
-        "why": "Everything loaded is a <code>draft</code>, and only a signed-in admin can move it through review to <code>published</code>. The push sends published content only, so a draft cannot leave the author's computer.",
+        "why": "Everything loaded is a <code>draft</code>, and only a signed-in admin can move it to <code>published</code>. The push sends published content only, so a draft cannot leave the author's computer.",
         "tradeoff": "Content arrives only as fast as people can review it.",
         "alternatives": "Automatic publishing behind safety filters (for children aged six to ten, a filter is not enough on its own)."
       }
@@ -520,17 +520,11 @@
       "postgresCaption": "Supabase, planned"
     },
     "lifecycle": {
-      "title": "Publishing lifecycle diagram: draft goes to in_review on submit; in_review goes to approved when a person approves, or to rejected; approved goes to published; rejected goes back to draft for rework.",
+      "title": "Publishing lifecycle diagram: draft goes to published when a person publishes it, and published goes back to draft to be changed.",
       "caption": "Only published content reaches a child.",
       "draft": "draft",
-      "submit": "submit",
-      "inReview": "in_review",
-      "approve": "a person approves",
-      "reject": "reject",
-      "approved": "approved",
-      "rejected": "rejected",
-      "rework": "rework",
-      "publish": "publish",
+      "publish": "a person publishes",
+      "unpublish": "back to draft",
       "published": "published",
       "publishedCaption": "seen by children"
     }

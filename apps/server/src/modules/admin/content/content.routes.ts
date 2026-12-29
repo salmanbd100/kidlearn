@@ -9,8 +9,6 @@ import {
 } from "../../../shared/middleware/validate.js";
 import {
   AdminContentIdParamsSchema,
-  type AdminContentListQuery,
-  AdminContentListQuerySchema,
   type AdminLessonListQuery,
   AdminLessonListQuerySchema,
   type AdminTopicListQuery,
@@ -166,22 +164,16 @@ function mountResource<TCreate, TUpdate>(
   );
 }
 
-adminContentRouter.get(
-  "/subjects",
-  validate({ query: AdminContentListQuerySchema }),
-  async (_req, res, next) => {
-    try {
-      const { includeArchived } = validatedQuery<AdminContentListQuery>(res);
-
-      const payload: SuccessEnvelope<AdminContentDto[]> = {
-        data: await listSubjects({ includeArchived }),
-      };
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+adminContentRouter.get("/subjects", async (_req, res, next) => {
+  try {
+    const payload: SuccessEnvelope<AdminContentDto[]> = {
+      data: await listSubjects(),
+    };
+    res.json(payload);
+  } catch (error) {
+    next(error);
+  }
+});
 
 adminContentRouter.get(
   "/topics",
@@ -236,22 +228,16 @@ mountResource(
 );
 
 // Read and publish only: a story's text is written with `content:load`, which replaces it as a whole.
-adminContentRouter.get(
-  "/stories",
-  validate({ query: AdminContentListQuerySchema }),
-  async (_req, res, next) => {
-    try {
-      const { includeArchived } = validatedQuery<AdminContentListQuery>(res);
-
-      const payload: SuccessEnvelope<AdminStorySummaryDto[]> = {
-        data: await listStories({ includeArchived }),
-      };
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+adminContentRouter.get("/stories", async (_req, res, next) => {
+  try {
+    const payload: SuccessEnvelope<AdminStorySummaryDto[]> = {
+      data: await listStories(),
+    };
+    res.json(payload);
+  } catch (error) {
+    next(error);
+  }
+});
 
 adminContentRouter.get(
   "/stories/:id",

@@ -45,30 +45,18 @@ export const AdminContentIdParamsSchema = z
 
 export type AdminContentIdParams = z.infer<typeof AdminContentIdParamsSchema>;
 
-const IncludeArchivedSchema = z
-  .enum(["true", "false"])
-  .optional()
-  .transform((value) => value === "true");
-
-export const AdminContentListQuerySchema = z
-  .object({ includeArchived: IncludeArchivedSchema })
-  .strict();
-
 export const AdminTopicListQuerySchema = z
   .object({
-    includeArchived: IncludeArchivedSchema,
     subjectId: z.string().uuid().optional(),
   })
   .strict();
 
 export const AdminLessonListQuerySchema = z
   .object({
-    includeArchived: IncludeArchivedSchema,
     topicId: z.string().uuid().optional(),
   })
   .strict();
 
-export type AdminContentListQuery = z.infer<typeof AdminContentListQuerySchema>;
 export type AdminTopicListQuery = z.infer<typeof AdminTopicListQuerySchema>;
 export type AdminLessonListQuery = z.infer<typeof AdminLessonListQuerySchema>;
 
@@ -154,7 +142,6 @@ export const ReorderSchema = z
   .object({
     parentId: z.string().uuid().optional(),
     orderedIds: z.array(z.string().uuid()).min(1).max(500),
-    includeArchived: z.boolean().optional(),
   })
   .strict();
 

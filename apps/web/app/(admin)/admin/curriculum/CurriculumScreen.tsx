@@ -25,6 +25,7 @@ import { useAdminSession } from "@/app/(admin)/context/admin-session";
 import {
   type ContentDraft,
   createContent,
+  deleteContent,
   fetchLessons,
   fetchSubjects,
   fetchTopics,
@@ -33,7 +34,11 @@ import {
   updateContent,
 } from "@/features/admin/api/content-api";
 import { createQuiz } from "@/features/admin/api/editors-api";
-import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
+import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
+import {
+  TRANSITION_NOTICES,
+  TransitionButtons,
+} from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
@@ -59,7 +64,6 @@ export function CurriculumScreen() {
   const [selectedTopicId, setSelectedTopicId] = useState<string>();
   const [selectedLessonId, setSelectedLessonId] = useState<string>();
 
-  const [includeArchived, setIncludeArchived] = useState(false);
   const [status, setStatus] = useState<
     "loading" | "waking" | "ready" | "error"
   >("loading");
@@ -83,12 +87,10 @@ export function CurriculumScreen() {
 
   const load = useCallback(async () => {
     setStatus("loading");
-    const options = { includeArchived };
-
     const [subjectResult, topicResult, lessonResult] = await Promise.all([
-      fetchSubjects({ ...options, onColdStart: () => setStatus("waking") }),
-      fetchTopics(options),
-      fetchLessons(options),
+      fetchSubjects({ onColdStart: () => setStatus("waking") }),
+      fetchTopics(),
+      fetchLessons(),
     ]);
 
     if (!subjectResult.ok || !topicResult.ok || !lessonResult.ok) {
@@ -100,7 +102,7 @@ export function CurriculumScreen() {
     setTopics(topicResult.data);
     setLessons(lessonResult.data);
     setStatus("ready");
-  }, [includeArchived]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -152,24 +154,34 @@ export function CurriculumScreen() {
   async function handleTransition(
     resource: ContentResourceName,
     id: string,
-    hops: ContentStatusValue[],
+    to: ContentStatusValue,
   ) {
     setIsBusy(true);
     clearMessages();
 
-    for (const to of hops) {
-      const result = await transitionContent(resource, id, to);
-      if (!result.ok) {
-        setError(result.error.message);
-        await load();
-        setIsBusy(false);
-        return;
-      }
+    const result = await transitionContent(resource, id, to);
+    if (!result.ok) {
+      setError(result.error.message);
+      await load();
+      setIsBusy(false);
+      return;
     }
 
     await load();
-    setNotice(`Moved to ${hops[hops.length - 1].replace("_", " ")}.`);
+    setNotice(TRANSITION_NOTICES[to]);
     setIsBusy(false);
+  }
+
+  async function handleDelete({ resource, label, row }: SelectedRow) {
+    const succeeded = await run(
+      () => deleteContent(resource, row.id),
+      `Deleted “${label}”.`,
+    );
+    if (!succeeded) return;
+
+    setSelectedLessonId(undefined);
+    if (resource !== "lessons") setSelectedTopicId(undefined);
+    if (resource === "subjects") setSelectedSubjectId(undefined);
   }
 
   async function handleReorder(
@@ -181,13 +193,7 @@ export function CurriculumScreen() {
     apply(orderedIds);
     clearMessages();
 
-    // `includeArchived` must match the dragged list: the server validates against the sibling set it selects.
-    const result = await reorderContent(
-      resource,
-      orderedIds,
-      parentId,
-      includeArchived,
-    );
+    const result = await reorderContent(resource, orderedIds, parentId);
     if (!result.ok) {
       setError(`${result.error.message} Reloading the tree.`);
     }
@@ -213,14 +219,6 @@ export function CurriculumScreen() {
           <>
             <Button asChild variant="ghost">
               <Link href={ADMIN_ROUTES.guide}>How this works</Link>
-            </Button>
-            <Button
-              type="button"
-              variant={includeArchived ? "default" : "outline"}
-              aria-pressed={includeArchived}
-              onClick={() => setIncludeArchived((current) => !current)}
-            >
-              {includeArchived ? "Hide archived" : "Show archived"}
             </Button>
             <Button
               type="button"
@@ -339,7 +337,7 @@ export function CurriculumScreen() {
             <Button
               type="button"
               variant="outline"
-              // In-review/approved/published rows refuse edits server-side (`isContentEditable`); disable rather than earn the 409.
+              // Published rows refuse edits server-side (`isContentEditable`); disable rather than earn the 409.
               disabled={!isContentEditable(selected.row.status)}
               onClick={() =>
                 openDialog({ kind: "edit", resource: selected.resource })
@@ -351,19 +349,30 @@ export function CurriculumScreen() {
 
           {isContentEditable(selected.row.status) ? null : (
             <p className="text-muted-foreground text-xs">
-              Content that is in review, approved or published cannot be edited.
-              Move it back to draft first — a published row leaves students
-              immediately, and the rewrite comes back through review.
+              Published content cannot be edited. Move it back to draft first —
+              children stop seeing it until you publish it again.
             </p>
           )}
 
-          <TransitionButtons
-            status={selected.row.status}
-            isBusy={isBusy}
-            onTransition={(hops) =>
-              void handleTransition(selected.resource, selected.row.id, hops)
-            }
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <TransitionButtons
+              status={selected.row.status}
+              isBusy={isBusy}
+              onTransition={(to) =>
+                void handleTransition(selected.resource, selected.row.id, to)
+              }
+            />
+            <DeleteContentButton
+              // Keyed so an answer for one row can never describe another.
+              key={selected.row.id}
+              resource={selected.resource}
+              id={selected.row.id}
+              itemLabel={`“${selected.label}”`}
+              status={selected.row.status}
+              isBusy={isBusy}
+              onDelete={() => void handleDelete(selected)}
+            />
+          </div>
 
           {selectedLesson ? (
             <LessonPartLinks
@@ -386,7 +395,14 @@ export function CurriculumScreen() {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent size="lg" closeLabel="Close">
+        <DialogContent
+          size={
+            dialog.kind !== "closed" && dialog.resource === "lessons"
+              ? "xl"
+              : "lg"
+          }
+          closeLabel="Close"
+        >
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">
@@ -437,6 +453,7 @@ export function CurriculumScreen() {
                       : undefined
                   }
                   subjectId={selectedSubjectId}
+                  subjects={subjects}
                   isBusy={isBusy}
                   error={error}
                   onCancel={() => setDialog({ kind: "closed" })}

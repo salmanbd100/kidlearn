@@ -19,17 +19,9 @@ import { swapTransition } from "./guide-sections";
 
 const MEANING: Record<ContentStatusValue, string> = {
   draft:
-    "Work in progress. Edit freely — nothing here reaches a child. When it reads right, submit it for review.",
-  in_review:
-    "Frozen for the reviewer. Approve it, reject it with a reason, or pull it back to draft to keep editing. Approve & publish does both hops at once.",
-  approved:
-    "Signed off but not live yet. Publish when you are ready; editing needs a trip back to draft, so nobody ships words that were not approved.",
-  rejected:
-    "Not good enough as it stands. Move it back to draft, fix it, and send it through review again — there is no shortcut to published.",
+    "Work in progress. Edit freely — nothing here reaches a child. When it reads right, publish it.",
   published:
     "Live: every child in the ticked grades can see it now. To change it, move it back to draft — it leaves children immediately until republished.",
-  archived:
-    "Retired without being deleted. Hidden from children and from the CMS unless Show archived is on.",
 };
 
 /** A sandbox row driven by the CMS's own transition buttons and rules — nothing is saved. */
@@ -103,13 +95,13 @@ export function StatusSimulator() {
             </AnimatePresence>
           </div>
 
-          <TransitionButtons
-            status={status}
-            isBusy={false}
-            onTransition={(hops) =>
-              setHistory((current) => [...current, ...hops])
-            }
-          />
+          <div>
+            <TransitionButtons
+              status={status}
+              isBusy={false}
+              onTransition={(to) => setHistory((current) => [...current, to])}
+            />
+          </div>
         </div>
 
         <dl className="flex flex-col gap-2 text-sm">

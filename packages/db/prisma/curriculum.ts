@@ -20,6 +20,7 @@ export interface SubjectSeed {
   /** A `SUBJECT_ICONS` key. */
   icon: SubjectIcon;
   palette: { primary: string; secondary: string };
+  /** A class added here needs a card drawn and a line in `TAUGHT_IN`, `apps/web/features/content/subject-art/SubjectArt.test.tsx`. */
   gradeLevels: GradeLevel[];
   topics: TopicSeed[];
 }

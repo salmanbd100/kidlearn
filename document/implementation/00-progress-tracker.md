@@ -19,7 +19,7 @@
 | 15 — No AI in the website | 50 | Phase 13 and the AI parts of phase 14 removed; content written locally and pushed to production |
 | 16 — Admin insight | 51 | Parents list and class-by-subject progress in the admin panel |
 | 17 — World page and home | 52–53 | Lesson cards with pictures and finished marks; a home page that leads into the next lesson |
-| 18 — Subjects | 54 | A child picks a subject; Jungle, Ocean and Space worlds removed; General Knowledge added |
+| 18 — Subjects | 54–55 | A child picks a subject; Jungle, Ocean and Space worlds removed; General Knowledge added; subject cards drawn for each class |
 
 ---
 
@@ -53,6 +53,7 @@ has the originals. Only unfinished work is listed below.
 | 52 | [`52-world-lesson-cards.md`](52-world-lesson-cards.md) | World page lesson cards: pictures from the explainer, finished and next marks, a finished count on the banner | FR-CURR-01, FR-WORLD-05, NFR-A11Y-01 | 44, 51 | — | ✅ Done — on `feat/world-lesson-cards` |
 | 53 | [`53-student-home-next-lesson.md`](53-student-home-next-lesson.md) | Home page: next-lesson card, world progress, "Coming soon" marks and a slimmer header | FR-WORLD-05, FR-GAM-06, NFR-A11Y-01 | 52 | — | ✅ Done — on `feat/student-home` |
 | 54 | [`54-subjects-replace-worlds.md`](54-subjects-replace-worlds.md) | Subjects with their own colours, picture and character replace worlds on the home page, in the API, the admin panel and the content scripts; General Knowledge for Class 1–5 | FR-CURR-01, FR-CURR-05, FR-STORY-04, FR-CMS-02, NFR-A11Y-01 (retires FR-WORLD-01..05) | 53 | — | ✅ Done — on `feat/subjects-replace-worlds` |
+| 55 | [`55-class-subject-cards.md`](55-class-subject-cards.md) | Illustrated subject cards, a different one for every class (26 drawings), and card instructions in the `create-content` skill | FR-CURR-05, NFR-A11Y-01 | 54 | — | ✅ Done — on `feat/class-subject-cards` |
 
 ### Open follow-up fixes
 

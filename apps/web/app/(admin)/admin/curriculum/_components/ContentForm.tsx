@@ -4,31 +4,33 @@ import type {
   AdminSubject,
   AdminTopic,
   GradeLevelValue,
-  Locale,
   SubjectIcon as SubjectIconKey,
 } from "@kidlearn/types";
-import { LOCALES, SUBJECT_ICONS } from "@kidlearn/types";
+import { GRADE_LEVELS, LOCALES, SUBJECT_ICONS } from "@kidlearn/types";
 import {
   Button,
-  DialogFooter,
   Input,
   Label,
   SelectMenu,
   SelectMenuContent,
   SelectMenuItem,
   SelectMenuTrigger,
+  ThemeScope,
 } from "@kidlearn/ui";
 import { type FormEvent, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
 import {
+  GRADE_LABELS,
   LOCALE_LABELS,
   SUBJECT_ICON_LABELS,
 } from "@/features/admin/ui/admin-labels";
+import { FormFooter } from "@/features/admin/ui/FormFooter";
+import { LocalePair } from "@/features/admin/ui/FormSection";
 import { optionValue } from "@/features/admin/ui/select-option";
 import { SubjectIcon } from "@/features/content/SubjectIcon";
+import { SubjectArt } from "@/features/content/subject-art/SubjectArt";
 import { subjectGradientStyle } from "@/features/content/subject-gradient";
 import { GradeLevelPicker } from "./GradeLevelPicker";
-import { LocaleTabs } from "./LocaleTabs";
 
 export type NameOnlyResource = "subjects" | "topics";
 
@@ -38,6 +40,8 @@ export interface ContentFormProps {
   resource: NameOnlyResource;
   existing?: Existing;
   subjectId?: string;
+  /** The subjects on the page, so the form can say when a picture is already taken. */
+  subjects?: AdminSubject[];
   isBusy: boolean;
   error?: string;
   onSubmit: (draft: ContentDraft) => void;
@@ -49,10 +53,13 @@ interface SubjectLook {
   icon: SubjectIconKey;
 }
 
+/** The one picture subjects may share: it has no drawings, so its cards never show another subject's. */
+const UNDRAWN_ICON: SubjectIconKey = "book";
+
 /** Content data, not theme tokens: what a new subject starts from until its author picks. */
 const NEW_SUBJECT_LOOK: SubjectLook = {
   palette: { primary: "#00695C", secondary: "#80CBC4" },
-  icon: "book",
+  icon: UNDRAWN_ICON,
 };
 
 function initialLook(existing: Existing | undefined): SubjectLook {
@@ -69,6 +76,7 @@ export function ContentForm({
   resource,
   existing,
   subjectId,
+  subjects = [],
   isBusy,
   error,
   onSubmit,
@@ -84,22 +92,23 @@ export function ContentForm({
     existing?.gradeLevels ?? [],
   );
   const [look, setLook] = useState(() => initialLook(existing));
-  const [activeLocale, setActiveLocale] = useState<Locale>("en");
   const [fieldError, setFieldError] = useState<string>();
 
   const isEditing = existing !== undefined;
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const missing = LOCALES.find(
       (locale) => translations[locale].trim() === "",
     );
     if (missing !== undefined) {
-      setActiveLocale(missing);
       setFieldError(
         `Add the ${LOCALE_LABELS[missing]} name a child sees before saving.`,
       );
+      event.currentTarget
+        .querySelector<HTMLElement>(`#content-name-${missing}`)
+        ?.focus();
       return;
     }
 
@@ -119,47 +128,47 @@ export function ContentForm({
 
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="content-slug">Slug</Label>
-        <Input
-          size="sm"
-          id="content-slug"
-          value={slug}
-          disabled={isEditing || isBusy}
-          required={!isEditing}
-          placeholder="letters-and-sounds"
-          aria-describedby="content-slug-hint"
-          onChange={(event) => setSlug(event.target.value)}
-        />
-        <p id="content-slug-hint" className="text-muted-foreground text-xs">
-          {isEditing
-            ? "Fixed once created — it is part of the URL of anything published."
-            : "Lowercase words separated by hyphens."}
-        </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="content-slug">Slug</Label>
+          <Input
+            size="sm"
+            id="content-slug"
+            value={slug}
+            disabled={isEditing || isBusy}
+            required={!isEditing}
+            placeholder="letters-and-sounds"
+            aria-describedby="content-slug-hint"
+            onChange={(event) => setSlug(event.target.value)}
+          />
+          <p id="content-slug-hint" className="text-muted-foreground text-xs">
+            {isEditing
+              ? "Fixed once created — it is part of the URL of anything published."
+              : "Lowercase words separated by hyphens."}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="content-name">Internal name</Label>
+          <Input
+            size="sm"
+            id="content-name"
+            value={name}
+            required
+            disabled={isBusy}
+            aria-describedby="content-name-hint"
+            onChange={(event) => setName(event.target.value)}
+          />
+          <p id="content-name-hint" className="text-muted-foreground text-xs">
+            What this list and the audit trail show. Children see the
+            translations below.
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="content-name">Internal name</Label>
-        <Input
-          size="sm"
-          id="content-name"
-          value={name}
-          required
-          disabled={isBusy}
-          aria-describedby="content-name-hint"
-          onChange={(event) => setName(event.target.value)}
-        />
-        <p id="content-name-hint" className="text-muted-foreground text-xs">
-          What this list and the audit trail show. Children see the translations
-          below.
-        </p>
-      </div>
-
-      <LocaleTabs
-        active={activeLocale}
-        onActiveChange={setActiveLocale}
-        render={(locale) => (
-          <div className="flex flex-col gap-1.5">
+      <LocalePair>
+        {LOCALES.map((locale) => (
+          <div key={locale} className="flex flex-col gap-1.5">
             <Label htmlFor={`content-name-${locale}`}>
               Name a child sees ({LOCALE_LABELS[locale]})
             </Label>
@@ -179,8 +188,8 @@ export function ContentForm({
               }
             />
           </div>
-        )}
-      />
+        ))}
+      </LocalePair>
 
       <GradeLevelPicker
         value={gradeLevels}
@@ -189,16 +198,21 @@ export function ContentForm({
       />
 
       {resource === "subjects" ? (
-        <SubjectLookFields look={look} onChange={setLook} isBusy={isBusy} />
+        <SubjectLookFields
+          look={look}
+          gradeLevels={gradeLevels}
+          pictureOwner={subjects.find(
+            (subject) =>
+              subject.id !== existing?.id &&
+              subject.icon === look.icon &&
+              look.icon !== UNDRAWN_ICON,
+          )}
+          onChange={setLook}
+          isBusy={isBusy}
+        />
       ) : null}
 
-      {(fieldError ?? error) ? (
-        <p role="alert" className="text-destructive text-sm">
-          {fieldError ?? error}
-        </p>
-      ) : null}
-
-      <DialogFooter className="border-border border-t pt-4">
+      <FormFooter error={fieldError ?? error}>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
@@ -209,7 +223,7 @@ export function ContentForm({
         >
           {isEditing ? "Save" : "Create draft"}
         </Button>
-      </DialogFooter>
+      </FormFooter>
     </form>
   );
 }
@@ -221,10 +235,14 @@ const COLOURS = [
 
 function SubjectLookFields({
   look,
+  gradeLevels,
+  pictureOwner,
   onChange,
   isBusy,
 }: {
   look: SubjectLook;
+  gradeLevels: GradeLevelValue[];
+  pictureOwner: AdminSubject | undefined;
   onChange: (look: SubjectLook) => void;
   isBusy: boolean;
 }) {
@@ -263,7 +281,11 @@ function SubjectLookFields({
               })
             }
           >
-            <SelectMenuTrigger id="content-icon" size="sm" />
+            <SelectMenuTrigger
+              id="content-icon"
+              size="sm"
+              aria-describedby={pictureOwner ? "content-icon-taken" : undefined}
+            />
             <SelectMenuContent>
               {SUBJECT_ICONS.map((icon) => (
                 <SelectMenuItem key={icon} value={icon}>
@@ -282,10 +304,52 @@ function SubjectLookFields({
           <SubjectIcon icon={look.icon} size="sm" />
         </span>
       </div>
+      {pictureOwner ? (
+        <p
+          id="content-icon-taken"
+          role="status"
+          className="text-destructive text-xs"
+        >
+          {pictureOwner.name} already uses this picture, so children would see
+          the same drawings on both cards. Choose{" "}
+          {SUBJECT_ICON_LABELS[UNDRAWN_ICON]} until this subject has its own.
+        </p>
+      ) : null}
       <p className="text-muted-foreground text-xs">
-        How the subject looks on a child's home page. The character in its
-        lessons is attached from the Media page.
+        The tile shows the banner on the subject's own page. The character in
+        its lessons is attached from the Media page.
       </p>
+
+      <p className="mt-2 font-medium text-foreground text-sm">
+        Cards on a child's home page
+      </p>
+      {gradeLevels.length === 0 ? (
+        <p className="text-muted-foreground text-xs">
+          Choose a class to see its card.
+        </p>
+      ) : (
+        <ThemeScope theme="kid">
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {GRADE_LEVELS.filter((grade) => gradeLevels.includes(grade)).map(
+              (grade) => (
+                <li
+                  key={grade}
+                  className="flex flex-col gap-1 text-center text-foreground text-xs"
+                >
+                  <SubjectArt
+                    icon={look.icon}
+                    iconSize="sm"
+                    gradeLevel={grade}
+                    palette={look.palette}
+                    className="aspect-3/2 w-full rounded-md"
+                  />
+                  {GRADE_LABELS[grade]}
+                </li>
+              ),
+            )}
+          </ul>
+        </ThemeScope>
+      )}
     </div>
   );
 }

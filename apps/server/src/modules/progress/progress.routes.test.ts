@@ -1263,7 +1263,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
     signInAs(childProfile());
     db.lessonFindUnique.mockResolvedValue({
       quiz: {
-        status: "in_review",
+        status: "draft",
         questions: QUESTION_IDS.map((id) => ({ id, definition: validMcq })),
       },
     });
@@ -1271,7 +1271,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
 
     const res = await complete();
 
-    // An in-review quiz is not served, so it cannot be what a star was for.
+    // A draft quiz is not served, so it cannot be what a star was for.
     expect(res.body.data.starsEarned).toBe(2);
     expect(ledger().some((row) => row.sourceType === "quiz_completion")).toBe(
       false,
@@ -2701,9 +2701,7 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
       ),
     );
     expect(clauses).toContain('"status":"published"');
-    for (const status of ["draft", "in_review", "approved", "rejected"]) {
-      expect(clauses).not.toContain(status);
-    }
+    expect(clauses).not.toContain("draft");
   });
 
   it("takes the grade from the child row, never from the request", async () => {

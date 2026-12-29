@@ -181,18 +181,22 @@ const lesson = await prisma.lesson.findUnique({
   where: { id, status: "published" },
 });
 
-// Wrong — exposes draft/review content to students
+// Wrong — exposes draft content to students
 const lesson = await prisma.lesson.findUnique({ where: { id } });
 ```
 
-Content moves through `draft → in_review → approved/rejected → published`. A person publishes everything — never auto-publish. **[REVIEW]**
+Content is `draft` or `published`, and only the transition endpoint changes it. A person publishes everything — never auto-publish. **[REVIEW]**
+
+### Deleting content
+
+- **Every content delete goes through `modules/admin/content-delete/`.** It erases the child rows that restrict the delete, then the row, in one Serializable transaction, and its `delete-impact` route reports the same set for the confirmation. A new relation to a content model is handled there in the same change. **[TEST]**
 
 ### Content scripts
 
 The website calls no AI provider (FR-AI-10); do not add a provider SDK, key or endpoint without a requirement for it. Content arrives through `src/scripts/content/`:
 
 - **`content:load` writes drafts to a localhost database and nothing else.** A content file is untrusted input: it is parsed against the shared Zod schemas before anything is stored, exactly as a request body is. **[REVIEW]**
-- **`content:push` never deletes a lesson or story and never writes a child-owned table.** Every write is inside the one transaction. **[TEST]**
+- **`content:push` never deletes or unpublishes a lesson or story and never writes a child-owned table.** Every write is inside the one transaction. **[TEST]**
 - **A new content model or column goes into `content-snapshot.ts` and `push-apply.ts` in the same change**, or the push leaves it behind without an error. **[REVIEW]**
 
 ---

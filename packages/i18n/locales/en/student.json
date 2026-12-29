@@ -30,7 +30,7 @@
   },
   "reader": {
     "exit": "Back to the stories",
-    "page": "Page {{current}} of {{total}}",
+    "page": "Page {{current, number}} of {{total, number}}",
     "next": "Next page",
     "previous": "Page before",
     "finishStory": "Finish the story",
@@ -59,12 +59,12 @@
     "progress": "{{done, number}} of {{total, number}} done"
   },
   "rewards": {
-    "stars_one": "{{count}} star",
-    "stars_other": "{{count}} stars",
-    "coins_one": "{{count}} coin",
-    "coins_other": "{{count}} coins",
-    "streak_one": "{{count}} day in a row",
-    "streak_other": "{{count}} days in a row",
+    "stars_one": "{{count, number}} star",
+    "stars_other": "{{count, number}} stars",
+    "coins_one": "{{count, number}} coin",
+    "coins_other": "{{count, number}} coins",
+    "streak_one": "{{count, number}} day in a row",
+    "streak_other": "{{count, number}} days in a row",
     "streakNone": "Start a streak!"
   },
   "parentCorner": {

@@ -4,6 +4,7 @@ import type { ImageAssetRef, Locale } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import Image from "next/image";
+import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { StatusMark } from "@/shared/components/kid/StatusMark";
 
 const optionCardVariants = cva(
@@ -82,14 +83,14 @@ export function OptionCard({
       {label === undefined ? null : (
         // 18px floor on a kid surface (design.md §3.2); the words are the answer, so the larger end
         // of the scale.
-        <span
+        <CardLabel
+          label={label}
+          size="option"
           className={cn(
             "font-display leading-tight",
             shape === "picture" ? "text-lg" : "text-2xl",
           )}
-        >
-          {label}
-        </span>
+        />
       )}
 
       {state === "correct" ? (

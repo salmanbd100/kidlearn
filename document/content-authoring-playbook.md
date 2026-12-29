@@ -35,7 +35,7 @@ pnpm content:load content/drafts/<slug>.json
 - Every problem is listed with its place in the file, and nothing is saved until there are none.
 - What is saved is always a **draft**.
 - A file whose slug is already here is refused. Add `--replace` to overwrite that draft, **including edits you made to
-  it in the admin panel**. One that has moved on (in review, published…) must go back to draft first.
+  it in the admin panel**. One that is published must go back to draft first.
 - A picture can be a file on your computer. It is uploaded to the Cloudinary account your local server uses and added to
   the media library, once per picture however often you load. Pictures are pushed as links, not copied, so
   **use the production Cloudinary account locally for content you will push**.
@@ -57,7 +57,8 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
 2. **NCTB fit.** Does it teach what the chapter teaches, the way the book teaches it, with the book's terms?
 3. **Class fit.** Read one card as a child of that age would. Can they understand it without help?
 4. **Bangla.** Natural চলিত, the way a teacher writes for a child, spelled as the textbook spells.
-5. **Cards.** Each picture or diagram shows exactly what its text says, and the cards build in order.
+5. **Cards.** Each picture or diagram shows exactly what its text says, and the cards build in order. New pictures follow
+   `.claude/skills/create-content/illustration-guide.md`: one idea, one soft accent colour, nothing decorative.
 6. **Hints and difficulty.** No hint gives the answer away. Easy is easy; hard asks for more.
 7. **Safety.** Nothing scary, dangerous, religious, political or branded.
 8. **Play it** at phone size, in both languages: **Curriculum** → the lesson → **Preview**.
@@ -72,7 +73,8 @@ subject and topic must be published too. Children see `published` content only, 
 A lesson file names its subject and topic by slug; `content:load` never creates them. The seed (spec 42)
 creates the five NCTB subjects, KidLearn's own General Knowledge, and every topic below, published, from
 `packages/db/prisma/curriculum.ts` — change a row here and there together. Create any further
-topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes.
+topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes. A new **subject** also
+needs a home-page card drawn for each of its classes: `.claude/skills/create-content/subject-cards.md`.
 
 **Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that
@@ -210,7 +212,7 @@ pnpm content:push
 ```
 
 It asks for the production database address (hidden as you paste it, never saved) and prints a **preview**: what is new
-(`+`), what changes (`~`), what is archived (`-`), and what is skipped and why. Nothing is changed. Give it the
+(`+`), what changes (`~`), and what is skipped and why. Nothing is changed. Give it the
 `DIRECT_URL` address — the Supabase session pooler, port 5432. When the preview is right:
 
 ```bash
@@ -223,17 +225,19 @@ failure leaves production as it was.
 | What | How the push treats it |
 | --- | --- |
 | Published here | Sent, with its subject, topic, activity, quiz and media |
-| Draft, in review, approved or rejected here | Not sent. If it is already live, the live version stays |
-| Archived here | Archived there. **This is how you take something down** |
-| Only in production | Listed and left alone |
+| Draft here | Not sent. If it is already live, the live version stays |
+| Only in production, or deleted here | Listed and left alone |
 | Edited in the production admin panel | Marked `(!)`, then overwritten |
 | A question you removed that children have answered | That lesson is skipped. Reword the question instead |
-| The same address, but a different lesson or story | Skipped. Rename or archive one of them |
+| The same address, but a different lesson or story | Skipped. Rename or delete one of them |
 | A picture that is not on our Cloudinary | That lesson or story is skipped. A subject keeps the character production has |
 | Children, parents, progress, badges, characters | Never touched |
 
 The `(!)` mark can miss an edit to a story, activity or quiz if you have since edited the same one locally, and it never
 sees an edit to a single quiz question. The preview still lists that they differ.
+
+**To take something down,** use the production admin panel: **Back to draft** hides it, **Delete** removes it for good.
+Then do the same here, or the next push publishes it again.
 
 ---
 

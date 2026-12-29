@@ -1,12 +1,6 @@
 import type { DiagramSpec, Locale } from "@kidlearn/types";
 import type { TFunction } from "i18next";
-
-const NUMBER_LOCALE: Record<Locale, string> = { en: "en", bn: "bn-BD" };
-
-/** Diagram numerals follow the locale: Bangla digits under `bn` (design.md "Diagrams (spec 44)"). */
-export function formatDiagramNumber(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(NUMBER_LOCALE[locale]).format(value);
-}
+import { formatNumber } from "@/shared/lib/format-number";
 
 /** The diagram's accessible name: its caption when the author wrote one, otherwise built from the data. */
 export function describeDiagram(
@@ -15,7 +9,7 @@ export function describeDiagram(
   t: TFunction,
 ): string {
   if (spec.caption) return spec.caption[locale];
-  const n = (value: number) => formatDiagramNumber(value, locale);
+  const n = (value: number) => formatNumber(value, locale);
 
   switch (spec.kind) {
     case "number-line": {

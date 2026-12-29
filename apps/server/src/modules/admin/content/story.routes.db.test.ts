@@ -12,14 +12,13 @@ import { createSignedInAdmin } from "../../../shared/testing/factories.js";
 
 const BASE = "/api/admin/content/stories";
 
-async function createStory(slug: string, status: "draft" | "archived") {
+async function createStory(slug: string) {
   return prisma.story.create({
     data: {
       slug,
       title: `Title of ${slug}`,
       theme: "Sharing",
       gradeLevels: ["CLASS_1"],
-      status,
       translations: {
         create: [
           { language: "en", title: "The Kind Crow", moral: "Share." },
@@ -66,12 +65,10 @@ afterEach(() => {
 });
 
 describe("the admin story endpoints", () => {
-  it("lists stories, hiding archived ones unless asked", async () => {
-    await createStory("kind-crow", "draft");
-    await createStory("old-crow", "archived");
+  it("lists stories, drafts included", async () => {
+    await createStory("kind-crow");
 
     const visible = await request(app).get(BASE);
-    const all = await request(app).get(`${BASE}?includeArchived=true`);
 
     assertContract(
       AdminStoryListResponseSchema,
@@ -81,11 +78,10 @@ describe("the admin story endpoints", () => {
     expect(visible.body.data).toMatchObject([
       { slug: "kind-crow", pageCount: 2, status: "draft" },
     ]);
-    expect(all.body.data).toHaveLength(2);
   });
 
   it("reads the pages in reading order, with an empty string for a missing translation", async () => {
-    const story = await createStory("kind-crow", "draft");
+    const story = await createStory("kind-crow");
 
     const res = await request(app).get(`${BASE}/${story.id}`);
 
@@ -105,17 +101,11 @@ describe("the admin story endpoints", () => {
     expect(res.body.data.moral).toEqual({ en: "Share.", bn: "" });
   });
 
-  it("publishes through review and approval, and refuses the shortcut", async () => {
-    const story = await createStory("kind-crow", "draft");
+  it("publishes a draft and takes it back", async () => {
+    const story = await createStory("kind-crow");
     const move = (to: string) =>
       request(app).post(`${BASE}/${story.id}/transition`).send({ to });
 
-    const shortcut = await move("published");
-    expect(shortcut.status).toBe(409);
-    expect(shortcut.body.error.details.code).toBe("INVALID_TRANSITION");
-
-    await move("in_review");
-    await move("approved");
     const published = await move("published");
 
     expect(published.status).toBe(200);
@@ -125,6 +115,8 @@ describe("the admin story endpoints", () => {
       "POST /api/admin/content/stories/{id}/transition",
     );
     expect(published.body.data.status).toBe("published");
+    expect((await move("published")).status).toBe(409);
+    expect((await move("draft")).body.data.status).toBe("draft");
   });
 
   it("answers 404 for a story that does not exist", async () => {
@@ -135,7 +127,7 @@ describe("the admin story endpoints", () => {
       (
         await request(app)
           .post(`${BASE}/${id}/transition`)
-          .send({ to: "in_review" })
+          .send({ to: "published" })
       ).status,
     ).toBe(404);
   });

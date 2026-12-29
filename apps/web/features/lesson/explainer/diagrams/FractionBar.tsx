@@ -2,7 +2,7 @@
 
 import type { FractionBarSpec } from "@kidlearn/types";
 import { useId } from "react";
-import { formatDiagramNumber } from "../describe-diagram";
+import { formatNumber } from "@/shared/lib/format-number";
 import {
   DIAGRAM_FONT,
   DIAGRAM_SVG_CLASS,
@@ -100,7 +100,7 @@ export function FractionBar({
               fontSize={DIAGRAM_FONT}
               className="fill-foreground font-body font-bold"
             >
-              {`${formatDiagramNumber(bar.shaded, locale)}/${formatDiagramNumber(bar.parts, locale)}`}
+              {`${formatNumber(bar.shaded, locale)}/${formatNumber(bar.parts, locale)}`}
             </text>
           </g>
         );

@@ -10,21 +10,15 @@ import type {
   QuizQuestionType,
 } from "@kidlearn/types";
 import type { ContentDraft } from "@/features/admin/api/content-api";
-import {
-  CONTENT_BASE,
-  type ListOptions,
-  listQuery,
-} from "@/features/admin/shell/admin-url";
+import { CONTENT_BASE } from "@/features/admin/shell/admin-url";
 import { type ApiResult, apiFetch } from "@/shared/api/api-client";
 
 export function fetchQuiz(quizId: string): Promise<ApiResult<AdminQuizDetail>> {
   return apiFetch<AdminQuizDetail>(`${CONTENT_BASE}/quizzes/${quizId}`);
 }
 
-export function fetchQuizzes(
-  options: ListOptions = {},
-): Promise<ApiResult<AdminQuiz[]>> {
-  return apiFetch<AdminQuiz[]>(`${CONTENT_BASE}/quizzes${listQuery(options)}`);
+export function fetchQuizzes(): Promise<ApiResult<AdminQuiz[]>> {
+  return apiFetch<AdminQuiz[]>(`${CONTENT_BASE}/quizzes`);
 }
 
 export function createQuiz(
@@ -72,12 +66,8 @@ export function fetchActivity(id: string): Promise<ApiResult<AdminActivity>> {
   return apiFetch<AdminActivity>(`${CONTENT_BASE}/activities/${id}`);
 }
 
-export function fetchActivities(
-  options: ListOptions = {},
-): Promise<ApiResult<AdminActivity[]>> {
-  return apiFetch<AdminActivity[]>(
-    `${CONTENT_BASE}/activities${listQuery(options)}`,
-  );
+export function fetchActivities(): Promise<ApiResult<AdminActivity[]>> {
+  return apiFetch<AdminActivity[]>(`${CONTENT_BASE}/activities`);
 }
 
 export function createActivity(body: {
@@ -102,10 +92,8 @@ export function updateActivity(
   });
 }
 
-export function fetchBadges(
-  options: ListOptions = {},
-): Promise<ApiResult<AdminBadge[]>> {
-  return apiFetch<AdminBadge[]>(`${CONTENT_BASE}/badges${listQuery(options)}`);
+export function fetchBadges(): Promise<ApiResult<AdminBadge[]>> {
+  return apiFetch<AdminBadge[]>(`${CONTENT_BASE}/badges`);
 }
 
 export function createBadge(

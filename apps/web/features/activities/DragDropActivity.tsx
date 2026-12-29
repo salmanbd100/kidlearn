@@ -19,6 +19,7 @@ import { cva } from "class-variance-authority";
 import Image from "next/image";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { StatusMark } from "@/shared/components/kid/StatusMark";
 import { useActivitySensors } from "@/shared/hooks/use-activity-sensors";
 import {
@@ -257,9 +258,11 @@ function DraggableItem({
           locale={locale}
           className="size-10 roomy:size-14"
         />
-        <span className="font-display text-lg leading-tight roomy:text-xl">
-          {item.label[locale]}
-        </span>
+        <CardLabel
+          label={item.label[locale]}
+          size="tile"
+          className="font-display text-lg leading-tight roomy:text-xl"
+        />
       </span>
       {wiggle === undefined ? null : <StatusMark tone="retry" />}
     </button>
@@ -297,9 +300,11 @@ function DropZone({
         locale={locale}
         className="size-12 roomy:size-20"
       />
-      <span className="font-display text-lg leading-tight text-foreground roomy:text-2xl">
-        {target.label[locale]}
-      </span>
+      <CardLabel
+        label={target.label[locale]}
+        size="tile"
+        className="font-display text-lg leading-tight text-foreground roomy:text-2xl"
+      />
 
       {placedItems.length === 0 ? null : (
         // Locked-in answers: not buttons, not draggable. Wraps because a target may hold several.
@@ -315,9 +320,11 @@ function DropZone({
                 locale={locale}
                 className="size-8"
               />
-              <span className="font-display text-lg leading-tight text-card-foreground">
-                {placedItem.label[locale]}
-              </span>
+              <CardLabel
+                label={placedItem.label[locale]}
+                size="placed"
+                className="font-display text-lg leading-tight text-card-foreground"
+              />
             </span>
           ))}
         </span>

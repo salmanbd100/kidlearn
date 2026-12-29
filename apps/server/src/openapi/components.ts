@@ -48,12 +48,14 @@ import {
   ClassProgressReportSchema,
   CompletionStreakSchema,
   ConsentRecordResponseSchema,
+  ContentDeletedResponseSchema,
   DashboardActivityItemSchema,
   DashboardLearningMinutesSchema,
   DashboardSubjectProgressSchema,
   DashboardSummaryResponseSchema,
   DashboardSummarySchema,
   DeletedResponseSchema,
+  DeleteImpactResponseSchema,
   DeletionRequestResponseSchema,
   DiagramSpecSchema,
   ErrorEnvelopeSchema,
@@ -285,6 +287,8 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminLessonUpdateBody: LessonUpdateSchema,
   ContentTransitionBody: TransitionSchema,
   ContentReorderBody: ReorderSchema,
+  DeleteImpactResponse: DeleteImpactResponseSchema,
+  ContentDeletedResponse: ContentDeletedResponseSchema,
   AdminSubject: AdminSubjectSchema,
   AdminSubjectResponse: AdminSubjectResponseSchema,
   AdminSubjectListResponse: AdminSubjectListResponseSchema,
@@ -449,12 +453,12 @@ export const TAGS = [
   {
     name: "Admin CMS: Curriculum",
     description:
-      "The curriculum hierarchy — subjects, topics, lessons — and the workflow that decides what a child can see (file 32, FR-CURR-04, FR-CMS-01, FR-CMS-06).\n\n**The mirror image of the `Content` tag.** Those endpoints return `status = published` rows with text resolved to one child's language; these return every row in every status, with both locales, and the ids an editor needs. The safety property is not that this API is careful — it is that the *student* API filters, so the only thing that makes content visible here is writing `published` to the column.\n\n**`status` changes on one path only.** Create and edit bodies are `.strict()` with no `status` key, so `POST /{id}/transition` is the sole door, and behind it is a matrix in which `published` is reachable from `approved` and nowhere else. Rejected work cannot be published by undoing the rejection; it goes back through `draft → in_review → approved`. An illegal hop is a `409` carrying `INVALID_TRANSITION` and the legal alternatives.\n\n**Publishing takes effect at once** — no staging flag, no cache, no queue — and so does unpublishing, which returns a row to `draft` while keeping it and the progress recorded against it.\n\nOrdering is a separate operation for the same reason status is: `PATCH /{resource}/reorder` writes a whole sibling set at once, because one row's position is a claim about its siblings'. Every write here stamps `updatedBy` with the acting administrator.",
+      "The curriculum hierarchy — subjects, topics, lessons — and the workflow that decides what a child can see (file 32, FR-CURR-04, FR-CMS-01, FR-CMS-06).\n\n**The mirror image of the `Content` tag.** Those endpoints return `status = published` rows with text resolved to one child's language; these return every row in every status, with both locales, and the ids an editor needs. The safety property is not that this API is careful — it is that the *student* API filters, so the only thing that makes content visible here is writing `published` to the column.\n\n**`status` changes on one path only.** Create and edit bodies are `.strict()` with no `status` key, so `POST /{id}/transition` is the sole door, which moves a row between `draft` and `published`. An illegal hop is a `409` carrying `INVALID_TRANSITION` and the legal alternatives.\n\n**Publishing takes effect at once** — no staging flag, no cache, no queue — and so does unpublishing, which returns a row to `draft` while keeping it and the progress recorded against it.\n\nOrdering is a separate operation for the same reason status is: `PATCH /{resource}/reorder` writes a whole sibling set at once, because one row's position is a claim about its siblings'. Every edit here stamps `updatedBy` with the acting administrator.\n\n**Deleting is permanent** and takes children's progress on the row with it; `GET /{id}/delete-impact` says how much before anything is removed.",
   },
   {
     name: "Admin CMS: Editors",
     description:
-      "The guided editors behind quizzes, their questions, activities and badges (file 33, FR-CMS-03, FR-GAM-04). Same publishing workflow as the curriculum, applied to the rows a lesson points at.\n\n**`definition` and `rule` are versioned JSONB, and the request bodies type them as untyped values on purpose.** The server parses each against the one member of the shared union its sibling enum names, so a wrong payload comes back as `definition.prompt.bn: Required` rather than the `Invalid input` a failed union produces. The full unions are the **ActivityDefinition** and **QuizQuestion** schemas, and the response bodies carry them.\n\n**An `in_review`, `approved` or `published` row refuses an edit** with `409 EDIT_REQUIRES_UNPUBLISH`. The transition matrix guards the act of moving between states, not what is rewritten while a row sits in one — without this a `PATCH` could change a question after a reviewer approved it, or rewrite a live one, and reach a child without passing a reviewer again. Move the row back to `draft`, edit, then come back through the matrix.",
+      "The guided editors behind quizzes, their questions, activities and badges (file 33, FR-CMS-03, FR-GAM-04). Same publishing workflow as the curriculum, applied to the rows a lesson points at.\n\n**`definition` and `rule` are versioned JSONB, and the request bodies type them as untyped values on purpose.** The server parses each against the one member of the shared union its sibling enum names, so a wrong payload comes back as `definition.prompt.bn: Required` rather than the `Invalid input` a failed union produces. The full unions are the **ActivityDefinition** and **QuizQuestion** schemas, and the response bodies carry them.\n\n**A `published` row refuses an edit** with `409 EDIT_REQUIRES_UNPUBLISH`, so a half-finished change never reaches a child. Move the row back to `draft`, edit, then publish it again.",
   },
   {
     name: "Admin CMS: Media",

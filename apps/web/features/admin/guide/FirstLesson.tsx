@@ -64,7 +64,7 @@ const STEPS: ExampleStep[] = [
     actions: [
       "Choose a type, write the instruction in both languages and add the items.",
       "Save. It links itself to the lesson.",
-      "Submit for review → Approve & publish, on the activity's own page.",
+      "Click Publish, on the activity's own page.",
     ],
     values: [
       ["Type", "match"],
@@ -78,7 +78,7 @@ const STEPS: ExampleStep[] = [
     actions: [
       `Add ${QUIZ_POOL_BY_CLASS.CLASS_1} questions: 3 easy, 3 medium and 2 hard. A Class 1 child is asked ${QUIZ_SERVED_BY_CLASS.CLASS_1} of them, chosen by how they have been doing.`,
       "Give every question a hint. It shows after a wrong try, so it must not contain the answer.",
-      "Submit for review → Approve & publish, on the quiz's own page.",
+      "Click Publish, on the quiz's own page.",
     ],
     values: [
       ["Easy", "Which number is three? 3, 5 or 2"],
@@ -100,7 +100,7 @@ const STEPS: ExampleStep[] = [
     where: "Selected lesson → Preview and Preview in Bangla",
     actions: [
       "Play the whole lesson in both languages. Nothing you do there is recorded.",
-      "Submit for review → Approve & publish. Children in that class see it at once.",
+      "Click Publish. Children in that class see it at once.",
     ],
   },
 ];

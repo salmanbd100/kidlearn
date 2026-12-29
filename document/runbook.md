@@ -646,6 +646,21 @@ the `explainer_cards` note above, then repeat step 2.
 **Going back** means restoring the backup from step 1 (§8) and then the previous web and API. The `ROLL BACK WITH` line
 `deploy.sh` prints is not enough on its own.
 
+### 2026-12-29 — draft and published only: the API goes out before the web
+
+`20261229030000_two_content_statuses` turns every row that is in review, approved, rejected or archived into a draft and
+removes those statuses. Children see no difference. The old API's CMS lists fail once it has run, and the old web's
+status buttons fail against the new API, so stay out of the CMS between the two steps. For dev and then prod:
+
+1. **Back up production by hand** (§8). The migration forgets which rows were archived.
+2. **Deploy the API with `--migrate`**, as in the note above.
+3. **Merge once step 2 prints `deploy complete`.** Vercel then ships the web.
+
+It can go out in the same release as the subjects migration above: one `--migrate` runs both.
+
+**Rolling back:** put the web back first, then the API. The old API runs against the new column for children, but its CMS
+lists stay broken until the backup is restored or the statuses are added back.
+
 ---
 
 ## 4. Where every value lives
@@ -1084,8 +1099,8 @@ Content is written on the owner's computer and pushed with `pnpm content:push`; 
 
 - **"The two databases have different migrations":** deploy the API first (it migrates production), or run
   `pnpm db:migrate` locally, whichever side is named as missing one.
-- **Taking something down now:** archive it in the production CMS, which is live at once. Then archive it locally too, or
-  the next push publishes it again.
+- **Taking something down now:** in the production CMS, **Back to draft** hides it at once and **Delete** removes it for
+  good. Then do the same locally, or the next push publishes it again.
 - **A push went wrong:** a failed push changed nothing. To undo one that succeeded, correct the content locally and push
   again; for anything worse, restore from the backup (§8).
 - **Rotating the database password** needs nothing here: the push asks for the address each time and stores nothing.

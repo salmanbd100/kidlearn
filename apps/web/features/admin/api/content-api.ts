@@ -5,37 +5,32 @@ import type {
   AdminStorySummary,
   AdminSubject,
   AdminTopic,
+  ContentDeleted,
   ContentResourceName,
   ContentStatusValue,
+  DeletableContentResourceName,
+  DeleteImpact,
   OrderableContentResourceName,
   ReorderedIds,
 } from "@kidlearn/types";
-import {
-  CONTENT_BASE,
-  type ListOptions,
-  listQuery,
-} from "@/features/admin/shell/admin-url";
+import { CONTENT_BASE, listQuery } from "@/features/admin/shell/admin-url";
 import { type ApiResult, apiFetch } from "@/shared/api/api-client";
 
 /** `onColdStart` is on this call only: the three lists load together, so wiring all three would fire the message three times. */
 export function fetchSubjects(
-  options: ListOptions & { onColdStart?: () => void } = {},
+  options: { onColdStart?: () => void } = {},
 ): Promise<ApiResult<AdminSubject[]>> {
-  const { onColdStart, ...query } = options;
-  return apiFetch<AdminSubject[]>(
-    `${CONTENT_BASE}/subjects${listQuery(query)}`,
-    { onColdStart },
-  );
+  return apiFetch<AdminSubject[]>(`${CONTENT_BASE}/subjects`, options);
 }
 
 export function fetchTopics(
-  options: ListOptions & { subjectId?: string } = {},
+  options: { subjectId?: string } = {},
 ): Promise<ApiResult<AdminTopic[]>> {
   return apiFetch<AdminTopic[]>(`${CONTENT_BASE}/topics${listQuery(options)}`);
 }
 
 export function fetchLessons(
-  options: ListOptions & { topicId?: string } = {},
+  options: { topicId?: string } = {},
 ): Promise<ApiResult<AdminLessonSummary[]>> {
   return apiFetch<AdminLessonSummary[]>(
     `${CONTENT_BASE}/lessons${listQuery(options)}`,
@@ -87,7 +82,6 @@ export function reorderContent(
   resource: OrderableContentResourceName,
   orderedIds: string[],
   parentId?: string,
-  includeArchived?: boolean,
 ): Promise<ApiResult<ReorderedIds>> {
   return apiFetch<ReorderedIds>(`${CONTENT_BASE}/${resource}/reorder`, {
     method: "PATCH",
@@ -95,17 +89,12 @@ export function reorderContent(
     body: JSON.stringify({
       orderedIds,
       ...(parentId ? { parentId } : {}),
-      ...(includeArchived ? { includeArchived } : {}),
     }),
   });
 }
 
-export function fetchStories(
-  options: ListOptions = {},
-): Promise<ApiResult<AdminStorySummary[]>> {
-  return apiFetch<AdminStorySummary[]>(
-    `${CONTENT_BASE}/stories${listQuery(options)}`,
-  );
+export function fetchStories(): Promise<ApiResult<AdminStorySummary[]>> {
+  return apiFetch<AdminStorySummary[]>(`${CONTENT_BASE}/stories`);
 }
 
 export function fetchStory(id: string): Promise<ApiResult<AdminStory>> {
@@ -120,5 +109,25 @@ export function transitionStory(
     method: "POST",
     retries: 0,
     body: JSON.stringify({ to }),
+  });
+}
+
+/** What a delete would take with it, for the confirmation to say before anything goes. */
+export function fetchDeleteImpact(
+  resource: DeletableContentResourceName,
+  id: string,
+): Promise<ApiResult<DeleteImpact>> {
+  return apiFetch<DeleteImpact>(
+    `${CONTENT_BASE}/${resource}/${id}/delete-impact`,
+  );
+}
+
+export function deleteContent(
+  resource: DeletableContentResourceName,
+  id: string,
+): Promise<ApiResult<ContentDeleted>> {
+  return apiFetch<ContentDeleted>(`${CONTENT_BASE}/${resource}/${id}`, {
+    method: "DELETE",
+    retries: 0,
   });
 }

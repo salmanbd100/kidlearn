@@ -71,14 +71,36 @@ describe("ExplainerEditor", () => {
     expect(cardIds()).toEqual(["example", "number-line", "fraction", "card-4"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Remove card 4" }));
+    expect(
+      screen.getByRole("alertdialog", { name: "Remove card 4?" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Remove card" }));
     expect(cardIds()).toEqual(["example", "number-line", "fraction"]);
+  });
+
+  it("keeps the deck when removing every card is cancelled", () => {
+    renderEditor(draftFromExplainer(validExplainerWithoutMedia));
+    const before = cardIds();
+    const removeAll = { name: "Remove all cards" };
+
+    fireEvent.click(screen.getByRole("button", removeAll));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(cardIds()).toEqual(before);
+
+    fireEvent.click(screen.getByRole("button", removeAll));
+    fireEvent.click(screen.getByRole("button", removeAll));
+    expect(screen.queryAllByLabelText("Card id")).toHaveLength(0);
   });
 
   it("previews valid cards with the child's card component", () => {
     renderEditor(draftFromExplainer(validExplainerWithoutMedia));
 
-    const preview = screen.getByRole("region", { name: "Explainer preview" });
-    expect(preview.querySelectorAll("article[data-card]")).toHaveLength(3);
+    for (const number of [1, 2, 3]) {
+      const preview = screen.getByRole("region", {
+        name: `Card ${number} preview`,
+      });
+      expect(preview.querySelectorAll("article[data-card]")).toHaveLength(1);
+    }
   });
 
   it("counts words and flags a body past the limit", () => {

@@ -1,6 +1,6 @@
 ---
 name: create-content
-description: Use when writing kidlearn learning content — a lesson, its explainer cards, activity and quiz, or a story — for the local database. Trigger on "write a lesson", "create content", "make a quiz", "new story", "add a Class 2 maths lesson", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
+description: Use when writing kidlearn learning content — a lesson, its explainer cards, activity and quiz, or a story — for the local database, or when adding a new subject or drawing a subject's home-page card. Trigger on "write a lesson", "create content", "make a quiz", "new story", "add a Class 2 maths lesson", "new subject", "add a subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
 ---
 
 # Create kidlearn content
@@ -8,6 +8,8 @@ description: Use when writing kidlearn learning content — a lesson, its explai
 You write one JSON file, load it into the **local** database as a draft, check it, and hand it to the owner. The whole
 journey, and what happens after you, is in
 [`document/content-authoring-playbook.md`](../../../document/content-authoring-playbook.md).
+
+**A new subject, or a new class for one, starts with its cards:** follow [`subject-cards.md`](subject-cards.md) first.
 
 ## Never
 
@@ -21,6 +23,7 @@ journey, and what happens after you, is in
 
 1. **Find the place.** The playbook's §3 lists every subject and topic slug, §4 the planned lessons, §5 the
    planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel.
+   If it needs a new subject, do [`subject-cards.md`](subject-cards.md) before any lesson.
 2. **Read the class rules** in `apps/server/src/scripts/content/class-rules.ts`. A lesson for several classes is held to
    the youngest one's.
 3. **Read the matching example:** [`examples/lesson.json`](examples/lesson.json) or
@@ -51,9 +54,10 @@ The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": 
 
 **Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, optional `cover` and page `picture`.
 
-**Pictures.** Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that is already in the
+**Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or
+story: one idea, a pale background, dark line, one soft accent, nothing decorative. Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that is already in the
 media library by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
-needed and there is none, leave it out where the schema allows it and tell the owner what to draw.
+needed and there is none, leave it out where the schema allows it and give the owner the guide's brief for it.
 
 **Audio.** Leave it out. There is no narration for now.
 
@@ -76,4 +80,5 @@ needed and there is none, leave it out where the schema allows it and tell the o
 - No hint contains the answer. Put the correct option in different positions.
 - Easy asks for the card's idea directly; hard asks the child to use it.
 - Each diagram shows what its card says: a ten-frame for 7 has 7 counters.
+- Every picture passes the guide's check, and no quiz picture gives its answer away.
 - English and Bangla say the same thing.

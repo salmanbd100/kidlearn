@@ -1,6 +1,6 @@
 {
   "progress": {
-    "label": "ধাপ {{current}} / {{total}}",
+    "label": "ধাপ {{current, number}} / {{total, number}}",
     "stepDone": "হয়েছে",
     "stepCurrent": "এখন",
     "stepTodo": "পরে"
@@ -20,7 +20,7 @@
     "next": "পরের",
     "done": "চলো খেলি!",
     "back": "আগের",
-    "cardOf": "কার্ড {{current}} / {{total}}",
+    "cardOf": "কার্ড {{current, number}} / {{total, number}}",
     "keyTerm": "নতুন শব্দ",
     "diagram": {
       "numberLine": "{{min}} থেকে {{max}} পর্যন্ত সংখ্যারেখা",
@@ -43,7 +43,7 @@
     "oops": "খেলাটা এখন ঘুমাচ্ছে।",
     "trace": {
       "label": "{{glyph}} আঁকো",
-      "progress": "{{total}}টি রেখার মধ্যে {{current}} নম্বর",
+      "progress": "{{total, number}}টি রেখার মধ্যে {{current, number}} নম্বর",
       "keyboard": "আঙুল দিয়ে আঁকো, অথবা স্পেস চেপে একটু একটু করে আঁকো।",
       "done": "{{glyph}} আঁকা শেষ!"
     },
@@ -51,7 +51,7 @@
       "firstSet": "প্রথম দল",
       "secondSet": "দ্বিতীয় দল",
       "picked": "{{item}} বেছে নেওয়া হয়েছে। এখন এর জোড়াটা ছোঁও।",
-      "progress": "{{total}}টির মধ্যে {{matched}} জোড়া মিলেছে",
+      "progress": "{{total, number}}টির মধ্যে {{matched, number}} জোড়া মিলেছে",
       "done": "সব জোড়া মিলে গেছে!",
       "cardMatched": "মিলে গেছে",
       "keyboard": "একটা কার্ড ছোঁও, তারপর এর জোড়াটা ছোঁও।"
@@ -59,9 +59,9 @@
     "puzzle": {
       "board": "টুকরোগুলো কোথায় বসবে",
       "tray": "যে টুকরোগুলো বসাবে",
-      "piece": "{{number}} নম্বর টুকরো",
-      "slot": "{{number}} নম্বর জায়গা",
-      "progress": "{{total}}টির মধ্যে {{placed}}টি টুকরো বসেছে",
+      "piece": "{{number, number}} নম্বর টুকরো",
+      "slot": "{{number, number}} নম্বর জায়গা",
+      "progress": "{{total, number}}টির মধ্যে {{placed, number}}টি টুকরো বসেছে",
       "done": "ছবিটা সম্পূর্ণ হয়েছে!"
     },
     "dnd": {
@@ -75,19 +75,19 @@
     }
   },
   "quiz": {
-    "progress": "{{total}}টির মধ্যে {{current}} নম্বর প্রশ্ন",
+    "progress": "{{total, number}}টির মধ্যে {{current, number}} নম্বর প্রশ্ন",
     "empty": "আজ কোনো প্রশ্ন নেই।",
     "optionTried": "আগে চেষ্টা করা হয়েছে",
     "optionCorrect": "এটাই ঠিক!",
-    "optionPicture": "{{number}} নম্বর ছবি",
+    "optionPicture": "{{number, number}} নম্বর ছবি",
     "hint": "সূত্র",
     "hintMore": "আরেকটি সূত্র",
-    "hintLabel": "সূত্র {{number}}:",
+    "hintLabel": "সূত্র {{number, number}}:",
     "match": {
       "firstSet": "প্রথম দল",
       "secondSet": "দ্বিতীয় দল",
       "picked": "{{item}} বেছে নেওয়া হয়েছে। এখন এর জোড়াটা ছোঁও।",
-      "progress": "{{total}}টির মধ্যে {{matched}} জোড়া মিলেছে",
+      "progress": "{{total, number}}টির মধ্যে {{matched, number}} জোড়া মিলেছে",
       "done": "সব জোড়া মিলে গেছে!",
       "cardMatched": "মিলে গেছে",
       "keyboard": "একটা কার্ড ছোঁও, তারপর এর জোড়াটা ছোঁও।"
@@ -117,27 +117,27 @@
       "stars": "তুমি পেরেছ! তুমি {{stars}} পেয়েছ।",
       "coins": "তুমি পেরেছ! তুমি {{coins}} পেয়েছ।",
       "both": "তুমি পেরেছ! তুমি {{stars}} আর {{coins}} পেয়েছ।",
-      "starCount_one": "{{count}}টি তারা",
-      "starCount_other": "{{count}}টি তারা",
-      "coinCount_one": "{{count}}টি কয়েন",
-      "coinCount_other": "{{count}}টি কয়েন",
+      "starCount_one": "{{count, number}}টি তারা",
+      "starCount_other": "{{count, number}}টি তারা",
+      "coinCount_one": "{{count, number}}টি কয়েন",
+      "coinCount_other": "{{count, number}}টি কয়েন",
       "badges_one": "তুমি নতুন ব্যাজ পেয়েছ: {{names}}।",
       "badges_other": "তুমি নতুন ব্যাজ পেয়েছ: {{names}}।",
       "characters_one": "নতুন বন্ধু এসেছে: {{names}}।",
       "characters_other": "নতুন বন্ধুরা এসেছে: {{names}}।",
-      "streak_one": "তুমি টানা {{count}} দিন শিখেছ!",
-      "streak_other": "তুমি টানা {{count}} দিন শিখেছ!",
+      "streak_one": "তুমি টানা {{count, number}} দিন শিখেছ!",
+      "streak_other": "তুমি টানা {{count, number}} দিন শিখেছ!",
       "nameList": "{{first}} এবং {{last}}",
       "nameSeparator": ", "
     },
-    "totalStars_one": "সব মিলিয়ে {{count}}টি তারা",
-    "totalStars_other": "সব মিলিয়ে {{count}}টি তারা",
-    "totalCoins_one": "সব মিলিয়ে {{count}}টি কয়েন",
-    "totalCoins_other": "সব মিলিয়ে {{count}}টি কয়েন",
+    "totalStars_one": "সব মিলিয়ে {{count, number}}টি তারা",
+    "totalStars_other": "সব মিলিয়ে {{count, number}}টি তারা",
+    "totalCoins_one": "সব মিলিয়ে {{count, number}}টি কয়েন",
+    "totalCoins_other": "সব মিলিয়ে {{count, number}}টি কয়েন",
     "badgeCaption": "নতুন ব্যাজ!",
     "characterCaption": "নতুন বন্ধু!",
-    "streakMilestone_one": "টানা {{count}} দিন!",
-    "streakMilestone_other": "টানা {{count}} দিন!",
+    "streakMilestone_one": "টানা {{count, number}} দিন!",
+    "streakMilestone_other": "টানা {{count, number}} দিন!",
     "done": "হয়ে গেছে!"
   },
   "exit": {

@@ -38,9 +38,9 @@ function definitionNote(schemaName: string, discriminator: string): string {
 
 const EDIT_CONFLICT_RESPONSE = errorResponse(
   [
-    'The row is `in_review`, `approved` or `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
+    'The row is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
     "",
-    "**A published row refuses an edit.** The transition matrix guards the act of publishing, not the content that stays published afterwards, so without this a `PATCH` could rewrite a live quiz question and reach a child without passing a reviewer again. Withdraw first — `published → draft` — then edit, then come back through `draft → in_review → approved → published`.",
+    "**A published row refuses an edit**, so a half-finished change never reaches a child. Move it to `draft`, edit, then publish it again.",
   ].join("\n"),
   ["CONFLICT"],
 );
@@ -48,12 +48,8 @@ const EDIT_CONFLICT_RESPONSE = errorResponse(
 const TRANSITION_MATRIX = [
   "| From | May become |",
   "|---|---|",
-  "| `draft` | `in_review`, `archived` |",
-  "| `in_review` | `approved`, `rejected`, `draft` (withdraw) |",
-  "| `approved` | `published`, `draft` (reopen) |",
-  "| `rejected` | `draft` (rework), `archived` |",
-  "| `published` | `draft` (unpublish), `archived` |",
-  "| `archived` | `draft` (restore) |",
+  "| `draft` | `published` |",
+  "| `published` | `draft` (unpublish) |",
 ].join("\n");
 
 function transitionDescription(kind: string, effect: string): string {
@@ -62,7 +58,7 @@ function transitionDescription(kind: string, effect: string): string {
     "",
     TRANSITION_MATRIX,
     "",
-    "`published` is reachable from `approved` and nowhere else, so nothing skips a reviewer; `rejected` leads only back to `draft` or `archived`, so a rejection cannot be undone; and the diagonal is empty, because a no-op transition would leave an audit trail claiming a review step nobody performed.",
+    "A status cannot transition to itself.",
     "",
     effect,
   ].join("\n");
@@ -75,7 +71,7 @@ const QUIZ_PUBLISH_EFFECT =
   "**Publishing matters in its own right.** `GET /api/content/lessons/{id}` gates `Lesson.quiz` on the quiz's own `status`, so a published lesson renders no quiz step until the quiz is published too. The questions have no status of their own — a quiz publishes as a whole, which is also why a published quiz refuses question edits.";
 
 const BADGE_PUBLISH_EFFECT =
-  "**Publishing is what makes a badge earnable.** The achievement engine (file 24) evaluates published badges against a child's totals after every completion, so a `draft` badge is authored but inert, and archiving one stops it being awarded without deleting the `RewardLedger` rows that recorded it.";
+  "**Publishing is what makes a badge earnable.** The achievement engine (file 24) evaluates published badges against a child's totals after every completion, so a `draft` badge is authored but inert, and moving one back to draft stops it being awarded without deleting the `RewardLedger` rows that recorded it.";
 
 const CONFLICT_RESPONSE = errorResponse(
   [
@@ -87,15 +83,6 @@ const CONFLICT_RESPONSE = errorResponse(
   ].join("\n"),
   ["CONFLICT"],
 );
-
-const INCLUDE_ARCHIVED_PARAM = {
-  name: "includeArchived",
-  in: "query",
-  required: false,
-  description:
-    "`true` to include archived rows, which are hidden by default. Archiving is how content is retired, and a list that showed every retirement forever is a list an admin stops reading.",
-  schema: { type: "string", enum: ["true", "false"] },
-};
 
 const quizId = pathParam("quizId", "The quiz's id.", {
   type: "string",
@@ -138,9 +125,8 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
       description: [
         "Every quiz, newest first, with the number of questions each holds — so a list needs no second request per row.",
         "",
-        "**Unfiltered by status, deliberately**, like every list on this surface: it exists to show drafts. Archived rows are the one exception.",
+        "**Unfiltered by status, deliberately**, like every list on this surface: it exists to show drafts.",
       ].join("\n"),
-      parameters: [INCLUDE_ARCHIVED_PARAM],
       responses: {
         "200": jsonResponse("Quizzes, newest first.", "AdminQuizListResponse"),
         "400": VALIDATION_RESPONSE,
@@ -365,9 +351,8 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
       tags: ["Admin CMS: Editors"],
       summary: "List activities",
       description:
-        "Every activity, newest first, each with its whole `definition` — the payloads are small and the editor opens straight into one. Unfiltered by status apart from archived rows.",
+        "Every activity, newest first, each with its whole `definition` — the payloads are small and the editor opens straight into one. Unfiltered by status.",
       parameters: [
-        INCLUDE_ARCHIVED_PARAM,
         {
           name: "type",
           in: "query",
@@ -520,8 +505,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
       tags: ["Admin CMS: Editors"],
       summary: "List badges",
       description:
-        "Every badge, by slug, with its rule. Unfiltered by status apart from archived rows — a `draft` badge is authored but inert, and seeing which is which is the point of the manager.",
-      parameters: [INCLUDE_ARCHIVED_PARAM],
+        "Every badge, by slug, with its rule. Unfiltered by status — a `draft` badge is authored but inert, and seeing which is which is the point of the manager.",
       responses: {
         "200": jsonResponse("Badges, by slug.", "AdminBadgeListResponse"),
         "400": VALIDATION_RESPONSE,
@@ -575,7 +559,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         ...GUARD_RESPONSES,
         "404": NOT_FOUND_RESPONSE,
         "409": errorResponse(
-          'Either the slug is taken (`code: "DUPLICATE_SLUG"`), or the badge is `in_review`, `approved` or `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`). Such a badge refuses an edit for the reason every such row does: changing a live badge\'s rule would change what a child has to do to earn it, retroactively, without review.',
+          'Either the slug is taken (`code: "DUPLICATE_SLUG"`), or the badge is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`). Changing a live badge\'s rule would change what a child has to do to earn it.',
           ["CONFLICT"],
         ),
       },

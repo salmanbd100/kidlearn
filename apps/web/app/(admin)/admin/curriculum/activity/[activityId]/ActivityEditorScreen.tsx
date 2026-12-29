@@ -1,10 +1,16 @@
 "use client";
 
-import type { ActivityType, AdminActivity } from "@kidlearn/types";
+import type {
+  ActivityType,
+  AdminActivity,
+  ContentStatusValue,
+} from "@kidlearn/types";
 import { isContentEditable } from "@kidlearn/types";
 import { Button } from "@kidlearn/ui";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { deleteContent } from "@/features/admin/api/content-api";
 import {
   fetchActivity,
   transitionEditorContent,
@@ -15,12 +21,17 @@ import {
   type ActivityDraft,
   draftFromActivity,
 } from "@/features/admin/editors/activity-draft";
-import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
+import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
+import {
+  TRANSITION_NOTICES,
+  TransitionButtons,
+} from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
 
 export function ActivityEditorScreen({ activityId }: { activityId: string }) {
+  const router = useRouter();
   const [activity, setActivity] = useState<AdminActivity>();
   const [draft, setDraft] = useState<ActivityDraft>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
@@ -88,27 +99,29 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
     setIsSaving(false);
   }
 
-  async function handleTransition(hops: AdminActivity["status"][]) {
+  async function handleTransition(to: ContentStatusValue) {
     setIsBusy(true);
     setNotice(undefined);
     setError(undefined);
 
-    for (const to of hops) {
-      const result = await transitionEditorContent(
-        "activities",
-        activityId,
-        to,
-      );
-      if (!result.ok) {
-        setError(result.error.message);
-        await load();
-        setIsBusy(false);
-        return;
-      }
-    }
-
+    const result = await transitionEditorContent("activities", activityId, to);
     await load();
-    setNotice(`Moved to ${hops[hops.length - 1].replace("_", " ")}.`);
+    if (result.ok) setNotice(TRANSITION_NOTICES[to]);
+    else setError(result.error.message);
+    setIsBusy(false);
+  }
+
+  async function handleDelete() {
+    setIsBusy(true);
+    setNotice(undefined);
+    setError(undefined);
+
+    const result = await deleteContent("activities", activityId);
+    if (result.ok) {
+      router.push(ADMIN_ROUTES.curriculum);
+      return;
+    }
+    setError(result.error.message);
     setIsBusy(false);
   }
 
@@ -126,17 +139,27 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
 
       {isEditable ? null : (
         <p className="text-muted-foreground text-xs">
-          This activity is published, so its payload cannot be changed. Withdraw
-          it to draft first — lessons pointing at it keep working, without the
+          This activity is published, so it cannot be changed. Move it back to
+          draft first — lessons pointing at it keep working, without the
           activity step.
         </p>
       )}
 
-      <TransitionButtons
-        status={activity.status}
-        isBusy={isBusy}
-        onTransition={(hops) => void handleTransition(hops)}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <TransitionButtons
+          status={activity.status}
+          isBusy={isBusy}
+          onTransition={(to) => void handleTransition(to)}
+        />
+        <DeleteContentButton
+          resource="activities"
+          id={activityId}
+          itemLabel="this activity"
+          status={activity.status}
+          isBusy={isBusy}
+          onDelete={() => void handleDelete()}
+        />
+      </div>
 
       {notice ? (
         <p

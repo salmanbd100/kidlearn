@@ -27,11 +27,6 @@ export interface Change<TFields> {
   isEditedInProduction: boolean;
 }
 
-export interface ArchiveTarget {
-  id: string;
-  label: string;
-}
-
 export interface PushPlan {
   subjects: Change<SubjectFields>[];
   topics: Change<TopicFields>[];
@@ -41,10 +36,6 @@ export interface PushPlan {
   stories: Change<StoryFields>[];
   /** Files the changes above use that production's library does not list yet. */
   media: MediaFields[];
-  archive: Record<
-    "subjects" | "topics" | "lessons" | "stories",
-    ArchiveTarget[]
-  >;
   skipped: { label: string; reasons: string[] }[];
   notes: string[];
   onlyInProduction: string[];
@@ -123,12 +114,6 @@ export function planPush(
     lessons: diff(lessons, production.lessons, { matchBy: "id" }),
     stories: diff(stories, production.stories, { matchBy: "id" }),
     media: [],
-    archive: {
-      subjects: findArchived(local.subjects, production.subjects, "key"),
-      topics: findArchived(local.topics, production.topics, "key"),
-      lessons: findArchived(local.lessons, production.lessons, "id"),
-      stories: findArchived(local.stories, production.stories, "id"),
-    },
     skipped,
     notes,
     onlyInProduction: [
@@ -179,7 +164,7 @@ function reasonUnlessPublished(
 ): string[] {
   return status === undefined || status === "published"
     ? []
-    : [`${label} is ${status.replace("_", " ")} here, not published`];
+    : [`${label} is ${status} here, not published`];
 }
 
 function findUnpublished(
@@ -206,7 +191,7 @@ function findSlugConflict(
 ): string[] {
   return production.some((one) => one.key === entry.key && one.id !== entry.id)
     ? [
-        "production already has a different one at this address — rename or archive one of them",
+        "production already has a different one at this address — rename or delete one of them",
       ]
     : [];
 }
@@ -325,7 +310,7 @@ function diff<TFields extends object>(
       ...describe(live.fields, entry.fields),
       ...(live.status === "published"
         ? []
-        : [`status, now ${live.status.replace("_", " ")} there`]),
+        : [`status, now ${live.status} there`]),
     ];
     if (changed.length === 0) return [];
     return [
@@ -414,23 +399,6 @@ function labelOfPart(
   return owner?.key ?? id;
 }
 
-function findArchived(
-  local: readonly Entry<unknown>[],
-  production: readonly Entry<unknown>[],
-  matchBy: "key" | "id",
-): ArchiveTarget[] {
-  const archived = new Set(
-    local
-      .filter((entry) => entry.status === "archived")
-      .map((entry) => entry[matchBy]),
-  );
-  return production
-    .filter(
-      (entry) => entry.status !== "archived" && archived.has(entry[matchBy]),
-    )
-    .map((entry) => ({ id: entry.id, label: entry.key }));
-}
-
 function findOnlyInProduction(
   kind: string,
   local: readonly Entry<unknown>[],
@@ -438,7 +406,7 @@ function findOnlyInProduction(
 ): string[] {
   const ids = new Set(local.map((entry) => entry.id));
   return production
-    .filter((entry) => entry.status !== "archived" && !ids.has(entry.id))
+    .filter((entry) => !ids.has(entry.id))
     .map((entry) => `${kind} ${entry.key}`);
 }
 
@@ -447,10 +415,8 @@ function findUnfinished(
   local: readonly Entry<unknown>[],
 ): string[] {
   return local
-    .filter(
-      (entry) => entry.status !== "published" && entry.status !== "archived",
-    )
-    .map((entry) => `${kind} ${entry.key} (${entry.status.replace("_", " ")})`);
+    .filter((entry) => entry.status !== "published")
+    .map((entry) => `${kind} ${entry.key}`);
 }
 
 function findNewMedia(
@@ -480,8 +446,7 @@ export function countChanges(plan: PushPlan): number {
     plan.activities.length +
     plan.quizzes.length +
     plan.lessons.length +
-    plan.stories.length +
-    Object.values(plan.archive).flat().length
+    plan.stories.length
   );
 }
 
@@ -502,14 +467,6 @@ export function renderPlan(plan: PushPlan): string {
   section("Activities", plan.activities.map(describe));
   section("Quizzes", plan.quizzes.map(describe));
   section("Stories", plan.stories.map(describe));
-  section(
-    "Archived in production, as they are here",
-    Object.entries(plan.archive).flatMap(([kind, rows]) =>
-      rows.map(
-        (row) => `- ${kind.replace("ies", "y").replace(/s$/, "")} ${row.label}`,
-      ),
-    ),
-  );
   section(
     "Skipped",
     plan.skipped.flatMap(({ label, reasons }) => [

@@ -22,7 +22,7 @@ function leaves(tree: Tree, prefix = ""): Map<string, string> {
 
 /** `{{name}}` placeholders must survive translation; `count` is exempt (a `_one` form may spell "1" out). */
 function placeholders(text: string): string[] {
-  return [...text.matchAll(/\{\{\s*([^}\s]+)\s*\}\}/g)]
+  return [...text.matchAll(/\{\{\s*([^},\s]+)[^}]*\}\}/g)]
     .map((match) => match[1])
     .filter((name) => name !== "count")
     .sort();

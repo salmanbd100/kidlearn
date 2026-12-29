@@ -17,7 +17,7 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Publish it locally",
-    body: "Submit for review → Approve & publish. Only published content is ever sent to the live site.",
+    body: "Click Publish. Only published content is ever sent to the live site.",
   },
   {
     title: "Preview the push, then push",

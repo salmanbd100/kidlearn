@@ -6,6 +6,8 @@ const api = vi.hoisted(() => ({
   fetchStories: vi.fn(),
   fetchStory: vi.fn(),
   transitionStory: vi.fn(),
+  fetchDeleteImpact: vi.fn(),
+  deleteContent: vi.fn(),
 }));
 
 vi.mock("@/features/admin/api/content-api", () => api);
@@ -18,7 +20,7 @@ const STORY: AdminStory = {
   title: "The kind crab",
   theme: "sharing",
   gradeLevels: ["CLASS_1"],
-  status: "in_review",
+  status: "draft",
   translations: { en: "The kind crab", bn: "দয়ালু কাঁকড়া" },
   pageCount: 1,
   createdAt: "2026-12-01T00:00:00.000Z",
@@ -67,49 +69,55 @@ describe("StoriesScreen", () => {
     expect(screen.getByText("Sharing is fun.")).toBeInTheDocument();
   });
 
-  it("approves, then publishes, from one button", async () => {
+  it("publishes a draft from one button", async () => {
     api.transitionStory.mockImplementation((_id, to) =>
       Promise.resolve({ ok: true, data: { ...STORY, status: to } }),
     );
     await openStory();
 
-    fireEvent.click(screen.getByRole("button", { name: "Approve & publish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Moved to published.",
-    );
-    expect(api.transitionStory.mock.calls.map(([, to]) => to)).toEqual([
-      "approved",
+    expect(await screen.findByRole("status")).toHaveTextContent("Published.");
+    expect(api.transitionStory).toHaveBeenCalledExactlyOnceWith(
+      STORY.id,
       "published",
-    ]);
+    );
   });
 
-  it("stops at the first refused hop and says why", async () => {
+  it("says why a publish was refused", async () => {
     api.transitionStory.mockResolvedValue({
       ok: false,
       error: { code: "UNREGISTERED_ASSET", message: "A picture is missing." },
     });
     await openStory();
 
-    fireEvent.click(screen.getByRole("button", { name: "Approve & publish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "A picture is missing.",
     );
-    expect(api.transitionStory).toHaveBeenCalledTimes(1);
   });
 
-  it("asks for archived stories only when told to", async () => {
-    render(<StoriesScreen />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Show archived" }),
-    );
+  it("deletes the open story and closes it", async () => {
+    api.fetchDeleteImpact.mockResolvedValue({
+      ok: true,
+      data: { topicCount: 0, lessonCount: 0, childCount: 0 },
+    });
+    api.deleteContent.mockResolvedValue({ ok: true, data: { id: STORY.id } });
+    await openStory();
+    api.fetchStories.mockResolvedValue({ ok: true, data: [] });
 
-    await waitFor(() =>
-      expect(api.fetchStories).toHaveBeenLastCalledWith({
-        includeArchived: true,
-      }),
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const confirm = screen.getByRole("button", { name: "Delete for good" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText("No stories yet.")).toBeInTheDocument();
+    expect(api.deleteContent).toHaveBeenCalledExactlyOnceWith(
+      "stories",
+      STORY.id,
     );
+    expect(screen.queryByText("Crab has a shell.")).toBeNull();
   });
 
   it("says how a story gets here when there are none", async () => {

@@ -175,7 +175,7 @@ flowchart TD
   - **Reward strip** at top: star count, coin count, and a **streak chip** shown as `🔥 3`. 🎈 For a brand-new child the flame is dimmed with *"Start a streak!"* — the goal is always visible, never hidden.
   - **Switch profile** — the child's own picture, beside the greeting, opens the profile picker so siblings can hand over. A small badge on it hints at this.
   - **Next lesson** — one tap into the first unfinished lesson of the subject the child played last. Once every lesson is finished it says *"You finished them all!"* and offers the one played longest ago again.
-  - **Subject cards** — large gradient cards, one for each published subject of the child's class, with the subject's picture (অ, Abc, 123, or an icon) and name (FR-CURR-05). Class 1–2 see four: Bangla, English, Mathematics and General Knowledge. Class 3–5 also see Primary Science and Bangladesh & Global Studies. Each shows how many lessons are done, and a finished subject wears a green tick. Tapping one opens that subject's lessons; a subject with nothing for the child's class says *"Coming soon"* and cannot be tapped. When no subject has a lesson for the class yet, *"New lessons are coming soon!"* takes the place of *"Pick a subject!"*.
+  - **Subject cards** — large white cards, one for each published subject of the child's class, each with a calm drawing and the subject's name (FR-CURR-05). The drawing is made for the child's class and shows one idea from the subject in the subject's own soft colour; behind it is the class's place: a village home, a market, a river, a fair or a city for Class 1 to 5. Class 1–2 see four: Bangla, English, Mathematics and General Knowledge. Class 3–5 also see Primary Science and Bangladesh & Global Studies. Each shows how many lessons are done, and a finished subject wears a green tick. Tapping one opens that subject's lessons; a subject with nothing for the child's class says *"Coming soon"* and cannot be tapped. When no subject has a lesson for the class yet, *"New lessons are coming soon!"* takes the place of *"Pick a subject!"*.
   - **Story time card** — opens the story library (§4.8), or says *"Coming soon"* while there are no stories for the child's class.
   - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
 - **Subject (`/subject/[subjectId]`)** — opens on one slim row: a round back arrow, then a banner with the subject's name and picture in its own colours (no picture on a narrow phone), and a count of the lessons finished ("2 of 3 done"), then the subject's lessons as small picture cards with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). Each card shows the first picture or diagram from the lesson's own explainer cards (the subject's character when it has none); a diagram draws itself once on arrival, and again when a mouse moves onto it. One tap opens the lesson. A finished lesson has a green edge, a tick and the word "Done!", and can be played again; the first unfinished one wears a "Play" label that hops a few times. Nothing is locked; 🎈 names play aloud.
@@ -585,8 +585,8 @@ At `/admin/curriculum`: a three-pane tree, **Subjects → Topics → Lessons**, 
 
 ```mermaid
 flowchart LR
-    Subjects["Subjects pane<br/>create · reorder · archive"] -->|select| Topics["Topics pane<br/>create · reorder · status"]
-    Topics -->|select| Lessons["Lessons pane<br/>create · reorder · preview · transition"]
+    Subjects["Subjects pane<br/>create · reorder · publish · delete"] -->|select| Topics["Topics pane<br/>create · reorder · publish · delete"]
+    Topics -->|select| Lessons["Lessons pane<br/>create · reorder · preview · publish · delete"]
     Lessons -->|click| Form["Lesson edit dialog<br/>(en / bn tabs)"]
     Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: class levels ·<br/>activity id · quiz id · concepts introduced"]
 ```
@@ -639,7 +639,7 @@ flowchart TD
     Preview -->|"--apply + type the host name"| Live["✅ Live for children"]
 ```
 
-🔒 Publishing is refused for a lesson without explainer cards, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, archives what was archived, deletes no lesson or story, and never touches a child's progress.
+🔒 Publishing is refused for a lesson without explainer cards, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, never deletes or unpublishes a lesson or story, and never touches a child's progress.
 
 ### 6.6 Publishing lifecycle
 
@@ -648,22 +648,15 @@ All content moves through one status machine. Only `published` is visible to stu
 ```mermaid
 stateDiagram-v2
     [*] --> draft
-    draft --> in_review: Submit for review
-    draft --> archived: Archive
-    in_review --> approved: Approve
-    in_review --> rejected: Reject
-    in_review --> draft: Withdraw
-    approved --> published: Publish
-    approved --> draft: Reopen
-    rejected --> draft: Rework
-    rejected --> archived: Archive
-    published --> draft: Unpublish
-    published --> archived: Archive
-    archived --> draft: Restore
-    published --> [*]: visible to students
+    draft --> published: Publish
+    published --> draft: Back to draft
+    draft --> [*]: Delete
+    published --> [*]: Delete
 ```
 
-🔒 There is **no direct `rejected → published` edge** — rejected content must re-earn approval through the full chain. The student query filters to `published` only, so drafts, in-review, and rejected items can never leak to a child.
+🔒 A published row cannot be edited until it is back in draft, so a child never sees a half-finished change. The student query filters to `published` only.
+
+**Delete** is permanent and works in either status. The dialog first asks the server what goes with the row and how many children are affected. A subject takes its topics and lessons; a lesson takes its quiz, and its activity unless another lesson uses it; a deleted quiz or activity leaves its lesson. Children lose their progress, answers or earned badge on what is deleted, and keep the stars and coins.
 
 ---
 

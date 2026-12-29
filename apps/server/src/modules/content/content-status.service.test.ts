@@ -1,7 +1,6 @@
 /**
- * Every one of the 36 transition cells is asserted, not a sample: this decides
- * whether something a five-year-old can see may become visible, and the
- * `rejected → published` cell in particular must stay refused.
+ * Every transition cell is asserted, not a sample: this decides whether
+ * something a child can see may become visible.
  *
  * The matrix is pure data. The library lookup reads Prisma, stubbed under the
  * general.md §5 exception; `content.service.db.test.ts` proves it on Postgres.
@@ -38,20 +37,7 @@ const {
 } = await import("./content-status.service.js");
 
 // The matrix written out by hand rather than read back from `ALLOWED_TRANSITIONS`.
-const ALLOWED_CELLS = new Set([
-  "draft→in_review",
-  "draft→archived",
-  "in_review→approved",
-  "in_review→rejected",
-  "in_review→draft",
-  "approved→published",
-  "approved→draft",
-  "rejected→draft",
-  "rejected→archived",
-  "published→draft",
-  "published→archived",
-  "archived→draft",
-]);
+const ALLOWED_CELLS = new Set(["draft→published", "published→draft"]);
 
 describe("canTransition", () => {
   it.each(
@@ -67,33 +53,9 @@ describe("canTransition", () => {
   });
 
   it("refuses every self-transition", () => {
-    // The diagonal is empty: a no-op transition would re-stamp `updatedBy`/`updatedAt` and look like a review nobody performed.
+    // The diagonal is empty: a no-op transition would re-stamp `updatedBy`/`updatedAt` and look like a change nobody made.
     for (const status of CONTENT_STATUS_VALUES) {
       expect(canTransition(status, status)).toBe(false);
-    }
-  });
-
-  it("keeps rejected content at least three hops from published", () => {
-    // Re-review rule (FR-CMS-06): rejected work must be reworked and reviewed again, not un-rejected into published.
-    expect(canTransition("rejected", "published")).toBe(false);
-    expect(canTransition("rejected", "approved")).toBe(false);
-    expect(canTransition("rejected", "in_review")).toBe(false);
-
-    const path = [
-      "rejected",
-      "draft",
-      "in_review",
-      "approved",
-      "published",
-    ] as const;
-    for (let i = 0; i < path.length - 1; i += 1) {
-      expect(canTransition(path[i], path[i + 1])).toBe(true);
-    }
-  });
-
-  it("lets nothing but approved content be published", () => {
-    for (const from of CONTENT_STATUS_VALUES) {
-      expect(canTransition(from, "published")).toBe(from === "approved");
     }
   });
 
@@ -113,12 +75,12 @@ describe("canTransition", () => {
 
 describe("assertTransition", () => {
   it("returns quietly on a legal hop", () => {
-    expect(() => assertTransition("approved", "published")).not.toThrow();
+    expect(() => assertTransition("draft", "published")).not.toThrow();
   });
 
   it("throws a 409 CONFLICT naming both ends of the illegal hop", () => {
     try {
-      assertTransition("rejected", "published");
+      assertTransition("published", "published");
       expect.unreachable("assertTransition should have thrown");
     } catch (error) {
       // Narrowed by the assertions below, not a cast: a wrong error type must fail the test.
@@ -127,45 +89,22 @@ describe("assertTransition", () => {
         code: "CONFLICT",
         details: {
           code: "INVALID_TRANSITION",
-          from: "rejected",
+          from: "published",
           to: "published",
-          allowed: ALLOWED_TRANSITIONS.rejected,
+          allowed: ALLOWED_TRANSITIONS.published,
         },
       });
     }
   });
-
-  it("throws on a self-transition", () => {
-    expect(() => assertTransition("published", "published")).toThrow();
-  });
 });
 
 describe("assertEditable", () => {
-  it.each(["draft", "rejected", "archived"] as const)(
-    "allows an edit at %s",
-    (status) => {
-      expect(() => assertEditable(status)).not.toThrow();
-    },
-  );
-
-  // An edit does not move the status, so `approved → published` would otherwise ship words the reviewer never saw.
-  it.each(["in_review", "approved"] as const)(
-    "refuses an edit at %s, where a review decision rides on the content",
-    (status) => {
-      expect(() => assertEditable(status)).toThrow(
-        expect.objectContaining({
-          statusCode: 409,
-          details: expect.objectContaining({
-            code: "EDIT_REQUIRES_UNPUBLISH",
-            status,
-          }),
-        }),
-      );
-    },
-  );
+  it("allows an edit of a draft", () => {
+    expect(() => assertEditable("draft")).not.toThrow();
+  });
 
   it("refuses an edit to a published row with a 409 that names the way out", () => {
-    // The matrix never sees an edit, so a `PATCH` on a live lesson would reach a child without re-review.
+    // The matrix never sees an edit, so a `PATCH` on a live lesson would reach a child half finished.
     try {
       assertEditable("published");
       expect.unreachable("assertEditable should have thrown");
@@ -190,19 +129,15 @@ describe("assertEditable", () => {
 
 describe("nextStatuses", () => {
   it("returns the legal next states for a status", () => {
-    expect(nextStatuses("in_review")).toEqual([
-      "approved",
-      "rejected",
-      "draft",
-    ]);
+    expect(nextStatuses("published")).toEqual(["draft"]);
   });
 
   it("hands back a copy, so a caller cannot widen the matrix", () => {
     // A client-side `.push()` reaching the shared constant would add a transition the server refuses, for every later request.
     const returned = nextStatuses("draft");
-    returned.push("published");
+    returned.push("draft");
 
-    expect(ALLOWED_TRANSITIONS.draft).toEqual(["in_review", "archived"]);
+    expect(ALLOWED_TRANSITIONS.draft).toEqual(["published"]);
   });
 });
 

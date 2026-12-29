@@ -409,6 +409,13 @@ apps/web/
 - A component's public API is **props**, not class overrides. Expose `variant`/`size`/`tone`;
   don't make callers pass long `className` strings to restyle.
 
+### Removing and deleting
+
+- Every remove and delete asks first, in a dialog that names the thing, says what is
+  lost and whether it can be undone, and puts focus on Cancel. In the CMS use `ConfirmButton`
+  (`apps/web/features/admin/ui/`), or `DeleteContentButton` (`features/admin/review/`) for a whole
+  row: it also says how many children lose progress. Deleting a child or a parent account also asks for typed text.
+
 ### Explainer card (spec 44)
 
 Lesson step 2, **Explain**, is 3–6 explainer cards (FR-LSN-02) — the replacement for the lesson
@@ -438,13 +445,17 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 
 ### Subject card (home)
 
-- The subject's picture on a plain disc over its own gradient, with its name and "2 of 5 done" on one plate. The
-  picture is a large অ, Abc or 123, or a Lucide icon; never an emoji. Disc and plate exist because the gradient is
-  content data and may not contrast.
+- A white card: a drawing made for the child's class, with the subject's name and "2 of 5 done" under it.
+- **Every class has its own place, shared by all its subjects,** as a pale one-colour backdrop: Class 1 a village home,
+  Class 2 a market stall, Class 3 a river, Class 4 a fair, Class 5 a city. In front of it stands one idea from the
+  subject, in ink, white and the subject's own colour softened to one accent. No two cards in the app are alike. The
+  drawings are SVG in `apps/web/features/content/subject-art/`.
+- **Not drawn yet:** the class's place with the subject's plain icon on a disc, so a new subject is never blank. How to
+  draw one: `.claude/skills/create-content/subject-cards.md`.
 - Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two until `lg`,
-  then sit four in a row.
-- **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** drained of colour rather than
-  faded, so its "Coming soon" stays readable, and not a button.
+  then sit four in a row. On a phone held sideways (`short`) four also take one row, so a card never fills the screen.
+- **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** the same
+  drawing, no shadow, "Coming soon" under the name, and not a button. *Revised 2026-12-29 — was drained of colour.*
 
 ### Lesson card (subject screen)
 
@@ -499,13 +510,19 @@ Rules every diagram renderer follows:
   stroke width, sized via `size` prop, colored via `currentColor`.
 - **Kid illustrations & mascot:** uploaded through the media library or `content:load`;
   served optimised from Cloudinary.
-- **Illustration style for ages 6–10:** bright, flat cartoon with clean outlines — friendly, not
-  babyish. Characters read as school-age children and familiar Bangladeshi settings (classroom,
-  home, market, river, field). Explainer-card illustrations are *instructional*: one clear subject,
-  uncluttered background, the thing being taught large and unambiguous. No text, numerals or
-  letters inside an image — labels belong in a `labelled-image` diagram so they can be translated
-  (§1, principle 7). Where a precise picture matters (a count, a fraction, a chart), use a diagram, not an
-  illustration. *Revised 2026-12-16 — was pitched at ages 3–5.*
+- **Illustration style for ages 6–10:** calm, clean and meaningful. One idea per picture, one to three large objects, a
+  white or very pale background, an even dark outline, and **one soft accent colour** with its tint. A second accent only
+  when the difference is the lesson; true colours only when the colour is the fact. No gradients, shadows, sparkles, or
+  faces on objects. Friendly, not babyish: familiar Bangladeshi things and settings, children of school age.
+- **A picture must help the child understand;** one that only decorates is left out. In a quiz, all options share one
+  size and style, and neither colour nor detail gives the answer away.
+- No text, numerals or letters inside an uploaded image — labels belong in a `labelled-image` diagram so they can be
+  translated (§1, principle 7). Where a precise picture matters (a count, a fraction, a chart), use a diagram.
+- How to apply this to lessons, activities, quizzes and stories: `.claude/skills/create-content/illustration-guide.md`.
+  *Revised 2026-12-29 — was "bright, flat cartoon". Pictures made before then stay until they are replaced.*
+- **Subject-card drawings** take their ink and backdrop tones from fixed values in `subject-art/`, not tokens, because
+  they are pictures and not interface; their accent comes from the subject's palette. They may show a letter or a very
+  short word the subject itself teaches (অ, Bb, "cat").
 - Never mix icon families on one surface.
 
 ### 9.1 Brand logo

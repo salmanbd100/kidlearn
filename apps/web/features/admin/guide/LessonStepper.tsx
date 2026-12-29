@@ -134,7 +134,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Preview and publish",
-    where: "Selected lesson → Preview, then the status buttons",
+    where: "Selected lesson → Preview, then Publish",
     summary: "Check every part, then send it live.",
     fields: [
       {
@@ -143,12 +143,7 @@ const STEPS: Step[] = [
         hint: "Once in English and once in Bangla. Shows every part, whatever its status — it skips the visibility checks",
       },
       {
-        name: "Submit for review",
-        isRequired: true,
-        hint: "Freezes the content",
-      },
-      {
-        name: "Approve & publish",
+        name: "Publish",
         isRequired: true,
         hint: "Live for every child in the ticked grades",
       },

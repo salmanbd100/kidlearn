@@ -4,7 +4,7 @@ import type { NumberLineSpec } from "@kidlearn/types";
 import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { motion } from "motion/react";
 import { useId } from "react";
-import { formatDiagramNumber } from "../describe-diagram";
+import { formatNumber } from "@/shared/lib/format-number";
 import {
   DIAGRAM_FONT,
   DIAGRAM_SVG_CLASS,
@@ -62,7 +62,7 @@ export function NumberLine({
     PAD + ((value - spec.min) / (spec.max - spec.min)) * (WIDTH - 2 * PAD);
   const marked = new Set([...(spec.marks ?? []), ...(spec.highlight ?? [])]);
   const labelled = labelledTicks(ticks, marked, x, (value) =>
-    formatDiagramNumber(value, locale),
+    formatNumber(value, locale),
   );
   const highlight = new Set(spec.highlight ?? []);
 
@@ -114,7 +114,7 @@ export function NumberLine({
                 marked.has(value) && "font-bold",
               )}
             >
-              {formatDiagramNumber(value, locale)}
+              {formatNumber(value, locale)}
             </text>
           ) : null}
         </g>

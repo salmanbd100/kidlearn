@@ -1,6 +1,10 @@
 "use client";
 
-import type { AdminQuizDetail, AdminQuizQuestion } from "@kidlearn/types";
+import type {
+  AdminQuizDetail,
+  AdminQuizQuestion,
+  ContentStatusValue,
+} from "@kidlearn/types";
 import { DEFAULT_QUIZ_DIFFICULTY, isContentEditable } from "@kidlearn/types";
 import {
   Button,
@@ -11,7 +15,9 @@ import {
   DialogTitle,
 } from "@kidlearn/ui";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { deleteContent } from "@/features/admin/api/content-api";
 import {
   createQuestion,
   deleteQuestion,
@@ -26,9 +32,14 @@ import {
   emptyQuestionDraft,
   type QuestionDraft,
 } from "@/features/admin/editors/quiz-draft";
-import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
+import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
+import {
+  TRANSITION_NOTICES,
+  TransitionButtons,
+} from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { DIFFICULTY_LABELS } from "@/features/admin/ui/admin-labels";
+import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
 
@@ -47,6 +58,7 @@ export interface QuizEditorScreenProps {
 }
 
 export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
+  const router = useRouter();
   const [quiz, setQuiz] = useState<AdminQuizDetail>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -152,16 +164,26 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
 
       {isEditable ? null : (
         <p className="text-muted-foreground text-xs">
-          This quiz is in review, approved or published, so its questions cannot
-          be changed. Move it back to draft first.
+          This quiz is published, so its questions cannot be changed. Move it
+          back to draft first.
         </p>
       )}
 
-      <TransitionButtons
-        status={quiz.status}
-        isBusy={isBusy}
-        onTransition={(hops) => void runHops(hops)}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <TransitionButtons
+          status={quiz.status}
+          isBusy={isBusy}
+          onTransition={(to) => void handleTransition(to)}
+        />
+        <DeleteContentButton
+          resource="quizzes"
+          id={quizId}
+          itemLabel={quiz.title ? `“${quiz.title}”` : "this quiz"}
+          status={quiz.status}
+          isBusy={isBusy}
+          onDelete={() => void handleDelete()}
+        />
+      </div>
 
       {notice ? (
         <p
@@ -223,12 +245,15 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
                 >
                   Edit
                 </Button>
-                <Button
-                  type="button"
+                <ConfirmButton
                   variant="ghost"
                   size="sm"
                   disabled={!isEditable || isBusy}
-                  onClick={() =>
+                  aria-label={`Remove question ${index + 1}`}
+                  title={`Remove question ${index + 1}?`}
+                  description={`“${question.definition.prompt.en}” is deleted from this quiz straight away, with its answers and hints. This cannot be undone.`}
+                  confirmLabel="Remove question"
+                  onConfirm={() =>
                     void run(
                       () => deleteQuestion(quizId, question.id),
                       "Question removed; the rest were renumbered.",
@@ -236,7 +261,7 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
                   }
                 >
                   Remove
-                </Button>
+                </ConfirmButton>
               </div>
             </li>
           ))}
@@ -249,7 +274,7 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent size="lg" closeLabel="Close">
+        <DialogContent size="xl" closeLabel="Close">
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">
@@ -257,8 +282,8 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
                   {dialog.kind === "new" ? "New question" : "Edit question"}
                 </DialogTitle>
                 <DialogDescription>
-                  Validated against the shared schema as you type. The preview
-                  is the renderer a child gets.
+                  Write it in both languages. The preview shows what a child
+                  will see.
                 </DialogDescription>
               </DialogHeader>
 
@@ -296,24 +321,29 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
     if (succeeded) setDialog({ kind: "closed" });
   }
 
-  /** Sequential: the second hop is only legal from the status the first wrote. */
-  async function runHops(hops: AdminQuizDetail["status"][]) {
+  async function handleTransition(to: ContentStatusValue) {
     setIsBusy(true);
     setNotice(undefined);
     setError(undefined);
 
-    for (const to of hops) {
-      const result = await transitionEditorContent("quizzes", quizId, to);
-      if (!result.ok) {
-        setError(result.error.message);
-        await load();
-        setIsBusy(false);
-        return;
-      }
-    }
-
+    const result = await transitionEditorContent("quizzes", quizId, to);
     await load();
-    setNotice(`Moved to ${hops[hops.length - 1].replace("_", " ")}.`);
+    if (result.ok) setNotice(TRANSITION_NOTICES[to]);
+    else setError(result.error.message);
+    setIsBusy(false);
+  }
+
+  async function handleDelete() {
+    setIsBusy(true);
+    setNotice(undefined);
+    setError(undefined);
+
+    const result = await deleteContent("quizzes", quizId);
+    if (result.ok) {
+      router.push(ADMIN_ROUTES.curriculum);
+      return;
+    }
+    setError(result.error.message);
     setIsBusy(false);
   }
 }

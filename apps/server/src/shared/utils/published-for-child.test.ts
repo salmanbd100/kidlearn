@@ -1,4 +1,4 @@
-import type { ChildProfile, ContentStatus } from "@kidlearn/db";
+import type { ChildProfile } from "@kidlearn/db";
 import { describe, expect, it } from "vitest";
 import {
   isPublished,
@@ -55,21 +55,12 @@ describe("publishedRelation", () => {
 });
 
 describe("isPublished", () => {
-  const HIDDEN: ContentStatus[] = [
-    "draft",
-    "in_review",
-    "approved",
-    "rejected",
-    "archived",
-  ];
-
   it("accepts a published row", () => {
     expect(isPublished({ status: "published" })).toBe(true);
   });
 
-  it.each(HIDDEN)("rejects a row in %s", (status) => {
-    // `approved` has cleared review but is not published, so a child still may not see it.
-    expect(isPublished({ status })).toBe(false);
+  it("rejects a draft", () => {
+    expect(isPublished({ status: "draft" })).toBe(false);
   });
 
   it("treats an absent row as not published, so a missing relation fails closed", () => {

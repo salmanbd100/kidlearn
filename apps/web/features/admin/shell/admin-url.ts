@@ -1,9 +1,7 @@
 export const CONTENT_BASE = "/api/admin/content";
 
-export type ListOptions = { includeArchived?: boolean };
-
 export function listQuery(
-  options: ListOptions & Record<string, string | number | boolean | undefined>,
+  options: Record<string, string | number | boolean | undefined>,
 ): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(options)) {

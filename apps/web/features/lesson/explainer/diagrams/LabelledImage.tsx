@@ -1,6 +1,6 @@
 import type { LabelledImageSpec } from "@kidlearn/types";
 import Image from "next/image";
-import { formatDiagramNumber } from "../describe-diagram";
+import { formatNumber } from "@/shared/lib/format-number";
 import type { DiagramProps } from "./diagram-props";
 
 const IMAGE_PX = 640;
@@ -31,7 +31,7 @@ export function LabelledImage({
             className="absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-pill border-2 border-foreground bg-accent font-body text-lg font-bold text-foreground"
             style={{ left: `${callout.x * 100}%`, top: `${callout.y * 100}%` }}
           >
-            {formatDiagramNumber(index + 1, locale)}
+            {formatNumber(index + 1, locale)}
           </span>
         ))}
       </div>
@@ -42,9 +42,7 @@ export function LabelledImage({
         {spec.labels.map((callout, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a label is numbered by its position.
           <li key={index} className="flex items-center gap-2">
-            <span className="font-bold">
-              {formatDiagramNumber(index + 1, locale)}
-            </span>
+            <span className="font-bold">{formatNumber(index + 1, locale)}</span>
             {callout.text[locale]}
           </li>
         ))}

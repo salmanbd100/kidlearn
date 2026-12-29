@@ -4,7 +4,6 @@ import type { AdminBadge, BadgeRuleType } from "@kidlearn/types";
 import { BADGE_RULE_PARAMETERS, BADGE_RULE_TYPES } from "@kidlearn/types";
 import {
   Button,
-  DialogFooter,
   Input,
   Label,
   SelectMenu,
@@ -16,6 +15,8 @@ import {
 import { type FormEvent, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
 import { MediaPicker } from "@/features/admin/media/MediaPicker";
+import { FormFooter } from "@/features/admin/ui/FormFooter";
+import { FormSection } from "@/features/admin/ui/FormSection";
 import { optionValue } from "@/features/admin/ui/select-option";
 
 const RULE_LABELS: Record<BadgeRuleType, string> = {
@@ -92,35 +93,37 @@ export function BadgeForm({
 
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="badge-slug">Slug</Label>
-        <Input
-          size="sm"
-          id="badge-slug"
-          value={slug}
-          required={!isEditing}
-          disabled={isEditing || isBusy}
-          placeholder="alphabet-champion"
-          aria-describedby="badge-slug-hint"
-          onChange={(event) => setSlug(event.target.value)}
-        />
-        <p id="badge-slug-hint" className="text-muted-foreground text-xs">
-          {isEditing
-            ? "Fixed once created — the reward ledger refers to a badge by it."
-            : "Lowercase words separated by hyphens."}
-        </p>
-      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="badge-slug">Slug</Label>
+          <Input
+            size="sm"
+            id="badge-slug"
+            value={slug}
+            required={!isEditing}
+            disabled={isEditing || isBusy}
+            placeholder="alphabet-champion"
+            aria-describedby="badge-slug-hint"
+            onChange={(event) => setSlug(event.target.value)}
+          />
+          <p id="badge-slug-hint" className="text-muted-foreground text-xs">
+            {isEditing
+              ? "Fixed once created — the reward ledger refers to a badge by it."
+              : "Lowercase words separated by hyphens."}
+          </p>
+        </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="badge-name">Name</Label>
-        <Input
-          size="sm"
-          id="badge-name"
-          value={name}
-          required
-          disabled={isBusy}
-          onChange={(event) => setName(event.target.value)}
-        />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="badge-name">Name</Label>
+          <Input
+            size="sm"
+            id="badge-name"
+            value={name}
+            required
+            disabled={isBusy}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -147,11 +150,7 @@ export function BadgeForm({
         }}
       />
 
-      <fieldset className="flex flex-col gap-3 rounded-(--radius) border border-border p-3">
-        <legend className="px-1 font-medium text-foreground text-sm">
-          Rule
-        </legend>
-
+      <FormSection title="Rule">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="badge-rule-type">When is it earned?</Label>
           <SelectMenu
@@ -210,22 +209,16 @@ export function BadgeForm({
             ) : null}
           </div>
         ))}
-      </fieldset>
+      </FormSection>
 
-      {error ? (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      ) : null}
-
-      <DialogFooter className="border-border border-t pt-4">
+      <FormFooter error={error}>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" isLoading={isBusy}>
           {isEditing ? "Save" : "Create draft"}
         </Button>
-      </DialogFooter>
+      </FormFooter>
     </form>
   );
 }

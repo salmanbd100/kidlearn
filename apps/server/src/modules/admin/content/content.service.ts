@@ -154,12 +154,9 @@ function toAdminSubject(row: SubjectRow): AdminSubjectDto {
   };
 }
 
-export function listSubjects(options: {
-  includeArchived: boolean;
-}): Promise<AdminSubjectDto[]> {
+export function listSubjects(): Promise<AdminSubjectDto[]> {
   return prisma.subject
     .findMany({
-      where: options.includeArchived ? {} : NOT_ARCHIVED,
       orderBy: SIBLING_ORDER,
       select: subjectSelect,
     })
@@ -237,15 +234,11 @@ function toAdminTopic(row: TopicRow): AdminTopicDto {
 }
 
 export function listTopics(options: {
-  includeArchived: boolean;
   subjectId?: string;
 }): Promise<AdminTopicDto[]> {
   return prisma.topic
     .findMany({
-      where: {
-        ...(options.subjectId ? { subjectId: options.subjectId } : {}),
-        ...(options.includeArchived ? {} : NOT_ARCHIVED),
-      },
+      where: options.subjectId ? { subjectId: options.subjectId } : {},
       orderBy: SIBLING_ORDER,
       select: topicSelect,
     })
@@ -399,15 +392,11 @@ function toAdminLesson(row: LessonRow): AdminLessonDto {
 }
 
 export function listLessons(options: {
-  includeArchived: boolean;
   topicId?: string;
 }): Promise<AdminLessonSummaryDto[]> {
   return prisma.lesson
     .findMany({
-      where: {
-        ...(options.topicId ? { topicId: options.topicId } : {}),
-        ...(options.includeArchived ? {} : NOT_ARCHIVED),
-      },
+      where: options.topicId ? { topicId: options.topicId } : {},
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
       select: lessonSummarySelect,
     })
@@ -633,7 +622,7 @@ export type OrderableResource = OrderableContentResourceName;
 
 export async function reorderContent(
   resource: OrderableResource,
-  input: { parentId?: string; orderedIds: string[]; includeArchived?: boolean },
+  input: { parentId?: string; orderedIds: string[] },
   adminId: string,
 ): Promise<string[]> {
   if (resource !== "subjects" && input.parentId === undefined) {
@@ -644,11 +633,7 @@ export async function reorderContent(
     );
   }
 
-  const siblings = await findSiblingIds(
-    resource,
-    input.parentId,
-    input.includeArchived === true,
-  );
+  const siblings = await findSiblingIds(resource, input.parentId);
   assertSameSet(siblings, input.orderedIds);
 
   await withSerializationRetry(() =>
@@ -669,21 +654,19 @@ export async function reorderContent(
 function findSiblingIds(
   resource: OrderableResource,
   parentId: string | undefined,
-  includeArchived: boolean,
 ): Promise<Array<{ id: string }>> {
   const select = { id: true } as const;
-  const visible = includeArchived ? {} : NOT_ARCHIVED;
   if (resource === "subjects") {
-    return prisma.subject.findMany({ where: visible, select });
+    return prisma.subject.findMany({ select });
   }
   if (resource === "topics") {
     return prisma.topic.findMany({
-      where: { subjectId: parentId, ...visible },
+      where: { subjectId: parentId },
       select,
     });
   }
   return prisma.lesson.findMany({
-    where: { topicId: parentId, ...visible },
+    where: { topicId: parentId },
     select,
   });
 }
@@ -722,9 +705,6 @@ function assertSameSet(
     { missing, unknown, hasDuplicates },
   );
 }
-
-const ARCHIVED: ContentStatus = "archived";
-const NOT_ARCHIVED = { status: { not: ARCHIVED } };
 
 // Ties broken by name so a never-reordered set (all `sortOrder` 0) is stable.
 const SIBLING_ORDER = [

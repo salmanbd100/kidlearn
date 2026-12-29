@@ -75,17 +75,6 @@ describe("the student visibility gate against Postgres", () => {
     },
   );
 
-  it.each(["in_review", "approved", "rejected", "archived"] as const)(
-    "treats %s as not published",
-    async (status) => {
-      const curriculum = await createCurriculum("published", {
-        lesson: { status },
-      });
-
-      expect((await reach(curriculum)).detail).toBe(false);
-    },
-  );
-
   it.each(["subject", "topic", "lesson"] as const)(
     "hides the lesson when its %s is tagged for another grade",
     async (level) => {

@@ -13,6 +13,7 @@ import Image from "next/image";
 import { useCallback, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAudio } from "@/shared/components/AudioProvider";
+import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { randomCheerAudioUrl } from "@/shared/components/kid/feedback-audio";
 import { pairCardClass } from "@/shared/components/kid/pair-colours";
 import { StatusMark } from "@/shared/components/kid/StatusMark";
@@ -265,9 +266,11 @@ function MatchCard({
           fallbackLabel={fallbackLabel}
         />
         {label === undefined ? null : (
-          <span className="font-display text-lg leading-tight roomy:text-xl">
-            {label}
-          </span>
+          <CardLabel
+            label={label}
+            size="tile"
+            className="font-display text-lg leading-tight roomy:text-xl"
+          />
         )}
       </span>
 

@@ -87,11 +87,8 @@ function toSummary(row: SummaryRow): AdminStorySummaryDto {
   };
 }
 
-export async function listStories(options: {
-  includeArchived: boolean;
-}): Promise<AdminStorySummaryDto[]> {
+export async function listStories(): Promise<AdminStorySummaryDto[]> {
   const rows = await prisma.story.findMany({
-    where: options.includeArchived ? {} : { status: { not: "archived" } },
     orderBy: { title: "asc" },
     select: summarySelect,
   });

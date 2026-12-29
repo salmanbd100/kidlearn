@@ -1,5 +1,5 @@
 import type { BarChartSpec } from "@kidlearn/types";
-import { formatDiagramNumber } from "../describe-diagram";
+import { formatNumber } from "@/shared/lib/format-number";
 import {
   DIAGRAM_FONT,
   DIAGRAM_SVG_CLASS,
@@ -92,7 +92,7 @@ export function BarChart({ spec, locale, label }: DiagramProps<BarChartSpec>) {
               fontSize={DIAGRAM_FONT}
               className="fill-foreground font-body font-bold"
             >
-              {formatDiagramNumber(bar.value, locale)}
+              {formatNumber(bar.value, locale)}
             </text>
             <text
               data-bar-label={index}

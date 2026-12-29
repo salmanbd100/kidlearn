@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { reorderContent } from "./content-api";
+import { deleteContent, reorderContent } from "./content-api";
 
 function stubFetch() {
   const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("reorderContent", () => {
-  it("omits the flag on the default view, which hides archived rows", async () => {
+  it("sends the siblings and their parent", async () => {
     const fetchMock = stubFetch();
 
     await reorderContent("topics", IDS, "subject-1");
@@ -32,18 +32,6 @@ describe("reorderContent", () => {
     expect(bodyOf(fetchMock)).toEqual({
       orderedIds: IDS,
       parentId: "subject-1",
-    });
-  });
-
-  it("sends the flag when the tree was loaded with archived rows", async () => {
-    const fetchMock = stubFetch();
-
-    await reorderContent("topics", IDS, "subject-1", true);
-
-    expect(bodyOf(fetchMock)).toEqual({
-      orderedIds: IDS,
-      parentId: "subject-1",
-      includeArchived: true,
     });
   });
 
@@ -61,5 +49,23 @@ describe("reorderContent", () => {
     await reorderContent("subjects", IDS);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("deleteContent", () => {
+  it("sends one DELETE and never replays it", async () => {
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
+      Promise.reject(new TypeError("offline")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await deleteContent("lessons", "lesson-1");
+
+    expect(result.ok).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toMatch(
+      /\/api\/admin\/content\/lessons\/lesson-1$/,
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("DELETE");
   });
 });

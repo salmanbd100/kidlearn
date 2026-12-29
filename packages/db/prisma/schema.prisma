@@ -81,11 +81,7 @@ model ChildProfile {
 
 enum ContentStatus {
   draft
-  in_review
-  approved
-  rejected
   published
-  archived
 }
 
 enum MediaKind {

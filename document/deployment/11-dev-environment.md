@@ -393,13 +393,14 @@ are normal.
 It is safe to run again: names, order and classes you edited in the CMS are kept.
 It does reset the rule and description of the seven starter badges and the unlock
 rules of the unlockable characters. Do not bring the retired subjects below back:
-the next run archives them again and resets the name, order and classes of all five
-current subjects. Run it after every wipe in 33a too. A restore from production
+the next run moves them back to draft and resets the name, order and classes of all five
+current subjects. It also puts back a current subject, topic or starter badge you
+deleted in the CMS. Run it after every wipe in 33a too. A restore from production
 (33b) does not need it — the backup already holds these rows, unless it was seeded
 before Class 1–5.
 
 > **The first run on a database seeded before Class 1–5 changes existing rows.**
-> It archives the `language` and `social-skills` subjects, which **hides every
+> It moves the `language` and `social-skills` subjects to draft, which **hides every
 > lesson in them**, and the `alphabet-hero` and `animal-expert` badges. It also
 > resets the name, order and classes of Mathematics and Science; Science becomes
 > Class 3–5, so its Class 1–2 lessons disappear for children. Move real lessons

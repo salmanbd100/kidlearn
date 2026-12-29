@@ -1,6 +1,6 @@
 {
   "progress": {
-    "label": "Step {{current}} of {{total}}",
+    "label": "Step {{current, number}} of {{total, number}}",
     "stepDone": "Done",
     "stepCurrent": "Now",
     "stepTodo": "Next"
@@ -20,7 +20,7 @@
     "next": "Next",
     "done": "Let's play!",
     "back": "Back",
-    "cardOf": "Card {{current}} of {{total}}",
+    "cardOf": "Card {{current, number}} of {{total, number}}",
     "keyTerm": "Word to know",
     "diagram": {
       "numberLine": "Number line from {{min}} to {{max}}",
@@ -43,7 +43,7 @@
     "oops": "This game is having a nap.",
     "trace": {
       "label": "Trace the {{glyph}}",
-      "progress": "Line {{current}} of {{total}}",
+      "progress": "Line {{current, number}} of {{total, number}}",
       "keyboard": "Draw with your finger, or press space to draw a little at a time.",
       "done": "You finished the {{glyph}}!"
     },
@@ -51,7 +51,7 @@
       "firstSet": "First group",
       "secondSet": "Second group",
       "picked": "{{item}} is picked. Now tap the one that goes with it.",
-      "progress": "{{matched}} of {{total}} matched",
+      "progress": "{{matched, number}} of {{total, number}} matched",
       "done": "You matched them all!",
       "cardMatched": "matched",
       "keyboard": "Tap a card, then tap the one that goes with it."
@@ -59,9 +59,9 @@
     "puzzle": {
       "board": "Where the pieces go",
       "tray": "Pieces to place",
-      "piece": "Piece {{number}}",
-      "slot": "Space {{number}}",
-      "progress": "{{placed}} of {{total}} pieces in place",
+      "piece": "Piece {{number, number}}",
+      "slot": "Space {{number, number}}",
+      "progress": "{{placed, number}} of {{total, number}} pieces in place",
       "done": "The picture is finished!"
     },
     "dnd": {
@@ -75,19 +75,19 @@
     }
   },
   "quiz": {
-    "progress": "Question {{current}} of {{total}}",
+    "progress": "Question {{current, number}} of {{total, number}}",
     "empty": "No questions today.",
     "optionTried": "already tried",
     "optionCorrect": "That's it!",
-    "optionPicture": "Picture {{number}}",
+    "optionPicture": "Picture {{number, number}}",
     "hint": "Hint",
     "hintMore": "Another hint",
-    "hintLabel": "Hint {{number}}:",
+    "hintLabel": "Hint {{number, number}}:",
     "match": {
       "firstSet": "First group",
       "secondSet": "Second group",
       "picked": "{{item}} is picked. Now tap the one that goes with it.",
-      "progress": "{{matched}} of {{total}} matched",
+      "progress": "{{matched, number}} of {{total, number}} matched",
       "done": "You matched them all!",
       "cardMatched": "matched",
       "keyboard": "Tap a card, then tap the one that goes with it."
@@ -117,27 +117,27 @@
       "stars": "You did it! You got {{stars}}.",
       "coins": "You did it! You got {{coins}}.",
       "both": "You did it! You got {{stars}} and {{coins}}.",
-      "starCount_one": "{{count}} star",
-      "starCount_other": "{{count}} stars",
-      "coinCount_one": "{{count}} coin",
-      "coinCount_other": "{{count}} coins",
+      "starCount_one": "{{count, number}} star",
+      "starCount_other": "{{count, number}} stars",
+      "coinCount_one": "{{count, number}} coin",
+      "coinCount_other": "{{count, number}} coins",
       "badges_one": "You unlocked a new badge: {{names}}.",
       "badges_other": "You unlocked new badges: {{names}}.",
       "characters_one": "A new friend joined you: {{names}}.",
       "characters_other": "New friends joined you: {{names}}.",
-      "streak_one": "You have learned {{count}} day in a row!",
-      "streak_other": "You have learned {{count}} days in a row!",
+      "streak_one": "You have learned {{count, number}} day in a row!",
+      "streak_other": "You have learned {{count, number}} days in a row!",
       "nameList": "{{first}} and {{last}}",
       "nameSeparator": ", "
     },
-    "totalStars_one": "{{count}} star altogether",
-    "totalStars_other": "{{count}} stars altogether",
-    "totalCoins_one": "{{count}} coin altogether",
-    "totalCoins_other": "{{count}} coins altogether",
+    "totalStars_one": "{{count, number}} star altogether",
+    "totalStars_other": "{{count, number}} stars altogether",
+    "totalCoins_one": "{{count, number}} coin altogether",
+    "totalCoins_other": "{{count, number}} coins altogether",
     "badgeCaption": "New badge!",
     "characterCaption": "New friend!",
-    "streakMilestone_one": "{{count}} day in a row!",
-    "streakMilestone_other": "{{count}} days in a row!",
+    "streakMilestone_one": "{{count, number}} day in a row!",
+    "streakMilestone_other": "{{count, number}} days in a row!",
     "done": "Done!"
   },
   "exit": {

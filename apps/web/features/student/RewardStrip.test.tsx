@@ -55,7 +55,8 @@ describe("RewardStrip", () => {
       </Providers>,
     );
 
-    expect(screen.getByText("5টি তারা")).toBeInTheDocument();
+    expect(screen.getByText("৫টি তারা")).toBeInTheDocument();
+    expect(screen.getByText("৫")).toBeInTheDocument();
     expect(screen.getByText("ধারা শুরু করো!")).toBeInTheDocument();
   });
 });

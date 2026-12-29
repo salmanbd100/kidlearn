@@ -107,7 +107,7 @@ flowchart TB
 |---|---|---|---|
 | `GradeLevel` | `CLASS_1`, `CLASS_2`, `CLASS_3`, `CLASS_4`, `CLASS_5` (spec 42; `NURSERY`, `KG1`, `KG2` before it) | 03, 42 | ChildProfile, Subject, Topic, Lesson, Story |
 | `Language` | `en`, `bn` | 03 | ChildProfile, all `*Translation`, MediaAsset |
-| `ContentStatus` | `draft`, `in_review`, `approved`, `rejected`, `published`, `archived` | 04 | Subject, Topic, Lesson, Activity, Quiz, Story, Badge, Character |
+| `ContentStatus` | `draft`, `published` | 04 | Subject, Topic, Lesson, Activity, Quiz, Story, Badge, Character |
 | `MediaKind` | `audio`, `image` — `video` dropped (spec 44) | 04, 44 | MediaAsset |
 | `ActivityType` | `drag_drop`, `trace`, `match`, `puzzle` | 05 | Activity |
 | `QuizQuestionFormat` | `mcq`, `match_pair`, `drag_answer`, `picture_select` | 05 | QuizQuestion |
@@ -546,7 +546,7 @@ erDiagram
 **Cross-domain FKs:** `LessonProgress.lessonId` → `Lesson` (B); `QuizResponse.questionId` → `QuizQuestion` (C); `QuizServing.quizId` → `Quiz` (C, cascade); `RewardLedger.badgeId` → `Badge`; `ChildProfile.avatarCharacterId` → `Character`; all asset FKs → `MediaAsset`.
 
 **Notes**
-- **Balances are aggregates, not counters.** Stars/coins = `SUM(RewardLedger.amount)` filtered by `rewardType`. Rows are written only by server reward logic (file 23) — no purchase path exists (FR-GAM-08 satisfied by construction).
+- **Balances are aggregates, not counters.** Stars/coins = `SUM(RewardLedger.amount)` filtered by `rewardType`. Rows are written only by server reward logic (file 23), and removed only when an admin deletes the badge they record — no purchase path exists (FR-GAM-08 satisfied by construction).
 - **Learning time = event-sourced.** There is **no `LearningTime` table**; minutes (today/week/month) are aggregated from `SessionEvent` rows server-side (file 27) in `APP_TIMEZONE`, so a client refresh can't lower or inflate a minute (FR-TIME-06). This realizes spec §8's "SessionEvent / LearningTime" entity as events + aggregation. Raw events are **kept for 90 days**, then deleted by the weekly report job (`SESSION_EVENT_RETENTION_DAYS`); nothing live reads further back than a month, and each week's aggregate outlives them in `WeeklyReport`.
 - **Date-only native types** keep math timezone-stable: `Streak.lastActivityDate @db.Date`, `WeeklyReport.weekStart @db.Date`.
 - **`WeeklyReport.metrics` carries the structured payload** (active days, minutes, key terms — `{ en, bn }[]` from spec 49, replacing new letters/words/numbers, which `readWeeklyMetrics` maps on read for older rows — lessons/stories completed, quiz accuracy **and the first-attempt count it averages** — `quizFirstAttempts`, added by file 30 so `selectNote`'s "≥90% over ≥10 questions" rule stays derivable from a stored row — badges, plus `noteKey`+`noteParams` for i18n). `note String?` is only the rendered **English fallback** (file 30) — there are no separate `noteKey`/`noteParams` columns.
@@ -583,10 +583,14 @@ erDiagram
 |---|---|---|
 | **Delete `Parent`** (account deletion, file 10) | all `ChildProfile`s → (all child-owned tables, see below); then the better-auth `User` → `Session`/`Account`. The FK runs `Parent.userId → User` with cascade, so `account-deletion.service.ts` deletes the `User` explicitly, in the same transaction | — |
 | **Delete `ChildProfile`** (file 11) | `LessonProgress`, `QuizResponse`, `QuizServing` (spec 48), `RewardLedger`, `ChildCharacter`, `Streak`, `SessionEvent`, `WeeklyReport`; `Session.activeChildProfileId` is set to `NULL` | `Badge`, `Character` (shared) survive |
-| **Delete `Subject`** | `Topic` → `Lesson` → `LessonTranslation` | **Restricted** by any `LessonProgress` on a lesson beneath it — a content delete never erases a child's progress (no route deletes content today; this keeps it so) |
-| **Delete `Lesson`** | `LessonTranslation` | **Restricted** while any child has `LessonProgress` on it; `Activity`/`Quiz` survive (referenced, not owned) |
-| **Delete `Quiz`** | `QuizQuestion` → `QuizQuestionTranslation`; `QuizServing` (spec 48) | **Restricted** per question while any `QuizResponse` references it (the editor answers `409 QUESTION_HAS_RESPONSES` first) |
+| **Delete `Subject`** or **`Topic`** | `Topic` → `Lesson` → `LessonTranslation` | **Restricted** by `LessonProgress` on a lesson beneath it, so `content-delete.service.ts` erases that progress first |
+| **Delete `Lesson`** | `LessonTranslation` | **Restricted** by `LessonProgress`, erased first. The service also deletes its `Quiz`, and its `Activity` unless another lesson uses it |
+| **Delete `Quiz`** | `QuizQuestion` → `QuizQuestionTranslation`; `QuizServing` (spec 48) | **Restricted** by `QuizResponse`, erased first. The `Lesson` stays, with `quizId` set to `NULL`. Removing a *single* answered question is still refused (`409 QUESTION_HAS_RESPONSES`) |
+| **Delete `Activity`** | — | The `Lesson` stays, with `activityId` set to `NULL` |
 | **Delete `Story`** | `StoryPage` → `StoryPageTranslation` | — |
+| **Delete `Badge`** | — | The service deletes its `RewardLedger` rows, so children who earned it lose it |
+
+A content delete never removes stars or coins: their `RewardLedger` rows name the lesson only in `sourceId`, which is not a foreign key.
 
 > **GDPR / COPPA:** parent-account deletion is **synchronous and complete** (no soft-delete of child PII), satisfying NFR-SAFE-05/06 right-to-erasure. The compliance mapping is recorded in [`implementation/notes/compliance-consent-deletion.md`](./implementation/notes/compliance-consent-deletion.md).
 
@@ -646,6 +650,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 49 | `weekly_report_ai_note` | `WeeklyReport.aiNote Json?`. `Lesson.conceptsIntroduced` is not dropped. |
 | 50 | `remove_ai_authoring` | Drops `AIGenerationJob`, `AIProviderCall`, `AdminAccessToken`, `CharacterSheet`, their enums, every `aiJobId`, `StoryPage.illustrationPrompt` and `WeeklyReport.aiNote`. Refuses to run while linked content still awaits AI review. Reverses rows 12–15, 29, 45–47 and 49. |
 | 54 | `subjects_replace_worlds` | `Subject` gains `palette`, `icon` and `mascotAssetId`, filled for the five seeded subjects; `World`, `WorldTranslation`, `Lesson.worldId` and `Story.worldId` are dropped. Refuses to run while a published lesson or story sits in a world that is not published, because dropping the world would show it. Reverses the world parts of rows 4, 11 and 22. |
+| — | `two_content_statuses` | `ContentStatus` keeps only `draft` and `published`; every other status becomes `draft`. |
 
 > **Ordering note:** rows are numbered in the order this table grew, not the order Prisma applies them. Prisma applies migrations by the timestamp prefix of their directory names — `auth_profile_schema` (2026-06-17) runs before `curriculum_world_schema` (2026-07-03), which runs before `add_better_auth_tables` (2026-08-04). The **end state** is what the sections above describe.
 

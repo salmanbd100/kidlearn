@@ -185,11 +185,11 @@ import { Button } from "@kidlearn/ui";
   #### Recorded exception — verb-phrase option booleans
 
   **Status: active as of 2026-08-24 (file 32).** A name that opens with an
-  imperative verb — `includeArchived`, `showDrafts`, `skipCache`, `forceRefresh` —
+  imperative verb — `includeDrafts`, `showHints`, `skipCache`, `forceRefresh` —
   states the action a caller is requesting, not a predicate about a thing. The
   ambiguity this rule exists to remove is not present: `published` could be a
-  status, a date or a flag, whereas `includeArchived` can only be an instruction.
-  Prefixing it produces `isArchivedIncluded`, which reads worse and, where the
+  status, a date or a flag, whereas `includeDrafts` can only be an instruction.
+  Prefixing it produces `isDraftsIncluded`, which reads worse and, where the
   name is an HTTP query parameter, worsens the API surface too.
 
   Bounded to names whose first word is a verb. An adjective or past participle
