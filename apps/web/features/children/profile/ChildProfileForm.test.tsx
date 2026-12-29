@@ -266,13 +266,23 @@ describe("ChildProfileForm", () => {
     });
   });
 
-  it("offers only the three MVP classes — Class 4–5 are out of scope", async () => {
+  it("offers every class from 1 to 5", async () => {
     await renderForm();
 
-    for (const name of ["Class 1", "Class 2", "Class 3"]) {
-      expect(screen.getByRole("radio", { name })).toBeInTheDocument();
-    }
-    expect(screen.queryByRole("radio", { name: /Class [45]/ })).toBeNull();
+    const classes = screen.getAllByRole("radio", { name: /^Class \d$/ });
+    expect(classes.map((radio) => radio.getAttribute("value"))).toEqual([
+      "CLASS_1",
+      "CLASS_2",
+      "CLASS_3",
+      "CLASS_4",
+      "CLASS_5",
+    ]);
+  });
+
+  it("shows the saved class of a Class 5 child as chosen", async () => {
+    await renderForm({ initial: child({ gradeLevel: "CLASS_5" }) });
+
+    expect(screen.getByRole("radio", { name: "Class 5" })).toBeChecked();
   });
 
   it("pre-fills every field from an existing profile", async () => {

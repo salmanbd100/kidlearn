@@ -47,11 +47,6 @@ const CHILD_DAY_TABS: readonly GuideTab[] = [
   textTab("day", "rewards"),
 ];
 
-const PROGRESS_TABS: readonly GuideTab[] = [
-  textTab("progress", "dashboard"),
-  textTab("progress", "reports"),
-];
-
 const SAFETY_TABS: readonly GuideTab[] = [
   textTab("safety", "data"),
   textTab("safety", "screens"),
@@ -117,7 +112,16 @@ export const PARENT_GUIDE_SECTIONS: readonly GuideSection[] = [
       </>
     ),
   },
-  tabbedSection("following-progress", "progress", PROGRESS_TABS),
+  {
+    id: "following-progress",
+    titleKey: "parents.progress.title",
+    content: (
+      <>
+        <GuideText i18nKey="parents.progress.p1" />
+        <GuideText i18nKey="parents.progress.p2" />
+      </>
+    ),
+  },
   {
     id: "language",
     titleKey: "parents.language.title",

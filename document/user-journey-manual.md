@@ -102,7 +102,7 @@ flowchart LR
     PROF --> SP
 
     SP -->|reports events| SRV[(Server: progress,<br/>streaks, rewards,<br/>learning time)]
-    SRV -->|metrics + weekly report| PD
+    SRV -->|metrics| PD
 ```
 
 **Three architectural truths that shape every journey:**
@@ -425,7 +425,6 @@ flowchart TD
     Consent -->|Yes| Dash["📊 Parent Dashboard"]
 
     Dash --> D1[Per-child progress]
-    Dash --> D2[Weekly reports]
     Dash --> D4[Manage profiles]
     Dash --> D6["👤 Account menu:<br/>settings · sign out"]
     Dash --> D7["🎮 Back to kid mode"]
@@ -445,7 +444,7 @@ flowchart LR
 
 - **Google only** — there is no email/password field anywhere. One "Continue with Google" button, in the **Parent sign-in** dialog. On the homepage it opens from **Parent sign-in** (`/?signin=parent`), and from **Start learning** when nobody is signed in; a signed-out visit to a `/parent/*` page lands there too. A signed-out session on the child's screens gets the same dialog in place, with no close button, rather than being sent to the homepage — the homepage carries external links and a child must not reach it (NFR-SAFE-07).
 - 🔒 **Consent before any child** (`/parent/onboarding/consent`) — no child-profile UI is reachable until consent is recorded (COPPA). The button stays disabled until the box is ticked.
-- **First child** (`/parent/onboarding/child`) — first name (1–50 characters), age (6–10), class (a **Class 1–5** picker; at MVP only Class 1–3 are offered, Class 4–5 follow in Phase 2), language (English / Bangla), and an avatar from a starter grid (FR-PROF-02). Read-aloud is set from the class — on for Class 1–2, off for Class 3–5 — and the parent can change it later (FR-PROF-08). The age and class options change in spec 42; until then the form offers ages 3–6 and Nursery / KG-1.
+- **First child** (`/parent/onboarding/child`) — first name (1–50 characters), age (6–10), class (a **Class 1–5** picker), language (English / Bangla), and an avatar from a starter grid (FR-PROF-02). Read-aloud is set from the class — on for Class 1–2, off for Class 3–5 — and the parent can change it later (FR-PROF-08). The age and class options change in spec 42; until then the form offers ages 3–6 and Nursery / KG-1.
 
 ### 5.2 Reaching the parent area
 
@@ -496,7 +495,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    Bar["KidLearn · Progress | Children | Weekly report · 🎮 · 🌐 · 👤"] --> Nav["Section links<br/>current one highlighted"]
+    Bar["KidLearn · Progress | Children · 🎮 · 🌐 · 👤"] --> Nav["Section links<br/>current one highlighted"]
     Bar --> Lang["🌐 Language switch (EN ⇄ BN)"]
     Bar --> Menu["👤 Account menu"]
     Menu --> Who["Name + email<br/>(read-only)"]
@@ -505,13 +504,13 @@ flowchart LR
     Menu --> Out["🚪 Sign out<br/>→ / (homepage) 🔒"]
 ```
 
-- **Three section links** — Progress, Children, Weekly report — with the current one marked (`aria-current="page"`). On a phone or an upright tablet they wrap to a row of their own rather than hiding behind a hamburger; three short labels fit, and a menu to reach three places is worse than no menu.
+- **Two section links** — Progress, Children — with the current one marked (`aria-current="page"`). On a phone or an upright tablet they wrap to a row of their own rather than hiding behind a hamburger; two short labels fit, and a menu to reach two places is worse than no menu.
 - **The account menu** carries the parent's Google name and email, *Settings* (account deletion, §5.6), and *Sign out*.
 - **Back to kid mode** is a yellow button on the bar itself, labelled at every width and full-width on a phone. It is the only route from the dashboard to the student portal, so it must never be hidden in a menu or reduced to an icon.
 - 🔒 **Sign out** revokes the session server-side (FR-AUTH-07), which ends the active child profile with it, and returns to the homepage (`/`).
 - **The bar is absent during onboarding** (consent, first child). There is nowhere to navigate to yet, and a sign-out control mid-consent is a dead end rather than an escape. Both steps carry one quiet *Account settings* link, so a parent who declines the terms, or has deleted every child, can still delete the account.
 
-**Progress** (`/parent`) is a per-child summary. A child-switcher (tabs) sits below the bar; the selected child persists in the URL as `?child=<id>`. Under it, a card shows the child's avatar, class, current streak, stars and badges (only those above zero) and links to their weekly report.
+**Progress** (`/parent`) is a per-child summary. A child-switcher (tabs) sits below the bar; the selected child persists in the URL as `?child=<id>`. Under it, a card shows the child's avatar, class, current streak, stars and badges (only those above zero) and links to editing their profile.
 
 ```mermaid
 flowchart TD
@@ -525,26 +524,13 @@ flowchart TD
 ```
 
 - **Learning time** in three ranges, formatted human-readably ("1h 35m"), computed server-side from session events.
-- **Subject progress** as CSS progress bars, with "Strongest" and "Needs practice" highlight chips (suppressed for brand-new children so no one is shamed at zero).
-- **Recent activity** — a timeline of the last 20 events with relative dates ("2 hours ago").
+- **Subject progress** as CSS progress bars, with "Strongest" and "Needs practice" highlight chips (suppressed for brand-new children so no one is shamed at zero). A subject the child has not opened reads "Not started" and is never marked as needing practice.
+- **Recent activity** — the last 20 events grouped by day, the newest six first with *Show all* for the rest.
 - 🎈 **Warm empty states** everywhere — never raw zeros or `NaN`.
 
 ### 5.5 Weekly reports
 
-A digest generated per child, per week (Monday–Sunday), viewable anytime at `/parent/reports`.
-
-```mermaid
-flowchart TD
-    Open["📈 Reports page"] --> Latest["Latest week card"]
-    Latest --> Stats["Stats grid:<br/>active days · learning time ·<br/>lessons · stories · quiz accuracy per subject ·<br/>key terms met"]
-    Latest --> BadgesW[🏅 Badges earned this week]
-    Latest --> Note["💬 Encouraging note in a<br/>mascot speech bubble"]
-    Open --> Past["Past weeks list →<br/>tap to view any prior week"]
-```
-
-- Captures **active days, learning minutes, key terms met, lessons & stories completed, quiz accuracy (first-attempt) per subject, badges earned**, plus an **encouraging note** (FR-DASH-05).
-- The note is chosen from deterministic, localized templates (e.g., *"Amazing! You learned every single day this week!"* for a 7-day week; *"Every little bit counts!"* as a gentle fallback) — positive in every case.
-- Reports are generated lazily on first view and/or by a weekly cron, and are idempotent (re-running never duplicates).
+Removed from the website on 2026-12-30 (requirements §12 resolution 15). The dashboard above is the one place a parent follows progress.
 
 ### 5.6 Account & data deletion
 
@@ -680,10 +666,10 @@ flowchart LR
     C1 --> C2["Plays 5-step lesson"]
     C2 --> C3["🎉 Earns stars/coins/badges"]
     C3 --> S1["Server records progress + minutes"]
-    S1 --> R1["📈 Parent sees it in dashboard<br/>+ weekly report"]
+    S1 --> R1["📈 Parent sees it in dashboard"]
 ```
 
-> **The loop closes:** the admin's approved content, filtered to the child's class and language, becomes the child's joyful adventure — and the child's joyful effort becomes the parent's weekly report. Three journeys, one virtuous circle.
+> **The loop closes:** the admin's approved content, filtered to the child's class and language, becomes the child's joyful adventure — and the child's joyful effort becomes the progress a parent sees on the dashboard. Three journeys, one virtuous circle.
 
 ---
 

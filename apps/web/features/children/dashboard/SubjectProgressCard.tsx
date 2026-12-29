@@ -36,7 +36,7 @@ export function SubjectProgressCard({
   const { t, i18n } = useTranslation(PARENT_NAMESPACE);
 
   return (
-    <section className="flex flex-col gap-4 rounded-(--radius) border border-border bg-card p-4 sm:p-5">
+    <section className="flex flex-col gap-4 rounded-(--radius) border border-border bg-card p-4 shadow-sm sm:p-5">
       <h2 className="font-semibold text-card-foreground text-lg">
         {t("dashboard.subjectsTitle")}
       </h2>
@@ -49,10 +49,12 @@ export function SubjectProgressCard({
         <ul className="flex flex-col gap-4">
           {subjects.map((subject) => {
             const name = pickLabel(subject.name, i18n.language);
+            const isStarted = subject.completed > 0;
+            // The server's lowest subject can be one the child has not opened, which is not a weakness.
             const tone: BarTone =
               subject.subjectId === strongestSubjectId
                 ? "strongest"
-                : subject.subjectId === weakestSubjectId
+                : subject.subjectId === weakestSubjectId && isStarted
                   ? "weakest"
                   : "default";
 
@@ -75,11 +77,13 @@ export function SubjectProgressCard({
                     ) : null}
                   </span>
                   <span className="text-muted-foreground text-xs tabular-nums">
-                    {t("dashboard.subjectCount", {
-                      completed: subject.completed,
-                      total: subject.total,
-                      percent: subject.percent,
-                    })}
+                    {isStarted
+                      ? t("dashboard.subjectCount", {
+                          completed: subject.completed,
+                          total: subject.total,
+                          percent: subject.percent,
+                        })
+                      : t("dashboard.notStarted", { count: subject.total })}
                   </span>
                 </div>
 

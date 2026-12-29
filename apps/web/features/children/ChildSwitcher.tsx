@@ -1,22 +1,26 @@
 "use client";
 
 import { PARENT_NAMESPACE } from "@kidlearn/i18n";
-import type { ChildProfileResponse } from "@kidlearn/types";
+import type {
+  AvatarCharacterResponse,
+  ChildProfileResponse,
+} from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { PARENT_ROUTES } from "@/features/parent/parent-redirect";
+import { ChildAvatar } from "@/features/student/ChildAvatar";
 
 export interface ChildSwitcherProps {
   profiles: readonly ChildProfileResponse[];
   selectedChildId: string;
-  basePath?: string;
+  avatars: readonly AvatarCharacterResponse[];
 }
 
 export function ChildSwitcher({
   profiles,
   selectedChildId,
-  basePath = PARENT_ROUTES.dashboard,
+  avatars,
 }: ChildSwitcherProps) {
   const { t } = useTranslation(PARENT_NAMESPACE);
 
@@ -32,7 +36,7 @@ export function ChildSwitcher({
           return (
             <li key={child.id}>
               <Link
-                href={`${basePath}?child=${encodeURIComponent(child.id)}`}
+                href={`${PARENT_ROUTES.dashboard}?child=${encodeURIComponent(child.id)}`}
                 aria-current={isSelected ? "page" : undefined}
                 className={cn(
                   // 44px minimum touch target on a parent surface (design.md §7).
@@ -43,12 +47,7 @@ export function ChildSwitcher({
                     : "border-border bg-card text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className="flex size-7 items-center justify-center rounded-full bg-muted font-semibold text-muted-foreground text-xs uppercase"
-                >
-                  {[...child.firstName][0] ?? "?"}
-                </span>
+                <ChildAvatar child={child} avatars={avatars} size="xs" />
                 <span className="whitespace-nowrap">{child.firstName}</span>
               </Link>
             </li>

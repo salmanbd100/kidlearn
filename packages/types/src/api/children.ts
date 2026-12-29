@@ -4,7 +4,7 @@ import { IsoDateTimeSchema, ok } from "./envelope.js";
 
 /**
  * `/api/children` — the parent's learner profiles (FR-PROF-01..07). Grades are the NCTB primary
- * classes (FR-PROF-02, requirements §12 resolution 9); the parent form offers Class 1–3 at MVP.
+ * classes (FR-PROF-02, requirements §12 resolution 9), and the parent form offers all five.
  */
 export const GRADE_LEVELS = [
   "CLASS_1",

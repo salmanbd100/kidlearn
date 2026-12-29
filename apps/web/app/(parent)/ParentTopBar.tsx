@@ -32,7 +32,6 @@ import { ParentAvatar } from "@/shared/components/ParentAvatar";
 const NAV_ITEMS = [
   { href: PARENT_ROUTES.dashboard, labelKey: "nav.dashboard" },
   { href: PARENT_ROUTES.children, labelKey: "nav.children" },
-  { href: PARENT_ROUTES.reports, labelKey: "nav.reports" },
 ] as const;
 
 const navLinkVariants = cva(

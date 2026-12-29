@@ -94,9 +94,6 @@ describe("ParentTopBar", () => {
     expect(screen.getByRole("link", { name: "Progress" })).not.toHaveAttribute(
       "aria-current",
     );
-    expect(
-      screen.getByRole("link", { name: "Weekly report" }),
-    ).not.toHaveAttribute("aria-current");
   });
 
   it("links the wordmark to the public homepage", async () => {
