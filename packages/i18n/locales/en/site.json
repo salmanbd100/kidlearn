@@ -191,7 +191,7 @@
       "title": "Reaching the parent area from your child's screen",
       "p1": "On your child's screens, a small button in the top corner leads to the parent area. On the screen where your child picks their profile, it shows your Google photo and name; everywhere else it is a plain lock. It is hidden during lessons and stories, so a child in the middle of one cannot tap out by accident.",
       "p2": "There is no PIN: your Google sign-in is the lock. If your child uses a device you are signed in on, they can reach this area, so the actions that cannot be undone ask you to confirm first.",
-      "p3": "Inside the parent area, the account menu in the top bar takes you <strong>Back to kid mode</strong> or signs you out. Signing out also ends your child's session on that device."
+      "p3": "Inside the parent area, the yellow <strong>Back to kid mode</strong> button at the top takes you back to your child's screens. The account menu beside it signs you out. Signing out also ends your child's session on that device."
     },
     "progress": {
       "title": "Following their progress",

@@ -151,6 +151,11 @@ describe("ParentTopBar", () => {
     // On the bar itself: inside the account menu it was two taps deep and unfindable.
     const link = await screen.findByRole("link", { name: "Back to kid mode" });
     expect(link).toHaveAttribute("href", "/select-profile");
+    // Labelled at every width: as an icon alone on a phone, parents missed it.
+    expect(screen.getByText("Back to kid mode")).not.toHaveClass(
+      "max-sm:sr-only",
+    );
+    expect(link.closest("[data-theme]")).toHaveAttribute("data-theme", "kid");
   });
 
   it("links to settings from the account menu", async () => {

@@ -310,9 +310,11 @@ carries meaning alone.
   `/select-profile`, where it is a named chip carrying the parent's photo — see
   `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
   story reader, whose own exit control occupies that corner.
-- Parent dashboard uses a **persistent top bar**: wordmark, section links, language switch, and an
-  account menu (identity, back to kid mode, settings, sign out). Section links wrap to a second full-width
-  row below `sm` and sit inline from `sm` up. Data tables collapse to stacked cards on small screens.
+- Parent dashboard uses a **persistent top bar**: wordmark, section links, a *Back to kid mode*
+  button, language switch, and an account menu (identity, settings, sign out). The kid-mode button is the
+  one kid-themed control on the surface (`ThemeScope theme="kid"`, sunshine pill) so it never blends into
+  the parent controls; it always shows its label, on a full-width row of its own below `sm`. Section links
+  take a full-width last row below `lg` and sit inline from `lg` up. Data tables collapse to stacked cards on small screens.
 
   > **Decision, 2026-09-06 — a top bar, not a drawer-and-sidebar shell.** This bullet previously
   > specified "drawer nav on phones, sidebar + content from `lg`". The parent area has **three**

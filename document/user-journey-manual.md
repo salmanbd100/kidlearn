@@ -423,7 +423,8 @@ flowchart TD
     Dash --> D1[Per-child progress]
     Dash --> D2[Weekly reports]
     Dash --> D4[Manage profiles]
-    Dash --> D6["👤 Account menu:<br/>back to kid mode · sign out"]
+    Dash --> D6["👤 Account menu:<br/>settings · sign out"]
+    Dash --> D7["🎮 Back to kid mode"]
     D6 -->|Sign out 🔒| Home["🏠 Homepage /"]
 ```
 
@@ -491,21 +492,22 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    Bar["KidLearn · Progress | Children | Weekly report · 🌐 · 👤"] --> Nav["Section links<br/>current one highlighted"]
+    Bar["KidLearn · Progress | Children | Weekly report · 🎮 · 🌐 · 👤"] --> Nav["Section links<br/>current one highlighted"]
     Bar --> Lang["🌐 Language switch (EN ⇄ BN)"]
     Bar --> Menu["👤 Account menu"]
     Menu --> Who["Name + email<br/>(read-only)"]
-    Menu --> Kid["🧒 Back to kid mode<br/>→ /select-profile"]
+    Bar --> Kid["🎮 Back to kid mode<br/>→ /select-profile"]
     Menu --> Set["⚙️ Settings<br/>→ /parent/settings"]
     Menu --> Out["🚪 Sign out<br/>→ / (homepage) 🔒"]
 ```
 
-- **Three section links** — Progress, Children, Weekly report — with the current one marked (`aria-current="page"`). On a phone they wrap to a second row rather than hiding behind a hamburger; three short labels fit, and a menu to reach three places is worse than no menu.
-- **The account menu** carries the parent's Google name and email, *Back to kid mode*, *Settings* (account deletion, §5.6), and *Sign out*. **Back to kid mode is the only route from the dashboard to the student portal** — before it existed the parent had to edit the URL.
+- **Three section links** — Progress, Children, Weekly report — with the current one marked (`aria-current="page"`). On a phone or an upright tablet they wrap to a row of their own rather than hiding behind a hamburger; three short labels fit, and a menu to reach three places is worse than no menu.
+- **The account menu** carries the parent's Google name and email, *Settings* (account deletion, §5.6), and *Sign out*.
+- **Back to kid mode** is a yellow button on the bar itself, labelled at every width and full-width on a phone. It is the only route from the dashboard to the student portal, so it must never be hidden in a menu or reduced to an icon.
 - 🔒 **Sign out** revokes the session server-side (FR-AUTH-07), which ends the active child profile with it, and returns to the homepage (`/`).
 - **The bar is absent during onboarding** (consent, first child). There is nowhere to navigate to yet, and a sign-out control mid-consent is a dead end rather than an escape. Both steps carry one quiet *Account settings* link, so a parent who declines the terms, or has deleted every child, can still delete the account.
 
-**Progress** (`/parent`) is a per-child summary. A child-switcher (tabs) sits below the bar; the selected child persists in the URL as `?child=<id>`.
+**Progress** (`/parent`) is a per-child summary. A child-switcher (tabs) sits below the bar; the selected child persists in the URL as `?child=<id>`. Under it, a card shows the child's avatar, class, current streak, stars and badges (only those above zero) and links to their weekly report.
 
 ```mermaid
 flowchart TD
