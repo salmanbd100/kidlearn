@@ -259,7 +259,7 @@ export function BadgesScreen() {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent closeLabel="Close">
+        <DialogContent size="lg" closeLabel="Close">
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">

@@ -77,8 +77,12 @@ describe("ExplainerEditor", () => {
   it("previews valid cards with the child's card component", () => {
     renderEditor(draftFromExplainer(validExplainerWithoutMedia));
 
-    const preview = screen.getByRole("region", { name: "Explainer preview" });
-    expect(preview.querySelectorAll("article[data-card]")).toHaveLength(3);
+    for (const number of [1, 2, 3]) {
+      const preview = screen.getByRole("region", {
+        name: `Card ${number} preview`,
+      });
+      expect(preview.querySelectorAll("article[data-card]")).toHaveLength(1);
+    }
   });
 
   it("counts words and flags a body past the limit", () => {

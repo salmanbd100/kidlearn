@@ -386,7 +386,14 @@ export function CurriculumScreen() {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent size="lg" closeLabel="Close">
+        <DialogContent
+          size={
+            dialog.kind !== "closed" && dialog.resource === "lessons"
+              ? "xl"
+              : "lg"
+          }
+          closeLabel="Close"
+        >
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">

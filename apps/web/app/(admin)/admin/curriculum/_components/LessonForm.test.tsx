@@ -75,7 +75,7 @@ describe("LessonForm", () => {
     expect(screen.getByLabelText("Intro script (Bangla)")).not.toBeRequired();
   });
 
-  it("names the missing Bangla title and switches to that tab", () => {
+  it("names the missing Bangla title and moves to that field", () => {
     const onSubmit = renderForm();
 
     fillEnglishOnly();
@@ -85,10 +85,7 @@ describe("LessonForm", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Add the Bangla title before saving.",
     );
-    expect(screen.getByRole("button", { name: "Bangla" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByLabelText("Title a child sees (Bangla)")).toHaveFocus();
   });
 
   it("moves on to the intro script once the title is there", () => {

@@ -4,13 +4,11 @@ import type {
   AdminSubject,
   AdminTopic,
   GradeLevelValue,
-  Locale,
   SubjectIcon as SubjectIconKey,
 } from "@kidlearn/types";
 import { GRADE_LEVELS, LOCALES, SUBJECT_ICONS } from "@kidlearn/types";
 import {
   Button,
-  DialogFooter,
   Input,
   Label,
   SelectMenu,
@@ -26,12 +24,13 @@ import {
   LOCALE_LABELS,
   SUBJECT_ICON_LABELS,
 } from "@/features/admin/ui/admin-labels";
+import { FormFooter } from "@/features/admin/ui/FormFooter";
+import { LocalePair } from "@/features/admin/ui/FormSection";
 import { optionValue } from "@/features/admin/ui/select-option";
 import { SubjectIcon } from "@/features/content/SubjectIcon";
 import { SubjectArt } from "@/features/content/subject-art/SubjectArt";
 import { subjectGradientStyle } from "@/features/content/subject-gradient";
 import { GradeLevelPicker } from "./GradeLevelPicker";
-import { LocaleTabs } from "./LocaleTabs";
 
 export type NameOnlyResource = "subjects" | "topics";
 
@@ -93,22 +92,23 @@ export function ContentForm({
     existing?.gradeLevels ?? [],
   );
   const [look, setLook] = useState(() => initialLook(existing));
-  const [activeLocale, setActiveLocale] = useState<Locale>("en");
   const [fieldError, setFieldError] = useState<string>();
 
   const isEditing = existing !== undefined;
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const missing = LOCALES.find(
       (locale) => translations[locale].trim() === "",
     );
     if (missing !== undefined) {
-      setActiveLocale(missing);
       setFieldError(
         `Add the ${LOCALE_LABELS[missing]} name a child sees before saving.`,
       );
+      event.currentTarget
+        .querySelector<HTMLElement>(`#content-name-${missing}`)
+        ?.focus();
       return;
     }
 
@@ -128,47 +128,47 @@ export function ContentForm({
 
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="content-slug">Slug</Label>
-        <Input
-          size="sm"
-          id="content-slug"
-          value={slug}
-          disabled={isEditing || isBusy}
-          required={!isEditing}
-          placeholder="letters-and-sounds"
-          aria-describedby="content-slug-hint"
-          onChange={(event) => setSlug(event.target.value)}
-        />
-        <p id="content-slug-hint" className="text-muted-foreground text-xs">
-          {isEditing
-            ? "Fixed once created — it is part of the URL of anything published."
-            : "Lowercase words separated by hyphens."}
-        </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="content-slug">Slug</Label>
+          <Input
+            size="sm"
+            id="content-slug"
+            value={slug}
+            disabled={isEditing || isBusy}
+            required={!isEditing}
+            placeholder="letters-and-sounds"
+            aria-describedby="content-slug-hint"
+            onChange={(event) => setSlug(event.target.value)}
+          />
+          <p id="content-slug-hint" className="text-muted-foreground text-xs">
+            {isEditing
+              ? "Fixed once created — it is part of the URL of anything published."
+              : "Lowercase words separated by hyphens."}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="content-name">Internal name</Label>
+          <Input
+            size="sm"
+            id="content-name"
+            value={name}
+            required
+            disabled={isBusy}
+            aria-describedby="content-name-hint"
+            onChange={(event) => setName(event.target.value)}
+          />
+          <p id="content-name-hint" className="text-muted-foreground text-xs">
+            What this list and the audit trail show. Children see the
+            translations below.
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="content-name">Internal name</Label>
-        <Input
-          size="sm"
-          id="content-name"
-          value={name}
-          required
-          disabled={isBusy}
-          aria-describedby="content-name-hint"
-          onChange={(event) => setName(event.target.value)}
-        />
-        <p id="content-name-hint" className="text-muted-foreground text-xs">
-          What this list and the audit trail show. Children see the translations
-          below.
-        </p>
-      </div>
-
-      <LocaleTabs
-        active={activeLocale}
-        onActiveChange={setActiveLocale}
-        render={(locale) => (
-          <div className="flex flex-col gap-1.5">
+      <LocalePair>
+        {LOCALES.map((locale) => (
+          <div key={locale} className="flex flex-col gap-1.5">
             <Label htmlFor={`content-name-${locale}`}>
               Name a child sees ({LOCALE_LABELS[locale]})
             </Label>
@@ -188,8 +188,8 @@ export function ContentForm({
               }
             />
           </div>
-        )}
-      />
+        ))}
+      </LocalePair>
 
       <GradeLevelPicker
         value={gradeLevels}
@@ -212,13 +212,7 @@ export function ContentForm({
         />
       ) : null}
 
-      {(fieldError ?? error) ? (
-        <p role="alert" className="text-destructive text-sm">
-          {fieldError ?? error}
-        </p>
-      ) : null}
-
-      <DialogFooter className="border-border border-t pt-4">
+      <FormFooter error={fieldError ?? error}>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
@@ -229,7 +223,7 @@ export function ContentForm({
         >
           {isEditing ? "Save" : "Create draft"}
         </Button>
-      </DialogFooter>
+      </FormFooter>
     </form>
   );
 }

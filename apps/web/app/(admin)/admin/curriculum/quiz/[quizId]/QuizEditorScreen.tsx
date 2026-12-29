@@ -249,7 +249,7 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent size="lg" closeLabel="Close">
+        <DialogContent size="xl" closeLabel="Close">
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">
@@ -257,8 +257,8 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
                   {dialog.kind === "new" ? "New question" : "Edit question"}
                 </DialogTitle>
                 <DialogDescription>
-                  Validated against the shared schema as you type. The preview
-                  is the renderer a child gets.
+                  Write it in both languages. The preview shows what a child
+                  will see.
                 </DialogDescription>
               </DialogHeader>
 

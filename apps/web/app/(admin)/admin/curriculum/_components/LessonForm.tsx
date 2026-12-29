@@ -2,7 +2,7 @@
 
 import type { AdminLesson, GradeLevelValue, Locale } from "@kidlearn/types";
 import { LOCALES } from "@kidlearn/types";
-import { Button, DialogFooter, Input, Label, Textarea } from "@kidlearn/ui";
+import { Button, Input, Label, Textarea } from "@kidlearn/ui";
 import { type FormEvent, useMemo, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
 import { ExplainerEditor } from "@/features/admin/editors/ExplainerEditor";
@@ -12,8 +12,10 @@ import {
   parseExplainerDraft,
 } from "@/features/admin/editors/explainer-draft";
 import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import { FormDisclosure } from "@/features/admin/ui/FormDisclosure";
+import { FormFooter } from "@/features/admin/ui/FormFooter";
+import { FormSection, LocalePair } from "@/features/admin/ui/FormSection";
 import { GradeLevelPicker } from "./GradeLevelPicker";
-import { LocaleTabs } from "./LocaleTabs";
 
 type LocaleFields = {
   title: string;
@@ -26,9 +28,13 @@ const EMPTY_LOCALE: LocaleFields = {
 };
 
 const REQUIRED_LOCALE_FIELDS = [
-  { key: "title", label: "title" },
-  { key: "introScript", label: "intro script" },
-] as const satisfies ReadonlyArray<{ key: keyof LocaleFields; label: string }>;
+  { key: "title", label: "title", inputId: "lesson-title" },
+  { key: "introScript", label: "intro script", inputId: "lesson-script" },
+] as const satisfies ReadonlyArray<{
+  key: keyof LocaleFields;
+  label: string;
+  inputId: string;
+}>;
 
 export interface LessonFormProps {
   existing?: AdminLesson;
@@ -63,22 +69,23 @@ export function LessonForm({
     en: toLocaleFields(existing, "en"),
     bn: toLocaleFields(existing, "bn"),
   });
-  const [activeLocale, setActiveLocale] = useState<Locale>("en");
   const [fieldError, setFieldError] = useState<string>();
   const [cards, setCards] = useState<CardDraft[]>(() =>
     draftFromExplainer(existing?.explainer),
   );
   const parsedExplainer = useMemo(() => parseExplainerDraft(cards), [cards]);
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const gap = findMissingLocaleField(locales);
     if (gap !== undefined) {
-      setActiveLocale(gap.locale);
       setFieldError(
         `Add the ${LOCALE_LABELS[gap.locale]} ${gap.label} before saving.`,
       );
+      event.currentTarget
+        .querySelector<HTMLElement>(`#${gap.inputId}`)
+        ?.focus();
       return;
     }
 
@@ -113,97 +120,119 @@ export function LessonForm({
 
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lesson-slug">Slug</Label>
-          <Input
-            size="sm"
-            id="lesson-slug"
-            value={slug}
-            required={!isEditing}
-            disabled={isEditing || isBusy}
-            placeholder="letter-a"
-            onChange={(event) => setSlug(event.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lesson-title">Internal title</Label>
-          <Input
-            size="sm"
-            id="lesson-title"
-            value={title}
-            required
-            disabled={isBusy}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </div>
-      </div>
-
-      <GradeLevelPicker
-        value={gradeLevels}
-        onChange={setGradeLevels}
-        isBusy={isBusy}
-      />
-
-      <LocaleTabs
-        active={activeLocale}
-        onActiveChange={setActiveLocale}
-        render={(locale) => (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`lesson-title-${locale}`}>
-                Title a child sees ({LOCALE_LABELS[locale]})
-              </Label>
-              <Input
-                size="sm"
-                id={`lesson-title-${locale}`}
-                value={locales[locale].title}
-                disabled={isBusy}
-                aria-invalid={
-                  fieldError !== undefined &&
-                  locales[locale].title.trim() === ""
-                }
-                onChange={(event) =>
-                  setLocales(setField(locale, "title", event.target.value))
-                }
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`lesson-script-${locale}`}>
-                Intro script ({LOCALE_LABELS[locale]})
-              </Label>
-              <Textarea
-                size="sm"
-                id={`lesson-script-${locale}`}
-                value={locales[locale].introScript}
-                rows={3}
-                disabled={isBusy}
-                aria-describedby={`lesson-script-hint-${locale}`}
-                aria-invalid={
-                  fieldError !== undefined &&
-                  locales[locale].introScript.trim() === ""
-                }
-                onChange={(event) =>
-                  setLocales(
-                    setField(locale, "introScript", event.target.value),
-                  )
-                }
-              />
-              <p
-                id={`lesson-script-hint-${locale}`}
-                className="text-muted-foreground text-xs"
-              >
-                What the mascot says before the explainer cards.
-              </p>
-            </div>
+      <FormSection title="Basics">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="lesson-slug">Slug</Label>
+            <Input
+              size="sm"
+              id="lesson-slug"
+              value={slug}
+              required={!isEditing}
+              disabled={isEditing || isBusy}
+              placeholder="letter-a"
+              onChange={(event) => setSlug(event.target.value)}
+            />
           </div>
-        )}
-      />
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="font-semibold text-foreground text-sm">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="lesson-title">Internal title</Label>
+            <Input
+              size="sm"
+              id="lesson-title"
+              value={title}
+              required
+              disabled={isBusy}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </div>
+        </div>
+
+        <GradeLevelPicker
+          value={gradeLevels}
+          onChange={setGradeLevels}
+          isBusy={isBusy}
+        />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="lesson-concepts">Concepts introduced</Label>
+          <Input
+            size="sm"
+            id="lesson-concepts"
+            value={concepts}
+            disabled={isBusy}
+            placeholder="letter:A, word:apple, number:7"
+            aria-describedby="lesson-concepts-hint"
+            onChange={(event) => setConcepts(event.target.value)}
+          />
+          <p
+            id="lesson-concepts-hint"
+            className="text-muted-foreground text-xs"
+          >
+            Comma separated, each prefixed <code>letter:</code>,{" "}
+            <code>word:</code> or <code>number:</code>. These are what a weekly
+            report counts as new this week.
+          </p>
+        </div>
+      </FormSection>
+
+      <FormSection title="What a child sees">
+        <LocalePair>
+          {LOCALES.map((locale) => (
+            <div key={locale} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`lesson-title-${locale}`}>
+                  Title a child sees ({LOCALE_LABELS[locale]})
+                </Label>
+                <Input
+                  size="sm"
+                  id={`lesson-title-${locale}`}
+                  value={locales[locale].title}
+                  disabled={isBusy}
+                  aria-invalid={
+                    fieldError !== undefined &&
+                    locales[locale].title.trim() === ""
+                  }
+                  onChange={(event) =>
+                    setLocales(setField(locale, "title", event.target.value))
+                  }
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`lesson-script-${locale}`}>
+                  Intro script ({LOCALE_LABELS[locale]})
+                </Label>
+                <Textarea
+                  size="sm"
+                  id={`lesson-script-${locale}`}
+                  value={locales[locale].introScript}
+                  rows={3}
+                  disabled={isBusy}
+                  aria-describedby={`lesson-script-hint-${locale}`}
+                  aria-invalid={
+                    fieldError !== undefined &&
+                    locales[locale].introScript.trim() === ""
+                  }
+                  onChange={(event) =>
+                    setLocales(
+                      setField(locale, "introScript", event.target.value),
+                    )
+                  }
+                />
+                <p
+                  id={`lesson-script-hint-${locale}`}
+                  className="text-muted-foreground text-xs"
+                >
+                  What the mascot says before the explainer cards.
+                </p>
+              </div>
+            </div>
+          ))}
+        </LocalePair>
+      </FormSection>
+
+      <fieldset className="flex min-w-0 flex-col gap-4">
+        <legend className="mb-4 font-semibold text-foreground text-sm">
           Explainer cards
         </legend>
         <ExplainerEditor
@@ -214,57 +243,35 @@ export function LessonForm({
         />
       </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lesson-activity">Activity id</Label>
-          <Input
-            size="sm"
-            id="lesson-activity"
-            value={activityId}
-            disabled={isBusy}
-            placeholder="Optional"
-            onChange={(event) => setActivityId(event.target.value)}
-          />
+      <FormDisclosure title="Linked activity and quiz">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="lesson-activity">Activity id</Label>
+            <Input
+              size="sm"
+              id="lesson-activity"
+              value={activityId}
+              disabled={isBusy}
+              placeholder="Optional"
+              onChange={(event) => setActivityId(event.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="lesson-quiz">Quiz id</Label>
+            <Input
+              size="sm"
+              id="lesson-quiz"
+              value={quizId}
+              disabled={isBusy}
+              placeholder="Optional"
+              onChange={(event) => setQuizId(event.target.value)}
+            />
+          </div>
         </div>
+      </FormDisclosure>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lesson-quiz">Quiz id</Label>
-          <Input
-            size="sm"
-            id="lesson-quiz"
-            value={quizId}
-            disabled={isBusy}
-            placeholder="Optional"
-            onChange={(event) => setQuizId(event.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="lesson-concepts">Concepts introduced</Label>
-        <Input
-          size="sm"
-          id="lesson-concepts"
-          value={concepts}
-          disabled={isBusy}
-          placeholder="letter:A, word:apple, number:7"
-          aria-describedby="lesson-concepts-hint"
-          onChange={(event) => setConcepts(event.target.value)}
-        />
-        <p id="lesson-concepts-hint" className="text-muted-foreground text-xs">
-          Comma separated, each prefixed <code>letter:</code>,{" "}
-          <code>word:</code> or <code>number:</code>. These are what a weekly
-          report counts as new this week.
-        </p>
-      </div>
-
-      {(fieldError ?? error) ? (
-        <p role="alert" className="text-destructive text-sm">
-          {fieldError ?? error}
-        </p>
-      ) : null}
-
-      <DialogFooter className="border-border border-t pt-4">
+      <FormFooter error={fieldError ?? error}>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
@@ -275,18 +282,22 @@ export function LessonForm({
         >
           {isEditing ? "Save" : "Create draft"}
         </Button>
-      </DialogFooter>
+      </FormFooter>
     </form>
   );
 }
 
 function findMissingLocaleField(
   locales: Record<Locale, LocaleFields>,
-): { locale: Locale; label: string } | undefined {
+): { locale: Locale; label: string; inputId: string } | undefined {
   for (const locale of LOCALES) {
     for (const field of REQUIRED_LOCALE_FIELDS) {
       if (locales[locale][field.key].trim() === "") {
-        return { locale, label: field.label };
+        return {
+          locale,
+          label: field.label,
+          inputId: `${field.inputId}-${locale}`,
+        };
       }
     }
   }

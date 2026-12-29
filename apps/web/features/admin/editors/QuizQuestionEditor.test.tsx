@@ -175,4 +175,38 @@ describe("QuizQuestionEditor", () => {
 
     expect(saveButton()).toBeDisabled();
   });
+
+  it("marks the right answer on the answer itself", () => {
+    const { onSubmit } = renderEditor();
+
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Correct answer Answer 2" }),
+    );
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      format: "mcq",
+      definition: { ...validMcq, correctOptionId: validMcq.options[1].id },
+    });
+  });
+
+  it("asks for a new right answer once the marked one is removed", () => {
+    renderEditor();
+    const marked =
+      validMcq.options.findIndex(({ id }) => id === validMcq.correctOptionId) +
+      1;
+
+    // Three is the fewest a question may have, so there must be a fourth to remove one.
+    fireEvent.click(screen.getByRole("button", { name: "Add answer" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `Remove answer ${marked} from answers`,
+      }),
+    );
+
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    expect(saveButton()).toBeDisabled();
+  });
 });

@@ -23,6 +23,8 @@ import {
 import { useState } from "react";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
 import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import { FormDisclosure } from "@/features/admin/ui/FormDisclosure";
+import { FormSection, LocalePair } from "@/features/admin/ui/FormSection";
 import { optionValue } from "@/features/admin/ui/select-option";
 import { ExplainerCard } from "@/features/lesson/explainer/ExplainerCard";
 import { MediaPicker } from "../media/MediaPicker";
@@ -126,6 +128,14 @@ export function ExplainerEditor({
           count={cards.length}
           issues={issues}
           isBusy={isBusy}
+          preview={
+            <CardPreview
+              card={parsed.previews[index]}
+              index={index}
+              locale={previewLocale}
+              onLocaleChange={setPreviewLocale}
+            />
+          }
           onChange={(next) => replace(index, next)}
           onMove={(offset) => onChange(moveCard(cards, index, offset))}
           onRemove={() =>
@@ -165,48 +175,57 @@ export function ExplainerEditor({
           ))}
         </div>
       ) : null}
-
-      <section aria-label="Explainer preview" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-semibold text-foreground text-sm">Preview</h3>
-          <div className="flex gap-1.5">
-            {LOCALES.map((locale) => (
-              <AdminFilterChip
-                key={locale}
-                isSelected={previewLocale === locale}
-                onClick={() => setPreviewLocale(locale)}
-              >
-                {LOCALE_LABELS[locale]}
-              </AdminFilterChip>
-            ))}
-          </div>
-        </div>
-        {/* Kid theme so the preview wears the palette a child sees. */}
-        <ThemeScope
-          theme="kid"
-          className="flex flex-col gap-3 rounded-(--radius) border border-border bg-background p-3"
-        >
-          {parsed.previews.map((card, index) =>
-            card ? (
-              <ExplainerCard
-                // biome-ignore lint/suspicious/noArrayIndexKey: two cards may share an id while the author is mid-edit.
-                key={`${card.id}-${index}`}
-                card={card}
-                locale={previewLocale}
-              />
-            ) : (
-              <p
-                // biome-ignore lint/suspicious/noArrayIndexKey: a card that does not parse yet has only its position.
-                key={index}
-                className="rounded-(--radius) border border-border border-dashed p-3 text-muted-foreground text-sm"
-              >
-                Card {index + 1} appears here once it is valid.
-              </p>
-            ),
-          )}
-        </ThemeScope>
-      </section>
     </div>
+  );
+}
+
+function CardPreview({
+  card,
+  index,
+  locale,
+  onLocaleChange,
+}: {
+  card: ParsedExplainerDraft["previews"][number] | undefined;
+  index: number;
+  locale: Locale;
+  onLocaleChange: (locale: Locale) => void;
+}) {
+  return (
+    <section
+      aria-label={`Card ${index + 1} preview`}
+      className="flex flex-col gap-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold text-foreground text-sm">Preview</h3>
+        <div className="flex gap-1.5">
+          {LOCALES.map((one) => (
+            <AdminFilterChip
+              key={one}
+              isSelected={locale === one}
+              onClick={() => onLocaleChange(one)}
+            >
+              {LOCALE_LABELS[one]}
+            </AdminFilterChip>
+          ))}
+        </div>
+      </div>
+      {/* Kid theme so the preview wears the palette a child sees. */}
+      <ThemeScope
+        theme="kid"
+        className="rounded-(--radius) border border-border bg-background p-4"
+      >
+        {card ? (
+          // The width `ExplainStep` gives a card.
+          <div className="mx-auto max-w-3xl">
+            <ExplainerCard card={card} locale={locale} />
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-sm">
+            Card {index + 1} appears here once it is valid.
+          </p>
+        )}
+      </ThemeScope>
+    </section>
   );
 }
 
@@ -216,6 +235,7 @@ function CardFields({
   count,
   issues,
   isBusy,
+  preview,
   onChange,
   onMove,
   onRemove,
@@ -225,6 +245,7 @@ function CardFields({
   count: number;
   issues: IssueMap;
   isBusy: boolean;
+  preview: React.ReactNode;
   onChange: (card: CardDraft) => void;
   onMove: (offset: -1 | 1) => void;
   onRemove: () => void;
@@ -235,122 +256,98 @@ function CardFields({
     onChange({ ...card, ...change });
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-(--radius) border border-border p-3">
-      <legend className="px-1 font-semibold text-foreground text-sm">
-        Card {index + 1}
-      </legend>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={isBusy || index === 0}
-          aria-label={`Move card ${index + 1} up`}
-          onClick={() => onMove(-1)}
-        >
-          Move up
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={isBusy || index === count - 1}
-          aria-label={`Move card ${index + 1} down`}
-          onClick={() => onMove(1)}
-        >
-          Move down
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={isBusy || count <= EXPLAINER_CARD_BOUNDS.min}
-          aria-label={`Remove card ${index + 1}`}
-          onClick={onRemove}
-        >
-          Remove
-        </Button>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field
-          id={`${prefix}-id`}
-          label="Card id"
-          value={card.id}
-          error={issues.at([...at, "id"])}
-          isDisabled={isBusy}
-          onChange={(id) => update({ id })}
-        />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${prefix}-layout`}>Layout</Label>
-          <SelectMenu
-            value={card.layout}
-            disabled={isBusy}
-            onValueChange={(value) => {
-              const layout = optionValue(EXPLAINER_LAYOUTS, value, card.layout);
-              update({ layout, visual: visualForLayout(layout, card.visual) });
-            }}
+    <FormSection
+      title={`Card ${index + 1}`}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={isBusy || index === 0}
+            aria-label={`Move card ${index + 1} up`}
+            onClick={() => onMove(-1)}
           >
-            <SelectMenuTrigger id={`${prefix}-layout`} size="sm" />
-            <SelectMenuContent>
-              {EXPLAINER_LAYOUTS.map((layout) => (
-                <SelectMenuItem key={layout} value={layout}>
-                  {LAYOUT_LABELS[layout]}
-                </SelectMenuItem>
-              ))}
-            </SelectMenuContent>
-          </SelectMenu>
+            Move up
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={isBusy || index === count - 1}
+            aria-label={`Move card ${index + 1} down`}
+            onClick={() => onMove(1)}
+          >
+            Move down
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={isBusy || count <= EXPLAINER_CARD_BOUNDS.min}
+            aria-label={`Remove card ${index + 1}`}
+            onClick={onRemove}
+          >
+            Remove
+          </Button>
         </div>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${prefix}-layout`}>Layout</Label>
+        <SelectMenu
+          value={card.layout}
+          disabled={isBusy}
+          onValueChange={(value) => {
+            const layout = optionValue(EXPLAINER_LAYOUTS, value, card.layout);
+            update({ layout, visual: visualForLayout(layout, card.visual) });
+          }}
+        >
+          <SelectMenuTrigger id={`${prefix}-layout`} size="sm" />
+          <SelectMenuContent>
+            {EXPLAINER_LAYOUTS.map((layout) => (
+              <SelectMenuItem key={layout} value={layout}>
+                {LAYOUT_LABELS[layout]}
+              </SelectMenuItem>
+            ))}
+          </SelectMenuContent>
+        </SelectMenu>
       </div>
 
-      {LOCALES.map((locale) => (
-        <div
-          key={locale}
-          className="flex flex-col gap-3 rounded-(--radius) bg-muted/40 p-3"
-        >
-          <Field
-            id={`${prefix}-title-${locale}`}
-            label={`Title (${LOCALE_LABELS[locale]})`}
-            value={card.title[locale]}
-            error={issues.at([...at, "title", locale])}
-            isDisabled={isBusy}
-            onChange={(value) =>
-              update({ title: { ...card.title, [locale]: value } })
-            }
-          />
-          <BodyField
-            id={`${prefix}-body-${locale}`}
-            locale={locale}
-            value={card.body[locale]}
-            error={issues.at([...at, "body", locale])}
-            isDisabled={isBusy}
-            onChange={(value) => onChange(withBody(card, locale, value))}
-          />
-          <Field
-            id={`${prefix}-key-term-${locale}`}
-            label={`Word to know, optional (${LOCALE_LABELS[locale]})`}
-            value={card.keyTerm[locale]}
-            error={issues.at([...at, "keyTerm", locale])}
-            isDisabled={isBusy}
-            onChange={(value) =>
-              update({ keyTerm: { ...card.keyTerm, [locale]: value } })
-            }
-          />
-          <MediaPicker
-            id={`${prefix}-narration-${locale}`}
-            label={`Narration, optional (${LOCALE_LABELS[locale]})`}
-            kind="audio"
-            language={locale}
-            value={card.narrationUrl[locale]}
-            isDisabled={isBusy}
-            error={issues.under([...at, "narration", locale])}
-            onChange={(asset) =>
-              onChange(withNarrationUrl(card, locale, asset?.url ?? ""))
-            }
-          />
-        </div>
-      ))}
+      <LocalePair>
+        {LOCALES.map((locale) => (
+          <div key={locale} className="flex min-w-0 flex-col gap-3">
+            <Field
+              id={`${prefix}-title-${locale}`}
+              label={`Title (${LOCALE_LABELS[locale]})`}
+              value={card.title[locale]}
+              error={issues.at([...at, "title", locale])}
+              isDisabled={isBusy}
+              onChange={(value) =>
+                update({ title: { ...card.title, [locale]: value } })
+              }
+            />
+            <BodyField
+              id={`${prefix}-body-${locale}`}
+              locale={locale}
+              value={card.body[locale]}
+              error={issues.at([...at, "body", locale])}
+              isDisabled={isBusy}
+              onChange={(value) => onChange(withBody(card, locale, value))}
+            />
+            <Field
+              id={`${prefix}-key-term-${locale}`}
+              label={`Word to know, optional (${LOCALE_LABELS[locale]})`}
+              value={card.keyTerm[locale]}
+              error={issues.at([...at, "keyTerm", locale])}
+              isDisabled={isBusy}
+              onChange={(value) =>
+                update({ keyTerm: { ...card.keyTerm, [locale]: value } })
+              }
+            />
+          </div>
+        ))}
+      </LocalePair>
       {issues.at([...at, "keyTerm"]) ? (
         <p role="alert" className="text-destructive text-xs">
           {issues.at([...at, "keyTerm"])}
@@ -406,7 +403,46 @@ function CardFields({
           {issues.at([...at, "image"]) ?? issues.at([...at, "diagram"])}
         </p>
       ) : null}
-    </fieldset>
+
+      <FormDisclosure
+        title="Narration and card id"
+        isInitiallyOpen={LOCALES.some(
+          (locale) => card.narrationUrl[locale] !== "",
+        )}
+        hasError={
+          issues.at([...at, "id"]) !== undefined ||
+          issues.under([...at, "narration"]) !== undefined
+        }
+      >
+        <LocalePair>
+          {LOCALES.map((locale) => (
+            <MediaPicker
+              key={locale}
+              id={`${prefix}-narration-${locale}`}
+              label={`Narration (${LOCALE_LABELS[locale]})`}
+              kind="audio"
+              language={locale}
+              value={card.narrationUrl[locale]}
+              isDisabled={isBusy}
+              error={issues.under([...at, "narration", locale])}
+              onChange={(asset) =>
+                onChange(withNarrationUrl(card, locale, asset?.url ?? ""))
+              }
+            />
+          ))}
+        </LocalePair>
+        <Field
+          id={`${prefix}-id`}
+          label="Card id"
+          value={card.id}
+          error={issues.at([...at, "id"])}
+          isDisabled={isBusy}
+          onChange={(id) => update({ id })}
+        />
+      </FormDisclosure>
+
+      {preview}
+    </FormSection>
   );
 }
 
@@ -489,19 +525,22 @@ function ImageFields({
         error={issues.under([...path, "url"])}
         onChange={(asset) => onUrl(asset?.url ?? "")}
       />
-      {LOCALES.map((locale) => (
-        <Field
-          key={locale}
-          id={`${id}-alt-${locale}`}
-          label={`Picture description (${LOCALE_LABELS[locale]})`}
-          value={alt[locale]}
-          error={
-            issues.at([...path, "alt", locale]) ?? issues.at([...path, "alt"])
-          }
-          isDisabled={isBusy}
-          onChange={(value) => onAlt({ ...alt, [locale]: value })}
-        />
-      ))}
+      <LocalePair>
+        {" "}
+        {LOCALES.map((locale) => (
+          <Field
+            key={locale}
+            id={`${id}-alt-${locale}`}
+            label={`Picture description (${LOCALE_LABELS[locale]})`}
+            value={alt[locale]}
+            error={
+              issues.at([...path, "alt", locale]) ?? issues.at([...path, "alt"])
+            }
+            isDisabled={isBusy}
+            onChange={(value) => onAlt({ ...alt, [locale]: value })}
+          />
+        ))}
+      </LocalePair>
     </div>
   );
 }
@@ -748,19 +787,22 @@ function DiagramFields({
         </>
       ) : null}
 
-      {LOCALES.map((locale) => (
-        <Field
-          key={locale}
-          id={`${id}-caption-${locale}`}
-          label={`Caption read to screen readers, optional (${LOCALE_LABELS[locale]})`}
-          value={draft.caption[locale]}
-          error={issues.at([...path, "caption", locale])}
-          isDisabled={isBusy}
-          onChange={(value) =>
-            update({ caption: { ...draft.caption, [locale]: value } })
-          }
-        />
-      ))}
+      <LocalePair>
+        {" "}
+        {LOCALES.map((locale) => (
+          <Field
+            key={locale}
+            id={`${id}-caption-${locale}`}
+            label={`Caption read to screen readers, optional (${LOCALE_LABELS[locale]})`}
+            value={draft.caption[locale]}
+            error={issues.at([...path, "caption", locale])}
+            isDisabled={isBusy}
+            onChange={(value) =>
+              update({ caption: { ...draft.caption, [locale]: value } })
+            }
+          />
+        ))}
+      </LocalePair>
 
       {issues.at([...path]) ? (
         <p role="alert" className="text-destructive text-xs">

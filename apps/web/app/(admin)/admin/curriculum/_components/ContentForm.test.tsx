@@ -70,7 +70,7 @@ describe("ContentForm", () => {
     );
   });
 
-  it("switches to the offending locale so the field is reachable", () => {
+  it("moves to the field that is missing", () => {
     renderForm();
 
     fill("Slug", "letters");
@@ -79,11 +79,7 @@ describe("ContentForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Class 2" }));
     submit();
 
-    expect(screen.getByRole("button", { name: "Bangla" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByLabelText("Name a child sees (Bangla)")).toBeVisible();
+    expect(screen.getByLabelText("Name a child sees (Bangla)")).toHaveFocus();
   });
 
   it("submits both locales once each is filled", () => {

@@ -47,6 +47,8 @@ const dialogContentVariants = cva(
         default: "max-w-lg",
         sm: "max-w-sm",
         lg: "max-w-2xl",
+        // A form beside its live preview.
+        xl: "max-w-6xl",
       },
     },
     defaultVariants: { size: "default" },
