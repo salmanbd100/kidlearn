@@ -167,6 +167,7 @@ Detailed specs live in `document/`:
 
 - [`project-requirement-details.md`](document/project-requirement-details.md) — full functional + non-functional requirements
 - [`case-study.md`](document/case-study.md) — the problem, the decisions and the engineering, in one read
+- [`content-plan.md`](document/content-plan.md) — which textbook lessons to make, in order, and the style they follow
 - [`content-authoring-playbook.md`](document/content-authoring-playbook.md) — how lessons are written locally and sent to production
 - [`design.md`](document/design.md) — UI/UX design decisions
 - [`database-design.md`](document/database-design.md) — full data model

@@ -40,7 +40,8 @@ It should still be friendly. Calm does not mean sad or grown-up: round corners, 
 **Lesson cards.** The picture shows what that card's text says and nothing from a later card. Pictures in one lesson
 share one accent and one drawing style, so the child sees a sequence.
 
-**Activities.** Every item the same size, line and background, each recognisable at about 100px. In a match or a sort,
+**Activities.** Every item the same size, line and background. The card is about 100px, but in a drag activity the picture
+on it is only 40px on a phone: one object, filling the frame, on white. In a match or a sort,
 the pictures differ by what they show, not by how they are drawn.
 
 **Quizzes.**
@@ -58,6 +59,8 @@ one accent for the main character and the same character drawn the same way on e
 
 ## When a picture has to be made
 
+For a textbook lesson, draw it with the kit in `content/drafts/pictures/` ([`textbook-lessons.md`](textbook-lessons.md) step 3).
+
 `content:load` needs a real file or a media-library URL. If there is none, tell the owner what to draw, with a brief they
 can hand to an illustrator or an image tool:
 
@@ -72,5 +75,7 @@ can hand to an illustrator or an image tool:
 
 - Cover the text: does the picture still say the idea?
 - Count the colours besides ink and white: one, or a reason for two.
-- Shrink it to 130px wide: still clear?
+- Shrink it to 130px wide (40px for a drag item): still clear?
+- Is anything cropped at the edge?
+- Could a child take any object for something else in the question? A cup on a saucer also shows a plate.
 - Remove one thing. If nothing is lost, leave it out.

@@ -42,6 +42,7 @@ Learning content is written locally, then sent to production (`document/content-
 `create-content` skill to write it):
 
 ```bash
+node .claude/skills/create-content/status.mjs   # what is made and what is next (document/content-plan.md)
 pnpm content:load content/drafts/<slug>.json   # check a lesson or story file, save it as a local draft
 pnpm content:push                              # preview what production would get
 pnpm content:push --apply                      # send it — the owner runs this, never Claude
