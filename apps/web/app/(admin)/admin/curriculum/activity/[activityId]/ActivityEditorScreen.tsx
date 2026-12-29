@@ -134,6 +134,7 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
 
       <TransitionButtons
         status={activity.status}
+        itemLabel="this activity"
         isBusy={isBusy}
         onTransition={(hops) => void handleTransition(hops)}
       />

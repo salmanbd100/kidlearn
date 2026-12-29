@@ -1,5 +1,5 @@
 import type { ContentStatusValue } from "@kidlearn/types";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TransitionButtons } from "./TransitionButtons";
 
@@ -8,6 +8,7 @@ function renderFor(status: ContentStatusValue) {
   render(
     <TransitionButtons
       status={status}
+      itemLabel="“Plants”"
       isBusy={false}
       onTransition={onTransition}
     />,
@@ -53,6 +54,7 @@ describe("TransitionButtons", () => {
       const { unmount } = render(
         <TransitionButtons
           status={status}
+          itemLabel="“Plants”"
           isBusy={false}
           onTransition={vi.fn()}
         />,
@@ -93,8 +95,30 @@ describe("TransitionButtons", () => {
     expect(onTransition).toHaveBeenCalledWith(["approved", "published"]);
   });
 
+  it("archives only once the dialog is confirmed", () => {
+    const onTransition = renderFor("published");
+
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Archive “Plants”?",
+    });
+    expect(dialog).toHaveTextContent("Children stop seeing it straight away");
+    expect(onTransition).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
+    expect(onTransition).toHaveBeenCalledExactlyOnceWith(["archived"]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("disables every button while a transition is in flight", () => {
-    render(<TransitionButtons status="draft" isBusy onTransition={vi.fn()} />);
+    render(
+      <TransitionButtons
+        status="draft"
+        itemLabel="“Plants”"
+        isBusy
+        onTransition={vi.fn()}
+      />,
+    );
 
     for (const button of screen.getAllByRole("button")) {
       expect(button).toBeDisabled();

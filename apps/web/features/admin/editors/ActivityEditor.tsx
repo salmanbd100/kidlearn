@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from "react";
 import { ActivityEngine } from "@/features/activities/ActivityEngine";
 import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
 import { optionValue } from "@/features/admin/ui/select-option";
 import { MediaPicker } from "../media/MediaPicker";
 import {
@@ -541,15 +542,17 @@ function GuideDots({
         >
           Add dot
         </Button>
-        <Button
-          type="button"
+        <ConfirmButton
           size="sm"
           variant="ghost"
           disabled={isBusy || dots.length <= 2}
-          onClick={() => onChange(dots.slice(0, -1))}
+          title={`Remove guide dot ${dots.length}?`}
+          description="Its position is cleared from this form, and gone for good once you save the activity."
+          confirmLabel="Remove dot"
+          onConfirm={() => onChange(dots.slice(0, -1))}
         >
           Remove last
-        </Button>
+        </ConfirmButton>
       </div>
 
       {error ? (
@@ -675,15 +678,17 @@ function ItemList({
         >
           Add
         </Button>
-        <Button
-          type="button"
+        <ConfirmButton
           size="sm"
           variant="ghost"
           disabled={isBusy || items.length <= MINIMUM_ITEMS}
-          onClick={() => onChange(items.slice(0, -1))}
+          title={`Remove the last of “${legend}”?`}
+          description={`“${items.at(-1)?.label.en || items.at(-1)?.id}” and its picture and audio are cleared from this form, and gone for good once you save the activity.`}
+          confirmLabel="Remove"
+          onConfirm={() => onChange(items.slice(0, -1))}
         >
           Remove last
-        </Button>
+        </ConfirmButton>
       </div>
     </Fieldset>
   );

@@ -359,6 +359,7 @@ export function CurriculumScreen() {
 
           <TransitionButtons
             status={selected.row.status}
+            itemLabel={`“${selected.label}”`}
             isBusy={isBusy}
             onTransition={(hops) =>
               void handleTransition(selected.resource, selected.row.id, hops)

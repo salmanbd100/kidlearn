@@ -29,6 +29,7 @@ import {
 import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { DIFFICULTY_LABELS } from "@/features/admin/ui/admin-labels";
+import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
 
@@ -159,6 +160,7 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
 
       <TransitionButtons
         status={quiz.status}
+        itemLabel={quiz.title ? `“${quiz.title}”` : "this quiz"}
         isBusy={isBusy}
         onTransition={(hops) => void runHops(hops)}
       />
@@ -223,12 +225,15 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
                 >
                   Edit
                 </Button>
-                <Button
-                  type="button"
+                <ConfirmButton
                   variant="ghost"
                   size="sm"
                   disabled={!isEditable || isBusy}
-                  onClick={() =>
+                  aria-label={`Remove question ${index + 1}`}
+                  title={`Remove question ${index + 1}?`}
+                  description={`“${question.definition.prompt.en}” is deleted from this quiz straight away, with its answers and hints. This cannot be undone.`}
+                  confirmLabel="Remove question"
+                  onConfirm={() =>
                     void run(
                       () => deleteQuestion(quizId, question.id),
                       "Question removed; the rest were renumbered.",
@@ -236,7 +241,7 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
                   }
                 >
                   Remove
-                </Button>
+                </ConfirmButton>
               </div>
             </li>
           ))}

@@ -27,6 +27,7 @@ import {
   DIFFICULTY_LABELS,
   LOCALE_LABELS,
 } from "@/features/admin/ui/admin-labels";
+import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
 import { FormDisclosure } from "@/features/admin/ui/FormDisclosure";
 import { FormFooter } from "@/features/admin/ui/FormFooter";
 import { FormSection, LocalePair } from "@/features/admin/ui/FormSection";
@@ -660,17 +661,23 @@ function OptionList({
                   <span id={`${prefix}-correct`}>Correct answer</span>
                 </label>
               ) : null}
-              <Button
-                type="button"
+              <ConfirmButton
                 size="sm"
                 variant="ghost"
                 className="ml-auto"
                 disabled={isBusy || options.length <= MINIMUM_OPTIONS[format]}
                 aria-label={`Remove ${noun.toLowerCase()} ${index + 1} from ${title.toLowerCase()}`}
-                onClick={() => onRemove(option)}
+                title={`Remove ${name.toLowerCase()} from ${title.toLowerCase()}?`}
+                description={`${
+                  isCorrect
+                    ? "This is the correct answer, so you will have to mark another one. "
+                    : ""
+                }Its text, picture and audio are cleared from this form, and gone for good once you save the question.`}
+                confirmLabel={`Remove ${noun.toLowerCase()}`}
+                onConfirm={() => onRemove(option)}
               >
                 <Trash2 aria-hidden="true" />
-              </Button>
+              </ConfirmButton>
             </div>
 
             <LocalePair>

@@ -105,6 +105,7 @@ export function StatusSimulator() {
 
           <TransitionButtons
             status={status}
+            itemLabel="this example"
             isBusy={false}
             onTransition={(hops) =>
               setHistory((current) => [...current, ...hops])

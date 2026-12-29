@@ -203,6 +203,10 @@ describe("QuizQuestionEditor", () => {
         name: `Remove answer ${marked} from answers`,
       }),
     );
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "This is the correct answer",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove answer" }));
 
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio).not.toBeChecked();

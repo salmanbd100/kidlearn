@@ -23,6 +23,7 @@ import {
 import { useState } from "react";
 import { AdminFilterChip } from "@/features/admin/ui/AdminFilterChip";
 import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
+import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
 import { FormDisclosure } from "@/features/admin/ui/FormDisclosure";
 import { FormSection, LocalePair } from "@/features/admin/ui/FormSection";
 import { optionValue } from "@/features/admin/ui/select-option";
@@ -154,15 +155,17 @@ export function ExplainerEditor({
         >
           Add card
         </Button>
-        <Button
-          type="button"
+        <ConfirmButton
           size="sm"
           variant="ghost"
           disabled={isBusy}
-          onClick={() => onChange([])}
+          title={`Remove all ${cards.length} cards?`}
+          description="Their text, pictures and narration are cleared from this form, and gone for good once you save the lesson. A lesson cannot be published without explainer cards."
+          confirmLabel="Remove all cards"
+          onConfirm={() => onChange([])}
         >
           Remove all cards
-        </Button>
+        </ConfirmButton>
       </div>
 
       {issues.unplaced.length > 0 ? (
@@ -280,16 +283,18 @@ function CardFields({
           >
             Move down
           </Button>
-          <Button
-            type="button"
+          <ConfirmButton
             size="sm"
             variant="ghost"
             disabled={isBusy || count <= EXPLAINER_CARD_BOUNDS.min}
             aria-label={`Remove card ${index + 1}`}
-            onClick={onRemove}
+            title={`Remove card ${index + 1}?`}
+            description="Its text, picture and narration in both languages are cleared from this form, and gone for good once you save the lesson."
+            confirmLabel="Remove card"
+            onConfirm={onRemove}
           >
             Remove
-          </Button>
+          </ConfirmButton>
         </div>
       }
     >
@@ -839,15 +844,17 @@ function ListButtons({
       >
         Add {noun}
       </Button>
-      <Button
-        type="button"
+      <ConfirmButton
         size="sm"
         variant="ghost"
         disabled={isBusy || !canRemove}
-        onClick={onRemove}
+        title={`Remove the last ${noun}?`}
+        description={`What you entered for that ${noun} is cleared from this form, and gone for good once you save the lesson.`}
+        confirmLabel={`Remove ${noun}`}
+        onConfirm={onRemove}
       >
         Remove last {noun}
-      </Button>
+      </ConfirmButton>
     </div>
   );
 }

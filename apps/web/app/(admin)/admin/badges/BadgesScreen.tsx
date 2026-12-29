@@ -247,6 +247,7 @@ export function BadgesScreen() {
 
           <TransitionButtons
             status={selected.status}
+            itemLabel={`“${selected.name}”`}
             isBusy={isBusy}
             onTransition={(hops) => void handleTransition(selected.id, hops)}
           />

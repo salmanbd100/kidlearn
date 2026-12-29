@@ -239,6 +239,7 @@ function StoryDetail({
 
       <TransitionButtons
         status={story.status}
+        itemLabel={`“${story.translations.en}”`}
         isBusy={isBusy}
         onTransition={onTransition}
       />

@@ -409,6 +409,12 @@ apps/web/
 - A component's public API is **props**, not class overrides. Expose `variant`/`size`/`tone`;
   don't make callers pass long `className` strings to restyle.
 
+### Removing, deleting and archiving
+
+- Every remove, delete and archive asks first, in a dialog that names the thing, says what is
+  lost and whether it can be undone, and puts focus on Cancel. In the CMS use `ConfirmButton`
+  (`apps/web/features/admin/ui/`). Deleting a child or a parent account also asks for typed text.
+
 ### Explainer card (spec 44)
 
 Lesson step 2, **Explain**, is 3–6 explainer cards (FR-LSN-02) — the replacement for the lesson
