@@ -4,6 +4,7 @@ import {
   GradeLevelSchema,
   PaletteSchema,
   STORY_PAGE_BOUNDS,
+  StoryQuizSchema,
   SubjectIconSchema,
 } from "@kidlearn/types";
 import { z } from "zod";
@@ -135,6 +136,8 @@ export const StoryCreateSchema = z
     moral: storyText(500),
     /** In reading order. A short draft may be saved; publishing asks for `STORY_PAGE_BOUNDS.min`. */
     pages: z.array(StoryPageCreateSchema).min(1).max(STORY_PAGE_BOUNDS.max),
+    /** The whole quiz, in the order asked. An empty list removes it. */
+    quiz: StoryQuizSchema.optional(),
   })
   .strict();
 

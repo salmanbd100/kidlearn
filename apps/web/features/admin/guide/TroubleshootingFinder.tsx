@@ -44,8 +44,8 @@ const PROBLEMS: Problem[] = [
   },
   {
     symptom: "UNREGISTERED_ASSET when publishing",
-    meaning: "The content links to a file that is not in the media library.",
-    fix: "Upload it in Media, then pick it in the editor.",
+    meaning: "The content links to a file that was never uploaded here.",
+    fix: "Upload it again in the field that uses it.",
   },
   {
     symptom: "EXPLAINER_REQUIRED when publishing",

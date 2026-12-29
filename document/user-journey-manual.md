@@ -35,7 +35,7 @@
 6. [Admin journey](#6-admin-journey)
    - 6.1 [Login & workspace](#61-login--workspace)
    - 6.2 [Building the curriculum](#62-building-the-curriculum)
-   - 6.3 [Media & content editors](#63-media--content-editors)
+   - 6.3 [Pictures, audio & content editors](#63-pictures-audio--content-editors)
    - 6.4 [Writing content](#64-writing-content)
    - 6.5 [Reviewing — the human gate](#65-reviewing--the-human-gate)
    - 6.6 [Publishing lifecycle](#66-publishing-lifecycle)
@@ -379,12 +379,16 @@ flowchart TD
     Nav -->|Next / swipe| Page
     Nav -->|Auto-advance ON| Page
     Nav -->|last page| Finish["🎬 Finish screen:<br/>moral read aloud<br/>+1⭐ +5🪙 (first read only)"]
+    Finish --> Quiz["❓ 'Answer questions'<br/>3–5 questions about the story<br/>practice only"]
+    Quiz --> Lib
     Finish --> Again[📕 'Read again' — free, unlimited]
     Finish --> Back[📚 'More stories']
     Again --> Reader
 ```
 
 - **Reading earns a small reward once** (1 star + 5 coins on first completion); 🎈 **replays are unlimited and free**, encouraging the re-reading that builds fluency.
+- **The quiz asks what the story said and what it teaches** (FR-STORY-10). Answers are not recorded and earn nothing, so a wrong one costs nothing. A story without questions goes straight back to the library.
+- **Turning a page makes no sound**, so nothing interrupts the reading.
 - **Orientation:** portrait = illustration on top, text below; landscape = illustration left, text + controls right.
 - **Auto-advance** turns each page ~1.5s after narration ends; manual navigation cancels it. It was on by default for pre-readers; for ages 6–10 it follows the read-aloud preference — on for a child with read-aloud on, **off** otherwise (FR-PROF-08, spec 43). Narration plays on demand, automatically when read-aloud is on (FR-STORY-02).
 
@@ -567,7 +571,7 @@ The admin is the **content factory and the safety gate**. Their interface is a p
 ```mermaid
 flowchart TD
     Login["🔐 Admin sign-in dialog on /<br/>email + password"] --> CMS["CMS workspace /admin<br/>(sidebar nav)"]
-    CMS --> Content["Content<br/>📚 Curriculum · 📖 Stories · 🖼️ Media · 🏅 Badges"]
+    CMS --> Content["Content<br/>📚 Curriculum · 📖 Stories · 🏅 Badges"]
     CMS --> Insights["Insights<br/>📊 Analytics · 👪 Parents"]
     CMS --> Help["Help<br/>📘 Curriculum guide"]
 ```
@@ -575,7 +579,7 @@ flowchart TD
 ### 6.1 Login & workspace
 
 - **Admin sign-in** — a dialog on the homepage (`/?signin=admin`, opened by the *Admin sign-in* link), plain email + password (no signup, no password reset link at MVP). `/admin/login` only redirects to it; a signed-out visit to any `/admin/*` page lands on it, and so does signing out. Admins are seeded internally; parent Google accounts are rejected from admin routes, and vice-versa.
-- **Workspace** — a fixed left sidebar (collapses to a scrolling top bar under 768px) with seven sections in three groups, each at `/admin/<section>`.
+- **Workspace** — a fixed left sidebar (collapses to a scrolling top bar under 768px) with six sections in three groups, each at `/admin/<section>`.
 - **Analytics** — four platform totals, then a table for each class showing, per subject, how many children have started, how many lessons are done, the share of the class's lessons that is, and the average quiz score. Totals only; no child is named, and nothing is shown for a class of fewer than five children, a subject fewer than five have started, or an average of fewer than five children's scores. A child is counted once their parent accepts the current permission text.
 - **Parents** — every parent, newest first, with name, email, joining date and their children's first names and classes. The search box matches any of those names or the email. Until a parent accepts the current permission text, their row says how many children they have and no more.
 
@@ -593,14 +597,14 @@ flowchart LR
 
 Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44). Shared fields: class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. The weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
 
-### 6.3 Media & content editors
+### 6.3 Pictures, audio & content editors
 
 ```mermaid
 flowchart TD
-    Media["🖼️ Media library"] --> Up["Upload (audio/image)"]
+    Field["🖼️ Picture or audio field in any form:<br/>explainer card · story cover and page · quiz ·<br/>activity · subject character · badge icon"] --> Up["Choose or drop a file<br/>→ preview shows at once"]
     Up --> Cloud["Direct upload to Cloudinary<br/>(bytes bypass our server)"]
-    Cloud --> Register[Register asset → appears in grid]
-    Register --> Attach["Attach to: explainer-card image ·<br/>story illustration · quiz audio/image ·<br/>subject character · badge icon"]
+    Cloud --> Register[Registered and set on the field]
+    Field --> Earlier["Use an earlier one"] --> Register
 
     Editors["Content editors<br/>/admin/curriculum/quiz/:id · /activity/:id"] --> QE["Quiz question editor<br/>format → fields → LIVE validation<br/>→ live preview (real renderer)"]
     Editors --> AE["Activity editor<br/>type → fields → live preview"]
@@ -608,7 +612,8 @@ flowchart TD
     Editors --> BE["Badge editor<br/>name · icon · rule type + params"]
 ```
 
-- **Media upload** goes **directly to Cloudinary** — only the resulting URL/metadata is registered in the database. Video upload is removed with the lesson video (FR-CMS-02, spec 44); audio and images remain.
+- **There is no separate media section.** A file is uploaded in the form where it is used, and the form cannot be saved until the upload ends. "Use an earlier one" offers what was uploaded before.
+- **Uploads** go **directly to Cloudinary** — only the resulting URL/metadata is registered in the database. Video upload is removed with the lesson video (FR-CMS-02, spec 44); audio and images remain.
 - **Editors** validate against shared Zod schemas in real time and show a **live preview using the exact component the child will see** — what the admin builds is what the child gets.
 
 ### 6.4 Writing content

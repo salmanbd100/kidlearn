@@ -12,6 +12,18 @@ import { createSignedInAdmin } from "../../../shared/testing/factories.js";
 
 const BASE = "/api/admin/content/stories";
 
+const QUESTION = {
+  schemaVersion: 1,
+  type: "mcq",
+  prompt: { en: "What did he share?", bn: "সে কী ভাগ করল?" },
+  options: [
+    { id: "option-1", text: { en: "A mango", bn: "আম" } },
+    { id: "option-2", text: { en: "A nest", bn: "বাসা" } },
+    { id: "option-3", text: { en: "A leaf", bn: "পাতা" } },
+  ],
+  correctOptionId: "option-1",
+};
+
 async function createStory(slug: string) {
   return prisma.story.create({
     data: {
@@ -128,6 +140,59 @@ describe("the admin story endpoints", () => {
     expect(published.body.data.status).toBe("published");
     expect((await move("published")).status).toBe(409);
     expect((await move("draft")).body.data.status).toBe("draft");
+  });
+
+  it("saves a quiz, replaces it whole and empties it", async () => {
+    const story = await createStory("kind-crow");
+    const save = (quiz: unknown) =>
+      request(app).patch(`${BASE}/${story.id}`).send({ quiz });
+
+    const saved = await save([QUESTION]);
+    assertContract(
+      AdminStoryResponseSchema,
+      saved.body,
+      "PATCH /api/admin/content/stories/{id}",
+    );
+    expect(saved.body.data.quiz).toEqual([QUESTION]);
+    expect(saved.body.data.pages).toHaveLength(2);
+
+    expect((await save([{ ...QUESTION, options: [] }])).status).toBe(400);
+    expect((await save(Array(6).fill(QUESTION))).status).toBe(400);
+    expect((await save([])).body.data.quiz).toEqual([]);
+  });
+
+  it("refuses to publish a quiz picture the library does not hold", async () => {
+    const story = await createStory("kind-crow");
+    await prisma.storyPage.createMany({
+      data: [3, 4, 5, 6].map((sortOrder) => ({ storyId: story.id, sortOrder })),
+    });
+    const url = "https://example.com/crow.png";
+    const [first, ...rest] = QUESTION.options;
+    await prisma.story.update({
+      where: { id: story.id },
+      data: {
+        quiz: [
+          {
+            ...QUESTION,
+            options: [{ ...first, image: { kind: "image", url } }, ...rest],
+          },
+        ],
+      },
+    });
+    const publish = () =>
+      request(app)
+        .post(`${BASE}/${story.id}/transition`)
+        .send({ to: "published" });
+
+    const refused = await publish();
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.details).toMatchObject({
+      code: "UNREGISTERED_ASSET",
+      urls: [url],
+    });
+
+    await prisma.mediaAsset.create({ data: { url, kind: "image" } });
+    expect((await publish()).status).toBe(200);
   });
 
   it("answers 404 for a story that does not exist", async () => {

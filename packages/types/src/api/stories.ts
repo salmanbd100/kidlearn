@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { NarrationTimingsSchema } from "../domain/narration.js";
 import { LocaleSchema } from "../primitives.js";
+import { QuizQuestionSchema } from "../quiz/schemas.js";
 import { ok } from "./envelope.js";
 
 /** `/api/content/stories` — the Story Library read API (FR-STORY-01, 04, 05, 08). */
@@ -72,6 +73,10 @@ export const StoryDetailSchema = z
     locale: LocaleSchema,
     /** Ordered by `pageNumber`, ascending. */
     pages: z.array(StoryPageSchema),
+    /** Asked after the last page, in order. Empty when the story has no quiz. */
+    quiz: z.array(
+      z.object({ id: z.string(), definition: QuizQuestionSchema }).strict(),
+    ),
     completed: z.boolean(),
   })
   .strict();

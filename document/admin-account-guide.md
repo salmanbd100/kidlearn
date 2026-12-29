@@ -139,7 +139,7 @@ An admin session lasts **12 hours** from sign-in and is not extended by activity
 ### 4.1 The workspace
 
 Signing in lands you on **Analytics**. The sidebar has **Curriculum**,
-**Stories**, **Media**, **Badges**, **Analytics**, **Parents** and the **Curriculum guide** (`/admin/guide`). Read the guide before you create content.
+**Stories**, **Badges**, **Analytics**, **Parents** and the **Curriculum guide** (`/admin/guide`). Read the guide before you create content.
 
 ### 4.2 The one rule behind every screen
 
@@ -157,7 +157,7 @@ coins they earned stay. To hide something for a while, use **Back to draft** ins
 ### 4.3 Flow A — authoring by hand
 
 Create a Subject, then a Topic, then a Lesson. Fill in the English and Bangla
-tabs, attach media, build the activity and quiz (each with a live preview), then
+tabs, upload each picture where the form asks for it, build the activity and quiz (each with a live preview), then
 publish.
 
 ### 4.4 Flow B — reviewing content written with Claude Code
@@ -167,8 +167,8 @@ arrive as drafts: read them, play them, and publish them there. The steps are in
 [content authoring playbook](./content-authoring-playbook.md). An edit made in the production CMS is overwritten by the
 next push of that item, so make it locally.
 
-A story can also be created or edited by hand under **Stories**, with the text in both languages and a picture for each
-page. It needs 6 to 8 pages before it can be published.
+A story can also be created or edited by hand under **Stories**, with the text in both languages, a picture for each
+page and a quiz for the end. It needs 6 to 8 pages before it can be published.
 
 ### 4.5 What an admin cannot do
 

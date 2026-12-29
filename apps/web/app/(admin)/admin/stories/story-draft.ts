@@ -1,4 +1,9 @@
-import type { AdminStory, GradeLevelValue, Locale } from "@kidlearn/types";
+import type {
+  AdminStory,
+  GradeLevelValue,
+  Locale,
+  QuizQuestionDefinition,
+} from "@kidlearn/types";
 
 export type LocalizedDraft = Record<Locale, string>;
 
@@ -12,6 +17,12 @@ export type PageDraft = {
   illustrationUrl: string;
 };
 
+export type QuestionItem = {
+  /** React key: a story's questions carry no ids. */
+  key: string;
+  definition: QuizQuestionDefinition;
+};
+
 export type StoryDraft = {
   slug: string;
   theme: string;
@@ -21,7 +32,23 @@ export type StoryDraft = {
   coverAssetId: string | null;
   coverUrl: string;
   pages: PageDraft[];
+  quiz: QuestionItem[];
 };
+
+let newQuestionCount = 0;
+
+/** `key` names the question replaced; without one, or with one that has gone, the question joins at the end. */
+export function withQuestion(
+  quiz: readonly QuestionItem[],
+  key: string | undefined,
+  definition: QuizQuestionDefinition,
+): QuestionItem[] {
+  if (quiz.some((one) => one.key === key)) {
+    return quiz.map((one) => (one.key === key ? { ...one, definition } : one));
+  }
+  newQuestionCount += 1;
+  return [...quiz, { key: `new-${newQuestionCount}`, definition }];
+}
 
 let newPageCount = 0;
 
@@ -46,6 +73,7 @@ export function draftFrom(existing: AdminStory | undefined): StoryDraft {
       coverAssetId: null,
       coverUrl: "",
       pages: [emptyPage()],
+      quiz: [],
     };
   }
   return {
@@ -62,6 +90,10 @@ export function draftFrom(existing: AdminStory | undefined): StoryDraft {
       text: page.text,
       illustrationAssetId: page.illustrationAssetId,
       illustrationUrl: page.illustrationUrl ?? "",
+    })),
+    quiz: existing.quiz.map((definition, index) => ({
+      key: `saved-${index}`,
+      definition,
     })),
   };
 }
@@ -102,5 +134,6 @@ export function storyBody(draft: StoryDraft) {
       illustrationAssetId: page.illustrationAssetId,
       text: page.text,
     })),
+    quiz: draft.quiz.map(({ definition }) => definition),
   };
 }

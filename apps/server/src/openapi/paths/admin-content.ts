@@ -370,6 +370,8 @@ const STORY_BODY_NOTES = [
   "`title`, `moral` and every page's `text` carry **both** locales. `coverAssetId` and `illustrationAssetId` are pictures already in the media library; `null` clears one.",
   "",
   "**`pages` is the whole book, in reading order**, 1 to 8 of them. A draft may be short, but publishing needs at least 6.",
+  "",
+  "`quiz` is the whole quiz asked after the last page, up to 5 questions in the quiz editor's format; an empty list removes it. Publishing is refused while a question links a picture or clip the media library does not hold (`UNREGISTERED_ASSET`).",
 ].join("\n");
 
 const STORY_ROUTES: RouteDoc[] = [

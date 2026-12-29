@@ -269,6 +269,7 @@ carries meaning alone.
 - **A wrong answer is a soft wooden note, never a buzzer.** There is no fail state to announce.
 - **Taps are automatic.** `TapSounds` in the `(student)` layout pops on every button. A control with a
   sound of its own (`ReadAloudButton`, a button that turns a page) passes `hasOwnSound`.
+- **Story pages turn silently.** Nothing plays over the child's reading; a lesson card still has its page-turn sound.
 - **Always silenceable.** `SoundToggle` on home, in the lesson header and in the story reader mutes both
   layers, and the choice is remembered on the device.
 - The clips come from `apps/web/scripts/generate-sound-effects.py`; tuned ones share C major because
@@ -508,7 +509,7 @@ Rules every diagram renderer follows:
 
 - **Icons:** [Lucide](https://lucide.dev) (ships with shadcn) for parent/UI. Consistent
   stroke width, sized via `size` prop, colored via `currentColor`.
-- **Kid illustrations & mascot:** uploaded through the media library or `content:load`;
+- **Kid illustrations & mascot:** uploaded in the CMS form that uses them, or by `content:load`;
   served optimised from Cloudinary.
 - **Illustration style for ages 6–10:** calm, clean and meaningful. One idea per picture, one to three large objects, a
   white or very pale background, an even dark outline, and **one soft accent colour** with its tint. A second accent only

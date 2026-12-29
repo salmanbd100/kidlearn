@@ -11,6 +11,7 @@ const SUBJECT: AdminSubject = {
   palette: { primary: "#2e7d32", secondary: "#a5d6a7" },
   icon: "bangla",
   mascotAssetId: null,
+  mascotImageUrl: null,
   sortOrder: 0,
   gradeLevels: ["CLASS_1"],
   translations: { en: "Bangla", bn: "বাংলা" },

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ExplainerSchema } from "../lesson/explainer.js";
+import { StoryQuizSchema } from "../quiz/story-quiz.js";
 import { GradeLevelSchema } from "./children.js";
 import { PaletteSchema, SubjectIconSchema } from "./content.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
@@ -68,6 +69,7 @@ export const AdminSubjectSchema = AuditFieldsSchema.extend({
   palette: PaletteSchema,
   icon: SubjectIconSchema,
   mascotAssetId: z.string().nullable(),
+  mascotImageUrl: z.string().nullable(),
   /**
    * Position among siblings, written only by `PATCH /subjects/reorder`; contiguous from 0 after one,
    * though a newer row may share the tail index until the next.
@@ -181,6 +183,8 @@ export const AdminStorySchema = AdminStorySummarySchema.extend({
       })
       .strict(),
   ),
+  /** Asked after the last page. Empty when the story has no quiz. */
+  quiz: StoryQuizSchema,
 }).strict();
 
 export type AdminStory = z.infer<typeof AdminStorySchema>;

@@ -40,6 +40,7 @@
     "notFound": "That story is having a rest.",
     "empty": "This story has no pages yet!",
     "finish": {
+      "quiz": "Answer questions",
       "title": "The End!",
       "earned": "You got {{stars}} and {{coins}}!",
       "readAgainReward": "You read it again — lovely!",

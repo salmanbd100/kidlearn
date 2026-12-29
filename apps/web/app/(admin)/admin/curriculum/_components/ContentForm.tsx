@@ -19,6 +19,7 @@ import {
 } from "@kidlearn/ui";
 import { type FormEvent, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
+import { MediaPicker } from "@/features/admin/media/MediaPicker";
 import {
   GRADE_LABELS,
   LOCALE_LABELS,
@@ -92,6 +93,11 @@ export function ContentForm({
     existing?.gradeLevels ?? [],
   );
   const [look, setLook] = useState(() => initialLook(existing));
+  const [character, setCharacter] = useState(() =>
+    existing !== undefined && "mascotAssetId" in existing
+      ? { id: existing.mascotAssetId, url: existing.mascotImageUrl ?? "" }
+      : { id: null, url: "" },
+  );
   const [fieldError, setFieldError] = useState<string>();
 
   const isEditing = existing !== undefined;
@@ -119,7 +125,9 @@ export function ContentForm({
       translations,
       ...(isEditing ? {} : { slug }),
       gradeLevels,
-      ...(resource === "subjects" ? look : {}),
+      ...(resource === "subjects"
+        ? { ...look, mascotAssetId: character.id }
+        : {}),
       ...(resource === "topics" && !isEditing ? { subjectId } : {}),
     };
 
@@ -209,6 +217,19 @@ export function ContentForm({
           )}
           onChange={setLook}
           isBusy={isBusy}
+        />
+      ) : null}
+
+      {resource === "subjects" ? (
+        <MediaPicker
+          id="content-character"
+          label="Character in its lessons (optional)"
+          kind="image"
+          value={character.url}
+          isDisabled={isBusy}
+          onChange={(asset) =>
+            setCharacter({ id: asset?.id ?? null, url: asset?.url ?? "" })
+          }
         />
       ) : null}
 
@@ -316,8 +337,7 @@ function SubjectLookFields({
         </p>
       ) : null}
       <p className="text-muted-foreground text-xs">
-        The tile shows the banner on the subject's own page. The character in
-        its lessons is attached from the Media page.
+        The tile shows the banner on the subject's own page.
       </p>
 
       <p className="mt-2 font-medium text-foreground text-sm">

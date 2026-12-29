@@ -4,14 +4,21 @@ import {
   type Language,
   Prisma,
 } from "@kidlearn/db";
-import { LOCALES, STORY_PAGE_BOUNDS } from "@kidlearn/types";
+import {
+  LOCALES,
+  readQuizQuestion,
+  STORY_PAGE_BOUNDS,
+  type StoryQuiz,
+} from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
 import { asSlugConflict } from "../../../shared/utils/slug-conflict.js";
 import {
+  assertAssetsRegistered,
   assertEditable,
   assertTransition,
+  readUnregisteredUrls,
 } from "../../content/content-status.service.js";
 import type {
   StoryCreateBody,
@@ -44,6 +51,7 @@ export type AdminStoryDto = AdminStorySummaryDto & {
     illustrationUrl: string | null;
     text: Localized;
   }>;
+  quiz: StoryQuiz;
 };
 
 const summarySelect = {
@@ -63,6 +71,7 @@ const detailSelect = {
   ...summarySelect,
   coverAssetId: true,
   coverAsset: { select: { url: true } },
+  quiz: true,
   pages: {
     orderBy: { sortOrder: "asc" },
     select: {
@@ -129,7 +138,16 @@ export async function getStory(id: string): Promise<AdminStoryDto> {
       illustrationUrl: page.illustrationAsset?.url ?? null,
       text: localize(page.translations, ({ text }) => text),
     })),
+    quiz: readStoryQuiz(row.quiz),
   };
+}
+
+/** A question that no longer parses is left out, so one bad row does not lock the author out of the story. */
+function readStoryQuiz(stored: Prisma.JsonValue): StoryQuiz {
+  return (Array.isArray(stored) ? stored : []).flatMap((one) => {
+    const parsed = readQuizQuestion(one);
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 type Tx = Prisma.TransactionClient;
@@ -147,6 +165,7 @@ export async function createStory(
           theme: input.theme,
           gradeLevels: input.gradeLevels,
           coverAssetId: input.coverAssetId ?? null,
+          quiz: input.quiz,
           translations: {
             create: LOCALES.map((language) => ({
               language,
@@ -192,6 +211,7 @@ export async function updateStory(
             theme: input.theme,
             gradeLevels: input.gradeLevels,
             coverAssetId: input.coverAssetId,
+            quiz: input.quiz,
           },
         });
         if (title || moral) {
@@ -330,11 +350,20 @@ export async function transitionStory(
       async (tx) => {
         const current = await tx.story.findUnique({
           where: { id },
-          select: { status: true, _count: { select: { pages: true } } },
+          select: {
+            status: true,
+            quiz: true,
+            _count: { select: { pages: true } },
+          },
         });
         if (!current) throw ApiError.notFound("No such story");
         assertTransition(current.status, to);
-        if (to === "published") assertLongEnough(current._count.pages);
+        if (to === "published") {
+          assertLongEnough(current._count.pages);
+          assertAssetsRegistered(
+            await readUnregisteredUrls([current.quiz], tx),
+          );
+        }
         await tx.story.update({ where: { id }, data: { status: to } });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

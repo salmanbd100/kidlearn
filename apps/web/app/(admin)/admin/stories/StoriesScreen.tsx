@@ -419,6 +419,24 @@ function StoryDetail({
           </p>
         </div>
       ) : null}
+
+      <div className="flex flex-col gap-1 text-sm">
+        <h3 className="font-medium text-foreground">Quiz</h3>
+        {story.quiz.length === 0 ? (
+          <p className="text-muted-foreground">
+            No questions yet. Add some with Edit, so a child is asked about the
+            story after reading it.
+          </p>
+        ) : (
+          <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted-foreground">
+            {story.quiz.map(({ prompt }) => (
+              <li key={prompt.en}>
+                {prompt.en} <span lang="bn">{prompt.bn}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

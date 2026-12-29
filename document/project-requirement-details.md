@@ -227,6 +227,8 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-STORY-06 | Stories can be replayed unlimited times.                                                       | [MVP] |
 | FR-STORY-07 | Completing a story earns the child a small reward.                                             | [MVP] |
 | FR-STORY-08 | MVP launches with a starter library of **20 stories**.                                         | [MVP] |
+| FR-STORY-09 | Turning a story page makes no sound. Added 2026-12-30. | [MVP] |
+| FR-STORY-10 | After the last page the child can answer 3–5 questions about what the story said and what it teaches. It is practice: answers are not recorded and earn nothing. Added 2026-12-30. | [MVP] |
 
 ### 5.9 Gamification & Rewards (FR-GAM)
 
@@ -297,7 +299,7 @@ AI may help write content on the author's own computer; a person gates everythin
 | ID        | Requirement                                                                                                                                                                                                | Scope                                     |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | FR-CMS-01 | Admins manage all content in a dedicated content-management area (subjects, topics, lessons, stories, quizzes, badges).                                                                                    | [MVP]                                     |
-| FR-CMS-02 | Admins can upload audio and image files (stored on the media host, §9). Video upload was removed 2026-12-16. | [MVP] |
+| FR-CMS-02 | Admins can upload audio and image files (stored on the media host, §9) in the form where each is used, with a preview at once. There is no separate media section. Video upload was removed 2026-12-16. Revised 2026-12-30. | [MVP] |
 | FR-CMS-03 | Admins can write or edit quiz questions directly.                                                                                                                                                          | [MVP]                                     |
 | FR-CMS-04 | Admins can preview any lesson end-to-end before it goes live.                                                                                                                                              | [MVP]                                     |
 | ~~FR-CMS-05~~ | ~~AI review queue~~ **Retired 2026-12-29** (resolution 12). Drafts are reviewed in the ordinary editors. | ~~[MVP]~~ |

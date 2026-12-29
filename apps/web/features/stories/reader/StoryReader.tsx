@@ -26,7 +26,6 @@ import { activeSpanIndex } from "@/shared/components/kid/NarratedText";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { SoundToggle } from "@/shared/components/kid/SoundToggle";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
-import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { FinishScreen, type StoryFinishReward } from "./FinishScreen";
 import {
@@ -35,6 +34,7 @@ import {
   readerReducer,
 } from "./reader-machine";
 import { StoryPageView } from "./StoryPageView";
+import { StoryQuiz } from "./StoryQuiz";
 
 const AUTO_ADVANCE_HOLD_MS = 1500;
 
@@ -149,15 +149,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
   const [narrationStartedAt, setNarrationStartedAt] = useState(0);
   /** Set when the child asks for the story again, never cleared: the grant `completion` holds belongs to the reading that earned it, and it outranks a reply landing after the replay began. */
   const [isReplay, setIsReplay] = useState(false);
-
-  // On the page changing, not on a tap: a swipe, a button and hands-free reading all turn one.
-  const playEffect = useSoundEffect();
-  const previousPageIndex = useRef(state.pageIndex);
-  useEffect(() => {
-    if (previousPageIndex.current === state.pageIndex) return;
-    previousPageIndex.current = state.pageIndex;
-    playEffect("page");
-  }, [state.pageIndex, playEffect]);
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
 
   const storyId = story.id;
   const page = story.pages[state.pageIndex];
@@ -300,6 +292,19 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
     router.push("/stories");
   };
 
+  // `?? []`: the web can deploy minutes before the API, whose old answer has no quiz.
+  const questions = story.quiz ?? [];
+
+  if (isQuizOpen) {
+    return (
+      <StoryQuiz
+        storyId={storyId}
+        questions={questions}
+        onDone={backToLibrary}
+      />
+    );
+  }
+
   if (state.phase === "finished") {
     return (
       <FinishScreen
@@ -310,6 +315,14 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
           setIsReplay(true);
           act({ type: "READ_AGAIN" });
         }}
+        onStartQuiz={
+          questions.length === 0
+            ? undefined
+            : () => {
+                stop();
+                setIsQuizOpen(true);
+              }
+        }
         onMoreStories={backToLibrary}
       />
     );
@@ -380,6 +393,7 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         )}
       </main>
 
+      {/* `hasOwnSound` on the arrows only silences the tap: turning a page makes no sound. */}
       {/* The three controls sit in the thumb zone: back and next in the corners a hand rests on, "hear it again" between them (design.md §6). */}
       <nav className="flex items-center justify-between gap-4 px-6 pb-6 short:pb-2">
         {state.pageIndex === 0 ? (

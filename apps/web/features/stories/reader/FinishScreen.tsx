@@ -2,7 +2,7 @@
 
 import { LESSON_NAMESPACE, STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import type { StoryCompletionResponse } from "@kidlearn/types";
-import { BookOpen, Coins, RotateCcw, Star } from "lucide-react";
+import { BookOpen, CircleHelp, Coins, RotateCcw, Star } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
@@ -22,6 +22,8 @@ export interface FinishScreenProps {
   moral: string | null;
   moralAudioUrl: string | null;
   completion: StoryFinishReward | undefined;
+  /** Absent when the story has no quiz. */
+  onStartQuiz?: () => void;
   onReadAgain: () => void;
   onMoreStories: () => void;
 }
@@ -30,6 +32,7 @@ export function FinishScreen({
   moral,
   moralAudioUrl,
   completion,
+  onStartQuiz,
   onReadAgain,
   onMoreStories,
 }: FinishScreenProps) {
@@ -159,9 +162,20 @@ export function FinishScreen({
         </div>
       )}
 
-      <div className="flex w-full max-w-md flex-col items-stretch gap-4 landscape:max-w-2xl landscape:flex-row">
+      <div className="flex w-full max-w-md flex-col items-stretch gap-4 landscape:max-w-4xl landscape:flex-row landscape:justify-center">
+        {onStartQuiz === undefined ? null : (
+          <BigButton
+            size="lg"
+            isPulsing
+            icon={<CircleHelp aria-hidden="true" />}
+            onPress={onStartQuiz}
+          >
+            {t("reader.finish.quiz")}
+          </BigButton>
+        )}
         <BigButton
           size="lg"
+          variant={onStartQuiz === undefined ? undefined : "secondary"}
           icon={<RotateCcw aria-hidden="true" />}
           onPress={onReadAgain}
         >

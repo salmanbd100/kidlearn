@@ -380,6 +380,7 @@ erDiagram
         GradeLevel gradeLevels "array"
         string coverAssetId FK
         ContentStatus status
+        json quiz "0-5 questions"
     }
     StoryTranslation {
         string id PK
@@ -426,7 +427,7 @@ erDiagram
 | **QuizQuestion** | `quizId`, `format`, `definition Json`, `schemaVersion`, `sortOrder` | UK `(quizId, sortOrder)`, cascade on Quiz | 05 |
 | | `definition.difficulty`, `definition.hints` | **(spec 48)** optional payload fields within `schemaVersion` 1 — no column, no default written | 48 |
 | **QuizQuestionTranslation** | `questionId`, `language`, `audioAssetId?` | UK `(questionId, language)`, cascade on QuizQuestion | 05 |
-| **Story** | `slug UK`, `title`, `theme`, `gradeLevels[]`, `coverAssetId?`, `status` | — | 05 |
+| **Story** | `slug UK`, `title`, `theme`, `gradeLevels[]`, `coverAssetId?`, `status`, `quiz` JSONB (up to 5 `QuizQuestionDefinition`, `[]` for none; answers are not stored) | — | 05 |
 | **StoryTranslation** | `storyId`, `language`, `title`, `moral?`, `titleAudioAssetId?` | UK `(storyId, language)`, cascade on Story | 25 |
 | | `moralAudioAssetId?` | FK → MediaAsset — the moral read aloud on the finish screen | 26 |
 | **StoryPage** | `storyId`, `sortOrder`, `illustrationAssetId?` | UK `(storyId, sortOrder)`, cascade on Story | 05 |
@@ -651,6 +652,7 @@ The schema is built additively. This table explains *why* each migration exists;
 | 50 | `remove_ai_authoring` | Drops `AIGenerationJob`, `AIProviderCall`, `AdminAccessToken`, `CharacterSheet`, their enums, every `aiJobId`, `StoryPage.illustrationPrompt` and `WeeklyReport.aiNote`. Refuses to run while linked content still awaits AI review. Reverses rows 12–15, 29, 45–47 and 49. |
 | 54 | `subjects_replace_worlds` | `Subject` gains `palette`, `icon` and `mascotAssetId`, filled for the five seeded subjects; `World`, `WorldTranslation`, `Lesson.worldId` and `Story.worldId` are dropped. Refuses to run while a published lesson or story sits in a world that is not published, because dropping the world would show it. Reverses the world parts of rows 4, 11 and 22. |
 | — | `two_content_statuses` | `ContentStatus` keeps only `draft` and `published`; every other status becomes `draft`. |
+| — | `story_quiz` | `Story.quiz Json @default("[]")`. |
 
 > **Ordering note:** rows are numbered in the order this table grew, not the order Prisma applies them. Prisma applies migrations by the timestamp prefix of their directory names — `auth_profile_schema` (2026-06-17) runs before `curriculum_world_schema` (2026-07-03), which runs before `add_better_auth_tables` (2026-08-04). The **end state** is what the sections above describe.
 

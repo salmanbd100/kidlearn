@@ -89,10 +89,10 @@ const STEPS: ExampleStep[] = [
   },
   {
     title: "Add the voice",
-    where: "Media → Upload, then the lesson form or question editor",
+    where: "The question or activity editor → Narration → Upload",
     actions: [
       "Optional. Class 1 and 2 children are still learning to read, so audio in both languages helps them.",
-      "Record each line (a phone voice memo is fine), upload it as audio, and pick it for the right language.",
+      "Record each line (a phone voice memo is fine), and upload it in the field for the right language.",
     ],
   },
   {

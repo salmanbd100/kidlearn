@@ -92,13 +92,34 @@ export type UploadImage = (image: LocalImage) => Promise<string>;
 
 /** `overwrite: false` makes a repeat upload answer with the file already there. */
 export const uploadToCloudinary: UploadImage = async ({ path, publicId }) => {
-  const result = await cloudinary.uploader.upload(path, {
-    public_id: publicId,
-    resource_type: "image",
-    overwrite: false,
-  });
-  return result.secure_url;
+  try {
+    const result = await cloudinary.uploader.upload(path, {
+      public_id: publicId,
+      resource_type: "image",
+      overwrite: false,
+    });
+    return result.secure_url;
+  } catch (error) {
+    throw new Error(
+      `Cloudinary did not take ${path}: ${describeUploadError(error)}`,
+    );
+  }
 };
+
+/** The SDK rejects with a plain object, `{ message, http_code }`, sometimes inside `error`. */
+function describeUploadError(error: unknown): string {
+  if (typeof error !== "object" || error === null) return String(error);
+  const inner: unknown = Reflect.get(error, "error") ?? error;
+  const message: unknown =
+    typeof inner === "object" && inner !== null
+      ? Reflect.get(inner, "message")
+      : inner;
+  const reason = typeof message === "string" ? message : "no reason given";
+  // Cloudinary puts the reason for a 403 in a header the SDK drops.
+  return reason.includes("403")
+    ? `${reason}. The API key is not allowed to upload: give it permission to create assets in the Cloudinary console`
+    : reason;
+}
 
 /** Uploads what the media library does not already hold, and answers with the real URL for each stand-in. */
 export async function uploadImages(

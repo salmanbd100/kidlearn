@@ -2,6 +2,7 @@ import type { AdminStory, MediaAsset } from "@kidlearn/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaPickerProps } from "@/features/admin/media/MediaPicker";
+import { Providers } from "@/shared/components/Providers";
 
 const PICTURE = {
   id: "cccccccc-0000-4000-8000-000000000001",
@@ -53,6 +54,18 @@ const STORY: AdminStory = {
       text: { en: "Crab has a shell.", bn: "কাঁকড়ার একটি খোলস আছে।" },
     },
   ],
+  quiz: [],
+};
+
+const QUESTION: AdminStory["quiz"][number] = {
+  schemaVersion: 1,
+  type: "mcq",
+  prompt: { en: "Who shared?", bn: "কে ভাগ করল?" },
+  options: ["crab", "fish", "crow"].map((id) => ({
+    id,
+    text: { en: id, bn: id },
+  })),
+  correctOptionId: "crab",
 };
 
 const {
@@ -60,6 +73,7 @@ const {
   coverAssetId: _coverId,
   coverImageUrl: _cover,
   pages: _pages,
+  quiz: _quiz,
   ...SUMMARY
 } = STORY;
 
@@ -70,7 +84,12 @@ beforeEach(() => {
 });
 
 async function openStory() {
-  render(<StoriesScreen />);
+  // The question editor previews with the quiz engine, which needs the audio channel.
+  render(
+    <Providers locale="en">
+      <StoriesScreen />
+    </Providers>,
+  );
   fireEvent.click(await screen.findByRole("button", { name: /kind crab/i }));
   await screen.findByText("Crab has a shell.");
 }
@@ -185,6 +204,7 @@ describe("StoriesScreen", () => {
           text: { en: "One.", bn: "এক।" },
         },
       ],
+      quiz: [],
     });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -230,6 +250,28 @@ describe("StoriesScreen", () => {
     click("Remove page");
 
     expect(screen.getByLabelText("Text (English)")).toHaveValue("");
+  });
+
+  it("saves an edited question with the story, and not before", async () => {
+    api.fetchStory.mockResolvedValue({
+      ok: true,
+      data: { ...STORY, quiz: [QUESTION] },
+    });
+    api.updateStory.mockResolvedValue({ ok: true, data: STORY });
+    await openStory();
+    click("Edit");
+    click("Edit question 1");
+    type("Prompt (English)", "Who was kind?");
+    click("Save question");
+
+    expect(await screen.findByText("1. Who was kind?")).toBeInTheDocument();
+    expect(api.updateStory).not.toHaveBeenCalled();
+    click("Save");
+
+    await screen.findByRole("status");
+    expect(api.updateStory.mock.calls[0][1].quiz).toMatchObject([
+      { ...QUESTION, prompt: { ...QUESTION.prompt, en: "Who was kind?" } },
+    ]);
   });
 
   it("stops at eight pages and says when there are too few to publish", async () => {

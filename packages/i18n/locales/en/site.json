@@ -267,7 +267,7 @@
     },
     "workspace": {
       "title": "The workspace",
-      "p1": "The sidebar has seven sections: Curriculum, Stories, Media, Badges, Analytics, Parents and Curriculum guide. You land on Analytics when you sign in. The CMS is designed for a desktop screen; on narrower screens the sidebar becomes a bar along the top."
+      "p1": "The sidebar has six sections: Curriculum, Stories, Badges, Analytics, Parents and Curriculum guide. You land on Analytics when you sign in. The CMS is designed for a desktop screen; on narrower screens the sidebar becomes a bar along the top."
     },
     "curriculum": {
       "title": "Building the curriculum",
@@ -275,8 +275,8 @@
       "p2": "Each lesson has an English tab and a Bangla tab, each with a title and an intro script, plus grade levels, three to six explainer cards written in both languages, and links to one activity and one quiz. The card, quiz and activity editors check what you type as you go, and preview it with the same component a child will see."
     },
     "media": {
-      "title": "Media",
-      "p1": "Audio and images upload straight from your browser to Cloudinary. No file passes through our server, which keeps only each file's address and details. You can attach media to explainer cards, story pictures, quiz questions, subject characters and badge icons."
+      "title": "Pictures and audio",
+      "p1": "Upload a picture or a clip in the form that uses it, and it shows there straight away; a file you uploaded before can be used again. Audio and images upload straight from your browser to Cloudinary. No file passes through our server, which keeps only each file's address and details. You can attach media to explainer cards, story pictures, quiz questions, subject characters and badge icons."
     },
     "writing": {
       "title": "Writing new content",

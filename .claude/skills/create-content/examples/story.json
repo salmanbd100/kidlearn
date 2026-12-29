@@ -51,5 +51,124 @@
         "bn": "তারা খেল আর হাসল। এখন তারা বন্ধু।"
       }
     }
+  ],
+  "quiz": [
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": {
+        "en": "What did Kaku find?",
+        "bn": "কাকু কী পেয়েছিল?"
+      },
+      "options": [
+        {
+          "id": "option-1",
+          "text": {
+            "en": "A fish",
+            "bn": "একটি মাছ"
+          }
+        },
+        {
+          "id": "option-2",
+          "text": {
+            "en": "A mango",
+            "bn": "একটি আম"
+          }
+        },
+        {
+          "id": "option-3",
+          "text": {
+            "en": "A nest",
+            "bn": "একটি বাসা"
+          }
+        }
+      ],
+      "correctOptionId": "option-2",
+      "hints": [
+        {
+          "en": "Look at the first page again.",
+          "bn": "প্রথম পাতার কথা ভাবো।"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "medium",
+      "prompt": {
+        "en": "Why was the small bird sad?",
+        "bn": "ছোট পাখির মন খারাপ ছিল কেন?"
+      },
+      "options": [
+        {
+          "id": "option-1",
+          "text": {
+            "en": "Kaku kept the mango",
+            "bn": "কাকু আমটি নিজের কাছে রেখেছিল"
+          }
+        },
+        {
+          "id": "option-2",
+          "text": {
+            "en": "It was raining",
+            "bn": "বৃষ্টি হচ্ছিল"
+          }
+        },
+        {
+          "id": "option-3",
+          "text": {
+            "en": "She was lost",
+            "bn": "সে পথ হারিয়েছিল"
+          }
+        }
+      ],
+      "correctOptionId": "option-1",
+      "hints": [
+        {
+          "en": "What did Kaku say just before?",
+          "bn": "তার ঠিক আগে কাকু কী বলেছিল?"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "type": "mcq",
+      "difficulty": "hard",
+      "prompt": {
+        "en": "What made them friends?",
+        "bn": "কীভাবে তারা বন্ধু হলো?"
+      },
+      "options": [
+        {
+          "id": "option-1",
+          "text": {
+            "en": "They ran a race",
+            "bn": "তারা দৌড় দিল"
+          }
+        },
+        {
+          "id": "option-2",
+          "text": {
+            "en": "They hid the food",
+            "bn": "তারা খাবার লুকাল"
+          }
+        },
+        {
+          "id": "option-3",
+          "text": {
+            "en": "They shared the food",
+            "bn": "তারা খাবার ভাগ করে খেল"
+          }
+        }
+      ],
+      "correctOptionId": "option-3",
+      "hints": [
+        {
+          "en": "What did they do at the end?",
+          "bn": "শেষে তারা কী করল?"
+        }
+      ]
+    }
   ]
 }
