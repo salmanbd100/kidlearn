@@ -68,13 +68,13 @@ cd apps/server && pnpm dev     # tsx watch → http://localhost:4000
 
 ## Branches and pull requests
 
-**Every pull request targets `dev`, never `main`.** `dev` is the integration branch; `main` is the release branch and accepts a pull request only from `dev` itself — a `dev` → `main` release PR, opened only when I ask for one in those words. Feature branches are cut from `dev`.
+**Every pull request targets `dev`, never `main`.** `dev` is the production branch: a merge deploys the website, the API and pending migrations to `kidlearn.net`, with no environment in between. `main` deploys nothing since 2026-12-30. Feature branches are cut from `dev`.
 
 The repository's GitHub default branch is `dev` (switched 2026-11-16), so `gh` and the GitHub UI already propose `dev` — still pass `--base dev` explicitly — in `/pr`, in any other PR skill, and in a hand-written `gh pr create`. `.claude/hooks/pr-base-guard.sh` blocks a `gh pr create` with no `--base`, or with `--base main` from any branch other than `dev`. Full rules: `document/standards/general.md §7` "GitHub Flow".
 
 ## CI
 
-`.github/workflows/ci.yml` runs one job, `gates`, on every pull request and every push to `main` or `dev`:
+`.github/workflows/ci.yml` runs `gates` on every pull request and every push to `main` or `dev`:
 
 ```
 pnpm install --frozen-lockfile
@@ -85,6 +85,8 @@ pnpm test:coverage    # same suite as pnpm test, plus a coverage report
 pnpm --filter server test:db   # *.db.test.ts against the Postgres service
 docker build ×3       # web escape-hatch, server runner, server migrate — built, never pushed
 ```
+
+On a push to `dev`, the `deploy` job then releases to production: images to ECR, a backup and `prisma migrate deploy` if anything is pending, API restart, automatic revert if unhealthy. Vercel holds the new website until `deploy` passes. It is off until the repository variable `DEPLOY_ENABLED` is `true`. Setup: `document/deployment/12-automatic-deploys.md`. Rollback: the **Rollback** workflow. A migration must be safe for the release before it (`document/runbook.md` §3).
 
 **A PR is not done until `gates` is green** — `gh pr checks` says whether it is. Coverage is reported in the run summary and as an artifact; it is deliberately not gated on a threshold (see `document/standards/general.md §5`).
 
@@ -100,7 +102,7 @@ CI needs no secrets. `apps/server/vitest.setup.ts` supplies everything `config/e
 
 ## Where decisions live
 
-- **Deployment** — web on Vercel, API + jobs on one AWS EC2 box behind Caddy (`deploy/`). `document/deployment/` is the first-time walkthrough, one file per stage, `document/runbook.md` the day-two operations.
+- **Deployment** — web on Vercel, API + jobs on one AWS EC2 box behind Caddy (`deploy/`), both released by a merge into `dev`. `document/deployment/` is the first-time walkthrough, one file per stage, `document/runbook.md` the day-two operations.
 - **`document/mobile-app-plan.md`** is the architecture of record for what is and is not shared between web and mobile. `packages/ui` is web-only by design (§4.2) — do not hoist `apps/web` components into it without a second consumer.
 
 ## Layout & current state

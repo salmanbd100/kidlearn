@@ -1,9 +1,9 @@
 name: CI
 
 on:
-  # Both long-lived branches: `dev` is the integration branch feature branches
-  # merge into, `main` the release branch it is promoted to. A feature branch is
-  # still checked once, through its pull request.
+  # `dev` is the branch feature branches merge into and the one production runs.
+  # `main` deploys nothing; it stays here because ruleset 17802318 still requires
+  # `gates` on it. A feature branch is checked once, through its pull request.
   push:
     branches: [main, dev]
   pull_request:
@@ -45,8 +45,8 @@ jobs:
           --health-retries 10
     # Every action is pinned to a commit SHA, with its release in the trailing
     # comment: a tag can be moved to new code by whoever controls the repo, and
-    # once file 38a gives a workflow AWS credentials that is a supply-chain
-    # path into production. Dependabot (.github/dependabot.yml) bumps both.
+    # the `deploy` job below holds AWS credentials, which makes that a
+    # supply-chain path into production. Dependabot (.github/dependabot.yml) bumps both.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -116,10 +116,9 @@ jobs:
             --build-arg MEDIA_ASSET_HOSTS=https://res.cloudinary.com \
             .
 
-      # The images that actually deploy (file 38). They are built by hand on a
-      # laptop today, so without this a broken production install step or Prisma
-      # generate path in apps/server/Dockerfile is found at deploy time, not in the
-      # PR that broke it. Never pushed, and x86 for the same reason as the web image.
+      # The images that actually deploy (file 38), rebuilt for Arm by `deploy` after
+      # the merge. Building them here finds a broken production install step or
+      # Prisma generate path in the PR that broke it, not at deploy time. Never pushed, and x86 for the same reason as the web image.
       - name: Build the server runner image
         run: docker build -f apps/server/Dockerfile --target runner .
 
@@ -139,3 +138,60 @@ jobs:
             apps/*/coverage
             packages/*/coverage
           retention-days: 14
+
+  # A merge into `dev` is a production release: images, migrations, API. Vercel
+  # builds the website from the same push and, through its Deployment Checks,
+  # keeps it off kidlearn.net until this job passes — so renaming the job breaks
+  # that link. Setup: document/deployment/12-automatic-deploys.md.
+  deploy:
+    name: deploy
+    needs: gates
+    # DEPLOY_ENABLED is a repository variable, not an environment one: a job's `if`
+    # is read before its environment is. Unset, a merge runs `gates` and stops.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.DEPLOY_ENABLED == 'true'
+    # Arm, because the EC2 box is: no emulation, and free on a public repository.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    # The AWS role trusts tokens from this environment only, and the environment
+    # accepts only the `dev` branch.
+    environment:
+      name: production
+      url: https://kidlearn.net
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
+      EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to ECR
+        run: |
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+      - name: Build the images
+        run: |
+          docker build -f apps/server/Dockerfile --target runner -t "$ECR_REGISTRY/kidlearn-api:$GITHUB_SHA" .
+          docker build -f apps/server/Dockerfile --target migrate -t "$ECR_REGISTRY/kidlearn-migrate:$GITHUB_SHA" .
+
+      - name: Push the images
+        run: |
+          docker push "$ECR_REGISTRY/kidlearn-api:$GITHUB_SHA"
+          docker push "$ECR_REGISTRY/kidlearn-migrate:$GITHUB_SHA"
+
+      - name: Migrate the database and restart the API
+        run: .github/scripts/deploy-over-ssm.sh release "$GITHUB_SHA"
+
+      - name: Check the public API
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://api.kidlearn.net/health

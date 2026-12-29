@@ -406,12 +406,12 @@ All content roots carry `status` (the publishing workflow in §7.3).
 
 ## 9. Deployment Strategy (Vercel Frontend + Single AWS Box)
 
-**Two environments, one instance for the APIs**, each tracking a branch:
+**One environment, production, deployed from `dev`.** Merging a pull request into `dev` updates the website, the API and the database schema with no further step. Changed 2026-12-30: production tracked `main` before, and `dev` fed a separate development environment. That was dropped for simplicity, at the cost of a rehearsal before real users — `gates`, review and a backup before every migration are what stand in its place. The development row is kept as an option and is not running.
 
 | Environment     | Branch | Web (Vercel)                          | API (EC2)                  | Database                       |
 | --------------- | ------ | ------------------------------------- | -------------------------- | ------------------------------ |
-| **Production**  | `main` | `kidlearn.net`, `www.kidlearn.net`    | `api.kidlearn.net`         | Supabase free project          |
-| **Development** | `dev`  | `dev.kidlearn.net`                    | `api.dev.kidlearn.net`     | Postgres container on the box  |
+| **Production**  | `dev`  | `kidlearn.net`, `www.kidlearn.net`    | `api.kidlearn.net`         | Supabase free project          |
+| **Development** (optional, not running) | — | `dev.kidlearn.net` | `api.dev.kidlearn.net` | Postgres container on the box |
 
 Within each environment the web and API hosts share one registrable domain, so they are the same site — different origins, but not third-party — and the parent session cookie stays `SameSite=Lax`. The frontend being hosted elsewhere does not change that.
 
@@ -422,12 +422,12 @@ Within each environment the web and API hosts share one registrable domain, so t
 | Ingress (APIs)          | Caddy, the only container binding a host port                                    | Terminates TLS for the two API hostnames with automatic Let's Encrypt certificates. Ports 443 and 80 are the only ones open; shell access is SSM Session Manager, so there is no inbound SSH rule.                        |
 | Backend (`apps/server`) | Docker container per environment, one shared image                               | Configured entirely at runtime. `app.set("trust proxy", 1)` — Caddy is exactly one hop. Both environments run with `NODE_ENV=production`; what differs is hostnames, database, credentials and `ENABLE_API_DOCS`.         |
 | Production database     | Supabase free project (PostgreSQL), `ap-south-1`                                 | Pooled connection (:6543) at runtime, direct (:5432) for migrations. Free ceilings: 500 MB, 5 GB egress/month, two active projects — one used. No point-in-time recovery, so a nightly `pg_dump` to S3 is ours.            |
-| Development database    | `postgres:16-alpine` container, no published host port                           | Deliberately disposable and never backed up — wiping and reseeding it is the documented way to rehearse a migration before it reaches `main`. No `pgbouncer` flags on its connection string.                               |
+| Development database    | `postgres:16-alpine` container, no published host port                           | Deliberately disposable and never backed up — wiping and reseeding it is the documented way to rehearse a migration, when this optional environment is running. No `pgbouncer` flags on its connection string.                               |
 | Dev environment gating  | Basic auth in `apps/web/proxy.ts`, plus `X-Robots-Tag: noindex` on both dev hosts | Keeps an unreviewed-content build out of search results and casual reach. The API host is deliberately ungated so the OAuth callback is not interrupted; it holds no production data.                                     |
 | Media assets            | Cloudinary free tier, a separate cloud per environment                           | Images and narration audio, CDN-served (NFR-PERF-02). Separate clouds keep test uploads out of the production media library. No video since 2026-12-16.                                                         |
 | DNS                     | Cloudflare free tier, proxy off                                                   | Five records: three at Vercel, two at the Elastic IP. Route 53 does the same job for $0.50/month.                                                                                                                         |
 | Secrets                 | AWS SSM Parameter Store, `SecureString` under `/kidlearn/prod/` and `/kidlearn/dev/` | Free on the Standard tier; Secrets Manager would be ~$16/month for the same ~35 values. The frontend's non-secret values live in Vercel project settings.                                                                |
-| Images and deploys      | ECR (`linux/arm64`); GitHub Actions via per-environment OIDC roles and SSM Send-Command | Covers the API only — Vercel's Git integration deploys the frontend. No AWS key, SSH key or database credential is stored in GitHub. `main` accepts pull requests only from `dev`, enforced by a required check.  |
+| Images and deploys      | ECR (`linux/arm64`); GitHub Actions via an OIDC role and SSM Send-Command | On every merge into `dev`, after `gates`: build, back up if a migration is pending, migrate, restart, health-check, and put the last good release back on failure. Vercel's Git integration builds the frontend from the same push and publishes it once that job passes. No AWS key, SSH key or database credential is stored in GitHub. Off until the repository variable `DEPLOY_ENABLED` is `true`.  |
 
 **Roughly $13.75/month** at steady state for both environments — instance, public IPv4 address, EBS, ECR and S3 backups; about $11.50 with a one-year EC2 Instance Savings Plan. Vercel Hobby and Cloudflare DNS are free. The AWS free tier moved to a six-month credit model on 2025-07-15, so nothing here is budgeted as free.
 

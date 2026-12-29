@@ -53,8 +53,9 @@ still contains `<` or `>`, stop.
 | Symptom | Go to |
 |---|---|
 | Site or API down, `502` from `api.kidlearn.net` | [§2b](#2b-logs-and-health-at-a-glance) logs → [§3 Rollback](#rollback--two-independent-halves) |
-| A deploy printed `did not become healthy` / `ROLL BACK WITH:` | [§3 Rollback](#rollback--two-independent-halves) |
-| A deploy printed `/ready failed` | [§3 When `deploy.sh` fails](#when-deploysh-fails) |
+| The `deploy` job is red, or a deploy printed `did not become healthy` | [§3 When a deploy fails](#when-a-deploy-fails) |
+| Every deploy fails with `P3009` | [§3 A failed migration](#a-failed-migration-blocks-every-later-deploy) |
+| A deploy printed `/ready failed` | [§3 When a deploy fails](#when-a-deploy-fails) |
 | Certificate error on `api.*` | [§6](#6-tls--caddy-and-the-one-way-to-lock-yourself-out) |
 | "CORS error" in the browser on dev | [§4](#4-where-every-value-lives) — the bundle check |
 | Signed out on every reload | [§14](#14-smoke-test) step 7, then [§4](#4-where-every-value-lives) `WEB_ORIGIN` / `BETTER_AUTH_URL` |
@@ -70,11 +71,15 @@ still contains `<` or `>`, stop.
 
 | Environment | Branch | Web (Vercel) | API (EC2) | Database |
 |---|---|---|---|---|
-| **Production** | `main` | `kidlearn.net`, `www.kidlearn.net` | `api.kidlearn.net` | Supabase free project, `ap-south-1` |
-| **Development** | `dev` | `dev.kidlearn.net` | `api.dev.kidlearn.net` | `dev-postgres` container on the box |
+| **Production** | `dev` | `kidlearn.net`, `www.kidlearn.net` | `api.kidlearn.net` | Supabase free project, `ap-south-1` |
+| **Development** — optional, not running | — | `dev.kidlearn.net` | `api.dev.kidlearn.net` | `dev-postgres` container on the box |
 
-One `t4g.small` in `ap-south-1` runs both API stacks behind Caddy. Vercel serves
-the three web hostnames and terminates their TLS itself. Media is on Cloudinary.
+**A merge into `dev` is a production release** (since 2026-12-30; before that,
+production tracked `main`). Everything below about a dev environment applies only
+if [`deployment/` Part 11](deployment/11-dev-environment.md) is set up.
+
+One `t4g.small` in `ap-south-1` runs the API behind Caddy. Vercel serves
+the web hostnames and terminates their TLS itself. Media is on Cloudinary.
 
 Three Compose projects on one box, separate so that deploying one cannot restart
 another:
@@ -325,69 +330,74 @@ web tier is on the box.
 
 ```bash
 curl -s https://api.kidlearn.net/health        # {"data":{"status":"ok",…}}
-curl -s https://api.dev.kidlearn.net/health    # same, for dev
 ```
 
 ---
 
 ## 3. Deploying the API
 
-Both images are environment-agnostic, so one bare commit SHA (e.g. `a1b2c3d`)
-names a release for either environment.
+**Merging into `dev` deploys it.** The `deploy` job in `.github/workflows/ci.yml`
+runs after `gates`: it builds both images on an Arm runner, pushes them to ECR
+under the full commit SHA, refreshes `/opt/kidlearn/deploy/` from the same commit,
+and runs `deploy.sh prod <sha> --migrate` through SSM. Vercel publishes the
+website once that job is green. Setting it up, and switching it off:
+[`deployment/` Part 12](deployment/12-automatic-deploys.md).
 
-| Step | Where | Production | Development |
-|---|---|---|---|
-| 1. Build and push the two images | 💻 | [Step 16](deployment/05-aws-storage-secrets-images.md), on `main` | [Every time you update dev, 1–2](deployment/11-dev-environment.md), on `dev` |
-| 2. Only if `deploy/` changed: refresh the box's copy | 🖥️ | [below](#putting-deploy-on-the-box) | [below](#putting-deploy-on-the-box) |
-| 3. Deploy | 🖥️ | `/opt/kidlearn/deploy/deploy.sh prod a1b2c3d` | `/opt/kidlearn/deploy/deploy.sh dev a1b2c3d` |
+**By hand** — before Part 12 is switched on, or when GitHub is down:
 
-Add `--migrate` to step 3 when the release adds anything under
-`packages/db/prisma/migrations/` — [below](#migrations-are-a-flag-deliberately). The full release routine,
-website half included, is [`deployment/10-release-life-cycle.md`](deployment/10-release-life-cycle.md).
-
-**Build from the branch the environment tracks.** Production runs a `main`
-commit; dev runs a `dev` commit. Any SHA you have pushed deploys to either
-environment, so nothing stops you deploying the wrong one.
+| Step | Where | Do |
+|---|---|---|
+| 1. Build and push the two images | 💻 | [Step 16](deployment/05-aws-storage-secrets-images.md), on `dev` |
+| 2. Only if `deploy/` changed: refresh the box's copy | 🖥️ | [below](#putting-deploy-on-the-box) |
+| 3. Deploy | 🖥️ | `/opt/kidlearn/deploy/deploy.sh prod a1b2c3d --migrate` |
 
 ✅ The last line `deploy.sh` prints is
 `[deploy:prod] healthy and database reachable — deploy complete at a1b2c3d`.
 
 *What it does:* fetches that environment's SSM parameters into
-`/opt/kidlearn/<env>/app.env`, writes `compose.env`, pulls, (migrates), brings
+`/opt/kidlearn/<env>/app.env`, writes `compose.env`, pulls, (backs up and
+migrates, if anything is pending), brings
 the stack up, then waits up to 150 seconds for the container healthcheck
 (`/health`, DB-free) and then `/ready` (one database read). On success it
-records the tag in `/opt/kidlearn/<env>/last-good-tag`. The annotated version is
+records the tag in `/opt/kidlearn/<env>/last-good-tag`. A lock on the box makes a
+second deploy wait for the first. The annotated version is
 [`deployment/` Step 23](deployment/06-server.md).
 
-### When `deploy.sh` fails
+### When a deploy fails
 
-It leaves the new image **running** (so you can read why), prints the last 50
-log lines, and ends with the rollback command. What the last lines mean:
+🌐 Read the `deploy` job's log. The website has not changed: Vercel waits for that
+job. If the new API was started and is unhealthy, `deploy.sh` prints its last 50
+log lines and **starts the last good release again by itself**. The job is still
+red, because the release you asked for is not live. What the lines mean:
 
 | `deploy.sh` says | Likely cause | Do |
 |---|---|---|
 | `no parameters found under /kidlearn/prod/` | Wrong region, or the instance role cannot read SSM | Check [Step 17](deployment/06-server.md)'s policy |
 | `manifest unknown` / `not found` while pulling | No image with that SHA in ECR | Check the SHA against ECR; finish the build |
-| `migration failed — nothing was restarted` | The migration itself failed; the old release still serves | Read the output above it; fix with a new forward migration |
+| `backup failed — nothing was migrated` | Migrations are pending and the backup before them did not finish | Run `/opt/kidlearn/deploy/backup.sh` on the box and fix what it names (§8) |
+| `migration failed — nothing was restarted` | The migration itself failed; the old release still serves | [Below](#a-failed-migration-blocks-every-later-deploy) |
 | `exited … did not get as far as a healthcheck` | The API refused to boot — usually `config/env.ts` naming a missing or malformed variable in the log lines | Fix the SSM parameter ([§4](#4-where-every-value-lives)), re-run the same command |
 | `is up but /ready failed` | Cannot reach the database: wrong `DATABASE_URL`, a paused Supabase project, or (first dev deploy) no schema yet | Supabase dashboard → restore the project; or add `--migrate` |
-| `ROLL BACK WITH: …/deploy.sh prod 9f8e7d6` | Any of the above | Run that line — [Rollback](#rollback--two-independent-halves) |
+| `b2c3d4e FAILED — 9f8e7d6 is serving again` | The new release was unhealthy; the old one is back | Fix it in a new pull request |
+| `the prod API is DOWN` | The old release did not start either, or there was none | Fix the cause named above it, then roll back by hand |
 
 ### Rollback — two independent halves
 
 Both, because under load nobody remembers the second one.
 
-**1. API** — 🖥️ server, as root. Deploy the previous good SHA, **without**
-`--migrate`:
+**1. API** — 🌐 GitHub → **Actions → Rollback → Run workflow**, branch `dev`, and
+the previous good SHA exactly as it was tagged (40 characters for an image the
+pipeline built). It works while `gates` is broken.
+
+Or 🖥️ server, as root, **without** `--migrate`:
 
 ```bash
-/opt/kidlearn/deploy/deploy.sh prod 9f8e7d6      # or: dev 9f8e7d6
+/opt/kidlearn/deploy/deploy.sh prod 9f8e7d6
 ```
 
 Where to find that SHA, in order:
 
-- **After a failed deploy:** the `ROLL BACK WITH:` line `deploy.sh` printed.
-- **Before deploying, every time:** note `cat /opt/kidlearn/prod/last-good-tag`.
+- **The commit of an older green `CI` run** on `dev`, in Actions.
 - **After a deploy that passed but is wrong** (the bug is in the app, not the
   health checks): `last-good-tag` now names the **bad** release, so do not use
   it. List what the box still has, newest first, and take the second line:
@@ -402,9 +412,14 @@ Where to find that SHA, in order:
 `curl -s https://api.kidlearn.net/health` is `ok`.
 
 **2. Frontend** — 🌐 Vercel → the project → **Deployments** → the last
-known-good one → **⋯** → **Instant Rollback**.
+known-good one → **⋯** → **Instant Rollback**. The Hobby plan can go back one
+deployment only.
 
-The weekly prune (`/etc/cron.weekly/kidlearn-docker-prune`) keeps the **4 newest
+> ⚠️ **After an Instant Rollback, Vercel stops publishing new merges** until you
+> open a newer deployment → **⋯** → **Promote to Production**.
+
+The prune (`/etc/cron.weekly/kidlearn-docker-prune`, weekly and after every
+successful deploy) keeps the **4 newest
 images per repository** on the box; older ones are pulled from ECR again, which
 `deploy.sh` does anyway. ECR keeps 10. It never removes an image a running
 container uses.
@@ -412,19 +427,16 @@ container uses.
 ### Putting `deploy/` on the box
 
 `bootstrap.sh` creates an empty `/opt/kidlearn/deploy`; the scripts and Compose
-files in it are a copy you make — the first time, and again whenever anything
-under `deploy/` changes. **The box never updates them itself** (not even after
-file 38a). If a deploy behaves like an older version of the scripts, this is why.
-
-There is **one** copy for both environments, so the next production deploy runs
-whatever you copied for dev.
+files in it are a copy. The automatic deploy refreshes it from the commit it
+releases; a rollback leaves it alone. **You** copy it the first time, and before a
+deploy by hand when anything under `deploy/` changed.
 
 **Option 1 — clone from GitHub** (🖥️ server, as root). Copies a branch as
-pushed, not your working tree. `-b main` for production, `-b dev` for dev:
+pushed, not your working tree:
 
 ```bash
 dnf install -y git                    # once; harmless if already installed
-git clone --depth 1 -b main https://github.com/salmanbd100/kidlearn.git /tmp/kidlearn
+git clone --depth 1 -b dev https://github.com/salmanbd100/kidlearn.git /tmp/kidlearn
 cp -r /tmp/kidlearn/deploy/. /opt/kidlearn/deploy/ && rm -rf /tmp/kidlearn
 chmod +x /opt/kidlearn/deploy/*.sh
 ```
@@ -444,19 +456,13 @@ If the change was under `deploy/edge/`, also recreate Caddy ([§6](#6-tls--caddy
 
 ### Migrations are a flag, deliberately
 
-A schema change must be a decision, not a side effect of a restart:
+`--migrate` applies whatever is pending, and nothing when nothing is. The
+automatic deploy always passes it, so **the decision to change the schema is the
+merge**. A rollback never passes it.
 
-```bash
-/opt/kidlearn/deploy/deploy.sh prod a1b2c3d --migrate     # or: dev a1b2c3d --migrate
-```
-
-`deploy.sh` writes `compose.env` with the new tag, runs `kidlearn-migrate:a1b2c3d`,
-and only restarts the API if it succeeds. Whether a release has migrations — 💻
-Mac:
-
-```bash
-git diff --name-only 9f8e7d6 a1b2c3d -- packages/db/prisma/migrations/   # any output → --migrate
-```
+`deploy.sh` writes `compose.env` with the new tag, asks
+`kidlearn-migrate:a1b2c3d` whether anything is pending, runs `backup.sh` if so
+(production only), migrates, and only then restarts the API.
 
 **Do not run the migrate service by hand before a deploy.** Until `deploy.sh`
 rewrites `compose.env`, its `IMAGE_TAG` names the release already serving, so the
@@ -476,16 +482,43 @@ docker compose --env-file /opt/kidlearn/prod/compose.env \
 `env file /opt/kidlearn//app.env not found` — which reads like a missing file
 and is a missing variable.
 
+#### A failed migration blocks every later deploy
+
+Prisma records the failure, and each later deploy stops with `P3009` until it is
+resolved. The old API keeps serving meanwhile.
+
+1. Read the error in the `deploy` job, and look at what the migration left behind.
+   Postgres usually rolls the whole file back; `CREATE INDEX CONCURRENTLY` and
+   some enum changes are exceptions.
+2. 🖥️ With the database back in its earlier state, mark the migration rolled back:
+
+   ```bash
+   cd /opt/kidlearn/deploy/app
+   docker compose --env-file /opt/kidlearn/prod/compose.env \
+     -p kidlearn-prod -f compose.yml --profile migrate run --rm migrate \
+     /app/node_modules/.bin/prisma migrate resolve --rolled-back <migration-folder-name>
+   ```
+
+3. A migration that never applied may be corrected in place; one that applied
+   anywhere real may not. Merge the fix. The next deploy runs it.
+
 **Rules for writing a migration:**
 
 - **Forward-only.** A bad migration is fixed by a new one, never by editing an
   applied one. Never `prisma migrate dev` against a deployed database.
 - **Safe for the previous release.** During a deploy, and after any rollback,
-  the *old* API runs against the *new* schema. Prisma selects every column, so a
+  the *old* API runs against the *new* schema — and a failed health check rolls
+  back by itself. Prisma selects every column, so a
   `DROP COLUMN` breaks every read of that table. Split destructive changes:
   **expand** (add, nullable or with a default) in one release; **contract**
   (drop) in a later one. A migration that cannot be written this way needs a
-  maintenance window and says so in its header.
+  maintenance window and says so in its header: set `DEPLOY_ENABLED` to `false`
+  before merging it, and deploy that release by hand.
+
+**The dated notes below** were written when deploys were by hand and Vercel shipped
+the web first. "Deploy the API before merging" is now what the pipeline does by
+itself. They still matter for one thing: production must have had them **before**
+automatic deploys are switched on.
 
 ### 2026-12-17 — spec 44: explainer cards replace lesson video
 
@@ -841,7 +874,7 @@ TLS. **Never run `docker volume prune` on this box.**
 
 ## 7. The dev database
 
-Disposable and never backed up (file 38 requirement 2). This is the "undo" for a
+**Optional — no dev environment runs today** ([§1](#1-topology)). Disposable and never backed up (file 38 requirement 2). This is the "undo" for a
 bad migration on dev. 🖥️ server, as root:
 
 ```bash
@@ -913,7 +946,8 @@ To run it by hand now (takes a minute or two): `/opt/kidlearn/deploy/backup.sh`.
 ### Restoring into the dev Postgres
 
 **Rehearse this once** (file 38 requirement 16) — an unrestored backup is a
-guess. It **replaces the dev database wholesale**, and must go into an **empty**
+guess. With no dev environment, restore into a scratch Postgres container on your
+Mac instead, following the same order; delete it afterwards. It **replaces the dev database wholesale**, and must go into an **empty**
 database: the dump carries the schema and `_prisma_migrations`, so a migrated
 database stops at the first `already exists`.
 
@@ -1017,11 +1051,13 @@ The API log has **no** `Weekly reports failed for N of M children` line — that
 
 ---
 
-## 10. Vercel — two Hobby projects ⬜ not yet done
+## 10. Vercel — one Hobby project ⬜ not yet done
 
-Each project sets its own production branch (the [§1](#1-topology) table) so neither builds
-the other's commits. Setting them up: [`deployment/` Steps 24–26](deployment/07-website-vercel.md) and
-[Step 34](deployment/11-dev-environment.md).
+The `kidlearn` project's production branch is `dev`, and its **Deployment Checks**
+require the GitHub check `deploy`, so a new website goes live only after the API
+it needs. Setting it up: [`deployment/` Steps 24–26](deployment/07-website-vercel.md) and
+[Steps 40 and 42](deployment/12-automatic-deploys.md). A second project, `kidlearn-dev`, belongs
+to the optional [Part 11](deployment/11-dev-environment.md).
 
 | Setting | Value |
 |---|---|
@@ -1227,7 +1263,8 @@ aws ssm get-parameter --name /kidlearn/prod/GOOGLE_CLIENT_SECRET \
 
 ✅ The first prints the Client ID from step 1; the second shows today's date.
 
-**6. 🖥️ Server — redeploy the image already running.** No build, no
+**6. 🖥️ Server — redeploy the image already running** (or **Actions → Rollback** with
+the current SHA, which does the same). No build, no
 `--migrate`: the same tag, run again, rewrites `/opt/kidlearn/prod/app.env` from
 SSM and restarts the API. Get on the box with **your** instance ID — the
 `i-0a1b2c3d4e5f67890` in this file is an example, and using it answers
@@ -1286,8 +1323,6 @@ Plus, 💻 from your Mac:
 curl -s https://api.kidlearn.net/health                                  # {"data":{"status":"ok",…}}
 curl -s -o /dev/null -w '%{http_code}\n' https://api.kidlearn.net/docs   # 404 — docs are off in production
 curl -si https://kidlearn.net | grep -i x-robots                         # nothing — noindex is dev-only
-curl -si https://dev.kidlearn.net | head -1                              # HTTP/2 200 — no password on dev
-curl -si https://api.dev.kidlearn.net/health | grep -iE '^HTTP|x-robots' # HTTP/2 200 and x-robots-tag: noindex, nofollow
 nmap -Pn 13.200.10.20                                                    # your Elastic IP: only 80 and 443 open
 ```
 

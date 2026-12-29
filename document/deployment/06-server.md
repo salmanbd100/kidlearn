@@ -312,8 +312,8 @@ If something is wrong, read the setup log: `cat /var/log/cloud-init-output.log`.
 
 *Why:* the setup script made an empty `/opt/kidlearn/deploy` folder. The scripts
 that start the API live in the repository, so we copy them over. The repo is
-public, so the server can download it straight from GitHub (`main` branch — this
-is why [Step 2](01-prepare-mac-and-github.md) mattered). 🖥️ on the server, as root:
+public, so the server can download it straight from GitHub (the
+`dev` branch, which is the repository's default). 🖥️ on the server, as root:
 
 ```bash
 dnf install -y git
@@ -332,9 +332,9 @@ runnable (`chmod +x`); list the result.
 ✅ **Check:** the last command shows `app  backup.sh  bootstrap.sh  deploy.sh
 edge  weekly-reports.sh`.
 
-> Whenever anything in `deploy/` changes in the future, repeat 20c. The server
-> never updates these files on its own — not even after [Part 12](12-automatic-deploys.md). If a deploy behaves
-> like an older version of the scripts, this is why.
+> Until [Part 12](12-automatic-deploys.md) is on, repeat 20c whenever anything in `deploy/` changes: a
+> deploy by hand uses whatever copy the server has. The automatic deploy
+> refreshes the copy itself, from the commit it is releasing.
 
 ## Step 21 · 🖥️ HTTPS for the API — Caddy, in two careful stages
 
@@ -540,13 +540,14 @@ in place of `a1b2c3d` — seven letters and digits, no `<` `>`:
 >  1b. COMPOSE VARIABLES → /opt/kidlearn/prod/compose.env
 >  │            ENV_NAME=prod  ECR_REGISTRY=…  IMAGE_TAG=a1b2c3d
 >  │            LOG_LEVEL=info  ENABLE_API_DOCS=false
->  │            (remembers the last GOOD tag for the rollback hint)
+>  │            (remembers the last GOOD tag, to put it back on failure)
 >  │
 >  2. PULL      docker login to ECR → docker compose pull api
 >  │
 >  2b. MIGRATE  only with --migrate:
+>  │            anything pending? → backup.sh first (production only)
 >  │            run kidlearn-migrate:a1b2c3d → prisma migrate deploy
->  │            ✖ fails → STOP. Nothing restarted; the old API keeps serving.
+>  │            ✖ either fails → STOP. Nothing restarted; the old API keeps serving.
 >  │
 >  3. UP        docker compose -p kidlearn-prod up -d   (replaces prod-api)
 >  │            a few seconds of 502 while the new container starts
@@ -559,12 +560,12 @@ in place of `a1b2c3d` — seven letters and digits, no `<` `>`:
 >  │                 "healthy and database reachable — deploy complete at a1b2c3d"
 >  │
 >  └── ✖ fails    → print the last 50 log lines
->                   print "ROLL BACK WITH: deploy.sh prod <last good tag>"
->                   exit 1   (the new image is LEFT running, so you can read why)
+>                   start the last good tag again, by itself
+>                   exit 1   (the release you asked for is NOT live)
 > ```
 >
-> Migrations only run when you add `--migrate` — a database change should be a
-> decision you make, never a side effect of restarting a container.
+> `--migrate` is safe to pass every time: with nothing new, it applies nothing.
+> The automatic deploy always passes it. A rollback never does.
 
 ✅ **Check:** the last line is:
 
@@ -572,9 +573,8 @@ in place of `a1b2c3d` — seven letters and digits, no `<` `>`:
 [deploy:prod] healthy and database reachable — deploy complete at a1b2c3d
 ```
 
-Now test the database-update path once, while nothing depends on it. You will
-use this exact command, with that release's tag, for every future release with
-database changes — 🖥️:
+Now test the database-update path once, while nothing depends on it. This is
+the same command the automatic deploy runs — 🖥️:
 
 ```bash
 /opt/kidlearn/deploy/deploy.sh prod a1b2c3d --migrate

@@ -7,7 +7,7 @@ This guide covers running KidLearn on your machine and getting a change merged. 
 1. Branch off `dev`. Spec-driven work uses the name of its file in `document/implementation/`; anything else gets a short descriptive name (`fix/…`, `docs/…`).
 2. Run `pnpm verify` before you push. It runs every CI gate in CI's order.
 3. Open a pull request into `dev`. `gates` must be green before it can merge; `main` and `dev` both require a pull request and refuse force-pushes.
-4. `dev` deploys to <https://dev.kidlearn.net>. A pull request from `dev` into `main` releases to production.
+4. Merging into `dev` is a production release: the website, the API and the database schema on <https://kidlearn.net> update by themselves ([how](document/deployment/12-automatic-deploys.md)). Try the change locally first, above all one with a migration.
 
 The full flow is in [`document/standards/general.md`](document/standards/general.md) §7.
 
@@ -171,7 +171,7 @@ Port conflicts belong in `docker-compose.override.yml` — see step 2.
 
 ### CI
 
-`.github/workflows/ci.yml` runs `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test:coverage` and `pnpm --filter server test:db` as one `gates` job on every pull request and every push to `main` or `dev`. It needs no secrets; the database tests run against a `postgres:16-alpine` service container, and every other step opens no database connection. Coverage is reported — in the run summary and as a downloadable artifact — and deliberately not gated on a threshold.
+`.github/workflows/ci.yml` runs `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test:coverage` and `pnpm --filter server test:db` as one `gates` job on every pull request and every push to `main` or `dev`. It needs no secrets; the database tests run against a `postgres:16-alpine` service container, and every other step opens no database connection. On a push to `dev`, a second job, `deploy`, then releases it; it stays off until the repository variable `DEPLOY_ENABLED` is `true`. Coverage is reported — in the run summary and as a downloadable artifact — and deliberately not gated on a threshold.
 
 ### Production build
 
@@ -185,5 +185,5 @@ cd apps/server && pnpm build && pnpm start   # compiles to dist/, runs node dist
 
 ### Deployment
 
-The web app deploys to Vercel; the API, the weekly-report job and backups run on one AWS EC2 box in Docker behind Caddy (`deploy/`, `apps/*/Dockerfile`). Start with [`deployment/`](document/deployment/README.md) for a first deploy and [`runbook.md`](document/runbook.md) for day-two operations.
+The web app deploys to Vercel; the API, the weekly-report job and backups run on one AWS EC2 box in Docker behind Caddy (`deploy/`, `apps/*/Dockerfile`). Both deploy on a merge into `dev`. Start with [`deployment/`](document/deployment/README.md) for a first deploy and [`runbook.md`](document/runbook.md) for day-two operations.
 

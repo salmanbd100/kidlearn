@@ -35,7 +35,7 @@ If the file does not exist, list `document/implementation/` and ask the engineer
 If the current branch is not `dev`, stop: tell the engineer to switch to `dev` before starting.
 
 **Feature branches are cut from `dev`, not `main`.** `/pr` opens against `dev` and `/code-review`
-diffs against it; `main` only ever receives a `dev` → `main` release PR
+diffs against it; `main` is no longer used
 (`project-requirement-details.md §9`). Branching from `main` produces a branch whose review
 surface and PR diff disagree.
 

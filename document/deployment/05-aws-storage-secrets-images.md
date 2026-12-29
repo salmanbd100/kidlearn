@@ -369,15 +369,18 @@ policy** tab.
 **Cost:** $0. Uploading into AWS is free; storing the images is counted in
 Step 15.
 
+> You do this by hand for the first release. After [Part 12](12-automatic-deploys.md), a merge into
+> `dev` does it for you.
+
 **Why:** this packs the API into images and uploads them to ECR. Your Mac is
 ARM (Apple chip) and the server is ARM too, so the build is fast.
 
-💻 On your Mac, in the repo, on `main`, with Docker Desktop open. Paste the
+💻 On your Mac, in the repo, on `dev`, with Docker Desktop open. Paste the
 block as it is — it has no placeholders; it works out your account and commit
 itself:
 
 ```bash
-git checkout main && git pull
+git checkout dev && git pull
 git status            # must say "nothing to commit, working tree clean"
 
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)   # e.g. 123456789012

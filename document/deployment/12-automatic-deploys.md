@@ -1,54 +1,59 @@
-# Part 12 — Automatic API deploys (file 38a)
+# Part 12 — Automatic deploys: merge to `dev`, and it is live
 
 [← Previous](11-dev-environment.md) · [Guide index](README.md) · [Next →](troubleshooting.md)
 
-> **Where you work:** 🌐 AWS, GitHub, 💻 Mac. Steps 37–46.  
-> **You finish with:** merges into `dev` and `main` deploying the API by themselves, with rollback one click away.  
-> **Before you start:** Part 11 — dev is live and you have deployed by hand a few times.
+> **Where you work:** 🌐 AWS, GitHub, Vercel, 💻 Mac. Steps 37–43.  
+> **You finish with:** every merge into `dev` updating the website, the API and the database on `kidlearn.net` by itself.  
+> **Before you start:** Parts 1–8 — production is live, you have deployed by hand once, and a backup has reached S3. You do **not** need Part 11.
 
-> ⚠️ **Not built yet.** `.github/workflows/ci.yml` has only the `gates` job today — no
-> `deploy`, `rollback` or `promotion-guard`. And the `deploy.sh` this part describes
-> (migrating on every deploy, reverting itself on a failed health check) is the
-> [file 38a](../implementation/38a-github-actions-continuous-deployment.md)
-> plan; today's script needs `--migrate` and does not revert.
-> Steps 37–40 work today; Step 41 is the pull request that adds them.
-
-Today, shipping the API is: build two images on your Mac, push them, open the
-server terminal, run `deploy.sh`. Part 12 makes GitHub do those steps itself,
-after `gates` passes — a merge into `dev` deploys `api.dev.kidlearn.net`, a
-merge into `main` deploys `api.kidlearn.net`:
+The code is already in the repository. It stays **switched off** until Step 41,
+so merging pull requests before then changes nothing in production.
 
 ```
- TODAY (by hand)                                    AFTER PART 12
- ───────────────                                    ─────────────
- merge to main                                      merge to dev or main
-   │                                                  │
-   ▼                                                  ▼ GitHub Actions "gates" ✅
- 💻 docker build ×2, docker push ×2                   │
-   │   (your Mac, your AWS access key)                ▼ job "deploy" (needs: gates)
-   ▼                                                  │ 1. log in to AWS with OIDC —
- 🖥️ open Session Manager                              │    a token that expires in an
-   │                                                  │    hour; NO key stored in GitHub
-   ▼                                                  │ 2. build both images on an Arm
- deploy.sh prod <sha>                                 │    runner, push them to ECR
-                                                      │ 3. aws ssm send-command →
-                                                      │    "deploy.sh <env> <sha>" on the box
-                                                      ▼ 4. job goes RED if deploy.sh fails
-                                                    "rollback" = Run workflow with an old SHA
+ feature branch ──pull request──► dev
+                                   │ merge
+          ┌────────────────────────┴───────────────────────┐
+          ▼ GitHub Actions                                 ▼ Vercel
+   1. gates    lint, build, types, tests            builds the website…
+   2. deploy   build 2 images → ECR                        │
+               back up the database *                       │ …and waits
+               apply new migrations                        │
+               restart the API, check its health           │
+          │                                                │
+          └────────────── deploy is green ────────────────►│
+                                                           ▼
+                                              kidlearn.net shows the new site
+
+   * only when this release has new migrations
 ```
 
-**The website is not part of this** — Vercel already deploys both sites on
-every push. This job only ships the API.
+**What updates, and what does not**
 
-**The order:** AWS and GitHub settings (37–40), the code change (41), then
-proving it works and fails safely (42–46).
+| | On a merge into `dev` |
+|---|---|
+| Website (`kidlearn.net`) | ✅ Vercel, once `deploy` is green |
+| API (`api.kidlearn.net`) | ✅ the `deploy` job |
+| Database **structure** (new tables, new columns) | ✅ the `deploy` job, from `packages/db/prisma/migrations/` |
+| Scripts in `deploy/` on the server | ✅ copied from the merged commit before each deploy |
+| Lessons and stories you wrote locally | ❌ still `pnpm content:push --apply` ([playbook](../content-authoring-playbook.md)) |
+| Caddy (`deploy/edge/`) | ❌ the file is copied, but you restart Caddy ([runbook §6](../runbook.md)) |
+| Secrets in Parameter Store | ❌ you edit them; the next deploy reads them |
 
-**Before you start:** [Part 11](11-dev-environment.md) is done, and you have run `deploy.sh` by hand for
-both environments, more than once. *An automated pipeline for a deploy nobody
-has done by hand fails on something its author never saw.*
+> ⚠️ **There is no rehearsal step.** A merge goes straight to real families.
+> `gates` and your review are the only checks in front of it, so try a change
+> locally first — above all one with a migration.
 
-**Cost:** $0. The repository is public, so GitHub's Arm runners and Actions
-minutes are free; IAM and OIDC are free.
+**When something fails, production keeps working:**
+
+| What fails | What happens |
+|---|---|
+| `gates` | Nothing is deployed. The website is not updated either |
+| The backup, or a migration | It stops before the restart; the old API keeps serving |
+| The new API does not become healthy | `deploy.sh` puts the previous release back by itself; the job goes red |
+
+In all three cases Vercel keeps the old website, because `deploy` never went green.
+
+**Cost:** $0. The repository is public, so GitHub's runners are free.
 
 ## Step 37 · 🌐 Let AWS trust GitHub — the OIDC identity provider
 
@@ -62,7 +67,7 @@ temporary credentials:
  GitHub Actions job                         AWS
  ──────────────────                         ───
  1. "I am repo salmanbd100/kidlearn,
-     running in environment development"
+     running in environment production"
      — a signed token, made fresh by GitHub
                           ──────────────────► 2. IAM checks the signature against
                                                  token.actions.githubusercontent.com
@@ -82,25 +87,20 @@ Nothing in GitHub can be stolen and reused later, because nothing is stored.
 
 ✅ **Check:** **Identity providers** lists `token.actions.githubusercontent.com`.
 
-## Step 38 · 🌐 Two deploy roles — one per environment
+## Step 38 · 🌐 The deploy role
 
-**Why two:** the dev pipeline should not be able to act as the production one.
-Each role trusts tokens from **one GitHub Environment only** (a named set of
-settings a job opts into — you create them in Step 40), so a workflow job
-that is not running in the `production` environment cannot get production's
-credentials at all.
-
-**38a. Create `kidlearn-deploy-dev`**
+**Why:** the role is what the pipeline becomes inside AWS. It trusts only jobs
+running in the GitHub Environment `production`, which you create in Step 39.
 
 1. IAM → **Roles → Create role** → Trusted entity **Web identity**.
 2. Identity provider `token.actions.githubusercontent.com`, Audience
    `sts.amazonaws.com`.
 3. GitHub organization `salmanbd100`, GitHub repository `kidlearn`, branch
    **empty** → Next.
-4. Skip permissions → Next → Role name `kidlearn-deploy-dev` → **Create role**.
+4. Skip permissions → Next → Role name `kidlearn-deploy-prod` → **Create role**.
 5. Open the role → **Trust relationships → Edit trust policy** → replace
    everything with this. Replace `<ACCOUNT_ID>`, brackets included, with your
-   12 digits — e.g. `arn:aws:iam::123456789012:oidc-provider/…`:
+   12 digits:
 
 ```json
 {
@@ -115,7 +115,7 @@ credentials at all.
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:salmanbd100/kidlearn:environment:development"
+          "token.actions.githubusercontent.com:sub": "repo:salmanbd100/kidlearn:environment:production"
         }
       }
     }
@@ -124,15 +124,11 @@ credentials at all.
 ```
 
 *Reading the `sub` line:* "only a job in repository `salmanbd100/kidlearn`
-**running in the GitHub Environment named `development`**". The wizard in step
-3 would have scoped it to a branch instead; the environment is stricter,
-because the job must declare `environment: development` to get a token that
-matches.
+**running in the GitHub Environment named `production`**".
 
 6. **Permissions → Add permissions → Create inline policy → JSON** → paste the
-   policy below, replacing `<ACCOUNT_ID>` (e.g. `123456789012`) and
-   `<INSTANCE_ID>` (from your sheet, e.g. `i-0a1b2c3d4e5f67890`), brackets
-   included → name `kidlearn-deploy` → **Create policy**.
+   policy below, replacing `<ACCOUNT_ID>` and `<INSTANCE_ID>` (from your sheet,
+   e.g. `i-0a1b2c3d4e5f67890`) → name `kidlearn-deploy` → **Create policy**.
 
 ```json
 {
@@ -152,7 +148,7 @@ matches.
         "arn:aws:ecr:ap-south-1:<ACCOUNT_ID>:repository/kidlearn-api",
         "arn:aws:ecr:ap-south-1:<ACCOUNT_ID>:repository/kidlearn-migrate"
       ] },
-    { "Sid": "RunDeployShOnTheOneBoxSharedBoxIsTheResidualGap",
+    { "Sid": "RunDeployShOnTheOneBox",
       "Effect": "Allow",
       "Action": "ssm:SendCommand",
       "Resource": [
@@ -177,392 +173,141 @@ In plain words:
 | *(absent)* `ssm:StartSession` | — | open an interactive shell on the box |
 | *(absent)* `ssm:GetParameter*` | — | read **any** secret. `deploy.sh` reads them on the box, under the **server's** role |
 
-> **The honest gap — read this once.** `ssm:SendCommand` can only be limited to
-> a *server*, not to a folder on it. Both environments share one server, so the
-> dev role *could* send a command that touches production containers. IAM
-> cannot close that while one box hosts both; only a second server would. The
-> statement's `Sid` names the gap so nobody later mistakes it for an oversight.
+✅ **Check:** the role's **Trust relationships** ends in
+`environment:production`. Copy its **ARN** (top of the page, e.g.
+`arn:aws:iam::123456789012:role/kidlearn-deploy-prod`) into your sheet.
 
-**38b. Create `kidlearn-deploy-prod`** — repeat 38a exactly, with the name
-`kidlearn-deploy-prod` and the trust policy's last part reading
-`environment:production`.
+## Step 39 · 🌐 The GitHub Environment
 
-✅ **Check:** two roles. In each, **Trust relationships** names its **own**
-environment (`development` / `production`) — a swap here is the one mistake
-that silently undoes the separation. Copy both **ARNs** (Amazon Resource Name —
-AWS's full address for a thing, shown at the top of the role's page, e.g.
-`arn:aws:iam::123456789012:role/kidlearn-deploy-dev`) into your sheet.
-
-## Step 39 · 💻 Do by hand what the pipeline will do
-
-**Why:** the pipeline's step 3 — "run `deploy.sh` on the box without logging in
-to it" — is `aws ssm send-command`. Do it yourself once from your Mac (with your
-own access key) and the job log will never be a mystery.
-
-💻 On your Mac. First set two values — yours, not these examples. The SHA is
-what dev runs now: 🖥️ `cat /opt/kidlearn/dev/last-good-tag` on the server
-prints it.
-
-```bash
-INSTANCE_ID=i-0a1b2c3d4e5f67890      # from your sheet
-SHA=a1b2c3d                          # dev's current SHA
-```
-
-Then paste this block unchanged:
-
-```bash
-CMD_ID=$(aws ssm send-command --region ap-south-1 \
-  --instance-ids "$INSTANCE_ID" \
-  --document-name AWS-RunShellScript \
-  --comment "manual dev deploy $SHA" \
-  --parameters "{\"commands\":[\"/opt/kidlearn/deploy/deploy.sh dev $SHA\"]}" \
-  --query Command.CommandId --output text)
-echo "$CMD_ID"
-
-aws ssm wait command-executed --region ap-south-1 \
-  --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
-  || echo "wait reports a failure — read the output below before deciding anything"
-
-aws ssm get-command-invocation --region ap-south-1 \
-  --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
-  --query '{Status:Status,Output:StandardOutputContent,Errors:StandardErrorContent}'
-```
-
-*Reading it:* `send-command` asks SSM to run `deploy.sh` on the server and
-hands back a command ID; `wait command-executed` waits until it finishes;
-`get-command-invocation` prints what it said.
-
-✅ **Check:** `Status` is `Success` and `Output` ends with `deploy complete at
-<sha>`. The same run appears in 🌐 **Systems Manager → Run Command → Command
-history**, with the full output.
-
-Now watch it fail, safely (dev only) — 💻, same terminal:
-
-```bash
-CMD_ID=$(aws ssm send-command --region ap-south-1 --instance-ids "$INSTANCE_ID" \
-  --document-name AWS-RunShellScript --comment "deliberate failure" \
-  --parameters '{"commands":["/opt/kidlearn/deploy/deploy.sh dev doesnotexist"]}' \
-  --query Command.CommandId --output text)
-aws ssm wait command-executed --region ap-south-1 --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
-  || echo "wait failed"
-aws ssm get-command-invocation --region ap-south-1 --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
-  --query '{Status:Status,Errors:StandardErrorContent}'
-```
-
-`Status: Failed`, and `Errors` says the image `…:doesnotexist` was not found. The
-running `dev-api` is untouched — the pull failed before anything restarted.
-Because `deploy.sh` had already rewritten `dev/compose.env` with the bad tag,
-put it right by sending the good `$SHA` once more (the first block).
-
-**The three lessons the pipeline is built on** (file 38a requirement 8):
-
-1. `get-command-invocation` straight after `send-command` can say
-   `InvocationDoesNotExist` — the command has not reached the box yet. That is
-   why you `wait` first.
-2. `aws ssm wait` **exits non-zero** when the command failed. In a script with
-   `set -e`, that ends the step *before* the output is printed — a red job with
-   no explanation. So: tolerate the wait's failure, **always** print the output,
-   *then* fail.
-3. Target the instance **ID**, never its IP.
-
-## Step 40 · 🌐 GitHub Environments and their variables
-
-**Why:** a GitHub Environment is a named set of settings a job can opt into.
-The `deploy` job says `environment: development` or `environment: production`,
-and gets that environment's variables — and, through Step 38's trust policy,
-only that environment's AWS role.
-
-GitHub → repo → **Settings → Environments → New environment** → `development` →
+GitHub → repo → **Settings → Environments → New environment** → `production` →
 **Configure environment**:
 
-- **Required reviewers:** none. **Deployment branches:** no restriction.
-- **Environment variables → Add variable**, six times:
+1. **Deployment branches and tags** → **Selected branches and tags** → add the
+   rule `dev`. *Why:* without it, a workflow edited on any branch could ask for
+   the production role.
+2. **Required reviewers:** none — a merge should go live without another click.
+3. **Environment variables → Add variable**, four times:
 
-| Variable | `development` | `production` |
-|---|---|---|
-| `AWS_REGION` | `ap-south-1` | `ap-south-1` |
-| `AWS_ROLE_ARN` | ARN of `kidlearn-deploy-dev` | ARN of `kidlearn-deploy-prod` |
-| `ECR_REGISTRY` | `<ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com` | same |
-| `EC2_INSTANCE_ID` | `i-0…` | **same** server |
-| `WEB_ORIGIN` | `https://dev.kidlearn.net` | `https://kidlearn.net` |
-| `API_ORIGIN` | `https://api.dev.kidlearn.net` | `https://api.kidlearn.net` |
+| Variable | Value |
+|---|---|
+| `AWS_REGION` | `ap-south-1` |
+| `AWS_ROLE_ARN` | the ARN from Step 38 |
+| `ECR_REGISTRY` | `<ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com` |
+| `EC2_INSTANCE_ID` | `i-0…`, from your sheet |
 
-Then **New environment** → `production` → the right-hand column.
+*Why variables, not secrets?* None of these is a credential: they are useless
+without the trust from Step 38. **The pipeline uses no GitHub secret at all.**
 
-*Why variables, not secrets?* None of these is a credential — an ARN or an
-instance ID is useless without the OIDC trust. Variables show in the job log;
-secrets are masked as `***`, which makes a failed deploy harder to read. **The
-deploy job uses no GitHub secret at all.** If one ever appears in it, something
-has gone wrong with the design.
+✅ **Check** — 💻: `gh variable list --env production` prints the four names.
 
-*Why no required reviewer on production?* Nothing reaches `main` without having
-run on `dev` first (Step 45 enforces that). You can add yourself as a reviewer
-later if you want a hand on the lever; a merge to `main` will then build and
-wait for your click before shipping.
+## Step 40 · 🌐 Point Vercel at `dev`
 
-✅ **Check** — 💻:
+Vercel → project **`kidlearn`** → **Settings → Environments → Production →
+Branch Tracking** → Branch: **`dev`** → Save. Skip this if you followed
+[Step 25](07-website-vercel.md) after it was updated to say `dev`.
 
-```bash
-gh api repos/salmanbd100/kidlearn/environments --jq '.environments[].name'   # development, production
-gh variable list --env development
-gh variable list --env production
-```
+> From this moment the next merge into `dev` publishes the website, whether or
+> not the API pipeline is on yet. Do Steps 41 and 42 in the same sitting.
 
-Six variables in each, and `AWS_ROLE_ARN` names a different role in each.
+**If you have a second Vercel project, `kidlearn-dev`:** it also builds on every
+merge and nothing needs it now. Either disconnect it (**its** Settings → Git →
+**Disconnect**) or delete the project.
 
-## Step 41 · 💻 The code half — file 38a's pull request
+✅ **Check:** the Environments page says every commit pushed to `dev` creates a
+Production Deployment.
 
-The AWS and GitHub settings are in place; now the workflow needs the jobs that
-use them. This is a **code change**, reviewed and merged like any other:
-branch `38a-github-actions-continuous-deployment` from `dev`, implemented from
-`document/implementation/38a-github-actions-continuous-deployment.md`
-(`/start-implementation 38a-github-actions-continuous-deployment` sets it up).
+## Step 41 · 💻 Switch it on
 
-**What the pull request changes, so you can review it:**
+**First, catch production up by hand, once.** The pipeline applies every waiting
+migration at once, and some releases need a manual step it does not know about.
+Work through the dated notes in [runbook §3](../runbook.md#3-deploying-the-api) that production has not had
+yet, deploy the current `dev` commit
+([by hand](10-release-life-cycle.md#by-hand--before-part-12-is-on-or-when-github-is-down)),
+and go on only when it ends `deploy complete`. In December 2026 that means
+checking for old video files before the deploy, and running the starter data
+([Step 8d](04-database-and-services.md)) after it.
 
-```
- .github/workflows/ci.yml
-   on: workflow_dispatch  ── a "Run workflow" button with three inputs:
-                             job (deploy | rollback), environment (dev | prod), image_tag
-   gates            unchanged — still the required check
-   promotion-guard  PRs into main: fail unless the source branch is dev
-   deploy           needs: gates · runs-on: ubuntu-24.04-arm (free Arm runner)
-                    environment: development | production  (picked from the branch)
-                    permissions: id-token: write  ← without it, no OIDC token exists
-                    concurrency: one deploy per environment, never cancelled midway
-                    steps: OIDC login → ECR login → build api + migrate → push
-                           → send-command deploy.sh → print output → check both sites
-   rollback         workflow_dispatch only · NO needs: (works even when builds are broken)
-                    → send-command deploy.sh <env> <old tag>
-
- deploy/deploy.sh
-   flock            one deploy at a time on the box, across BOTH environments
-   failure path     redeploys last-good-tag by itself, then exits 1
-   migrations       every deploy; a failed migration stops BEFORE any restart
-   image prune      after success, so the 20 GB disk does not fill
-```
-
-Two things to watch when merging it:
-
-- **Merging into `dev` is a push to `dev`, which triggers `deploy`.** Ship the
-  first version with only the `workflow_dispatch` path and the `dev` push path
-  switched on; the `main` path is turned on in Step 46, after Steps 42–44 have
-  proven it.
-- **`deploy.sh` runs from the server's copy, not from GitHub.** After the PR is
-  merged into `dev`, put the new `deploy.sh` on the box — [Step 20c](06-server.md), cloning the
-  `dev` branch this one time. 🖥️ on the server, after `sudo su -`:
-
-  ```bash
-  git clone --branch dev https://github.com/salmanbd100/kidlearn.git /tmp/kidlearn
-  cp -r /tmp/kidlearn/deploy/. /opt/kidlearn/deploy/ && rm -rf /tmp/kidlearn
-  chmod +x /opt/kidlearn/deploy/*.sh
-  ```
-
-  Production uses the same file from now on, so the new `deploy.sh` must still
-  work for `prod` — that is part of reviewing the pull request.
-
-## Step 42 · 🌐 The first automated deploy — started by hand, against dev
-
-🖥️ First, note what production is running, so you can prove it was not touched
-(as root on the server):
+Then:
 
 ```bash
-docker inspect -f '{{.Config.Image}}' prod-api   # …/kidlearn-api:a1b2c3d — note the tag after ":"
+gh variable set DEPLOY_ENABLED --body true
 ```
 
-🌐 GitHub → **Actions → CI → Run workflow** → branch `dev`, job `deploy`,
-environment `dev` → **Run workflow**.
+This is a **repository** variable, not one of the four from Step 39. Then merge
+a small pull request into `dev` and watch it:
 
-Watch it: `gates` first (~4 minutes), then `deploy`. Open the `deploy` job log
-and find:
+```bash
+gh run watch
+```
 
-- `ENV_NAME=dev` printed **before** anything else happens;
-- the AWS login step assuming `kidlearn-deploy-dev`;
-- two images pushed, tagged with the **full 40-character commit SHA** (by hand
-  you used the 7-character short one — both are valid tags; a rollback needs the
-  exact one);
-- the SSM output, ending `deploy complete at <sha>`;
-- the post-deploy checks passing (the dev site references only
-  `api.dev.kidlearn.net`).
+In the `deploy` job's log, look for the AWS login, two images pushed, and near
+the end `deploy complete at <the 40-character SHA>`.
 
 ✅ **Check:**
 
 ```bash
-# 🖥️ on the server
-docker inspect -f '{{.Config.Image}}' dev-api    # ends in the new 40-character SHA
-docker inspect -f '{{.Config.Image}}' prod-api   # UNCHANGED from before
+curl -s https://api.kidlearn.net/health      # {"data":{"status":"ok",…}}
 ```
 
-```bash
-# 💻 on your Mac
-curl -s https://api.dev.kidlearn.net/health      # {"data":{"status":"ok",…}}
-```
+🖥️ On the server, `cat /opt/kidlearn/prod/last-good-tag` prints the same SHA.
+📱 Sign in on `kidlearn.net` and reload — still signed in.
 
-## Step 43 · 🌐 Break it on purpose — dev only
+**To pause deploys** later, run the same command with `--body false`. Merges
+then stop after `gates`. Check what Vercel does with the website while the
+`deploy` check is not running: remove that check (Step 42) if you want website
+releases to continue.
 
-**Why:** the rollback you never tested is the one you will need first, at the
-worst moment. Dev is free to break.
+## Step 42 · 🌐 Make the website wait for the API
 
-**43a. A tag that does not exist.** **Run workflow** → job `rollback`,
-environment `dev`, image_tag `0000000`. ✅ The job goes **red**, its log shows
-the SSM error output, and 🖥️ `cat /opt/kidlearn/dev/last-good-tag` still names
-the good SHA, which `dev-api` is still running.
+**Why:** Vercel builds in about 3 minutes; the API takes longer. Without this,
+the new website talks to the old API for a while — and it would go live even
+when `gates` fails.
 
-Then once more with image_tag **empty**: ✅ it fails in its **first** step, before
-touching AWS.
+Do this **after** Step 41: Vercel offers a check once it has seen it run.
 
-**43b. An image that will not start.** You need a broken image that still
-passes `gates` — otherwise `deploy` never runs. The trick: break the container's
-start command, which no test executes.
+Vercel → project `kidlearn` → **Settings → Build and Deployment → Deployment
+Checks → Add Checks → GitHub** → choose **`deploy`** → save. Leave **Auto-assign
+Custom Production Domains** on (Settings → Environments → Production).
 
-1. 💻 `git checkout -b 38a-rehearse-broken-start dev`
-2. In `apps/server/Dockerfile`, change the last line's
-   `CMD ["node", "dist/server.js"]` to `CMD ["node", "dist/does-not-exist.js"]`.
-3. Commit and push the branch. **Do not open a pull request.**
-4. 🌐 **Run workflow** → branch `38a-rehearse-broken-start`, job `deploy`,
-   environment `dev`.
+`gates` need not be added: `deploy` runs only after `gates` passes.
 
-✅ `gates` passes (the image builds fine), `deploy` goes **red**, its log shows
-`Cannot find module …/dist/does-not-exist.js` from the SSM output, and
-`deploy.sh` has put `last-good-tag` back by itself: 🖥️
-`docker inspect -f '{{.Config.Image}}' dev-api` shows the good SHA again, and 💻
-`curl -s https://api.dev.kidlearn.net/health` is ok.
+✅ **Check:** on the next merge, Vercel → **Deployments** shows the new
+production deployment waiting on its check, and it takes over `kidlearn.net`
+only after `deploy` turns green.
 
-**43c. A migration that fails.** A failed migration must stop the deploy
-**before** any container restarts. The failure has to happen on dev's data but
-not on CI's empty test database, or `gates` would stop it first:
+## Step 43 · 🌐 Rehearse a rollback
 
-1. 💻 `git checkout -b 38a-rehearse-failed-migration dev`, then add
-   `packages/db/prisma/migrations/29990101000000_rehearse_failure/migration.sql`:
+Do it once now, while nothing is wrong. There are **two halves**, because the
+API and the website are separate systems.
 
-   ```sql
-   -- Deliberate failure for the file 38a rehearsal. NEVER MERGE.
-   DO $$ BEGIN
-     IF EXISTS (SELECT 1 FROM "Subject") THEN
-       RAISE EXCEPTION 'deliberate migration failure (38a rehearsal)';
-     END IF;
-   END $$;
-   ```
+**The API.** Find the previous SHA: the commit of an older green `CI` run on
+`dev`. Then GitHub → **Actions → Rollback → Run workflow** → branch `dev`, paste
+the SHA **exactly as deployed** → **Run workflow**. An image pushed by the
+pipeline has the full 40-character SHA; one you pushed by hand has 7.
 
-2. Push it, **Run workflow** from that branch → `deploy`, `dev`.
+✅ The job is green, and `last-good-tag` on the server names that SHA. Run it
+again with the newest SHA to go forward.
 
-✅ `deploy` goes red with `deliberate migration failure`, and `dev-api` was
-**never restarted** — 🖥️ `docker ps` shows its "Up" time from before the run.
+**The website.** Vercel → `kidlearn` → **Deployments** → the previous production
+deployment → **⋯ → Instant Rollback**.
 
-Clean up: dev's database now records a failed migration, which blocks every
-later dev deploy. Wipe it — but **not** with [Step 33a](11-dev-environment.md)'s last line: that
-migrates from the image `compose.env` names, which is now the throwaway
-branch's, and would record the rehearsal migration as applied. 🖥️ instead:
+> ⚠️ **After an Instant Rollback, Vercel stops publishing new merges.** To start
+> again, open the newest good deployment → **⋯ → Promote to Production**. Forget
+> this and every later merge updates the API but not the website.
 
-```bash
-cd /opt/kidlearn/deploy/app
-docker compose --env-file /opt/kidlearn/dev/compose.env \
-  -p kidlearn-dev -f compose.yml -f compose.dev.yml down -v
-/opt/kidlearn/deploy/deploy.sh dev <good SHA> --migrate    # e.g. the 40-character SHA from Step 42
-```
+**The database does not roll back.** Migrations only go forward. The old API
+runs on the new structure, which works as long as you follow
+[10.2](10-release-life-cycle.md#102--database-changes-safely--expand-then-contract).
+If a migration destroyed data, the backup taken just before it is in S3 under
+`prod/` ([runbook §8](../runbook.md)).
 
-Then refill dev: [Step 32b and 32c](11-dev-environment.md), or a restore
-([Step 33b](11-dev-environment.md)). Finally, 💻 delete both throwaway branches:
+## Afterwards
 
-```bash
-git push origin --delete 38a-rehearse-broken-start 38a-rehearse-failed-migration
-```
-
-## Step 44 · 🌐 Roll back from GitHub
-
-1. Find the previous SHA: the commit shown on an older green `deploy` run in
-   **Actions**, or 🖥️ `docker images | grep kidlearn-api` (the TAG column).
-2. **Run workflow** → job `rollback`, environment `dev`, image_tag = that SHA,
-   pasted exactly (no `<` `>`).
-
-✅ The job is green and 🖥️ `docker inspect -f '{{.Config.Image}}' dev-api` ends
-in that SHA. Roll forward again the same way with the newest SHA.
-
-> **Rolling back the API does not roll back the website.** That is Vercel's
-> **Instant Rollback**, in a different dashboard ([Step 28c](08-backups-and-smoke-test.md)). Under stress nobody
-> remembers the second half — that is why it is written here twice.
-
-## Step 45 · 🌐 Make `promotion-guard` a required check on `main`
-
-**Why:** the rule "only `dev` merges into `main`" is what guarantees every
-production change ran on dev first. GitHub rulesets cannot restrict the
-*source* branch of a pull request, so the `promotion-guard` job does it — and
-it only blocks anything once it is **required**.
-
-**45a. Prove it works first** — 💻 in the repo:
-
-```bash
-git checkout -b 38a-guard-test dev
-git commit --allow-empty -m "test: promotion-guard (do not merge)"
-git push -u origin 38a-guard-test
-gh pr create --base main --head 38a-guard-test --title "promotion-guard test — do not merge" --body "Closes immediately."
-gh pr checks --watch  # waits; promotion-guard: fail — "main accepts pull requests from dev only"
-gh pr close --delete-branch
-git switch dev
-```
-
-The next real `dev → main` pull request shows `promotion-guard` **passing**.
-
-**45b. Require it.** GitHub → **Settings → Rules → Rulesets → Protect Main
-Branch** (17802318) → **Require status checks to pass** → **Add checks** →
-type `promotion-guard` → select it → **Save changes**. Leave everything else in
-the ruleset exactly as it is.
-
-*The same ruleset protects `dev` — will `dev` pull requests now be stuck?* No.
-On a pull request into `dev`, `promotion-guard` is **skipped** by its `if:`, and
-GitHub reports a job skipped by a condition as **Success**. Confirm it on the
-next pull request into `dev`: `promotion-guard` must not sit at "Expected —
-Waiting for status to be reported".
-
-✅ **Check** — 💻, read it back:
-
-```bash
-gh api repos/salmanbd100/kidlearn/rulesets/17802318 --jq '[.rules[].type]'
-# ["deletion","non_fast_forward","pull_request","required_status_checks"]  — all four still there
-gh api repos/salmanbd100/kidlearn/rulesets/17802318 \
-  --jq '.rules[] | select(.type=="required_status_checks") | [.parameters.required_status_checks[].context]'
-# ["gates","promotion-guard"]
-```
-
-**`deploy` is deliberately not a required check.** If it were, an AWS outage
-would block every unrelated pull request.
-
-## Step 46 · 🌐 Turn on `main` — the first fully automatic release
-
-1. A small pull request into `dev` that switches on the `main` push path in
-   `deploy` (file 38a step 9). Merge it — that push deploys dev by itself.
-2. 🖥️ Note what each runs:
-   `docker inspect -f '{{.Config.Image}}' dev-api prod-api`.
-3. Open the `dev → main` pull request. `gates` ✅ and `promotion-guard` ✅ →
-   **Merge**.
-4. Watch Actions: `gates`, then `deploy` with `ENV_NAME=prod`, assuming
-   `kidlearn-deploy-prod`.
-
-✅ **Check:**
-
-- 🖥️ production runs the new SHA; dev's tag is **unchanged** by this run.
-- 💻 `curl -s https://api.kidlearn.net/health` is ok.
-- 📱 sign in on `kidlearn.net` and reload — still signed in. Same on
-  `dev.kidlearn.net`.
-- **Two deploys at once wait for each other.** Start a dev deploy and a prod
-  deploy within a few seconds of each other (Run workflow twice). Both go green;
-  in **Systems Manager → Run Command → Command history**, the second one's
-  output starts only after the first one's ended — that is `deploy.sh`'s lock.
-
-**What changes in your weekly routine ([Part 10.1](10-release-life-cycle.md)):** its steps 2 and 4 —
-`docker build`, `docker push` and `deploy.sh` — disappear, and so does the
-dev routine at the end of [Part 11](11-dev-environment.md). Merging the `dev → main` pull request
-**is** the release — Vercel ships the website, the `deploy` job ships the API.
-You still repeat [Step 20c](06-server.md) by hand when anything under `deploy/` changes.
-
-**Your AWS access key from [Step 3d](02-accounts.md)** is no longer needed for deploys. Keep it
-([Step 14](05-aws-storage-secrets-images.md)'s admin script and your own `aws` checks use it), or **deactivate** it
-in IAM and re-activate it when you need it — a deactivated key cannot leak
-anything.
-
-**Paperwork:** tick file 38a's **Acceptance Criteria**, make file 39's
-requirement 6 name both required checks on `main`, and set the 38a row in
-`document/implementation/00-progress-tracker.md` to ✅ Done.
+- **Your AWS access key** ([Step 3d](02-accounts.md)) no longer deploys anything.
+  Deactivate it in IAM and re-activate it when you need `aws` on your Mac.
+- **`main`** is not deployed any more. You can leave it as it is.
+- `deploy` is deliberately **not** a required check on pull requests: it runs
+  after the merge, so a pull request would wait for it for ever.
 
 ---
 

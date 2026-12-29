@@ -456,9 +456,9 @@
       },
       "releases": {
         "tab": "Releases",
-        "choice": "Images tagged by commit, a deploy script with health gates, and migrations only on request.",
-        "why": "One image serves both environments, configured at runtime. <code>deploy.sh</code> waits for the healthcheck and a database read before it counts a deploy as good, and remembers the last good tag for rollback. Database migrations run only when the deploy asks for them, so a schema change is a decision, not a side effect of a restart.",
-        "tradeoff": "Deploys are run by hand for now; a GitHub Actions deploy pipeline is specified but not yet built.",
+        "choice": "A merge into <code>dev</code> is the release: images tagged by commit, health gates, and a rollback that needs no build.",
+        "why": "After <code>gates</code>, a GitHub Actions job builds the images, backs up the database when a migration is waiting, applies it, and restarts the API. <code>deploy.sh</code> waits for the healthcheck and a database read before it counts a deploy as good, and puts the last good release back if either fails. The new website goes live only after the API has.",
+        "tradeoff": "There is no separate environment to rehearse in, so every migration must also work with the release before it.",
         "alternatives": "Kubernetes (far more than one instance needs) and running migrations on every start (one bad restart could change the schema)."
       }
     },

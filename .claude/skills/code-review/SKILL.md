@@ -47,7 +47,7 @@ git diff dev...<branch>
 **The base is `dev`, not `main`, unless the user supplies one** (`/code-review <branch> <base>`,
 any ref or SHA). Check that it resolves (`git rev-parse --verify <base>`) and that the diff is
 non-empty before going further, and name the base in the report header. Feature branches are cut from `dev` and `/pr` opens against
-`dev`; only a `dev` → `main` release PR uses `main` (`project-requirement-details.md §9`).
+`dev`, the production branch (`project-requirement-details.md §9`).
 
 **If the diff comes back empty, find out why before improvising a base.** Two cases, opposite
 responses:

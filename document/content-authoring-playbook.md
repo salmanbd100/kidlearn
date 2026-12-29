@@ -224,7 +224,8 @@ Check every fact in a story about a real person against two sources.
 
 ## 6. Send it to production
 
-Deploy first if the code has new migrations: the push refuses while the two databases differ.
+If the code has new migrations, merge it into `dev` first and wait for the `deploy` job: the push refuses while the two
+databases differ. Merging sends code and schema, never lessons — this push is still the only way content gets there.
 
 ```bash
 pnpm content:push

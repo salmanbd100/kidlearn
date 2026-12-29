@@ -7,13 +7,11 @@
 # <image-tag> is the bare commit SHA both images were built and pushed under.
 # Both images are environment-agnostic — configured entirely at runtime — so one
 # tag serves both environments and a rollback is the same command with an older
-# SHA. File 38a turns this into a GitHub Actions workflow; until then it is run
-# by hand through `aws ssm start-session`, deliberately: an automated pipeline for
-# a deploy nobody has performed manually is a pipeline that fails on something the
-# author never saw.
+# SHA. GitHub Actions runs it on every merge into `dev`, always with --migrate
+# (.github/scripts/deploy-over-ssm.sh); the same command works by hand.
 #
-# Migrations run only with --migrate, because a schema change should never ride
-# along with a container restart unnoticed. See MIGRATIONS at the bottom.
+# A release that fails its health checks is replaced by the last good one. A
+# rollback never passes --migrate. See MIGRATIONS at the bottom.
 
 set -euo pipefail
 
@@ -37,6 +35,16 @@ fi
 if [[ -n "${MIGRATE_FLAG}" && "${MIGRATE_FLAG}" != "--migrate" ]]; then
   echo "usage: $0 ${ENV_NAME} ${IMAGE_TAG} [--migrate]   (unknown option: ${MIGRATE_FLAG})" >&2
   exit 64
+fi
+
+# One deploy at a time on the box, whoever started it. The reverting child below is
+# part of its parent's deploy, and would wait for ever on the parent's lock.
+if [[ -z "${KIDLEARN_REVERTING:-}" ]]; then
+  exec 9>/var/lock/kidlearn-deploy.lock
+  flock -w 900 9 || {
+    echo "another deploy has held the lock for 15 minutes — giving up" >&2
+    exit 75
+  }
 fi
 
 AWS_REGION="${AWS_REGION:-ap-south-1}"
@@ -110,7 +118,7 @@ log "wrote ${ENV_DIR}/app.env ($(wc -l <"${ENV_DIR}/app.env") variables)"
 #
 # 0600 root: for dev it carries POSTGRES_PASSWORD.
 COMPOSE_ENV="${ENV_DIR}/compose.env"
-# The rollback target the failure path prints. Not compose.env's IMAGE_TAG:
+# The release the failure path puts back. Not compose.env's IMAGE_TAG:
 # that is written below, before the health gate, so after one failed deploy it
 # names the broken image, and a second failure would offer it as the way back.
 # last-good-tag is written only once a deploy passes the gate. compose.env is
@@ -170,6 +178,18 @@ docker compose -p "${PROJECT}" "${COMPOSE_FILES[@]}" pull api
 if [[ "${MIGRATE_FLAG}" == "--migrate" ]]; then
   log "applying migrations from kidlearn-migrate:${IMAGE_TAG}"
   docker compose -p "${PROJECT}" "${COMPOSE_FILES[@]}" --profile migrate pull migrate
+  # `migrate status` exits non-zero when anything is pending. Migrations only go
+  # forward and Supabase's free tier has no point-in-time recovery, so a dump taken
+  # now is the only way back from one that loses data. No dump, no migration.
+  if [[ "${ENV_NAME}" == "prod" ]] &&
+    ! docker compose -p "${PROJECT}" "${COMPOSE_FILES[@]}" --profile migrate run --rm migrate \
+      /app/node_modules/.bin/prisma migrate status; then
+    log "migrations are pending — backing up production first"
+    if ! "$(dirname "$0")/backup.sh"; then
+      echo "[deploy:${ENV_NAME}] backup failed — nothing was migrated or restarted; the previous release is still serving" >&2
+      exit 1
+    fi
+  fi
   if ! docker compose -p "${PROJECT}" "${COMPOSE_FILES[@]}" --profile migrate run --rm migrate; then
     echo "[deploy:${ENV_NAME}] migration failed — nothing was restarted; the previous release is still serving" >&2
     exit 1
@@ -202,6 +222,9 @@ for _ in $(seq 1 30); do
     for _ in $(seq 1 6); do
       if docker exec "${ENV_NAME}-api" node -e "fetch('http://localhost:4000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then
         printf '%s\n' "${IMAGE_TAG}" >"${LAST_GOOD_TAG_FILE}"
+        # Every merge leaves two images behind and the disk is 20 GB, so the weekly
+        # prune (bootstrap.sh) also runs here. Its failure is not the deploy's.
+        /etc/cron.weekly/kidlearn-docker-prune >/dev/null 2>&1 || true
         log "healthy and database reachable — deploy complete at ${IMAGE_TAG}"
         exit 0
       fi
@@ -224,20 +247,32 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 
-# The new image is left running, not rolled back automatically: the logs below
-# are the evidence, and rolling back is the one command printed after them.
-echo "[deploy:${ENV_NAME}] ${ENV_NAME}-api did not become healthy — ${IMAGE_TAG} is still running" >&2
+echo "[deploy:${ENV_NAME}] ${ENV_NAME}-api did not become healthy at ${IMAGE_TAG}" >&2
 docker compose -p "${PROJECT}" "${COMPOSE_FILES[@]}" logs --tail 50 api >&2
+
+if [[ -n "${KIDLEARN_REVERTING:-}" ]]; then
+  exit 1
+fi
+
+# Nobody is watching a deploy a merge started, so the last good release goes back
+# by itself; the logs above are the evidence. It runs against the new schema, which
+# is why a migration must stay safe for the release before it. Still exits 1: the
+# release asked for is not live.
 if [[ -n "${PREVIOUS_TAG}" && "${PREVIOUS_TAG}" != "${IMAGE_TAG}" ]]; then
-  echo "[deploy:${ENV_NAME}] ROLL BACK WITH: $0 ${ENV_NAME} ${PREVIOUS_TAG}" >&2
+  log "putting ${PREVIOUS_TAG} back"
+  if KIDLEARN_REVERTING=1 "$0" "${ENV_NAME}" "${PREVIOUS_TAG}"; then
+    echo "[deploy:${ENV_NAME}] ${IMAGE_TAG} FAILED — ${PREVIOUS_TAG} is serving again" >&2
+  else
+    echo "[deploy:${ENV_NAME}] ${IMAGE_TAG} FAILED and so did ${PREVIOUS_TAG} — the ${ENV_NAME} API is DOWN" >&2
+  fi
 else
-  echo "[deploy:${ENV_NAME}] no earlier release recorded to roll back to — check the logs above" >&2
+  echo "[deploy:${ENV_NAME}] no earlier release recorded to go back to — the ${ENV_NAME} API is DOWN; check the logs above" >&2
 fi
 exit 1
 
 # --- MIGRATIONS -------------------------------------------------------------
-# A schema change must be a decision, not a side effect of restarting a container,
-# so it takes an explicit flag on the deploy that needs it:
+# --migrate applies whatever is pending, and nothing when nothing is. The pipeline
+# always passes it; the decision to change the schema is the merge itself. By hand:
 #
 #   /opt/kidlearn/deploy/deploy.sh <env> <new-sha> --migrate
 #
