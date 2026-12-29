@@ -4,7 +4,6 @@ import { PARENT_NAMESPACE } from "@kidlearn/i18n";
 import type {
   AvatarCharacterResponse,
   ChildProfileResponse,
-  GradeLevelValue,
 } from "@kidlearn/types";
 import { Button, cn } from "@kidlearn/ui";
 import { Pencil, Trash2 } from "lucide-react";
@@ -15,15 +14,8 @@ import {
   avatarArtFor,
   FALLBACK_AVATAR_ART,
 } from "@/features/children/profile/avatars";
+import { childMeta } from "@/features/children/profile/child-meta";
 
-/** Every grade the API can return, not every grade this app's form offers. */
-const GRADE_LABEL_KEYS: Record<GradeLevelValue, string> = {
-  CLASS_1: "form.gradeClass1",
-  CLASS_2: "form.gradeClass2",
-  CLASS_3: "form.gradeClass3",
-  CLASS_4: "form.gradeClass4",
-  CLASS_5: "form.gradeClass5",
-};
 export interface ChildCardProps {
   child: ChildProfileResponse;
   avatars: readonly AvatarCharacterResponse[];
@@ -44,12 +36,6 @@ export function ChildCard({
   );
   // A retired character leaves the (nullable) column pointing at nothing renderable; fall back.
   const art = character ? avatarArtFor(character.slug) : FALLBACK_AVATAR_ART;
-
-  const grade = t(GRADE_LABEL_KEYS[child.gradeLevel]);
-  const language =
-    child.preferredLanguage === "bn"
-      ? t("form.languageBn")
-      : t("form.languageEn");
 
   return (
     <li className="flex items-center gap-4 rounded-(--radius) border border-border bg-card p-4 shadow-sm">
@@ -76,9 +62,7 @@ export function ChildCard({
         <p className="truncate font-semibold text-card-foreground">
           {child.firstName}
         </p>
-        <p className="text-muted-foreground text-sm">
-          {t("children.meta", { age: child.age, grade, language })}
-        </p>
+        <p className="text-muted-foreground text-sm">{childMeta(child, t)}</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">

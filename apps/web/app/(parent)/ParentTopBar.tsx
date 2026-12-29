@@ -9,9 +9,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  ThemeScope,
 } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
-import { Baby, ChevronDown, LogOut, Settings } from "lucide-react";
+import { ChevronDown, Gamepad2, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -39,7 +40,7 @@ const navLinkVariants = cva(
   {
     variants: {
       isActive: {
-        true: "bg-muted text-foreground",
+        true: "bg-primary/10 text-primary",
         false: "text-muted-foreground hover:text-foreground",
       },
     },
@@ -87,10 +88,10 @@ export function ParentTopBar() {
         <Logo className="h-7" />
       </Link>
 
-      {/* Full-width second row on a phone, inline from `sm`; `order-last` keeps the avatar beside the wordmark. */}
+      {/* A full-width last row until `lg`: the bar's controls leave no room for it on a tablet held upright. */}
       <nav
         aria-label={t("nav.label")}
-        className="-mx-1 order-last flex w-full gap-1 overflow-x-auto px-1 sm:order-0 sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0"
+        className="-mx-1 order-2 flex w-full gap-1 overflow-x-auto px-1 lg:order-0 lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0"
       >
         {NAV_ITEMS.map((item) => (
           <Link
@@ -110,16 +111,21 @@ export function ParentTopBar() {
         </p>
       ) : null}
 
-      <div className="ml-auto flex items-center gap-2">
-        {/* On the bar, not in the account menu: two taps deep behind an avatar, nobody found it. */}
-        <Button asChild size="default">
+      {/* On the bar, not in the account menu: two taps deep behind an avatar, nobody found it. The kid theme
+          sets it apart from the parent controls, and on a phone it takes a row of its own to keep its label. */}
+      <ThemeScope
+        theme="kid"
+        className="order-1 mb-1 w-full sm:order-0 sm:mb-0 sm:ml-auto sm:w-auto"
+      >
+        <Button asChild variant="accent" size="kid" className="w-full">
           <Link href={STUDENT_ROUTES.selectProfile}>
-            <Baby aria-hidden="true" />
-            {/* Below `sm` only the icon shows, so a third labelled pill doesn't wrap the row. */}
-            <span className="max-sm:sr-only">{t("nav.backToKidMode")}</span>
+            <Gamepad2 aria-hidden="true" />
+            {t("nav.backToKidMode")}
           </Link>
         </Button>
+      </ThemeScope>
 
+      <div className="ml-auto flex items-center gap-2 sm:ml-0">
         <LanguageSwitch size="default" />
 
         <DropdownMenu>

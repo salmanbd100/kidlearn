@@ -1,17 +1,17 @@
 "use client";
 
 import { PARENT_NAMESPACE } from "@kidlearn/i18n";
-import type { DashboardData } from "@kidlearn/types";
+import type { AvatarCharacterResponse, DashboardData } from "@kidlearn/types";
 import { Button } from "@kidlearn/ui";
-import { CalendarRange } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { RotateCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParentSession } from "@/app/(parent)/context/parent-session";
 import { ChildSwitcher } from "@/features/children/ChildSwitcher";
+import { ChildOverview } from "@/features/children/dashboard/ChildOverview";
 import { DashboardSummary } from "@/features/children/dashboard/DashboardSummary";
 import { getDashboard } from "@/features/children/dashboard/dashboard-api";
-import { PARENT_ROUTES } from "@/features/parent/parent-redirect";
+import { listAvatars } from "@/features/parent/parent-api";
 import { LoadingState } from "@/shared/components/LoadingState";
 
 export function DashboardScreen({
@@ -22,6 +22,7 @@ export function DashboardScreen({
   const { t } = useTranslation(PARENT_NAMESPACE);
   const { children: profiles } = useParentSession();
 
+  const [avatars, setAvatars] = useState<AvatarCharacterResponse[]>([]);
   const [loaded, setLoaded] = useState<
     { data: DashboardData; at: Date } | undefined
   >();
@@ -35,9 +36,23 @@ export function DashboardScreen({
   const childId = child?.id;
 
   useEffect(() => {
+    let isCurrent = true;
+    void listAvatars().then((result) => {
+      if (isCurrent && result.ok) setAvatars(result.data);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  // Guards against a slow response, or a retry's, landing after the parent has switched child.
+  const loadId = useRef(0);
+
+  const load = useCallback(() => {
     if (childId === undefined) return;
 
-    let isCurrent = true;
+    loadId.current += 1;
+    const id = loadId.current;
     setStatus("loading");
     // Cleared so switching tabs doesn't show the previous child's figures under the new name.
     setLoaded(undefined);
@@ -45,10 +60,10 @@ export function DashboardScreen({
     void getDashboard(childId, {
       // The API sleeps on its free tier; say so rather than show a spinner that looks broken.
       onColdStart: () => {
-        if (isCurrent) setStatus("waking");
+        if (id === loadId.current) setStatus("waking");
       },
     }).then((result) => {
-      if (!isCurrent) return;
+      if (id !== loadId.current) return;
       if (result.ok) {
         setLoaded({ data: result.data, at: new Date() });
         setStatus("ready");
@@ -56,11 +71,14 @@ export function DashboardScreen({
       }
       setStatus("error");
     });
-
-    return () => {
-      isCurrent = false;
-    };
   }, [childId]);
+
+  useEffect(() => {
+    load();
+    return () => {
+      loadId.current += 1;
+    };
+  }, [load]);
 
   // The guard ensures a profile exists; this shows briefly after deleting the last one, before the redirect.
   if (profiles === undefined || child === undefined) {
@@ -69,21 +87,20 @@ export function DashboardScreen({
 
   return (
     <main className="flex flex-1 flex-col gap-5 py-2">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-semibold text-2xl text-foreground">
-          {t("dashboard.title", { name: child.firstName })}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {t("dashboard.subtitle")}
-        </p>
-      </header>
-
       <ChildSwitcher profiles={profiles} selectedChildId={child.id} />
 
+      <ChildOverview child={child} avatars={avatars} />
+
       {status === "error" ? (
-        <p role="alert" className="text-destructive text-sm">
-          {t("errors.generic")}
-        </p>
+        <div className="flex flex-col items-center gap-4 rounded-(--radius) border border-border bg-card p-6 text-center">
+          <p role="alert" className="text-destructive text-sm">
+            {t("errors.generic")}
+          </p>
+          <Button type="button" variant="outline" onClick={load}>
+            <RotateCw aria-hidden="true" />
+            {t("errors.retry")}
+          </Button>
+        </div>
       ) : loaded === undefined ? (
         <LoadingState
           label={
@@ -98,16 +115,6 @@ export function DashboardScreen({
           now={loaded.at}
         />
       )}
-
-      {/* Carries the child across so the report opens for whoever is on screen, not the first profile. */}
-      <Button asChild variant="outline" className="self-start">
-        <Link
-          href={`${PARENT_ROUTES.reports}?child=${encodeURIComponent(child.id)}`}
-        >
-          <CalendarRange aria-hidden="true" />
-          {t("reports.open")}
-        </Link>
-      </Button>
     </main>
   );
 }

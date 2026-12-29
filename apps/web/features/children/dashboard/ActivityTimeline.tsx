@@ -74,7 +74,7 @@ export function ActivityTimeline({
           </p>
         </div>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="flex flex-col divide-y divide-border">
           {items.map((item) => {
             const Icon = ACTIVITY_ICONS[item.type];
             const occurredAt = new Date(item.occurredAt);
@@ -82,7 +82,7 @@ export function ActivityTimeline({
             return (
               <li
                 key={`${item.type}:${item.refId}:${item.occurredAt}`}
-                className="flex items-center gap-3"
+                className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
               >
                 <span className={cn(iconVariants({ type: item.type }))}>
                   <Icon aria-hidden className="size-4" />

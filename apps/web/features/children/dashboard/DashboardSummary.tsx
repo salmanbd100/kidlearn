@@ -27,41 +27,49 @@ export function DashboardSummary({
   const nothingYet = t("dashboard.noTimeYet");
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Today across the top and the two longer windows beneath it on a phone: three stacked cards push the subjects below the fold. */}
-      <div className="grid grid-cols-2 gap-3 *:first:col-span-2 sm:grid-cols-3 sm:*:first:col-span-1">
-        <StatCard
-          tone="featured"
-          icon={<Clock aria-hidden className="size-3.5" />}
-          label={t("dashboard.today")}
-          value={formatMinutes(today, t)}
-          hint={today === 0 ? nothingYet : undefined}
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold text-foreground text-lg">
+          {t("dashboard.timeTitle")}
+        </h2>
+        {/* Today across the top and the two longer windows beneath it on a phone: three stacked cards push the subjects below the fold. */}
+        <div className="grid grid-cols-2 gap-3 *:first:col-span-2 sm:grid-cols-3 sm:*:first:col-span-1">
+          <StatCard
+            tone="featured"
+            icon={<Clock aria-hidden className="size-3.5" />}
+            label={t("dashboard.today")}
+            value={formatMinutes(today, t)}
+            hint={today === 0 ? nothingYet : undefined}
+          />
+          <StatCard
+            icon={<CalendarDays aria-hidden className="size-3.5" />}
+            label={t("dashboard.week")}
+            value={formatMinutes(week, t)}
+            hint={week === 0 ? nothingYet : undefined}
+          />
+          <StatCard
+            icon={<CalendarRange aria-hidden className="size-3.5" />}
+            label={t("dashboard.month")}
+            value={formatMinutes(month, t)}
+            hint={month === 0 ? nothingYet : undefined}
+          />
+        </div>
+      </section>
+
+      {/* Subjects first in both layouts: how the child is doing outranks what they did last. */}
+      <div className="grid gap-4 lg:grid-cols-[2fr_3fr] lg:items-start">
+        <SubjectProgressCard
+          subjects={data.subjects}
+          strongestSubjectId={data.strongestSubjectId}
+          weakestSubjectId={data.weakestSubjectId}
         />
-        <StatCard
-          icon={<CalendarDays aria-hidden className="size-3.5" />}
-          label={t("dashboard.week")}
-          value={formatMinutes(week, t)}
-          hint={week === 0 ? nothingYet : undefined}
-        />
-        <StatCard
-          icon={<CalendarRange aria-hidden className="size-3.5" />}
-          label={t("dashboard.month")}
-          value={formatMinutes(month, t)}
-          hint={month === 0 ? nothingYet : undefined}
+
+        <ActivityTimeline
+          items={data.recentActivity}
+          childName={childName}
+          now={now}
         />
       </div>
-
-      <SubjectProgressCard
-        subjects={data.subjects}
-        strongestSubjectId={data.strongestSubjectId}
-        weakestSubjectId={data.weakestSubjectId}
-      />
-
-      <ActivityTimeline
-        items={data.recentActivity}
-        childName={childName}
-        now={now}
-      />
     </div>
   );
 }
