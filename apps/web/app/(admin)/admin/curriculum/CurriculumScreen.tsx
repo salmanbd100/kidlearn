@@ -47,8 +47,15 @@ import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { type ColumnItem, ContentColumn } from "./_components/ContentColumn";
 import { ContentForm } from "./_components/ContentForm";
+import { CurriculumFilters } from "./_components/CurriculumFilters";
+import {
+  type BranchCounts,
+  filterCurriculum,
+  mergeShownOrder,
+} from "./_components/curriculum-filter";
 import { LessonEditForm } from "./_components/LessonEditForm";
 import { LessonForm } from "./_components/LessonForm";
+import { useCurriculumView } from "./_components/use-curriculum-view";
 
 type DialogState =
   | { kind: "closed" }
@@ -60,9 +67,7 @@ export function CurriculumScreen() {
   const [topics, setTopics] = useState<AdminTopic[]>([]);
   const [lessons, setLessons] = useState<AdminLessonSummary[]>([]);
 
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>();
-  const [selectedTopicId, setSelectedTopicId] = useState<string>();
-  const [selectedLessonId, setSelectedLessonId] = useState<string>();
+  const [view, updateView] = useCurriculumView();
 
   const [status, setStatus] = useState<
     "loading" | "waking" | "ready" | "error"
@@ -108,28 +113,58 @@ export function CurriculumScreen() {
     void load();
   }, [load]);
 
-  const visibleTopics = useMemo(
-    () => topics.filter((topic) => topic.subjectId === selectedSubjectId),
-    [topics, selectedSubjectId],
+  const shown = useMemo(
+    () => filterCurriculum({ subjects, topics, lessons }, view),
+    [subjects, topics, lessons, view],
   );
+  const selectedSubjectId = shown.subject?.id;
+  const selectedTopicId = shown.topic?.id;
+  const selectedLessonId = shown.lesson?.id;
+  const selected = toSelectedRow(shown);
 
-  const visibleLessons = useMemo(
-    () => lessons.filter((lesson) => lesson.topicId === selectedTopicId),
-    [lessons, selectedTopicId],
-  );
+  const isFirstLoad =
+    subjects.length === 0 && (status === "loading" || status === "waking");
+  const newRowGrades: GradeLevelValue[] =
+    view.classFilter === "all" ? [] : [view.classFilter];
 
-  const selectedLesson = lessons.find(
-    (lesson) => lesson.id === selectedLessonId,
-  );
+  /** Turning it on drops a selection with no draft in it, which would otherwise stay listed. */
+  function setDraftsOnly(isDraftsOnly: boolean) {
+    if (!isDraftsOnly) {
+      updateView({ isDraftsOnly });
+      return;
+    }
+    const drafts = filterCurriculum(
+      { subjects, topics, lessons },
+      { classFilter: view.classFilter, isDraftsOnly },
+    );
+    const hasDraft = (
+      row: { id: string; status: ContentStatusValue } | undefined,
+      counts?: Map<string, BranchCounts>,
+    ) =>
+      row !== undefined &&
+      (row.status === "draft" || (counts?.get(row.id)?.draftCount ?? 0) > 0);
 
-  const selected = useSelection({
-    subjects,
-    topics,
-    lessons,
-    selectedSubjectId,
-    selectedTopicId,
-    selectedLessonId,
-  });
+    const keepsSubject = hasDraft(shown.subject, drafts.subjectCounts);
+    const keepsTopic =
+      keepsSubject && hasDraft(shown.topic, drafts.topicCounts);
+    const keepsLesson = keepsTopic && hasDraft(shown.lesson);
+    updateView({
+      isDraftsOnly,
+      subjectId: keepsSubject ? selectedSubjectId : undefined,
+      topicId: keepsTopic ? selectedTopicId : undefined,
+      lessonId: keepsLesson ? selectedLessonId : undefined,
+    });
+  }
+
+  function emptyHint(noun: string, parent?: string) {
+    if (isFirstLoad) return "Loading…";
+    const scope =
+      view.classFilter === "all"
+        ? ""
+        : ` for ${GRADE_LABELS[view.classFilter]}`;
+    if (view.isDraftsOnly) return `No drafts here${scope}.`;
+    return `No ${noun}${parent ? ` in this ${parent}` : ""}${scope} yet.`;
+  }
 
   async function run(
     action: () => Promise<{ ok: boolean; error?: { message: string } }>,
@@ -179,17 +214,24 @@ export function CurriculumScreen() {
     );
     if (!succeeded) return;
 
-    setSelectedLessonId(undefined);
-    if (resource !== "lessons") setSelectedTopicId(undefined);
-    if (resource === "subjects") setSelectedSubjectId(undefined);
+    updateView({
+      lessonId: undefined,
+      ...(resource === "lessons" ? {} : { topicId: undefined }),
+      ...(resource === "subjects" ? { subjectId: undefined } : {}),
+    });
   }
 
   async function handleReorder(
     resource: OrderableContentResourceName,
-    orderedIds: string[],
+    siblings: { id: string }[],
+    shownIds: string[],
     parentId: string | undefined,
     apply: (orderedIds: string[]) => void,
   ) {
+    const orderedIds = mergeShownOrder(
+      siblings.map((one) => one.id),
+      shownIds,
+    );
     apply(orderedIds);
     clearMessages();
 
@@ -255,50 +297,65 @@ export function CurriculumScreen() {
         </p>
       ) : null}
 
+      <CurriculumFilters
+        classFilter={view.classFilter}
+        isDraftsOnly={view.isDraftsOnly}
+        draftCount={shown.draftCount}
+        onClassChange={(classFilter) => updateView({ classFilter })}
+        onDraftsOnlyChange={setDraftsOnly}
+      />
+
       <div className="flex flex-col gap-4 lg:flex-row">
         <ContentColumn
           title="Subjects"
-          items={subjects.map(toColumnItem)}
+          items={shown.subjects.map((one) =>
+            toColumnItem(one, shown.subjectCounts.get(one.id)),
+          )}
           selectedId={selectedSubjectId}
-          emptyHint="No subjects yet."
-          onSelect={(id) => {
-            setSelectedSubjectId(id);
-            setSelectedTopicId(undefined);
-            setSelectedLessonId(undefined);
-          }}
+          emptyHint={emptyHint("subjects")}
+          onSelect={(subjectId) =>
+            updateView({ subjectId, topicId: undefined, lessonId: undefined })
+          }
           onCreate={() => openDialog({ kind: "create", resource: "subjects" })}
           onReorder={(orderedIds) =>
-            void handleReorder("subjects", orderedIds, undefined, (ids) =>
-              setSubjects(reorderLocally(subjects, ids)),
+            void handleReorder(
+              "subjects",
+              subjects,
+              orderedIds,
+              undefined,
+              (ids) => setSubjects(reorderLocally(subjects, ids)),
             )
           }
         />
 
         <ContentColumn
           title="Topics"
-          items={visibleTopics.map(toColumnItem)}
+          items={shown.topics.map((one) =>
+            toColumnItem(one, shown.topicCounts.get(one.id)),
+          )}
           selectedId={selectedTopicId}
           isDisabled={selectedSubjectId === undefined}
           emptyHint={
             selectedSubjectId === undefined
               ? "Pick a subject."
-              : "No topics in this subject yet."
+              : emptyHint("topics", "subject")
           }
-          onSelect={(id) => {
-            setSelectedTopicId(id);
-            setSelectedLessonId(undefined);
-          }}
+          onSelect={(topicId) => updateView({ topicId, lessonId: undefined })}
           onCreate={() => openDialog({ kind: "create", resource: "topics" })}
           onReorder={(orderedIds) =>
-            void handleReorder("topics", orderedIds, selectedSubjectId, (ids) =>
-              setTopics(reorderWithinParent(topics, ids)),
+            void handleReorder(
+              "topics",
+              topics.filter((one) => one.subjectId === selectedSubjectId),
+              orderedIds,
+              selectedSubjectId,
+              (ids) => setTopics(reorderWithinParent(topics, ids)),
             )
           }
         />
 
         <ContentColumn
           title="Lessons"
-          items={visibleLessons.map((lesson) => ({
+          items={shown.lessons.map((lesson) => ({
             id: lesson.id,
             label: lesson.title,
             status: lesson.status,
@@ -308,13 +365,17 @@ export function CurriculumScreen() {
           emptyHint={
             selectedTopicId === undefined
               ? "Pick a topic."
-              : "No lessons in this topic yet."
+              : emptyHint("lessons", "topic")
           }
-          onSelect={setSelectedLessonId}
+          onSelect={(lessonId) => updateView({ lessonId })}
           onCreate={() => openDialog({ kind: "create", resource: "lessons" })}
           onReorder={(orderedIds) =>
-            void handleReorder("lessons", orderedIds, selectedTopicId, (ids) =>
-              setLessons(reorderWithinParent(lessons, ids)),
+            void handleReorder(
+              "lessons",
+              lessons.filter((one) => one.topicId === selectedTopicId),
+              orderedIds,
+              selectedTopicId,
+              (ids) => setLessons(reorderWithinParent(lessons, ids)),
             )
           }
         />
@@ -374,11 +435,11 @@ export function CurriculumScreen() {
             />
           </div>
 
-          {selectedLesson ? (
+          {shown.lesson ? (
             <LessonPartLinks
-              lesson={selectedLesson}
+              lesson={shown.lesson}
               isBusy={isBusy}
-              onCreateQuiz={() => void createQuizFor(selectedLesson)}
+              onCreateQuiz={createQuizForShownLesson}
             />
           ) : null}
 
@@ -432,6 +493,7 @@ export function CurriculumScreen() {
                 />
               ) : dialog.resource === "lessons" ? (
                 <LessonForm
+                  defaultGradeLevels={newRowGrades}
                   topicId={selectedTopicId}
                   isBusy={isBusy}
                   error={error}
@@ -442,6 +504,7 @@ export function CurriculumScreen() {
                 />
               ) : (
                 <ContentForm
+                  defaultGradeLevels={newRowGrades}
                   resource={dialog.resource}
                   existing={
                     dialog.kind === "edit"
@@ -468,6 +531,23 @@ export function CurriculumScreen() {
       </Dialog>
     </div>
   );
+
+  function createQuizForShownLesson() {
+    if (shown.lesson) void createQuizFor(shown.lesson);
+  }
+
+  /** A saved row outside the class on screen vanishes from the list, so the banner says where it went. */
+  function withClassHint(message: string, draft: ContentDraft): string {
+    const { classFilter } = view;
+    if (
+      classFilter === "all" ||
+      !Array.isArray(draft.gradeLevels) ||
+      draft.gradeLevels.includes(classFilter)
+    ) {
+      return message;
+    }
+    return `${message} It is not in ${GRADE_LABELS[classFilter]}, so pick one of its classes above to see it.`;
+  }
 
   async function createQuizFor(lesson: AdminLessonSummary) {
     setIsBusy(true);
@@ -508,11 +588,14 @@ export function CurriculumScreen() {
       state.kind === "create"
         ? await run(
             () => createContent(state.resource, draft),
-            `Created as a draft.`,
+            withClassHint("Created as a draft.", draft),
           )
         : id === undefined
           ? false
-          : await run(() => updateContent(state.resource, id, draft), "Saved.");
+          : await run(
+              () => updateContent(state.resource, id, draft),
+              withClassHint("Saved.", draft),
+            );
 
     if (succeeded) setDialog({ kind: "closed" });
   }
@@ -530,32 +613,20 @@ type SelectedRow = {
   };
 };
 
-function useSelection(input: {
-  subjects: AdminSubject[];
-  topics: AdminTopic[];
-  lessons: AdminLessonSummary[];
-  selectedSubjectId?: string;
-  selectedTopicId?: string;
-  selectedLessonId?: string;
+function toSelectedRow({
+  subject,
+  topic,
+  lesson,
+}: {
+  subject?: AdminSubject;
+  topic?: AdminTopic;
+  lesson?: AdminLessonSummary;
 }): SelectedRow | undefined {
-  return useMemo(() => {
-    const lesson = input.lessons.find(
-      (one) => one.id === input.selectedLessonId,
-    );
-    if (lesson)
-      return { resource: "lessons", label: lesson.title, row: lesson };
-
-    const topic = input.topics.find((one) => one.id === input.selectedTopicId);
-    if (topic) return { resource: "topics", label: topic.name, row: topic };
-
-    const subject = input.subjects.find(
-      (one) => one.id === input.selectedSubjectId,
-    );
-    if (subject)
-      return { resource: "subjects", label: subject.name, row: subject };
-
-    return undefined;
-  }, [input]);
+  if (lesson) return { resource: "lessons", label: lesson.title, row: lesson };
+  if (topic) return { resource: "topics", label: topic.name, row: topic };
+  if (subject)
+    return { resource: "subjects", label: subject.name, row: subject };
+  return undefined;
 }
 
 function LessonPartLinks({
@@ -644,12 +715,22 @@ function editorLabel(updatedBy: string | null, adminId: string | undefined) {
   return updatedBy === adminId ? "you" : "another admin";
 }
 
-function toColumnItem(row: {
-  id: string;
-  name: string;
-  status: ContentStatusValue;
-}): ColumnItem {
-  return { id: row.id, label: row.name, status: row.status };
+function toColumnItem(
+  row: { id: string; name: string; status: ContentStatusValue },
+  counts: BranchCounts | undefined,
+): ColumnItem {
+  return {
+    id: row.id,
+    label: row.name,
+    status: row.status,
+    detail: counts && describeCounts(counts),
+  };
+}
+
+function describeCounts({ lessonCount, draftCount }: BranchCounts): string {
+  const lessons = `${lessonCount} ${lessonCount === 1 ? "lesson" : "lessons"}`;
+  if (draftCount === 0) return lessons;
+  return `${lessons} · ${draftCount} ${draftCount === 1 ? "draft" : "drafts"}`;
 }
 
 function reorderLocally<TRow extends { id: string }>(

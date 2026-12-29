@@ -21,6 +21,8 @@ export interface ColumnItem {
   id: string;
   label: string;
   status: ContentStatusValue;
+  /** A quiet second line, such as how much is inside. */
+  detail?: string;
 }
 
 export interface ContentColumnProps {
@@ -111,7 +113,9 @@ export function ContentColumn({
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
-          <ul className="flex flex-col gap-1.5">
+          {/* Scrolls on its own from `lg`, so a long list never pushes the detail panel off the screen;
+              the padding keeps focus rings from being clipped. */}
+          <ul className="-m-1 flex flex-col gap-1.5 p-1 lg:max-h-[55dvh] lg:overflow-y-auto">
             {items.map((item) => (
               <ContentRow
                 key={item.id}
@@ -171,8 +175,15 @@ function ContentRow({
           aria-current={isSelected ? "true" : undefined}
           className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-(--radius) px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
         >
-          <span className="min-w-0 truncate text-foreground text-sm">
-            {item.label}
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-foreground text-sm">
+              {item.label}
+            </span>
+            {item.detail ? (
+              <span className="truncate text-muted-foreground text-xs">
+                {item.detail}
+              </span>
+            ) : null}
           </span>
           <StatusChip status={item.status} />
         </button>

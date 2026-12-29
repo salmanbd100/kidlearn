@@ -587,6 +587,8 @@ flowchart TD
 
 At `/admin/curriculum`: a three-pane tree, **Subjects → Topics → Lessons**, each draggable to reorder (keyboard reordering works too). The order of subjects is the order of the cards on a child's home page, and the subject form sets a card's two colours and picture.
 
+Class buttons above the panes show one class at a time, starting on **Class 1**; **All classes** shows everything. **Drafts only** leaves the rows that are drafts or have a draft inside, and each subject and topic says how many lessons and drafts it holds. New content starts with the class on screen ticked. The class, filter and selected row are remembered until the tab is closed, so coming back from the quiz or activity editor returns to the same lesson. A row that belongs to several classes has one order, shared by all of them.
+
 ```mermaid
 flowchart LR
     Subjects["Subjects pane<br/>create · reorder · publish · delete"] -->|select| Topics["Topics pane<br/>create · reorder · publish · delete"]
