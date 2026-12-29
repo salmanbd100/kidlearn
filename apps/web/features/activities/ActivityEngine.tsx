@@ -103,16 +103,16 @@ function PlayableActivity({
   return (
     <div
       data-testid="activity-engine"
-      // The instruction sits above the board in portrait, beside it in landscape: a sideways phone has
-      // ~240px, room for the board or a control, not both (design.md §6).
-      className="relative flex flex-1 flex-col gap-4 landscape:flex-row landscape:items-center"
+      // The instruction sits right above the board, and beside it only on a sideways phone, which has
+      // ~240px: room for the board or a control, not both (design.md §6).
+      className="relative flex flex-1 flex-col gap-4 roomy:gap-6 short:flex-row short:items-center short:justify-center"
     >
       {/* The schema guarantees one of the two (NFR-A11Y-01): text a Class 3+ child reads, audio a Class 1 child hears. */}
-      <div className="flex items-center justify-center gap-4 landscape:max-w-xs landscape:flex-col">
+      <div className="flex items-center justify-center gap-4 short:max-w-52 short:shrink-0 short:flex-col">
         {definition.instruction === undefined ? null : (
           <p
             data-testid="activity-instruction"
-            className="max-w-prose text-center font-display text-2xl text-foreground"
+            className="max-w-prose text-center font-display text-2xl text-foreground leading-tight sm:text-3xl short:text-2xl"
           >
             {definition.instruction[locale]}
           </p>

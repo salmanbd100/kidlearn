@@ -24,7 +24,8 @@ import type { QuestionProps, QuizAnswerValue } from "./types";
 const matchCardVariants = cva(
   // 96px square, as in the match activity: half again the 64px of a child's primary action, as two are tapped in
   // sequence.
-  "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 roomy:size-32 text-card-foreground transition-transform touch-manipulation focus-ring",
+  // Wider than tall on a phone: a long word ("Independence") must fit inside.
+  "relative flex h-24 w-[min(8rem,34vw)] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 short:w-24 roomy:size-36 text-card-foreground transition-transform touch-manipulation focus-ring",
   {
     variants: {
       state: {

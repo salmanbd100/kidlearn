@@ -290,7 +290,7 @@ carries meaning alone.
   `lg` 1024, `xl` 1280). Kid Student Portal targets **base → lg**; parent dashboard **base → xl**
   (parents must fully manage their account on a phone).
 - **Both orientations.** Phones are usually portrait, tablets often landscape. Every kid screen
-  works in both — adapt the layout (stack in portrait, side-by-side in landscape) rather than
+  works in both — adapt the layout (stack where there is height, side by side on a sideways phone) rather than
   locking. If a game truly needs landscape, show a friendly animated "rotate" prompt, never a dead end.
 - **Real device chrome.** Use `min-h-dvh` (not `100vh`) and `env(safe-area-inset-*)` padding so
   controls clear notches and home indicators. Set the viewport meta with `viewport-fit=cover`.
@@ -429,8 +429,9 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 
 - **Anatomy:** an optional `keyTerm` chip, a `title` (`--font-display`, `text-h3` target), a
   `body` of ≤60 words (`--font-body`, kid body size), and one visual — an `image` (a `MediaAsset`
-  ref, served from Cloudinary) or a `diagram` (below). Kid card surface: `bg-card`,
-  `--radius-lg`, `--shadow-sm`.
+  ref, served from Cloudinary) or a `diagram` (below). Kid card surface: `bg-card` with a 2px
+  `--border` edge, `--radius-xl`, `--shadow-md`. Title, body and key term are centred under or
+  beside the visual, and the card fills the step, so every card in a lesson is the same size.
 - **Layouts:** `image-left`, `image-top`, `diagram` and `example`. Mobile-first: every layout
   stacks visual-over-text in portrait below `md`; `image-left` sits side-by-side from `md` or in
   landscape. Text never overlaps the image, and the layout reserves height for +40% text (§1, principle 7).
@@ -438,8 +439,10 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   pattern — `StoryPageView` + `NarratedText` word highlighting. The read-aloud control (§7) sits
   in the card's thumb zone; the highlight is a background tint, not motion, so it survives
   reduced motion unchanged.
-- **Navigation:** one card at a time with a single primary "next" action (principle 3) and a
-  quieter "back"; progress dots follow §2.3's ringed-dot rule. The step completes when the child
+- **Navigation:** one card at a time with a single primary "next" action (principle 3), its arrow
+  after the word, and a white 64px round "back" (`IconControl tone="raised"`) to its left; the speaker
+  sits to its right. Next stays centred, except on a phone, where an empty side slot gives it the width.
+  Progress is a row of ringed bars (§2.3), so it is not mistaken for the lesson's own dots above. The step completes when the child
   reaches the last card — there is nothing to fail.
 - **Motion:** card-to-card is a short slide-and-fade (`--dur-base`, transform/opacity); under
   reduced motion it is a cross-fade. Nothing on a card loops.
@@ -451,6 +454,16 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   It is still, and high contrast removes it.
 - **The next lesson is one button:** its picture in an ink frame, its title, and a sunshine Play pill (≥64px) that
   takes the whole width on a phone. The subjects come below, as the second choice.
+
+### Quiz questions and activities
+
+- **The question and its answers are one group.** The instruction sits right above the cards, in the same centred column,
+  and spare height goes below them, never between. Only a sideways phone (`short`) puts them side by side.
+- **What the question is about is drawn large.** "Which one goes with this: 🚪 Door" shows the words, then the door
+  (80px on a phone, 128px on a tablet) with its name on a pale panel (`QuestionPrompt`). A sum told as a
+  story shows its groups, "🐦🐦 + 🐦🐦🐦", each on its own panel in rows of five; the total is never shown or read out.
+- The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
+- Three answers sit in one row in landscape, and on any screen when they are as short as a number. Match cards are wider than tall on a phone, so a long word fits.
 
 ### Subject card (home)
 

@@ -12,7 +12,7 @@ const narratedTextVariants = cva(
       size: {
         page: "mx-auto portrait:text-center landscape:mx-0 text-2xl sm:text-3xl",
         // An explainer card shares its box with a picture, so the body sits a step down, still over the 18px floor.
-        card: "text-xl sm:text-2xl",
+        card: "text-center text-xl sm:text-2xl short:text-lg",
       },
     },
     defaultVariants: { size: "page" },

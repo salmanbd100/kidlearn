@@ -68,7 +68,11 @@ What the first lesson taught us:
 - **Pick objects that cannot be confused.** Our cup has a saucer, so "more cups than plates" had two answers.
 - **"Less" is for things you do not count:** water, rice. For things you count, ask for "more" or "the same".
 - **The right answer must not stand out** by being fullest, biggest or always in one place.
-- A quiz question cannot show a picture, only its answers can. Ask "Which picture shows…?"
+- A quiz question can show one emoji large, but not a drawn picture; only its answers can. For a drawn one, ask "Which
+  picture shows…?" A sum told as a story shows its groups the same way (`🐦🐦 + 🐦🐦🐦`). How to write them: `SKILL.md`,
+  "A question about a thing shows that thing, large" and "A sum told as a story shows its groups".
+- **No card without its picture.** One bare "Carrom board" beside a door and an egg reached children. The rule is in
+  `SKILL.md`: every card in a set has a picture, or none has.
 - Use the book's own spelling in Bangla: বড়ো, ভারি.
 
 ## 5. Load and play

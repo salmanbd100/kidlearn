@@ -99,6 +99,40 @@ describe("QuizEngine", () => {
       expect(screen.queryByTestId("quiz-mcq")).not.toBeInTheDocument();
     });
 
+    it("draws the thing a question is about on its own, with its name", () => {
+      renderEngine([
+        {
+          id: "q_door",
+          definition: {
+            ...validMcq,
+            prompt: { en: "What shape is this: 🚪 Door?", bn: "🚪 দরজা?" },
+          },
+        },
+      ]);
+
+      expect(screen.getByText("What shape is this?")).toBeInTheDocument();
+      expect(screen.getByTestId("question-picture")).toHaveTextContent(
+        "🚪Door",
+      );
+    });
+
+    it("draws the groups a sum joins, with no total read out", () => {
+      renderEngine([
+        {
+          id: "q_birds",
+          definition: {
+            ...validMcq,
+            prompt: { en: "How many now: 🐦🐦 + 🐦🐦🐦?", bn: "এখন কয়টি?" },
+          },
+        },
+      ]);
+
+      expect(screen.getByText("How many now?")).toBeInTheDocument();
+      const groups = screen.getByTestId("question-groups");
+      expect(groups).toHaveTextContent("🐦🐦+🐦🐦🐦");
+      expect(groups).not.toHaveAttribute("aria-label");
+    });
+
     it("moves focus to the next question's prompt, not back to the top of the page", () => {
       vi.useFakeTimers();
       renderEngine(twoQuestions);
@@ -109,7 +143,8 @@ describe("QuizEngine", () => {
       settle();
 
       expect(
-        screen.getByText(validPictureSelect.prompt.en, { selector: "p" }),
+        screen.getByText(validPictureSelect.prompt.en, { selector: "p" })
+          .parentElement,
       ).toHaveFocus();
     });
 

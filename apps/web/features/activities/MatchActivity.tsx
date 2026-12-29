@@ -33,7 +33,8 @@ import type { ActivityRendererProps } from "./registry";
 
 const matchCardVariants = cva(
   // 96px square: half again the 64px of a child's primary action, as two cards are tapped in sequence.
-  "relative flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 roomy:size-32 text-card-foreground transition-transform touch-manipulation focus-ring",
+  // Wider than tall on a phone: a long word ("Independence") must fit inside.
+  "relative flex h-24 w-[min(8rem,34vw)] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 short:w-24 roomy:size-36 text-card-foreground transition-transform touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -196,7 +197,7 @@ export function MatchActivity({
   return (
     <div
       data-testid="activity-match"
-      className="flex min-h-0 flex-1 items-center justify-center overflow-auto"
+      className="flex min-h-0 flex-1 items-start justify-center overflow-auto short:flex-initial short:items-center"
     >
       {/*
         One line of narration rather than a live region: re-reading every card label after each tap

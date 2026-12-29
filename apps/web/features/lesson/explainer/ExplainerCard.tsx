@@ -19,15 +19,14 @@ const IMAGE_PX = 640;
 // goes side by side in landscape, where stacked it would push Next off a phone's short screen (design.md
 // "Explainer card"). The text column reserves room to grow, so a longer Bangla body never overlaps the picture.
 const cardVariants = cva(
-  "flex w-full flex-col gap-4 rounded-lg bg-card p-4 text-left text-card-foreground shadow-sm sm:p-6 short:gap-2 short:p-2",
+  "flex w-full flex-col items-center justify-center gap-5 rounded-xl border-2 border-border bg-card p-4 text-center text-card-foreground shadow-md sm:gap-6 sm:p-8 short:gap-4 short:p-3",
   {
     variants: {
       layout: {
-        "image-left":
-          "md:flex-row md:items-center landscape:flex-row landscape:items-center",
-        "image-top": "short:flex-row short:items-center",
-        diagram: "landscape:flex-row landscape:items-center",
-        example: "short:flex-row short:items-center",
+        "image-left": "md:flex-row landscape:flex-row",
+        "image-top": "short:flex-row",
+        diagram: "landscape:flex-row",
+        example: "short:flex-row",
       },
     },
   },
@@ -43,6 +42,21 @@ const visualVariants = cva("flex w-full items-center justify-center", {
     },
   },
 });
+
+// Takes the free width only beside a picture; under one it hugs its words, so picture and words stay together.
+const textVariants = cva(
+  "flex w-full flex-col items-center gap-3 short:flex-1",
+  {
+    variants: {
+      layout: {
+        "image-left": "md:flex-1 landscape:flex-1",
+        "image-top": "",
+        diagram: "landscape:flex-1",
+        example: "",
+      },
+    },
+  },
+);
 
 export interface ExplainerCardProps {
   card: ExplainerCardData;
@@ -78,7 +92,7 @@ export function ExplainerCard({
         width={IMAGE_PX}
         height={IMAGE_PX}
         sizes="(min-width: 768px) 50vw, 100vw"
-        className="h-auto max-h-[40dvh] w-auto max-w-full rounded-md object-contain"
+        className="h-auto max-h-[32dvh] w-auto max-w-full rounded-lg sm:max-h-[42dvh] short:max-h-[50dvh] object-contain"
       />
     ) : null;
 
@@ -94,11 +108,11 @@ export function ExplainerCard({
         </div>
       )}
 
-      <div className="flex flex-1 flex-col gap-3">
+      <div className={cn(textVariants({ layout: card.layout }))}>
         <h2
           ref={titleRef}
           tabIndex={-1}
-          className="font-display text-2xl text-foreground outline-none sm:text-3xl"
+          className="font-display text-3xl leading-tight text-foreground outline-none sm:text-4xl short:text-2xl"
         >
           {card.title[locale]}
         </h2>
@@ -109,7 +123,7 @@ export function ExplainerCard({
           elapsedMs={elapsedMs}
         />
         {card.keyTerm === undefined ? null : (
-          <p className="flex flex-wrap items-center gap-2">
+          <p className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-body text-lg text-muted-foreground">
               {t("explain.keyTerm")}
             </span>

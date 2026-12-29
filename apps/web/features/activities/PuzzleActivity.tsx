@@ -172,7 +172,7 @@ export function PuzzleActivity({
         data-testid="activity-puzzle"
         // Portrait stacks the picture above the tray; landscape goes side by side to save vertical
         // space (design.md §6).
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-auto landscape:flex-row landscape:gap-6"
+        className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-auto landscape:flex-row landscape:items-start landscape:justify-center landscape:gap-6 short:items-center"
       >
         <span role="status" className="sr-only">
           {isComplete
