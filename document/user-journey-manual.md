@@ -155,13 +155,15 @@ flowchart TD
     EN --> Home["🏠 Home screen"]
 
     Home --> Strip["Top: ⭐ stars · 🪙 coins · 🔥 streak chip"]
-    Home --> Switch["👥 Switch profile<br/>→ /select-profile"]
+    Home --> Switch["👥 Child's picture: switch profile<br/>→ /select-profile"]
+    Home --> Next["▶ Next lesson card"]
     Home --> Worlds["Big world cards:<br/>🌴 Jungle · 🌊 Ocean · 🚀 Space"]
     Home --> Stories["📚 Story time card"]
     Home --> Lock["🔒 tiny lock icon<br/>(corner, out of thumb reach)<br/>→ Parent area"]
 
     Worlds -->|tap a world| Browse["World screen /world/:worldId<br/>lesson tiles grouped by topic"]
     Browse -->|tap a lesson| Lesson([5-step lesson<br/>/lesson/:id])
+    Next -->|tap| Lesson
     Stories -->|tap| Library([Story library])
 ```
 
@@ -171,12 +173,13 @@ flowchart TD
   - **👤 Parent chip** in the top corner: the signed-in grown-up's Google photo and first name (initials when Google supplied no photo; *"Grown-ups"* when it supplied no name either). This is the same door as the lock icon elsewhere — only named. It is named **here and nowhere else**, deliberately: this is the hand-off screen, before any child is playing, and the person looking for the way into the parent area is an adult who should be able to find it. On a screen a child is *using*, a photo of their own parent is the most tappable thing on the page, so every other student screen keeps the anonymous lock ([Pillar C](./project-requirement-details.md#pillar-c--dual-portal-system)). Since the PIN gate was removed (§5.2), that dullness is the only thing discouraging the tap.
 - **Home (`/home`)** — Immersive and world-themed:
   - **Reward strip** at top: star count, coin count, and a **streak chip** shown as `🔥 3`. 🎈 For a brand-new child the flame is dimmed with *"Start a streak!"* — the goal is always visible, never hidden.
-  - **Switch profile** — a big button back to the profile picker, so siblings can hand over.
-  - **World cards** — large gradient cards with the world's mascot and name: 🌴 **Jungle** (Bangla, English, Bangladesh & Global Studies), 🌊 **Ocean** (Mathematics) and 🚀 **Space** (Primary Science, promoted to MVP — FR-WORLD-02..04). Tapping one opens that world's lessons; 🎈 the world name *plays aloud* on tap, so a Class 1 child still navigating by ear can find their way.
-  - **Story time card** — opens the story library (§4.8).
+  - **Switch profile** — the child's own picture, beside the greeting, opens the profile picker so siblings can hand over. A small badge on it hints at this.
+  - **Next lesson** — one tap into the first unfinished lesson of the world the child played last. Once every lesson is finished it says *"You finished them all!"* and offers the one played longest ago again.
+  - **World cards** — large gradient cards with the world's mascot and name: 🌴 **Jungle** (Bangla, English, Bangladesh & Global Studies), 🌊 **Ocean** (Mathematics) and 🚀 **Space** (Primary Science, promoted to MVP — FR-WORLD-02..04). Each shows how many lessons are done, and a finished world wears a green tick. Tapping one opens that world's lessons; a world with nothing for the child's class says *"Coming soon"* and cannot be tapped. When no world has a lesson for the class yet, *"New worlds are coming soon!"* takes the place of *"Pick a world!"*.
+  - **Story time card** — opens the story library (§4.8), or says *"Coming soon"* while there are no stories for the child's class.
   - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
 - **World (`/world/[worldId]`)** — opens on one slim row: a round back arrow, then a banner with the world's name and mascot in its own colours (no mascot on a narrow phone), and a count of the lessons finished ("2 of 3 done"), then the world's lessons as small picture cards with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). Each card shows the first picture or diagram from the lesson's own explainer cards (the world's mascot when it has none); a diagram draws itself once on arrival, and again when a mouse moves onto it. One tap opens the lesson. A finished lesson has a green edge, a tick and the word "Done!", and can be played again; the first unfinished one wears a "Play" label that hops a few times. Nothing is locked; 🎈 names play aloud.
-- **Orientation:** portrait stacks cards vertically (lessons 2-up); wider screens fit as many 160–200px lesson cards as the row holds. Never any horizontal scrolling.
+- **Orientation:** worlds and lessons are both two across on a phone; wider screens show worlds three across and as many 160–200px lesson cards as the row holds. Never any horizontal scrolling.
 
 ### 4.3 The 5-step lesson adventure
 

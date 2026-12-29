@@ -11,7 +11,15 @@
     "switchProfile": "খেলোয়াড় বদলাও",
     "pickWorld": "একটি জগৎ বেছে নাও!",
     "open": "{{name}}-এ যাও",
-    "empty": "নতুন জগৎ শিগগিরই আসছে!"
+    "empty": "নতুন জগৎ শিগগিরই আসছে!",
+    "next": "পরের পাঠ",
+    "openNext": "{{title}} খেলো — তোমার পরের পাঠ",
+    "play": "খেলো",
+    "allDone": "তুমি সব শেষ করেছ!",
+    "again": "আবার খেলো",
+    "openAgain": "তুমি সব শেষ করেছ! {{title}} আবার খেলো",
+    "comingSoon": "শীঘ্রই আসছে",
+    "openProgress": "{{name}}-এ যাও — {{total, number}}টির মধ্যে {{done, number}}টি শেষ"
   },
   "stories": {
     "title": "গল্পের সময়",

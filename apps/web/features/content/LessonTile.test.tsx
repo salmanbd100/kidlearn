@@ -86,7 +86,7 @@ describe("LessonTile", () => {
   it("marks a finished lesson with a tick and a word, says so, and still opens it", () => {
     const { onOpen } = renderTile(lesson({ completed: true }));
 
-    expect(screen.getByTestId("lesson-finished")).toBeInTheDocument();
+    expect(screen.getByTestId("finished-badge")).toBeInTheDocument();
     expect(screen.getByText("Done!")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
@@ -99,7 +99,7 @@ describe("LessonTile", () => {
   it("leaves an unfinished lesson unmarked", () => {
     renderTile(lesson());
 
-    expect(screen.queryByTestId("lesson-finished")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("finished-badge")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Play The Letter A" }),
     ).toBeInTheDocument();

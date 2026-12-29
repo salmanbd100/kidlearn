@@ -3,6 +3,7 @@ import type {
   Locale,
   StoryDetailResponse,
   StorySummaryResponse,
+  StudentHomeResponse,
   WorldSummaryResponse,
   WorldTopicLessonsResponse,
 } from "@kidlearn/types";
@@ -20,8 +21,8 @@ export interface LessonPreviewOptions {
 
 export function listWorlds(
   options: ContentFetchOptions = {},
-): Promise<ApiResult<{ worlds: WorldSummaryResponse[] }>> {
-  return apiFetch<{ worlds: WorldSummaryResponse[] }>("/api/content/worlds", {
+): Promise<ApiResult<StudentHomeResponse>> {
+  return apiFetch<StudentHomeResponse>("/api/content/worlds", {
     onColdStart: options.onColdStart,
   });
 }

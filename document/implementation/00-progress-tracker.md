@@ -18,7 +18,7 @@
 | 14 — v2: Class 1–5, explainer cards, multi-provider AI | 42–49 | Class 1–5 on the NCTB curriculum, a kid UI for ages 6–10, explainer cards replacing video, Claude/Gemini/OpenAI routing, a cross-provider review judge and evals, adaptive quiz pools with hints, an AI parent note and AI usage tracking |
 | 15 — No AI in the website | 50 | Phase 13 and the AI parts of phase 14 removed; content written locally and pushed to production |
 | 16 — Admin insight | 51 | Parents list and class-by-subject progress in the admin panel |
-| 17 — World page | 52 | Lesson cards with pictures, finished marks and the next lesson pointed out |
+| 17 — World page and home | 52–53 | Lesson cards with pictures and finished marks; a home page that leads into the next lesson |
 
 ---
 
@@ -50,6 +50,7 @@ has the originals. Only unfinished work is listed below.
 | 50 | [`50-remove-ai-local-content-flow.md`](50-remove-ai-local-content-flow.md) | All AI, MCP and AI Queue code removed from the website; `content:load` (checked file → local draft), `content:push` (previewed, transactional copy to production), the `create-content` skill, and a story list with publishing in the CMS | FR-AI-07, FR-AI-10, FR-AI-16, NFR-SAFE-08 (retires FR-AI-01..05, 08, 09, 11..15, FR-CMS-05) | 44, 48 | — | ✅ Done — merged in #134 with `gates` green |
 | 51 | [`51-admin-families-and-class-progress.md`](51-admin-families-and-class-progress.md) | Parents list with children (withheld until the parent accepts the new consent text), progress totals by class and subject, `CONSENT_VERSION` → `2026-12-v3` | FR-CMS-07, FR-CMS-08, FR-AUTH-03, NFR-SAFE-02 | 42 | — | ✅ Done — on `feat/admin-families-and-progress` |
 | 52 | [`52-world-lesson-cards.md`](52-world-lesson-cards.md) | World page lesson cards: pictures from the explainer, finished and next marks, a finished count on the banner | FR-CURR-01, FR-WORLD-05, NFR-A11Y-01 | 44, 51 | — | ✅ Done — on `feat/world-lesson-cards` |
+| 53 | [`53-student-home-next-lesson.md`](53-student-home-next-lesson.md) | Home page: next-lesson card, world progress, "Coming soon" marks and a slimmer header | FR-WORLD-05, FR-GAM-06, NFR-A11Y-01 | 52 | — | ✅ Done — on `feat/student-home` |
 
 ### Open follow-up fixes
 

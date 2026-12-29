@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   ChildProfileResponse,
-  WorldSummaryResponse,
+  HomeWorldResponse,
   WorldTopicLessonsResponse,
 } from "@kidlearn/types";
 import { render, screen } from "@testing-library/react";
@@ -62,13 +62,15 @@ const CHILD: ChildProfileResponse = {
 };
 
 /** Hostile on purpose: a CMS author could save any string as a world name or lesson title. */
-const WORLDS: WorldSummaryResponse[] = [
+const WORLDS: HomeWorldResponse[] = [
   {
     id: "world_jungle",
     slug: "jungle",
     name: "Jungle World https://example.com",
     palette: { primary: "#2E7D32", secondary: "#FDD835" },
     mascot: null,
+    lessonsTotal: 1,
+    lessonsDone: 0,
   },
 ];
 
@@ -151,7 +153,7 @@ describe("no external links anywhere in the Student Portal", () => {
     api.listAvatars.mockResolvedValue({ ok: true, data: [] });
     content.listWorlds.mockResolvedValue({
       ok: true,
-      data: { worlds: WORLDS },
+      data: { worlds: WORLDS, nextLesson: null, hasStories: true },
     });
     content.listWorldLessons.mockResolvedValue({
       ok: true,
@@ -174,7 +176,7 @@ describe("no external links anywhere in the Student Portal", () => {
     renderStudent(<HomeScreen />);
 
     await screen.findByRole("button", {
-      name: "Go to Jungle World https://example.com",
+      name: "Go to Jungle World https://example.com — 0 of 1 done",
     });
     expect(externalHrefs()).toEqual([]);
     expect(siteHrefs()).toEqual([]);

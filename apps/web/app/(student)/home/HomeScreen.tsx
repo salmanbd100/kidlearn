@@ -3,7 +3,7 @@
 import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import type {
   RewardSummaryResponse,
-  WorldSummaryResponse,
+  StudentHomeResponse,
 } from "@kidlearn/types";
 import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -11,12 +11,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActiveChild, useReadAloud } from "@/features/children/active-child";
 import { listWorlds } from "@/features/content/content-api";
+import { NextLessonCard } from "@/features/content/NextLessonCard";
 import { WorldCard } from "@/features/content/WorldCard";
 import { StoryTimeCard } from "@/features/stories/StoryTimeCard";
+import { ChildAvatar } from "@/features/student/ChildAvatar";
 import { RewardStrip } from "@/features/student/RewardStrip";
 import { STUDENT_ROUTES } from "@/features/student/student-routes";
 import { getRewardsSummary } from "@/shared/api/progress-api";
-import { BigButton } from "@/shared/components/kid/BigButton";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { SoundToggle } from "@/shared/components/kid/SoundToggle";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
@@ -29,11 +30,11 @@ export function HomeScreen() {
 function HomeContent({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
   const router = useRouter();
-  const { child } = useActiveChild();
+  const { child, avatars } = useActiveChild();
   const [rewards, setRewards] = useState<RewardSummaryResponse | undefined>(
     undefined,
   );
-  const [worlds, setWorlds] = useState<WorldSummaryResponse[]>([]);
+  const [home, setHome] = useState<StudentHomeResponse>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -51,7 +52,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
       if (!isCurrent) return;
       setIsWakingUp(false);
       if (result.ok) {
-        setWorlds(result.data.worlds);
+        setHome(result.data);
         setStatus("ready");
         return;
       }
@@ -80,36 +81,39 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
           currentStreak: rewards.currentStreak,
         };
 
+  const worlds = home?.worlds ?? [];
+  const nextLesson = home?.nextLesson;
+  // An older API sends no count, and its worlds all open.
+  const hasOpenWorld = worlds.some(({ lessonsTotal }) => lessonsTotal !== 0);
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
-      <header className="flex flex-col gap-4">
-        {/* Right-padded past the parent-corner lock so a long Bangla name never runs under it. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pr-14">
-          <h1 className="font-display text-3xl text-foreground sm:text-4xl">
-            {t("home.greeting", { name: child.firstName })}
-          </h1>
-
-          {/* Beside the name: this is "that is not me", not a step back like a world screen's Back. */}
-          <BigButton
-            variant="secondary"
-            icon={<Users aria-hidden="true" />}
-            onPress={() => router.push(STUDENT_ROUTES.selectProfile)}
+      {/* Whatever ends the top row is right-padded past the parent-corner lock, until the page is wider than its content. */}
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:pr-12 xl:pr-0">
+        {/* The child's own face is the way to say "that is not me"; the small badge hints that it changes players. */}
+        <button
+          type="button"
+          aria-label={t("home.switchProfile")}
+          className="relative shrink-0 rounded-pill touch-manipulation focus-ring"
+          onClick={() => router.push(STUDENT_ROUTES.selectProfile)}
+        >
+          <ChildAvatar child={child} avatars={avatars} size="sm" />
+          <span
+            aria-hidden="true"
+            className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-pill bg-secondary text-secondary-foreground"
           >
-            {t("home.switchProfile")}
-          </BigButton>
-        </div>
-        <div className="flex items-start justify-between gap-3">
+            <Users className="size-4" />
+          </span>
+        </button>
+        <h1 className="min-w-0 flex-1 pr-12 font-display text-2xl text-foreground leading-tight wrap-anywhere sm:text-4xl lg:pr-0">
+          {t("home.greeting", { name: child.firstName })}
+        </h1>
+        {/* Its own row up to a portrait tablet: beside them, a long name has too little width and breaks mid-word. */}
+        <div className="flex w-full items-center justify-between gap-4 lg:w-auto">
           <RewardStrip stats={stats} />
           <SoundToggle />
         </div>
       </header>
-
-      {/* Outside every status branch: the story library is not part of any lesson flow, so a failed
-          curriculum read must not hide it. */}
-      <StoryTimeCard
-        label={t("stories.title")}
-        onPress={() => router.push("/stories")}
-      />
 
       {status === "error" ? (
         <StudentStatus tone="alert" onRetry={onRetry}>
@@ -123,13 +127,23 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
         <StudentStatus tone="status">{t("home.empty")}</StudentStatus>
       ) : (
         <>
-          <p className="font-display text-2xl text-foreground">
-            {t("home.pickWorld")}
-          </p>
-          {/* Side by side as soon as there is width, including a landscape phone (design.md §6). */}
-          <ul className="grid grid-cols-1 gap-6 landscape:grid-cols-2 sm:grid-cols-2">
+          {nextLesson ? (
+            <NextLessonCard
+              lesson={nextLesson}
+              mascotUrl={
+                worlds.find((world) => world.id === nextLesson.worldId)?.mascot
+                  ?.url
+              }
+              onOpen={(lessonId) => router.push(`/lesson/${lessonId}`)}
+            />
+          ) : null}
+          <h2 className="font-display text-2xl text-foreground">
+            {t(hasOpenWorld ? "home.pickWorld" : "home.empty")}
+          </h2>
+          {/* Two across on a phone, where a last odd world takes the whole row rather than leaving a hole. */}
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">
             {worlds.map((world) => (
-              <li key={world.id} className="contents">
+              <li key={world.id} className="flex max-sm:last:odd:col-span-2">
                 <WorldCard
                   world={world}
                   onPress={() => router.push(`/world/${world.id}`)}
@@ -139,6 +153,16 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
           </ul>
         </>
       )}
+
+      {/* Outside every status branch: the story library is not part of any lesson flow, so a failed
+          curriculum read must not hide it. Only an answer of "no stories" closes it. */}
+      <StoryTimeCard
+        label={t("stories.title")}
+        comingSoonLabel={
+          home?.hasStories === false ? t("home.comingSoon") : undefined
+        }
+        onPress={() => router.push("/stories")}
+      />
     </main>
   );
 }

@@ -46,13 +46,16 @@ export const CONTENT_ROUTES: RouteDoc[] = [
     operation: {
       operationId: "listWorlds",
       tags: ["Content"],
-      summary: "List published worlds",
+      summary:
+        "List published worlds, with the child's progress and next lesson",
       description: [
         "The themed worlds the home screen renders (FR-WORLD-01..03, FR-WORLD-05).",
         "",
         "`palette` and `mascot` are what make theming data-driven: the client reads its tokens from the response rather than hard-coding a world's colours.",
         "",
-        "Worlds carry no grade tagging of their own — only the published filter applies here. Lessons are the grade-tagged rows.",
+        "Worlds carry no grade tagging of their own, so every published world is listed. `lessonsTotal` and `lessonsDone` count the lessons this child can open, under the same gates as `/worlds/{id}/lessons`; a `lessonsTotal` of `0` is a world with nothing for their class yet.",
+        "",
+        "`nextLesson` is the first unfinished lesson of the world the child played last, then of the other worlds in order. Once every lesson is finished it is the one played longest ago, with `completed: true`. It is `null` when no lesson is published for the child's class. `hasStories` says whether the story library holds anything for them.",
       ].join("\n"),
       responses: {
         "200": jsonResponse(

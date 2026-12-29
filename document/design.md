@@ -434,6 +434,13 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   reduced motion it is a cross-fade. Nothing on a card loops.
 - **Focus:** a new card moves focus to its title (`useFocusWhenDropped`, §7).
 
+### World card (home)
+
+- Mascot over the world's own gradient, with its name and "2 of 5 done" on one plate. Three across; two on a
+  phone, where a last odd card takes the whole row.
+- **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** drained of colour rather than
+  faded, so its "Coming soon" stays readable, and not a button.
+
 ### Lesson card (world screen)
 
 - 160–200px wide, two across on a phone. Picture (4:3), title, then a status row every card reserves.

@@ -1,4 +1,4 @@
-import type { WorldSummaryResponse } from "@kidlearn/types";
+import type { HomeWorldResponse } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { worldGradientStyle } from "@/features/content/worlds";
@@ -8,16 +8,18 @@ import { WorldCard } from "./WorldCard";
 
 // Styling must trace back to `world.palette`, never a branch on `world.slug`.
 
-const JUNGLE: WorldSummaryResponse = {
+const JUNGLE: HomeWorldResponse = {
   id: "world_jungle",
   slug: "jungle",
   name: "Jungle World",
   palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
   mascot: null,
+  lessonsTotal: 5,
+  lessonsDone: 2,
 };
 
 function renderCard(
-  world: WorldSummaryResponse = JUNGLE,
+  world: HomeWorldResponse = JUNGLE,
   onPress = vi.fn(),
 ): { onPress: () => void } {
   render(
@@ -35,7 +37,7 @@ describe("WorldCard", () => {
     renderCard();
 
     expect(
-      screen.getByRole("button", { name: "Go to Jungle World" }),
+      screen.getByRole("button", { name: "Go to Jungle World — 2 of 5 done" }),
     ).toHaveStyle({
       backgroundImage: "linear-gradient(160deg, #2E7D32, #FDD835)",
     });
@@ -49,10 +51,12 @@ describe("WorldCard", () => {
       name: "Space World",
       palette: { primary: "#1A237E", secondary: "#7E57C2" },
       mascot: null,
+      lessonsTotal: 5,
+      lessonsDone: 2,
     });
 
     expect(
-      screen.getByRole("button", { name: "Go to Space World" }),
+      screen.getByRole("button", { name: "Go to Space World — 2 of 5 done" }),
     ).toHaveStyle({
       backgroundImage: "linear-gradient(160deg, #1A237E, #7E57C2)",
     });
@@ -64,7 +68,7 @@ describe("WorldCard", () => {
     // A malformed palette must not produce `linear-gradient(undefined, ...)`.
     expect(worldGradientStyle({})).toBeUndefined();
     expect(
-      screen.getByRole("button", { name: "Go to Jungle World" }),
+      screen.getByRole("button", { name: "Go to Jungle World — 2 of 5 done" }),
     ).toHaveClass("bg-card");
   });
 
@@ -77,7 +81,9 @@ describe("WorldCard", () => {
   it("opens the world when tapped", () => {
     const { onPress } = renderCard();
 
-    fireEvent.click(screen.getByRole("button", { name: "Go to Jungle World" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Go to Jungle World — 2 of 5 done" }),
+    );
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -92,7 +98,7 @@ describe("WorldCard", () => {
     // The name itself is resolved server-side to the child's locale; the label
     // template around it is the part i18next owns.
     expect(
-      screen.getByRole("button", { name: "জঙ্গল জগৎ-এ যাও" }),
+      screen.getByRole("button", { name: "জঙ্গল জগৎ-এ যাও — ৫টির মধ্যে ২টি শেষ" }),
     ).toBeInTheDocument();
   });
 });
