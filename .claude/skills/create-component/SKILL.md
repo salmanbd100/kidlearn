@@ -136,7 +136,7 @@ export function RewardBadge({ tone, size, className, ...props }: RewardBadgeProp
 | --- | --- |
 | "I'll just hard-code this blue / 14px / 8px." | Use the token. If it's missing, add it to design.md first. |
 | "I'll build my own dropdown/modal." | Compose the shadcn primitive — a11y is already handled there. |
-| "Kid text at 14px is fine." | Kid surfaces follow the floor in `design.md` §3.2 and §7 (≥20px / ≥64px until spec 43 lowers it for ages 6–10). Non-negotiable. |
+| "Kid text at 14px is fine." | Kid surfaces follow the floor in `design.md` §3.2 and §7 (text ≥18px, targets ≥48px, a child's primary action ≥64px). Non-negotiable. |
 | "Animation looks cool here." | Motion must communicate state and respect reduced-motion. |
 | "I'll let callers restyle via className." | Expose `variant`/`size`/`tone` props instead. |
 | "I'll add the English string inline." | All user-facing text goes through i18next. |

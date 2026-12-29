@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { PrismaClient } from "@kidlearn/db";
+import { isDeepStrictEqual } from "node:util";
+import { Prisma, PrismaClient } from "@kidlearn/db";
 import {
   afterAll,
   beforeAll,
@@ -422,5 +423,195 @@ describe("content that cannot be sent", () => {
     } finally {
       await prisma.$executeRaw`DELETE FROM _prisma_migrations WHERE migration_name = ${name}`;
     }
+  });
+});
+
+/** What the push leaves behind on purpose, per model. A model or column not named here must arrive in production. */
+const LEFT_BEHIND: Partial<
+  Record<Prisma.ModelName, "everything" | readonly string[]>
+> = {
+  // A push clears `updatedBy`, so that a name there means a hand edit in production.
+  World: ["createdAt", "updatedBy"],
+  Subject: ["createdAt", "updatedBy"],
+  Topic: ["createdAt", "updatedBy"],
+  Lesson: ["createdAt", "updatedBy"],
+  Activity: ["createdAt"],
+  Quiz: ["createdAt"],
+  Story: ["createdAt"],
+  // Production gives these rows ids of its own.
+  MediaAsset: ["id", "createdAt"],
+  WorldTranslation: ["id"],
+  SubjectTranslation: ["id"],
+  TopicTranslation: ["id"],
+  LessonTranslation: ["id"],
+  ActivityTranslation: ["id"],
+  QuizQuestionTranslation: ["id"],
+  StoryTranslation: ["id"],
+  StoryPage: ["id"],
+  StoryPageTranslation: ["id"],
+  // Never touched by a push: `document/content-authoring-playbook.md`.
+  Badge: "everything",
+  Character: "everything",
+  Parent: "everything",
+  AdminUser: "everything",
+  ChildProfile: "everything",
+  QuizServing: "everything",
+  LessonProgress: "everything",
+  QuizResponse: "everything",
+  RewardLedger: "everything",
+  ChildCharacter: "everything",
+  Streak: "everything",
+  SessionEvent: "everything",
+  WeeklyReport: "everything",
+  User: "everything",
+  Session: "everything",
+  Account: "everything",
+  Verification: "everything",
+};
+
+type Row = Record<string, unknown>;
+
+/** Gives every pushed column a value the schema would not fill in by itself, so one that is left behind shows. */
+async function fillEveryColumn() {
+  const asset = async (kind: "image" | "audio", name: string) => {
+    const url = `https://res.cloudinary.com/test-cloud/${name}`;
+    const data = { kind, url, language: "en" } as const;
+    return (await prisma.mediaAsset.create({ data })).id;
+  };
+
+  await prisma.world.updateMany({
+    data: { mascotAssetId: await asset("image", "mascot.png") },
+  });
+  for (const { id } of await prisma.world.findMany()) {
+    await prisma.worldTranslation.create({
+      data: { worldId: id, language: "en", name: "Name" },
+    });
+  }
+  await prisma.subject.updateMany({ data: { sortOrder: 3 } });
+  await prisma.topic.updateMany({ data: { sortOrder: 4 } });
+
+  await prisma.lesson.updateMany({
+    data: {
+      sortOrder: 5,
+      conceptsIntroduced: ["counting"],
+      explainerSchemaVersion: 2,
+    },
+  });
+  await prisma.lessonTranslation.updateMany({
+    data: { introAudioAssetId: await asset("audio", "intro.mp3") },
+  });
+  const activity = await prisma.activity.findFirstOrThrow();
+  await prisma.activity.updateMany({ data: { schemaVersion: 2 } });
+  await prisma.activityTranslation.create({
+    data: {
+      activityId: activity.id,
+      language: "en",
+      promptAudioAssetId: await asset("audio", "prompt.mp3"),
+    },
+  });
+  const question = await prisma.quizQuestion.findFirstOrThrow();
+  await prisma.quizQuestion.updateMany({ data: { schemaVersion: 2 } });
+  await prisma.quizQuestionTranslation.create({
+    data: {
+      questionId: question.id,
+      language: "en",
+      audioAssetId: await asset("audio", "question.mp3"),
+    },
+  });
+
+  await prisma.storyTranslation.updateMany({
+    data: {
+      moral: "Be kind",
+      titleAudioAssetId: await asset("audio", "title.mp3"),
+      moralAudioAssetId: await asset("audio", "moral.mp3"),
+    },
+  });
+  await prisma.storyPage.updateMany({
+    data: { illustrationAssetId: await asset("image", "page.png") },
+  });
+  await prisma.storyPageTranslation.updateMany({
+    data: {
+      narrationAudioAssetId: await asset("audio", "page.mp3"),
+      narrationTimings: [{ word: "crow", start: 0 }],
+    },
+  });
+}
+
+/** Every row of every pushed model, with the ids that differ between the databases swapped for what they stand for. */
+async function readPushedModels(client: PrismaClient) {
+  const assets = await client.mediaAsset.findMany();
+  const pages = await client.storyPage.findMany();
+  const standIns = new Map([
+    ...assets.map((one) => [one.id, one.url] as const),
+    ...pages.map((one) => [one.id, `${one.storyId}/${one.sortOrder}`] as const),
+  ]);
+  const swapId = (value: unknown) =>
+    typeof value === "string" ? (standIns.get(value) ?? value) : value;
+
+  const models = new Map<string, Row[]>();
+  for (const { name } of pushedModels()) {
+    const delegate = name.charAt(0).toLowerCase() + name.slice(1);
+    // Cast: a model picked by name at runtime has no static type; every delegate has `findMany`.
+    const { findMany } = client[delegate as "world"] as unknown as {
+      findMany: () => Promise<Row[]>;
+    };
+    const rows = await findMany();
+    models.set(
+      name,
+      rows.map((row) =>
+        Object.fromEntries(
+          Object.entries(row).map(([column, value]) => [column, swapId(value)]),
+        ),
+      ),
+    );
+  }
+  return models;
+}
+
+function pushedModels() {
+  return Prisma.dmmf.datamodel.models.flatMap((model) => {
+    // Cast: the schema metadata types a model's name as `string`.
+    const left = LEFT_BEHIND[model.name as Prisma.ModelName] ?? [];
+    if (left === "everything") return [];
+    const columns = model.fields.filter(
+      (field) => field.kind !== "object" && !left.includes(field.name),
+    );
+    return [{ name: model.name, columns }];
+  });
+}
+
+describe("every content column in the schema", () => {
+  // When this fails on a new column: carry it in `content-snapshot.ts` and `push-apply.ts` and fill it in
+  // `fillEveryColumn`, or name it in `LEFT_BEHIND`.
+  it("arrives in production", async () => {
+    await fillEveryColumn();
+    expect((await push()).outcome).toBe("applied");
+    const here = await readPushedModels(prisma);
+    const there = await readPushedModels(production);
+
+    const unfilled: string[] = [];
+    const missing: string[] = [];
+    for (const { name, columns } of pushedModels()) {
+      for (const column of columns) {
+        const valuesIn = (models: Map<string, Row[]>) =>
+          (models.get(name) ?? []).map((row) => row[column.name]);
+        const sorted = (values: unknown[]) =>
+          values.map((value) => JSON.stringify(value)).sort();
+        const isFilled = valuesIn(here).some(
+          (value) =>
+            value !== null &&
+            !isDeepStrictEqual(value, []) &&
+            !isDeepStrictEqual(value, column.default),
+        );
+
+        if (!isFilled) unfilled.push(`${name}.${column.name}`);
+        else if (
+          !isDeepStrictEqual(sorted(valuesIn(here)), sorted(valuesIn(there)))
+        )
+          missing.push(`${name}.${column.name}`);
+      }
+    }
+
+    expect({ unfilled, missing }).toEqual({ unfilled: [], missing: [] });
   });
 });

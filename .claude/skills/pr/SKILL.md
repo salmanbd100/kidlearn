@@ -86,11 +86,8 @@ This repo uses Conventional Commits with a scope — `docs(deployment):`, `feat(
 - Never stage `.env`, `*.pem`, `*.key`, or anything the repo ignores.
 - Subject line in the imperative, no trailing full stop, under ~72 characters.
 - Body explains **why**, not what — the diff already says what.
-- End every commit message with:
-
-  ```
-  Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
-  ```
+- End every commit message with the `Co-Authored-By` line this session's own instructions give. It
+  names the model doing the work, so never copy one from here or from an older commit.
 
 If the branch already has well-formed commits and the tree is clean, skip straight to Step 3.
 Do not manufacture an empty commit.

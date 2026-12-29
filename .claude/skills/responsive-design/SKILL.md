@@ -46,8 +46,8 @@ Create a TodoWrite item per step.
    `grid-cols-1 md:grid-cols-2`. Avoid fixed `px` widths/heights on containers. Let content reflow.
 3. **Fluid type & spacing.** Prefer `clamp()` for hero/display sizes so text scales smoothly
    between phone and tablet instead of jumping at breakpoints. Keep kid text at or above the
-   kid floor **at every width** (design.md §3.2 — 20px today, 18px body after spec 43). Tap targets at or above the kid minimum
-   (design.md §7 — 64px today, 48px after spec 43) and **≥ 44px (parent)** even on the smallest screen.
+   kid floor **at every width** (design.md §3.2 — 18px). Tap targets at or above the kid minimum
+   (design.md §7 — 48px, or 64px for a child's primary action) and **≥ 44px (parent)** even on the smallest screen.
 4. **Handle orientation.** Test portrait AND landscape. For kid game screens, prefer layouts
    that adapt (stack in portrait, side-by-side in landscape) rather than locking orientation.
    If a game truly needs landscape, show a friendly animated "rotate your device" prompt — never
