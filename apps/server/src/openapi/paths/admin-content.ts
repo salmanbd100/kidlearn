@@ -364,7 +364,13 @@ const STORY_ID_PARAM = pathParam("id", "The story's id.", {
 });
 
 const STORY_PURPOSE =
-  "**Read, publish and delete only.** A story is written as a file and loaded with `pnpm content:load`, which replaces the draft as a whole, so there is no create or edit operation here.";
+  "A story is written here or as a file loaded with `pnpm content:load`. Loading a file again with `--replace` overwrites what was edited here.";
+
+const STORY_BODY_NOTES = [
+  "`title`, `moral` and every page's `text` carry **both** locales. `coverAssetId` and `illustrationAssetId` are pictures already in the media library; `null` clears one.",
+  "",
+  "**`pages` is the whole book, in reading order**, 1 to 8 of them. A draft may be short, but publishing needs at least 6.",
+].join("\n");
 
 const STORY_ROUTES: RouteDoc[] = [
   {
@@ -382,6 +388,67 @@ const STORY_ROUTES: RouteDoc[] = [
       responses: {
         "200": jsonResponse("Every story.", "AdminStoryListResponse"),
         ...GUARD_RESPONSES,
+      },
+    },
+  },
+  {
+    method: "post",
+    path: STORY_BASE,
+    operation: {
+      operationId: "createAdminStory",
+      tags: ["Admin CMS: Curriculum"],
+      summary: "Create a story",
+      description: [
+        "Creates a story as **`draft`**. The body cannot carry `status`.",
+        "",
+        STORY_BODY_NOTES,
+        "",
+        STORY_PURPOSE,
+      ].join("\n"),
+      requestBody: jsonRequestBody("AdminStoryCreateBody"),
+      responses: {
+        "201": jsonResponse(
+          "The created story, status `draft`.",
+          "AdminStoryResponse",
+        ),
+        "400": VALIDATION_RESPONSE,
+        ...GUARD_RESPONSES,
+        "409": errorResponse(
+          'The slug is already taken (`code: "DUPLICATE_SLUG"`).',
+          ["CONFLICT"],
+        ),
+      },
+    },
+  },
+  {
+    method: "patch",
+    path: `${STORY_BASE}/{id}`,
+    operation: {
+      operationId: "updateAdminStory",
+      tags: ["Admin CMS: Curriculum"],
+      summary: "Edit a story",
+      description: [
+        `Partial edit. ${AT_LEAST_ONE_FIELD}`,
+        "",
+        STORY_BODY_NOTES,
+        "",
+        "Send a page's `id` to keep it, and with it any narration, wherever it moves. A page without an `id` is new, and an existing page left out is **deleted**. Changing a page's text clears that locale's word timings, which are offsets into the old text; the recording itself stays.",
+        "",
+        "The slug is fixed once created.",
+        "",
+        STORY_PURPOSE,
+      ].join("\n"),
+      parameters: [STORY_ID_PARAM],
+      requestBody: jsonRequestBody("AdminStoryUpdateBody"),
+      responses: {
+        "200": jsonResponse("The updated story.", "AdminStoryResponse"),
+        "400": VALIDATION_RESPONSE,
+        ...GUARD_RESPONSES,
+        "404": NOT_FOUND_RESPONSE,
+        "409": errorResponse(
+          'The story is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`). Move it to `draft` first.',
+          ["CONFLICT"],
+        ),
       },
     },
   },
@@ -425,7 +492,7 @@ const STORY_ROUTES: RouteDoc[] = [
         ...GUARD_RESPONSES,
         "404": NOT_FOUND_RESPONSE,
         "409": errorResponse(
-          'The hop is not in the matrix above. `error.details` carries `code: "INVALID_TRANSITION"`, `from`, `to` and `allowed`.',
+          'The hop is not in the matrix above (`code: "INVALID_TRANSITION"`, with `from`, `to` and `allowed`), or the story has fewer than 6 pages and cannot be published (`code: "STORY_TOO_SHORT"`).',
           ["CONFLICT"],
         ),
       },

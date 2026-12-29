@@ -143,7 +143,7 @@ function AssetPreview({ asset }: { asset: MediaAsset }) {
       width={160}
       height={96}
       unoptimized
-      className="max-h-24 w-auto rounded-(--radius) border border-border"
+      className="max-h-24 w-auto self-start rounded-(--radius) border border-border"
     />
   );
 }

@@ -101,6 +101,28 @@ export function fetchStory(id: string): Promise<ApiResult<AdminStory>> {
   return apiFetch<AdminStory>(`${CONTENT_BASE}/stories/${id}`);
 }
 
+export function createStory(
+  body: ContentDraft,
+): Promise<ApiResult<AdminStory>> {
+  return apiFetch<AdminStory>(`${CONTENT_BASE}/stories`, {
+    method: "POST",
+    retries: 0,
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateStory(
+  id: string,
+  body: ContentDraft,
+): Promise<ApiResult<AdminStory>> {
+  return apiFetch<AdminStory>(`${CONTENT_BASE}/stories/${id}`, {
+    method: "PATCH",
+    // A repeat would add the new pages a second time.
+    retries: 0,
+    body: JSON.stringify(body),
+  });
+}
+
 export function transitionStory(
   id: string,
   to: ContentStatusValue,

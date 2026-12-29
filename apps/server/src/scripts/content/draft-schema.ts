@@ -15,12 +15,11 @@ import {
   QUIZ_TIER_MINIMUM_BY_CLASS,
   type QuizQuestionDefinition,
   quizGenerationQuestionSchema,
+  STORY_PAGE_BOUNDS,
 } from "@kidlearn/types";
 import { z } from "zod";
 import { LessonCreateSchema } from "../../modules/admin/admin-content.schema.js";
 import { CLASS_RULES } from "./class-rules.js";
-
-export const STORY_PAGE_BOUNDS = { min: 6, max: 8 } as const;
 
 const ReferenceSlugSchema = LessonCreateSchema.shape.slug;
 

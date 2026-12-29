@@ -167,6 +167,9 @@ arrive as drafts: read them, play them, and publish them there. The steps are in
 [content authoring playbook](./content-authoring-playbook.md). An edit made in the production CMS is overwritten by the
 next push of that item, so make it locally.
 
+A story can also be created or edited by hand under **Stories**, with the text in both languages and a picture for each
+page. It needs 6 to 8 pages before it can be published.
+
 ### 4.5 What an admin cannot do
 
 An admin cannot see any child's personal data, sign in with Google, create

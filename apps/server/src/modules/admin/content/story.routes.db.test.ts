@@ -92,17 +92,28 @@ describe("the admin story endpoints", () => {
     );
     expect(res.body.data.pages).toEqual([
       {
+        id: expect.any(String),
         pageNumber: 1,
+        illustrationAssetId: null,
         illustrationUrl: null,
         text: { en: "One.", bn: "এক।" },
       },
-      { pageNumber: 2, illustrationUrl: null, text: { en: "Two.", bn: "" } },
+      {
+        id: expect.any(String),
+        pageNumber: 2,
+        illustrationAssetId: null,
+        illustrationUrl: null,
+        text: { en: "Two.", bn: "" },
+      },
     ]);
     expect(res.body.data.moral).toEqual({ en: "Share.", bn: "" });
   });
 
   it("publishes a draft and takes it back", async () => {
     const story = await createStory("kind-crow");
+    await prisma.storyPage.createMany({
+      data: [3, 4, 5, 6].map((sortOrder) => ({ storyId: story.id, sortOrder })),
+    });
     const move = (to: string) =>
       request(app).post(`${BASE}/${story.id}/transition`).send({ to });
 
@@ -130,5 +141,208 @@ describe("the admin story endpoints", () => {
           .send({ to: "published" })
       ).status,
     ).toBe(404);
+  });
+
+  it("refuses to publish a story with fewer than six pages", async () => {
+    const story = await createStory("kind-crow");
+
+    const res = await request(app)
+      .post(`${BASE}/${story.id}/transition`)
+      .send({ to: "published" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toEqual({
+      code: "STORY_TOO_SHORT",
+      pageCount: 2,
+    });
+  });
+});
+
+const NEW_STORY = {
+  slug: "ten-shells",
+  theme: "Sharing",
+  gradeLevels: ["CLASS_1"],
+  title: { en: "Ten shells", bn: "দশটি ঝিনুক" },
+  moral: { en: "Share.", bn: "ভাগ করো।" },
+  pages: [
+    { text: { en: "One.", bn: "এক।" } },
+    { text: { en: "Two.", bn: "দুই।" } },
+    { text: { en: "Three.", bn: "তিন।" } },
+  ],
+};
+
+const post = (body: object) => request(app).post(BASE).send(body);
+const patch = (id: string, body: object) =>
+  request(app).patch(`${BASE}/${id}`).send(body);
+
+function createAsset(kind: "image" | "audio", name: string) {
+  return prisma.mediaAsset.create({
+    data: { kind, url: `https://res.cloudinary.com/kidlearn/${name}` },
+  });
+}
+
+describe("writing a story", () => {
+  it("creates a draft with its pages in order and its pictures", async () => {
+    const picture = await createAsset("image", "shell.png");
+
+    const res = await post({
+      ...NEW_STORY,
+      coverAssetId: picture.id,
+      pages: [
+        { ...NEW_STORY.pages[0], illustrationAssetId: picture.id },
+        NEW_STORY.pages[1],
+      ],
+    });
+
+    expect(res.status).toBe(201);
+    assertContract(
+      AdminStoryResponseSchema,
+      res.body,
+      "POST /api/admin/content/stories",
+    );
+    expect(res.body.data).toMatchObject({
+      status: "draft",
+      title: "Ten shells",
+      translations: NEW_STORY.title,
+      moral: NEW_STORY.moral,
+      coverImageUrl: picture.url,
+      pages: [
+        { pageNumber: 1, illustrationUrl: picture.url, text: { en: "One." } },
+        { pageNumber: 2, illustrationUrl: null, text: { bn: "দুই।" } },
+      ],
+    });
+  });
+
+  it.each([
+    ["a status", { status: "published" }],
+    ["a missing Bangla title", { title: { en: "Ten shells" } }],
+    ["blank text", { moral: { en: "  ", bn: "ভাগ করো।" } }],
+    ["no class", { gradeLevels: [] }],
+    ["no pages", { pages: [] }],
+    ["nine pages", { pages: Array(9).fill(NEW_STORY.pages[0]) }],
+  ])("refuses %s", async (_case, change) => {
+    expect((await post({ ...NEW_STORY, ...change })).status).toBe(400);
+    expect(await prisma.story.count()).toBe(0);
+  });
+
+  it("refuses a slug that is taken", async () => {
+    await post(NEW_STORY);
+
+    const res = await post(NEW_STORY);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details.code).toBe("DUPLICATE_SLUG");
+  });
+
+  it("refuses a picture that is not an image in the library", async () => {
+    const clip = await createAsset("audio", "clip.mp3");
+
+    for (const coverAssetId of [
+      clip.id,
+      "dddddddd-0000-4000-8000-000000000001",
+    ]) {
+      expect((await post({ ...NEW_STORY, coverAssetId })).status).toBe(400);
+    }
+  });
+
+  it("moves, adds and removes pages, and a moved page keeps its narration", async () => {
+    const { id, pages } = (await post(NEW_STORY)).body.data;
+    const [first, second, third] = pages;
+    const clip = await createAsset("audio", "three.mp3");
+    const narration = {
+      narrationAudioAssetId: clip.id,
+      narrationTimings: [{ start: 0, end: 5, ms: 0 }],
+    };
+    await prisma.storyPageTranslation.updateMany({
+      where: { storyPageId: third.id },
+      data: narration,
+    });
+
+    const res = await patch(id, {
+      pages: [
+        { id: third.id, text: { en: "Three.", bn: "তিনটি।" } },
+        { id: first.id, text: first.text },
+        { text: { en: "New.", bn: "নতুন।" } },
+      ],
+    });
+
+    expect(res.status).toBe(200);
+    assertContract(
+      AdminStoryResponseSchema,
+      res.body,
+      "PATCH /api/admin/content/stories/{id}",
+    );
+    expect(
+      res.body.data.pages.map((page: { text: { en: string } }) => page.text.en),
+    ).toEqual(["Three.", "One.", "New."]);
+    expect(res.body.data.moral).toEqual(NEW_STORY.moral);
+    expect(
+      await prisma.storyPage.findUnique({ where: { id: second.id } }),
+    ).toBeNull();
+
+    const kept = await prisma.storyPageTranslation.findMany({
+      where: { storyPageId: third.id },
+      orderBy: { language: "asc" },
+    });
+    const byLanguage = Object.fromEntries(
+      kept.map((one) => [one.language, one]),
+    );
+    expect(byLanguage.en).toMatchObject(narration);
+    expect(byLanguage.bn).toMatchObject({
+      narrationAudioAssetId: clip.id,
+      narrationTimings: null,
+    });
+  });
+
+  it("edits the details and clears a picture without touching the pages", async () => {
+    const picture = await createAsset("image", "shell.png");
+    const created = (await post({ ...NEW_STORY, coverAssetId: picture.id }))
+      .body.data;
+
+    const res = await patch(created.id, {
+      title: { en: "Our shells", bn: "আমাদের ঝিনুক" },
+      gradeLevels: ["CLASS_1", "CLASS_2"],
+      coverAssetId: null,
+    });
+
+    expect(res.body.data).toMatchObject({
+      title: "Our shells",
+      slug: "ten-shells",
+      gradeLevels: ["CLASS_1", "CLASS_2"],
+      moral: NEW_STORY.moral,
+      coverImageUrl: null,
+      pages: created.pages,
+    });
+  });
+
+  it("refuses another story's page and changes nothing", async () => {
+    const mine = (await post(NEW_STORY)).body.data;
+    const other = (await post({ ...NEW_STORY, slug: "other" })).body.data;
+
+    const res = await patch(mine.id, {
+      theme: "Changed",
+      pages: [{ id: other.pages[0].id, text: other.pages[0].text }],
+    });
+
+    expect(res.status).toBe(400);
+    const after = (await request(app).get(`${BASE}/${mine.id}`)).body.data;
+    expect(after.pages).toEqual(mine.pages);
+    expect(after.theme).toBe("Sharing");
+  });
+
+  it("refuses to edit a published story, an empty body, a new slug and an unknown id", async () => {
+    const { id } = (await post(NEW_STORY)).body.data;
+
+    expect((await patch(id, {})).status).toBe(400);
+    expect((await patch(id, { slug: "renamed" })).status).toBe(400);
+    expect(
+      (await patch("dddddddd-0000-4000-8000-000000000001", { theme: "x" }))
+        .status,
+    ).toBe(404);
+
+    await prisma.story.update({ where: { id }, data: { status: "published" } });
+    const refused = await patch(id, { theme: "Kindness" });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.details.code).toBe("EDIT_REQUIRES_UNPUBLISH");
   });
 });

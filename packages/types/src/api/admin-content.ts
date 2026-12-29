@@ -139,7 +139,10 @@ export const AdminLessonSummarySchema = AdminLessonSchema.omit({
 
 export type AdminLessonSummary = z.infer<typeof AdminLessonSummarySchema>;
 
-/** A story as the CMS lists it. Stories are written with `pnpm content:load`, so there is no create or edit body. */
+/** Pages in a story. A draft may be saved with fewer than `min`; publishing it may not. */
+export const STORY_PAGE_BOUNDS = { min: 6, max: 8 } as const;
+
+/** A story as the CMS lists it. */
 export const AdminStorySummarySchema = z
   .object({
     id: z.string(),
@@ -162,12 +165,16 @@ export type AdminStorySummary = z.infer<typeof AdminStorySummarySchema>;
 export const AdminStorySchema = AdminStorySummarySchema.extend({
   /** An empty string where a locale has no moral. */
   moral: LocalizedNameSchema,
+  coverAssetId: z.string().nullable(),
   coverImageUrl: z.string().nullable(),
   /** In reading order. */
   pages: z.array(
     z
       .object({
+        /** Sent back on an edit, so a page that moves keeps its narration. */
+        id: z.string(),
         pageNumber: z.number().int(),
+        illustrationAssetId: z.string().nullable(),
         illustrationUrl: z.string().nullable(),
         /** An empty string where a locale has no text. */
         text: LocalizedNameSchema,
