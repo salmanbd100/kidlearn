@@ -18,6 +18,7 @@ import { cva } from "class-variance-authority";
 import Image from "next/image";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { useActivitySensors } from "@/shared/hooks/use-activity-sensors";
 import { useTapToPlace } from "@/shared/hooks/use-tap-to-place";
 import type { QuestionProps } from "./types";
@@ -305,7 +306,11 @@ function DraggableOption({
       {label === undefined ? null : (
         // 18px floor on a kid surface (design.md §3.2); the word is the answer, so the larger end
         // of the scale.
-        <span className="font-display text-2xl leading-tight">{label}</span>
+        <CardLabel
+          label={label}
+          size="option"
+          className="font-display text-2xl leading-tight"
+        />
       )}
       {isDimmed ? <span className="sr-only">{triedLabel}</span> : null}
       {/*

@@ -20,6 +20,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useAudio } from "@/shared/components/AudioProvider";
+import { CardLabel } from "@/shared/components/kid/CardLabel";
 import {
   pairCardClass,
   pairLineClass,
@@ -344,9 +345,11 @@ function MatchCard({
         )}
       >
         <CardArt image={item.image} locale={locale} />
-        <span className="font-display text-lg leading-tight roomy:text-xl">
-          {item.label[locale]}
-        </span>
+        <CardLabel
+          label={item.label[locale]}
+          size="tile"
+          className="font-display text-lg leading-tight roomy:text-xl"
+        />
       </span>
 
       {/* Shape as well as colour: the tick tells a colour-blind child the card is finished. */}

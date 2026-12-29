@@ -1,12 +1,13 @@
 "use client";
 
-import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
+import { STUDENT_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { ChildProfileResponse } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Coins, Flame, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/shared/lib/format-number";
 
 const chipVariants = cva(
   "inline-flex min-h-11 items-center gap-2 rounded-pill px-4 py-2 font-display text-lg leading-none",
@@ -41,6 +42,7 @@ interface RewardChipProps extends VariantProps<typeof chipVariants> {
 }
 
 function RewardChip({ icon, label, value, isEarned }: RewardChipProps) {
+  const { i18n } = useTranslation(STUDENT_NAMESPACE);
   return (
     <span className={cn(chipVariants({ isEarned }))}>
       <span aria-hidden="true" className="[&_svg]:size-6">
@@ -51,7 +53,9 @@ function RewardChip({ icon, label, value, isEarned }: RewardChipProps) {
       ) : (
         <>
           <span className="sr-only">{label}</span>
-          <span aria-hidden="true">{value}</span>
+          <span aria-hidden="true">
+            {formatNumber(value, toLocale(i18n.resolvedLanguage))}
+          </span>
         </>
       )}
     </span>

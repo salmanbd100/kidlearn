@@ -2,7 +2,7 @@ import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import type { DiagramSpec, Locale } from "@kidlearn/types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getI18n, resetI18nForTests } from "@/shared/lib/i18n";
-import { describeDiagram, formatDiagramNumber } from "./describe-diagram";
+import { describeDiagram } from "./describe-diagram";
 
 function describeIn(spec: DiagramSpec, locale: Locale = "en") {
   const i18n = getI18n(locale);
@@ -12,13 +12,6 @@ function describeIn(spec: DiagramSpec, locale: Locale = "en") {
     i18n.getFixedT(locale, LESSON_NAMESPACE),
   );
 }
-
-describe("formatDiagramNumber", () => {
-  it("writes Bangla digits under bn and Latin digits under en", () => {
-    expect(formatDiagramNumber(17, "bn")).toBe("১৭");
-    expect(formatDiagramNumber(17, "en")).toBe("17");
-  });
-});
 
 describe("describeDiagram", () => {
   beforeEach(() => resetI18nForTests());

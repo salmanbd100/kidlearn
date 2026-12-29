@@ -1,8 +1,11 @@
 "use client";
 
+import { LESSON_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import { useIsMotionReduced } from "@kidlearn/ui";
 import { Coins } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/shared/lib/format-number";
 
 export const COIN_COUNT_DURATION_MS = 1200;
 
@@ -24,6 +27,7 @@ export function CoinCountUp({
   durationMs = COIN_COUNT_DURATION_MS,
   onDone,
 }: CoinCountUpProps) {
+  const { i18n } = useTranslation(LESSON_NAMESPACE);
   const isMotionReduced = useIsMotionReduced();
   const [value, setValue] = useState(from);
 
@@ -67,7 +71,7 @@ export function CoinCountUp({
       {/* Decorative: a number changing 60 times a second is unusable to a screen reader;
           the celebration announces the total once. */}
       <Coins aria-hidden="true" className="size-12 fill-accent text-accent" />
-      {value}
+      {formatNumber(value, toLocale(i18n.resolvedLanguage))}
     </span>
   );
 }

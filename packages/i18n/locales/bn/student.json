@@ -30,7 +30,7 @@
   },
   "reader": {
     "exit": "গল্পগুলোতে ফিরে যাও",
-    "page": "পাতা {{current}} / {{total}}",
+    "page": "পাতা {{current, number}} / {{total, number}}",
     "next": "পরের পাতা",
     "previous": "আগের পাতা",
     "finishStory": "গল্প শেষ করো",
@@ -59,12 +59,12 @@
     "progress": "{{total, number}}টির মধ্যে {{done, number}}টি শেষ"
   },
   "rewards": {
-    "stars_one": "{{count}}টি তারা",
-    "stars_other": "{{count}}টি তারা",
-    "coins_one": "{{count}}টি কয়েন",
-    "coins_other": "{{count}}টি কয়েন",
-    "streak_one": "টানা {{count}} দিন",
-    "streak_other": "টানা {{count}} দিন",
+    "stars_one": "{{count, number}}টি তারা",
+    "stars_other": "{{count, number}}টি তারা",
+    "coins_one": "{{count, number}}টি কয়েন",
+    "coins_other": "{{count, number}}টি কয়েন",
+    "streak_one": "টানা {{count, number}} দিন",
+    "streak_other": "টানা {{count, number}} দিন",
     "streakNone": "ধারা শুরু করো!"
   },
   "parentCorner": {
