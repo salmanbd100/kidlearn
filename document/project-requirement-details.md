@@ -61,7 +61,7 @@ The platform:
 
 - Is **reading-first and voice-assisted** — children read short, illustrated text, and any text can be read aloud on demand for early or struggling readers.
 - Supports **multiple languages** natively (English and Bangla at launch).
-- Gives parents full visibility (progress, learning time, reports).
+- Gives parents full visibility (progress, learning time, activity).
 - Has its lessons, stories and quizzes written with AI help on the author's own computer, checked against shared schemas, and published only by a person.
 - Launches on **low-cost hosting** — the frontend on Vercel's free tier and one small cloud instance running both environments' APIs, roughly $13.75/month (§9) — with an architecture that scales modularly to higher grades and more languages without rework.
 
@@ -114,7 +114,7 @@ An adult who registers and manages up to 5 child profiles. A parent can:
 
 - Only Google login
 - Create, edit, and delete child profiles (max 5)
-- View each child's progress, activity history, and weekly reports
+- View each child's progress and activity history
 
 ### 4.3 Administrator (internal)
 
@@ -260,8 +260,8 @@ Quizzes end every lesson. They are low-pressure and encouraging — never test-l
 | FR-DASH-02 | **Learning time:** minutes spent learning today, this week, and this month, per child.                                                                                                                                                                               | [MVP] |
 | FR-DASH-03 | **Subject progress:** completion percentage per subject per child, highlighting strong and weak areas.                                                                                                                                                               | [MVP] |
 | FR-DASH-04 | **Recent activity:** chronological list of lessons completed, stories read, and badges earned, with dates.                                                                                                                                                           | [MVP] |
-| FR-DASH-05 | **Weekly report** generated every week per child containing: total active days, total learning time, key terms met, lessons and stories completed, quiz accuracy percentage per subject, badges earned, and an encouraging note. The note is chosen by rule from the week's figures. | [MVP] |
-| FR-DASH-06 | Past weekly reports remain viewable in the dashboard.                                                                                                                                                                                                                | [MVP] |
+| ~~FR-DASH-05~~ | ~~Weekly report~~ **Retired from the parent dashboard 2026-12-30** (resolution 15). | ~~[MVP]~~ |
+| ~~FR-DASH-06~~ | ~~Past weekly reports~~ **Retired 2026-12-30** (resolution 15). | ~~[MVP]~~ |
 
 ### 5.12 Learning Time (FR-TIME)
 
@@ -467,7 +467,7 @@ A subset of chapters per book is enough for launch; every chapter is data (FR-CU
 - Read-aloud narration on demand in English and Bangla (FR-I18N, FR-PROF-08)
 - Rewards: stars, coins, badges, streaks, character unlocks (FR-GAM)
 - Parent account + child profile management (FR-AUTH, FR-PROF)
-- Parent dashboard with progress + weekly reports (FR-DASH)
+- Parent dashboard with progress and recent activity (FR-DASH)
 - Server-measured learning time (FR-TIME-06)
 - Local content authoring with a previewed push to production (FR-AI-10), and the admin CMS (FR-CMS)
 
@@ -505,6 +505,7 @@ Where the two source documents disagreed, this master document resolves as follo
 12. **In-app AI removed (2026-12-29).** There is no budget or API key to run AI inside the website. The generators, AI Queue, AI review report, evals, provider layer, MCP endpoint, access tokens, character sheets and AI parent note are deleted. Content is written locally with Claude Code, tested against the local database, and pushed to production (FR-AI-10). The safety rules stand: a person publishes everything (FR-AI-07), and nothing is generated live (FR-AI-16). New content has no narration for now. Implementation: spec 50.
 13. **Administrators can see families (2026-12-29).** NFR-SAFE-02 said only the parent could see a child's profile, so the admin panel held no family records. The owner needs to know who uses the platform, so administrators now see each parent's name and email with their children's first names and classes. A named child's progress stays with the parent, and no total is shown for a class of fewer than five children, a subject fewer than five have started, or an average of fewer than five children's scores, since it would describe a particular child. Because parents had agreed to the older promise, the consent text and its version changed, and a child is withheld from the list and left out of the totals until their parent accepts it. Implementation: spec 51.
 14. **Approval steps removed (2026-12-29).** One person writes, checks and publishes everything, so submitting work to themselves for review added clicks and no safety. The `in_review`, `approved`, `rejected` and `archived` statuses are gone; content is a draft until that person publishes it. In place of archiving, content can be deleted for good, and children's progress on it goes too.
+15. **Weekly report removed from the website, every class offered (2026-12-30).** Parents get what they need from the dashboard, so the weekly report page, its nav link and its guide copy are gone. The server still generates and stores reports (`GET /api/children/:id/reports` and the weekly job); removing those needs its own change. The child form now offers Class 1–5, not only the MVP's Class 1–3. A class with no published lessons shows a friendly empty state.
 
 ---
 

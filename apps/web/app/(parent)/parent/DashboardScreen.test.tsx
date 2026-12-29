@@ -82,15 +82,15 @@ describe("DashboardScreen", () => {
     expect(screen.queryByText(/^0 /)).toBeNull();
   });
 
-  it("opens the weekly report for the child on screen", async () => {
+  it("links to the profile of the child on screen, not the first one", async () => {
     renderScreen(
       [child(), child({ id: "child_2", firstName: "Nadia" })],
       "child_2",
     );
 
     expect(
-      await screen.findByRole("link", { name: "Weekly report" }),
-    ).toHaveAttribute("href", "/parent/reports?child=child_2");
+      await screen.findByRole("link", { name: "Edit Nadia" }),
+    ).toHaveAttribute("href", "/parent/children/child_2/edit");
     await screen.findByText("Learning time");
   });
 

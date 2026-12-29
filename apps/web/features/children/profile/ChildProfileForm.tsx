@@ -5,6 +5,7 @@ import type { ChildProfileCreate, ChildProfileResponse } from "@kidlearn/types";
 import {
   ChildProfileCreateSchema,
   defaultReadAloud,
+  GRADE_LEVELS,
   GradeLevelSchema,
   MAX_CHILD_AGE,
   MAX_CHILD_FIRST_NAME_LENGTH,
@@ -26,16 +27,7 @@ import type { ApiFailure, ApiResult } from "@/shared/api/api-client";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SegmentedField } from "@/shared/components/SegmentedField";
 import { AvatarPicker, type AvatarPickerOption } from "./AvatarPicker";
-
-/**
- * Class 1–3 at MVP (FR-CURR-02). The API accepts Class 4–5 too — they are data-only until Phase 2,
- * so a profile created another way still renders on its card.
- */
-const GRADE_OPTIONS = [
-  { value: "CLASS_1", labelKey: "form.gradeClass1" },
-  { value: "CLASS_2", labelKey: "form.gradeClass2" },
-  { value: "CLASS_3", labelKey: "form.gradeClass3" },
-] as const;
+import { GRADE_LABEL_KEYS } from "./child-meta";
 
 const LANGUAGE_OPTIONS = [
   { value: "en", labelKey: "form.languageEn" },
@@ -237,9 +229,9 @@ export function ChildProfileForm({
         label={t("form.grade")}
         name="gradeLevel"
         value={values.gradeLevel}
-        options={GRADE_OPTIONS.map(({ value, labelKey }) => ({
+        options={GRADE_LEVELS.map((value) => ({
           value,
-          label: t(labelKey),
+          label: t(GRADE_LABEL_KEYS[value]),
         }))}
         onChange={(value) => {
           update("gradeLevel", value);

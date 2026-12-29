@@ -1,5 +1,5 @@
 import type { DashboardData } from "@kidlearn/types";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
@@ -141,6 +141,21 @@ describe("DashboardSummary — subject progress", () => {
     expect(screen.getByText("Needs practice")).toBeInTheDocument();
   });
 
+  it("does not call a subject the child has not opened a weak one", () => {
+    const base = data();
+    renderSummary({
+      ...base,
+      subjects: base.subjects.map((subject) =>
+        subject.subjectId === base.weakestSubjectId
+          ? { ...subject, completed: 0, percent: 0 }
+          : subject,
+      ),
+    });
+
+    expect(screen.queryByText("Needs practice")).not.toBeInTheDocument();
+    expect(screen.getByText("Not started · 26 lessons")).toBeInTheDocument();
+  });
+
   it("shows no highlight chips when the server sent no highlights", () => {
     renderSummary(EMPTY);
 
@@ -154,7 +169,7 @@ describe("DashboardSummary — subject progress", () => {
 
     const bar = screen.getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "0");
-    expect(screen.getByText("0 of 26 · 0%")).toBeInTheDocument();
+    expect(screen.getByText("Not started · 26 lessons")).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 
@@ -189,13 +204,43 @@ describe("DashboardSummary — activity feed", () => {
     renderSummary();
 
     expect(screen.getByText("1 hour ago")).toBeInTheDocument();
-    expect(screen.getByText("yesterday")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "yesterday" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Sunday, August 16" }),
+    ).toBeInTheDocument();
 
     const [newest] = screen.getAllByText("1 hour ago");
     expect(newest).toHaveAttribute("datetime", "2026-08-19T11:00:00.000Z");
     // A relative date is unverifiable on its own; the tooltip is what lets a
     // parent see which day it was.
     expect(newest).toHaveAttribute("title", expect.stringContaining("2026"));
+  });
+
+  it("keeps a long history folded until the parent asks for it", () => {
+    renderSummary(
+      data({
+        recentActivity: Array.from({ length: 8 }, (_, index) => ({
+          type: "lesson_completed" as const,
+          refId: `lesson_${index}`,
+          title: { en: `Lesson ${index}`, bn: null },
+          occurredAt: "2026-08-18T09:00:00.000Z",
+        })),
+      }),
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2 + 6);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 8" }));
+    expect(screen.getByText("Lesson 7")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.queryByText("Lesson 7")).not.toBeInTheDocument();
+  });
+
+  it("offers no fold when everything already fits", () => {
+    renderSummary();
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("greets a brand-new child instead of showing an empty list", () => {
@@ -227,7 +272,7 @@ describe("DashboardSummary — Bangla", () => {
   it("uses the Bangla copy for the chrome", () => {
     renderSummary(data(), "bn");
 
-    expect(screen.getByText("আজ")).toBeInTheDocument();
+    expect(screen.getByText("আজ", { selector: "dt" })).toBeInTheDocument();
     expect(screen.getByText("বিষয়")).toBeInTheDocument();
   });
 });

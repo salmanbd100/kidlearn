@@ -15,6 +15,7 @@ const childAvatarVariants = cva(
   {
     variants: {
       size: {
+        xs: "size-8 rounded-pill text-lg",
         sm: "size-16 rounded-pill text-4xl",
         // Big enough to recognise across a room.
         lg: "size-24 rounded-xl text-6xl sm:size-32 short:size-24",

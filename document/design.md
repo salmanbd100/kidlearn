@@ -318,8 +318,8 @@ carries meaning alone.
   take a full-width last row below `lg` and sit inline from `lg` up. Data tables collapse to stacked cards on small screens.
 
   > **Decision, 2026-09-06 — a top bar, not a drawer-and-sidebar shell.** This bullet previously
-  > specified "drawer nav on phones, sidebar + content from `lg`". The parent area has **three**
-  > destinations. A drawer that hides three short labels behind a tap costs a tap and buys nothing,
+  > specified "drawer nav on phones, sidebar + content from `lg`". The parent area has **two**
+  > destinations (three until the weekly report went on 2026-12-30). A drawer that hides short labels behind a tap costs a tap and buys nothing,
   > and a `lg` sidebar spends horizontal space that a phone — the primary device, per the heading of
   > this section — does not have. The pattern is reserved for the `(admin)` CMS, which has seven
   > sections in three groups and is desktop-first by design; `AdminSidebar` is where it lives.

@@ -9,7 +9,7 @@ import { useIsMotionReducedAfterHydration } from "../use-is-motion-reduced-after
 import { useSiteTranslation } from "../use-site-translation";
 import { Reveal } from "./Reveal";
 
-const POINTS = ["progress", "reports"] as const;
+const POINTS = ["progress", "activity"] as const;
 
 /** Minutes per day for the sample week, Monday first; heights only, so no axis to translate. */
 const SAMPLE_WEEK = [18, 25, 12, 30, 22, 27, 8] as const;

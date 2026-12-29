@@ -87,7 +87,11 @@ export function DashboardScreen({
 
   return (
     <main className="flex flex-1 flex-col gap-5 py-2">
-      <ChildSwitcher profiles={profiles} selectedChildId={child.id} />
+      <ChildSwitcher
+        profiles={profiles}
+        selectedChildId={child.id}
+        avatars={avatars}
+      />
 
       <ChildOverview child={child} avatars={avatars} />
 

@@ -76,7 +76,7 @@ It started as a pre-school app for ages 3–6. Two decisions reshaped it: three 
 |---|---|
 | **Read first, hear on demand** | Short, illustrated text sized for young readers; any card, instruction or question can be read aloud — on by default for Class 1–2 |
 | **Chunked learning flow** | Each lesson follows the same five-step structure: Introduction → Explainer cards → Activity → Quiz → Reward, so children always know what comes next |
-| **Dual portal** | A distraction-free **Student Portal** (no ads, no external links, no social features) and a **Parent Dashboard** for progress and weekly reports, with an **Admin CMS** behind them and a public **homepage and guides** in front |
+| **Dual portal** | A distraction-free **Student Portal** (no ads, no external links, no social features) and a **Parent Dashboard** for progress and recent activity, with an **Admin CMS** behind them and a public **homepage and guides** in front |
 | **Content you can check** | Lessons, explainer cards, quizzes, hints and stories are files checked against shared schemas, tested on a local copy of the site, and published by a person before any child sees them |
 | **Multilingual from day one** | English and Bangla at launch; the i18n architecture is data-driven, so Arabic, Hindi, and Spanish roll out as asset sets, not code changes |
 | **Gamification** | Stars, coins, badges, character unlocks, and daily learning streaks — all earned through learning, never purchased |
@@ -145,7 +145,7 @@ The first v2 release targets **Class 1–3** (ages 6–8) in **English and Bangl
 - 20 starter stories
 - All four interactive activity types (drag-drop, trace, match, puzzle)
 - All four quiz formats (multiple choice, match-pair, drag-answer, picture selection), with hints and adaptive difficulty
-- Parent dashboard with learning time and weekly reports
+- Parent dashboard with learning time, subject progress and recent activity
 - Local content authoring with a previewed push to production
 
 ---

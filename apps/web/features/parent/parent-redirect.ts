@@ -14,8 +14,6 @@ export const PARENT_ROUTES = {
   firstChild: "/parent/onboarding/child",
   /** The progress dashboard, and where the Google callback lands. */
   dashboard: "/parent",
-  /** The weekly report card and its history. */
-  reports: "/parent/reports",
   children: "/parent/children",
   /** Account deletion (FR-AUTH-05). */
   settings: "/parent/settings",

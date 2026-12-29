@@ -81,7 +81,7 @@
     "parentsLead": "Sign in with Google and see how each child is getting on, without a single notification.",
     "parentsPoints": {
       "progress": "Learning time, strongest subject and what needs practice, one child at a time.",
-      "reports": "A weekly report: active days, key terms, lessons finished, badges earned."
+      "activity": "The latest lessons, stories and badges, day by day."
     },
     "parentsGuide": "Read the parent guide",
     "preview": {
@@ -116,7 +116,7 @@
     "guides": {
       "parents": {
         "title": "For parents",
-        "description": "Set up an account, add your child, and learn what the dashboard and weekly reports tell you."
+        "description": "Set up an account, add your child, and learn what the dashboard tells you."
       },
       "admins": {
         "title": "For content admins",
@@ -161,7 +161,7 @@
     "child": {
       "title": "Adding a child",
       "p1": "Each child has a profile with a first name, an age from six to ten, a class, a language and an avatar from a starter set. You can change any of these later under <strong>Children</strong>.",
-      "p2": "You can add up to five children. To remove a child, you type their first name to confirm. Removing a child deletes all of their progress, rewards and reports."
+      "p2": "You can add up to five children. To remove a child, you type their first name to confirm. Removing a child deletes all of their progress and rewards."
     },
     "day": {
       "title": "Your child's day",
@@ -195,17 +195,8 @@
     },
     "progress": {
       "title": "Following their progress",
-      "intro": "What you can see about each child, and the limits you can set.",
-      "dashboard": {
-        "tab": "Dashboard",
-        "p2": "A child who is just starting sees a friendly message instead of a row of zeros, and the strongest and needs-practice labels appear only once there is something to compare.",
-        "p1": "<strong>Progress</strong> shows one child at a time; switch between children with the tabs. You see their learning time today, this week and this month; their progress in each subject, with the subject they are strongest in and the one that needs practice; and their 20 most recent lessons, stories and badges."
-      },
-      "reports": {
-        "tab": "Weekly reports",
-        "p1": "For every week from Monday to Sunday, each child gets a report under <strong>Weekly report</strong>. It shows the days they were active, the minutes they spent learning, the key terms from the lessons they finished, the lessons and stories they finished, how often they answered quiz questions right first time, and the badges they earned. Earlier weeks are listed below the latest one.",
-        "p2": "Reports are shown in the app. They are not sent by email."
-      }
+      "p1": "<strong>Progress</strong> shows one child at a time; switch between children with the tabs. You see their learning time today, this week and this month; their progress in each subject, with the subject they are strongest in and the one that needs practice; and their 20 most recent lessons, stories and badges.",
+      "p2": "A child who is just starting sees a friendly message instead of a row of zeros, and the strongest and needs-practice labels appear only once there is something to compare."
     },
     "language": {
       "title": "Language",
@@ -233,7 +224,7 @@
     },
     "delete": {
       "title": "Deleting your account and data",
-      "p1": "Deleting your account erases everything: every child, all their progress and reports, your parent record and your sign-in. It happens in one step on our server, with no grace period and no copy kept, and it cannot be undone.",
+      "p1": "Deleting your account erases everything: every child, all their progress and rewards, your parent record and your sign-in. It happens in one step on our server, with no grace period and no copy kept, and it cannot be undone.",
       "p2": "To make sure it is really you, it takes two steps: a request, then a confirmation within 15 minutes. Open your account menu in the parent area and choose <strong>Settings</strong>. To remove just one child, use <strong>Children</strong> instead, which removes all of that child's data straight away."
     },
     "questions": {

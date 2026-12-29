@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAbsolute, formatRelative } from "./relative-time";
+import { formatAbsolute, formatDay, formatRelative } from "./relative-time";
 
 const NOW = new Date("2026-08-19T12:00:00.000Z");
 
@@ -72,5 +72,17 @@ describe("formatAbsolute", () => {
 
   it("falls back to the default locale on an unsupported one", () => {
     expect(formatAbsolute(NOW, "zz")).toContain("2026");
+  });
+});
+
+describe("formatDay", () => {
+  it("names today and yesterday, then gives the date", () => {
+    expect(formatDay(ago(HOUR), "en", NOW)).toBe("today");
+    expect(formatDay(ago(30 * HOUR), "en", NOW)).toBe("yesterday");
+    expect(formatDay(ago(72 * HOUR), "en", NOW)).toBe("Sunday, August 16");
+  });
+
+  it("speaks Bangla", () => {
+    expect(formatDay(ago(HOUR), "bn", NOW)).toBe("আজ");
   });
 });

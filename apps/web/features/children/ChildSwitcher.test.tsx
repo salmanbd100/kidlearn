@@ -29,7 +29,11 @@ function renderSwitcher(
 ) {
   render(
     <Providers locale="en">
-      <ChildSwitcher profiles={profiles} selectedChildId={selectedChildId} />
+      <ChildSwitcher
+        profiles={profiles}
+        selectedChildId={selectedChildId}
+        avatars={[]}
+      />
     </Providers>,
   );
 }
