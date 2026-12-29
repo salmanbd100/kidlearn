@@ -2,6 +2,7 @@ import type { Router } from "express";
 import { describe, expect, it } from "vitest";
 import { adminRouter } from "../modules/admin/admin.routes.js";
 import { adminContentRouter } from "../modules/admin/content/content.routes.js";
+import { adminContentDeleteRouter } from "../modules/admin/content-delete/content-delete.routes.js";
 import { adminContentEditorsRouter } from "../modules/admin/content-editors/content-editors.routes.js";
 import { adminMediaRouter } from "../modules/admin/media/media.routes.js";
 import { adminParentsRouter } from "../modules/admin/parents/parents.routes.js";
@@ -56,11 +57,16 @@ const MOUNTS: Array<{ prefix: string; router: Router; file: string }> = [
     router: adminContentRouter,
     file: "paths/admin-content.ts",
   },
-  // A second router at the same mount path, listed separately so each surface gets its own registry file in the failure message.
+  // Two more routers at the same mount path, listed separately so each surface gets its own registry file in the failure message.
   {
     prefix: "/api/admin/content",
     router: adminContentEditorsRouter,
     file: "paths/admin-editors.ts",
+  },
+  {
+    prefix: "/api/admin/content",
+    router: adminContentDeleteRouter,
+    file: "paths/admin-content-delete.ts",
   },
   {
     prefix: "/api/admin/media",
@@ -75,7 +81,7 @@ const MOUNTS: Array<{ prefix: string; router: Router; file: string }> = [
 ];
 
 /** Routers reachable under `/api` at any depth, including those nested on `contentRouter` and `adminRouter`. */
-const EXPECTED_ROUTERS_UNDER_API = 14;
+const EXPECTED_ROUTERS_UNDER_API = 15;
 
 /** Declared structurally because `@types/express` omits `stack`; the canary test below fails loudly if the shape changes. */
 type RouteLayer = {

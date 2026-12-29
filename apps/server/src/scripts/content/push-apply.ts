@@ -38,7 +38,6 @@ export async function applyPlan(plan: PushPlan, tx: Tx): Promise<void> {
   for (const quiz of plan.quizzes) await writeQuiz(quiz, tx, assetId);
   await writeLessons(plan, tx, assetId);
   await writeStories(plan, tx, assetId);
-  await archive(plan, tx);
 }
 
 type AssetIdOf = (url: string | null | undefined) => string | null;
@@ -282,18 +281,4 @@ async function writeStories(plan: PushPlan, tx: Tx, assetId: AssetIdOf) {
       });
     }
   }
-}
-
-async function archive({ archive: rows }: PushPlan, tx: Tx) {
-  const where = (targets: readonly { id: string }[]) => ({
-    id: { in: targets.map((target) => target.id) },
-  });
-  const data = { status: "archived", updatedBy: null } as const;
-  await tx.subject.updateMany({ where: where(rows.subjects), data });
-  await tx.topic.updateMany({ where: where(rows.topics), data });
-  await tx.lesson.updateMany({ where: where(rows.lessons), data });
-  await tx.story.updateMany({
-    where: where(rows.stories),
-    data: { status: "archived" },
-  });
 }

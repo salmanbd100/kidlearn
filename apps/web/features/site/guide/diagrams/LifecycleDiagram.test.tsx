@@ -31,6 +31,6 @@ describe("LifecycleDiagram", () => {
     expect(
       screen.getByRole("img", { name: /^প্রকাশের ধাপের ডায়াগ্রাম/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText("একজন মানুষ অনুমোদন দেন")).toBeInTheDocument();
+    expect(screen.getByText("একজন মানুষ প্রকাশ করেন")).toBeInTheDocument();
   });
 });

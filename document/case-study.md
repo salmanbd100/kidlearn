@@ -70,7 +70,7 @@ The full steps are in the [content authoring playbook](./content-authoring-playb
 The push is where the care went, because production holds children's progress:
 
 - Lessons and questions keep their ids, so progress and answers stay attached to them.
-- It archives, but never deletes a lesson or story. A question children have answered cannot be removed.
+- It never deletes or unpublishes a lesson or story. A question children have answered cannot be removed.
 - It plans again inside the transaction and stops if anything changed since the preview.
 - Its test suite runs it between two real databases, including a failure halfway through.
 

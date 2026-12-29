@@ -167,7 +167,9 @@ Nothing in the document is hand-written twice: request schemas are the Zod objec
 
 ### Publishing workflow
 
-All content has a `status` field (`draft → in_review → approved/rejected → published`). Student-facing queries filter to `published` only. A person publishes everything — never auto-publish.
+All content has a `status` field: `draft` or `published`, and one admin button moves it either way. Student-facing queries filter to `published` only. A published row must go back to draft before it can be edited. A person publishes everything — never auto-publish.
+
+Delete is permanent and works in either status. It takes children's progress and answers on that content with it, after the CMS has said how many children that is; stars and coins stay (`modules/admin/content-delete/`).
 
 ### Content authoring
 
@@ -175,7 +177,7 @@ The website runs no AI: no provider SDK, key or endpoint (spec 50, FR-AI-10). Co
 files, and `apps/server/src/scripts/content/` moves it. `content:load` validates against the `@kidlearn/types` schemas and
 `CLASS_RULES`, and only ever writes drafts to a localhost database. `content:push` compares the local database with
 production and writes the difference in one transaction. It matches subjects and topics by slug and everything
-else by id, archives but never deletes a lesson or story, and never touches a child's progress. A new content column or
+else by id, never deletes or unpublishes a lesson or story, and never touches a child's progress. A new content column or
 model must be added to `content-snapshot.ts` and `push-apply.ts`; `push-content.db.test.ts` fails on one that does not
 reach production. Nothing a child
 sees is generated live (FR-AI-16).

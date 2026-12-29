@@ -213,7 +213,7 @@ describe("the first push", () => {
 
     const { output } = await push();
 
-    expect(output).toContain("story example-kind-crow (draft)");
+    expect(output).toContain("story example-kind-crow");
     expect(await production.story.count()).toBe(0);
   });
 });
@@ -272,17 +272,21 @@ describe("a later push", () => {
     expect((await production.story.findFirst())?.title).toBe("A kinder crow");
   });
 
-  it("archives in production what was archived here, and deletes nothing", async () => {
+  it("leaves the live version alone when it is a draft or deleted here", async () => {
     await prisma.lesson.update({
       where: { id: lessonId },
-      data: { status: "archived" },
+      data: { status: "draft" },
     });
+    await prisma.story.deleteMany();
 
-    await push();
+    const { output } = await push();
 
+    expect(output).toContain("Nothing to send");
+    expect(output).toContain("Only in production, left alone");
     expect(
       await production.lesson.findUnique({ where: { id: lessonId } }),
-    ).toMatchObject({ status: "archived" });
+    ).toMatchObject({ status: "published" });
+    expect(await production.story.count()).toBe(1);
   });
 
   it("warns before overwriting an edit made in production", async () => {

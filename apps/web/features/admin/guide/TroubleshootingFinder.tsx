@@ -13,7 +13,7 @@ interface Problem {
 const PROBLEMS: Problem[] = [
   {
     symptom: "Edit is greyed out",
-    meaning: "The row is in review, approved or published.",
+    meaning: "The row is published.",
     fix: "Use Back to draft first. A published row leaves children until it is republished.",
   },
   {
@@ -40,7 +40,7 @@ const PROBLEMS: Problem[] = [
   {
     symptom: "INVALID_TRANSITION",
     meaning: "That status move is not allowed.",
-    fix: "Use the buttons shown. A rejected row must go back to draft before review.",
+    fix: "The row has already moved, perhaps in another tab. Refresh, then use the button shown.",
   },
   {
     symptom: "UNREGISTERED_ASSET when publishing",
@@ -50,7 +50,7 @@ const PROBLEMS: Problem[] = [
   {
     symptom: "EXPLAINER_REQUIRED when publishing",
     meaning: "The lesson has no explainer cards.",
-    fix: "Back to draft, add the cards in the lesson form, then publish again.",
+    fix: "Add the cards in the lesson form, then publish again.",
   },
   {
     symptom: "“Cloudinary refused the upload (403)”",

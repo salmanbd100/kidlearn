@@ -37,24 +37,12 @@ export const EditorIdParamsSchema = z.object({ id: UuidSchema }).strict();
 export type QuizIdParams = z.infer<typeof QuizIdParamsSchema>;
 export type QuestionParams = z.infer<typeof QuestionParamsSchema>;
 
-// Coerced from the query string's `"true"`; `z.boolean()` would reject the flag.
-const IncludeArchivedSchema = z
-  .enum(["true", "false"])
-  .optional()
-  .transform((value) => value === "true");
-
-export const EditorListQuerySchema = z
-  .object({ includeArchived: IncludeArchivedSchema })
-  .strict();
-
 export const ActivityListQuerySchema = z
   .object({
-    includeArchived: IncludeArchivedSchema,
     type: ActivityTypeSchema.optional(),
   })
   .strict();
 
-export type EditorListQuery = z.infer<typeof EditorListQuerySchema>;
 export type ActivityListQuery = z.infer<typeof ActivityListQuerySchema>;
 
 // `title` is an internal label, nullable because an untitled quiz on one lesson is ordinary; the copy lives in the questions.

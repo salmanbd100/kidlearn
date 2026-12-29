@@ -1,6 +1,10 @@
 "use client";
 
-import type { AdminQuizDetail, AdminQuizQuestion } from "@kidlearn/types";
+import type {
+  AdminQuizDetail,
+  AdminQuizQuestion,
+  ContentStatusValue,
+} from "@kidlearn/types";
 import { DEFAULT_QUIZ_DIFFICULTY, isContentEditable } from "@kidlearn/types";
 import {
   Button,
@@ -11,7 +15,9 @@ import {
   DialogTitle,
 } from "@kidlearn/ui";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { deleteContent } from "@/features/admin/api/content-api";
 import {
   createQuestion,
   deleteQuestion,
@@ -26,7 +32,11 @@ import {
   emptyQuestionDraft,
   type QuestionDraft,
 } from "@/features/admin/editors/quiz-draft";
-import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
+import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
+import {
+  TRANSITION_NOTICES,
+  TransitionButtons,
+} from "@/features/admin/review/TransitionButtons";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { DIFFICULTY_LABELS } from "@/features/admin/ui/admin-labels";
 import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
@@ -48,6 +58,7 @@ export interface QuizEditorScreenProps {
 }
 
 export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
+  const router = useRouter();
   const [quiz, setQuiz] = useState<AdminQuizDetail>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -153,17 +164,26 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
 
       {isEditable ? null : (
         <p className="text-muted-foreground text-xs">
-          This quiz is in review, approved or published, so its questions cannot
-          be changed. Move it back to draft first.
+          This quiz is published, so its questions cannot be changed. Move it
+          back to draft first.
         </p>
       )}
 
-      <TransitionButtons
-        status={quiz.status}
-        itemLabel={quiz.title ? `“${quiz.title}”` : "this quiz"}
-        isBusy={isBusy}
-        onTransition={(hops) => void runHops(hops)}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <TransitionButtons
+          status={quiz.status}
+          isBusy={isBusy}
+          onTransition={(to) => void handleTransition(to)}
+        />
+        <DeleteContentButton
+          resource="quizzes"
+          id={quizId}
+          itemLabel={quiz.title ? `“${quiz.title}”` : "this quiz"}
+          status={quiz.status}
+          isBusy={isBusy}
+          onDelete={() => void handleDelete()}
+        />
+      </div>
 
       {notice ? (
         <p
@@ -301,24 +321,29 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
     if (succeeded) setDialog({ kind: "closed" });
   }
 
-  /** Sequential: the second hop is only legal from the status the first wrote. */
-  async function runHops(hops: AdminQuizDetail["status"][]) {
+  async function handleTransition(to: ContentStatusValue) {
     setIsBusy(true);
     setNotice(undefined);
     setError(undefined);
 
-    for (const to of hops) {
-      const result = await transitionEditorContent("quizzes", quizId, to);
-      if (!result.ok) {
-        setError(result.error.message);
-        await load();
-        setIsBusy(false);
-        return;
-      }
-    }
-
+    const result = await transitionEditorContent("quizzes", quizId, to);
     await load();
-    setNotice(`Moved to ${hops[hops.length - 1].replace("_", " ")}.`);
+    if (result.ok) setNotice(TRANSITION_NOTICES[to]);
+    else setError(result.error.message);
+    setIsBusy(false);
+  }
+
+  async function handleDelete() {
+    setIsBusy(true);
+    setNotice(undefined);
+    setError(undefined);
+
+    const result = await deleteContent("quizzes", quizId);
+    if (result.ok) {
+      router.push(ADMIN_ROUTES.curriculum);
+      return;
+    }
+    setError(result.error.message);
     setIsBusy(false);
   }
 }

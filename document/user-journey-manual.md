@@ -585,8 +585,8 @@ At `/admin/curriculum`: a three-pane tree, **Subjects → Topics → Lessons**, 
 
 ```mermaid
 flowchart LR
-    Subjects["Subjects pane<br/>create · reorder · archive"] -->|select| Topics["Topics pane<br/>create · reorder · status"]
-    Topics -->|select| Lessons["Lessons pane<br/>create · reorder · preview · transition"]
+    Subjects["Subjects pane<br/>create · reorder · publish · delete"] -->|select| Topics["Topics pane<br/>create · reorder · publish · delete"]
+    Topics -->|select| Lessons["Lessons pane<br/>create · reorder · preview · publish · delete"]
     Lessons -->|click| Form["Lesson edit dialog<br/>(en / bn tabs)"]
     Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: class levels ·<br/>activity id · quiz id · concepts introduced"]
 ```
@@ -639,7 +639,7 @@ flowchart TD
     Preview -->|"--apply + type the host name"| Live["✅ Live for children"]
 ```
 
-🔒 Publishing is refused for a lesson without explainer cards, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, archives what was archived, deletes no lesson or story, and never touches a child's progress.
+🔒 Publishing is refused for a lesson without explainer cards, and for anything that uses a picture or clip the media library does not hold. A push sends published content only, never deletes or unpublishes a lesson or story, and never touches a child's progress.
 
 ### 6.6 Publishing lifecycle
 
@@ -648,22 +648,15 @@ All content moves through one status machine. Only `published` is visible to stu
 ```mermaid
 stateDiagram-v2
     [*] --> draft
-    draft --> in_review: Submit for review
-    draft --> archived: Archive
-    in_review --> approved: Approve
-    in_review --> rejected: Reject
-    in_review --> draft: Withdraw
-    approved --> published: Publish
-    approved --> draft: Reopen
-    rejected --> draft: Rework
-    rejected --> archived: Archive
-    published --> draft: Unpublish
-    published --> archived: Archive
-    archived --> draft: Restore
-    published --> [*]: visible to students
+    draft --> published: Publish
+    published --> draft: Back to draft
+    draft --> [*]: Delete
+    published --> [*]: Delete
 ```
 
-🔒 There is **no direct `rejected → published` edge** — rejected content must re-earn approval through the full chain. The student query filters to `published` only, so drafts, in-review, and rejected items can never leak to a child.
+🔒 A published row cannot be edited until it is back in draft, so a child never sees a half-finished change. The student query filters to `published` only.
+
+**Delete** is permanent and works in either status. The dialog first asks the server what goes with the row and how many children are affected. A subject takes its topics and lessons; a lesson takes its quiz, and its activity unless another lesson uses it; a deleted quiz or activity leaves its lesson. Children lose their progress, answers or earned badge on what is deleted, and keep the stars and coins.
 
 ---
 

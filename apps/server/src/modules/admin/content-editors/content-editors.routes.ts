@@ -13,8 +13,6 @@ import {
   BadgeCreateSchema,
   BadgeUpdateSchema,
   EditorIdParamsSchema,
-  type EditorListQuery,
-  EditorListQuerySchema,
   QuestionParamsSchema,
   QuestionUpsertSchema,
   QuizCreateSchema,
@@ -68,22 +66,16 @@ adminContentEditorsRouter.post(
   },
 );
 
-adminContentEditorsRouter.get(
-  "/quizzes",
-  validate({ query: EditorListQuerySchema }),
-  async (_req, res, next) => {
-    try {
-      const { includeArchived } = validatedQuery<EditorListQuery>(res);
-
-      const payload: SuccessEnvelope<AdminQuizDto[]> = {
-        data: await listQuizzes({ includeArchived }),
-      };
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+adminContentEditorsRouter.get("/quizzes", async (_req, res, next) => {
+  try {
+    const payload: SuccessEnvelope<AdminQuizDto[]> = {
+      data: await listQuizzes(),
+    };
+    res.json(payload);
+  } catch (error) {
+    next(error);
+  }
+});
 
 adminContentEditorsRouter.get(
   "/quizzes/:quizId",
@@ -256,22 +248,16 @@ adminContentEditorsRouter.post(
   },
 );
 
-adminContentEditorsRouter.get(
-  "/badges",
-  validate({ query: EditorListQuerySchema }),
-  async (_req, res, next) => {
-    try {
-      const { includeArchived } = validatedQuery<EditorListQuery>(res);
-
-      const payload: SuccessEnvelope<AdminBadgeDto[]> = {
-        data: await listBadges({ includeArchived }),
-      };
-      res.json(payload);
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+adminContentEditorsRouter.get("/badges", async (_req, res, next) => {
+  try {
+    const payload: SuccessEnvelope<AdminBadgeDto[]> = {
+      data: await listBadges(),
+    };
+    res.json(payload);
+  } catch (error) {
+    next(error);
+  }
+});
 
 adminContentEditorsRouter.get(
   "/badges/:id",

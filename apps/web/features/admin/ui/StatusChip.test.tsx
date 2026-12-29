@@ -20,20 +20,6 @@ describe("StatusChip", () => {
     }
   });
 
-  it("marks the two states waiting on a person", () => {
-    for (const status of ["in_review", "approved"] as const) {
-      const { unmount } = render(<StatusChip status={status} />);
-      expect(screen.getByText(/\w/).className).toContain("text-warning");
-      unmount();
-    }
-  });
-
-  it("labels in_review as two words", () => {
-    render(<StatusChip status="in_review" />);
-
-    expect(screen.getByText("In review")).toBeInTheDocument();
-  });
-
   it("has a label for every status the matrix can hold", () => {
     for (const status of CONTENT_STATUSES) {
       const { unmount } = render(<StatusChip status={status} />);

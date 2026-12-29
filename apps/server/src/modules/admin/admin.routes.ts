@@ -12,6 +12,7 @@ import {
 import { getPlatformOverview } from "./analytics.service.js";
 import { getClassProgressReport } from "./class-progress.service.js";
 import { adminContentRouter } from "./content/content.routes.js";
+import { adminContentDeleteRouter } from "./content-delete/content-delete.routes.js";
 import { adminContentEditorsRouter } from "./content-editors/content-editors.routes.js";
 import { adminMediaRouter } from "./media/media.routes.js";
 import { adminParentsRouter } from "./parents/parents.routes.js";
@@ -23,6 +24,8 @@ adminRouter.use(requireAdmin);
 adminRouter.use("/content", adminContentRouter);
 
 adminRouter.use("/content", adminContentEditorsRouter);
+
+adminRouter.use("/content", adminContentDeleteRouter);
 
 adminRouter.use("/media", adminMediaRouter);
 

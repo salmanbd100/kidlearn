@@ -40,15 +40,15 @@ const SLUG_CONFLICT_RESPONSE = errorResponse(
 /** An edit has two ways to conflict; `error.details.code` tells them apart on one status. */
 const EDIT_CONFLICT_RESPONSE = errorResponse(
   [
-    'Either the slug is taken (`code: "DUPLICATE_SLUG"` — unique per model for subjects, unique *within a parent* for topics and lessons), the quiz is already linked to another lesson (`code: "QUIZ_IN_USE"`, lessons only), or the row is `in_review`, `approved` or `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
+    'Either the slug is taken (`code: "DUPLICATE_SLUG"` — unique per model for subjects, unique *within a parent* for topics and lessons), the quiz is already linked to another lesson (`code: "QUIZ_IN_USE"`, lessons only), or the row is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
     "",
-    "**A published row refuses an edit.** The transition matrix guards the act of publishing, not the content that stays published afterwards, so without this a `PATCH` could rewrite a live lesson and reach a child without passing a reviewer again. Withdraw first — `published → draft` — then edit, then come back through `draft → in_review → approved → published`. `allowed` carries those first hops so a client can offer the withdrawal rather than only reporting the refusal.",
+    "**A published row refuses an edit**, so a half-finished change never reaches a child. Move it to `draft`, edit, then publish it again. `allowed` carries that first hop so a client can offer it rather than only reporting the refusal.",
   ].join("\n"),
   ["CONFLICT"],
 );
 
 const NO_STATUS_IN_BODY = [
-  '**The body cannot carry `status`.** The schema is `.strict()` and has no such key, so `{ "status": "published" }` is a `400` — status moves only through `POST /{id}/transition`, which is the only path that applies the transition matrix. An edit route that accepted `status` would be a second door to publishing, with no review behind it.',
+  '**The body cannot carry `status`.** The schema is `.strict()` and has no such key, so `{ "status": "published" }` is a `400` — status moves only through `POST /{id}/transition`, which is the only path that applies the publishing checks. An edit route that accepted `status` would be a second door to publishing that skipped them.',
   "",
   "**Nor `sortOrder`.** Position is owned by the reorder endpoint, which writes a whole sibling set at once; letting one row set its own index is how two rows end up sharing one.",
   "",
@@ -58,12 +58,8 @@ const NO_STATUS_IN_BODY = [
 const TRANSITION_MATRIX = [
   "| From | May become |",
   "|---|---|",
-  "| `draft` | `in_review`, `archived` |",
-  "| `in_review` | `approved`, `rejected`, `draft` (withdraw) |",
-  "| `approved` | `published`, `draft` (reopen) |",
-  "| `rejected` | `draft` (rework), `archived` |",
-  "| `published` | `draft` (unpublish), `archived` |",
-  "| `archived` | `draft` (restore) |",
+  "| `draft` | `published` |",
+  "| `published` | `draft` (unpublish) |",
 ].join("\n");
 
 const TRANSITION_DESCRIPTION = [
@@ -71,15 +67,9 @@ const TRANSITION_DESCRIPTION = [
   "",
   TRANSITION_MATRIX,
   "",
-  "Three properties of that table are the point of it:",
-  "",
-  "- **Publishing requires approval.** `published` is reachable from `approved` and nowhere else, so no path skips a human reviewer.",
-  "- **Rejection means re-review.** `rejected → published` is four hops (`draft → in_review → approved → published`), all through a reviewer. An author cannot undo a rejection.",
-  "- **The diagonal is empty.** A status cannot transition to itself; a no-op would re-stamp `updatedBy` and leave an audit trail claiming a review step nobody performed.",
+  "A status cannot transition to itself; a no-op would re-stamp `updatedBy` for a change nobody made.",
   "",
   "**Publishing is immediate visibility.** There is no staging flag and no cache: the moment this writes `published`, `GET /api/content/*` returns the row, because those queries filter on `status = published` and nothing else gates them. `published → draft` withdraws it just as immediately, keeping the row and the lesson progress attached to it.",
-  "",
-  "The CMS's **Publish** button on an `in_review` row sends `approve` and then `publish` as two requests. Each hop is validated here in its own right — chaining on the client does not chain the check.",
 ].join("\n");
 
 const REORDER_DESCRIPTION = [
@@ -88,8 +78,6 @@ const REORDER_DESCRIPTION = [
   '**`orderedIds` must be exactly the sibling set** — every id, no extras, no duplicates. Anything else is a `400` whose `error.details` names what was `missing`, what was `unknown`, and whether there were duplicates. A partial payload is refused rather than applied, because "move this to index 3" is a claim about the other rows too, and two such requests racing would leave two rows sharing an index.',
   "",
   "Restated here because Zod refinements are lost in JSON Schema conversion: `parentId` is **required** for topics (the subject) and lessons (the topic), and must be omitted or ignored for subjects, which have no parent.",
-  "",
-  "**`includeArchived` says which sibling set the payload claims to be**, and must match the list the administrator dragged — it is the body's counterpart to `?includeArchived=true` on the list operations. Omitted or `false`, archived siblings are excluded from the expected set and left untouched, so their `sortOrder` may tie with a live row's — which costs nothing, since an archived row appears in no ordered list and in no student query. Sent as `true`, they are expected in `orderedIds` and renumbered like any other sibling. Sending the wrong one is a `400`, not a partial write.",
 ].join("\n");
 
 const AT_LEAST_ONE_FIELD =
@@ -106,15 +94,6 @@ type ResourceDoc = {
   notes: string;
   listQueryParams: Array<Record<string, unknown>>;
   isOrderable: boolean;
-};
-
-const INCLUDE_ARCHIVED_PARAM = {
-  name: "includeArchived",
-  in: "query",
-  required: false,
-  description:
-    "`true` to include archived rows, which are hidden by default. Archiving is how content is retired, and a list that showed every retirement forever is a list an admin stops reading.",
-  schema: { type: "string", enum: ["true", "false"] },
 };
 
 function parentFilterParam(
@@ -141,7 +120,7 @@ const RESOURCES: ResourceDoc[] = [
     summary: "Subjects — the top level of the curriculum tree.",
     notes:
       "Subjects have no parent, so `PATCH /subjects/reorder` orders the whole set and takes no `parentId`. A subject carries its own look (FR-CURR-05): `palette`, a flat token→colour map whose `primary` and `secondary` make the card's gradient; `icon`, one of a closed list; and `mascotAssetId`, the character its lessons show.",
-    listQueryParams: [INCLUDE_ARCHIVED_PARAM],
+    listQueryParams: [],
     isOrderable: true,
   },
   {
@@ -154,10 +133,7 @@ const RESOURCES: ResourceDoc[] = [
     summary: "Topics — a subject's children, and a lesson's parent.",
     notes:
       "`subjectId` is settable on create and **absent from the edit body**: moving a topic between subjects is a reordering event on two sibling sets, not a field change, and it is out of scope for this file.",
-    listQueryParams: [
-      INCLUDE_ARCHIVED_PARAM,
-      parentFilterParam("subjectId", "subject"),
-    ],
+    listQueryParams: [parentFilterParam("subjectId", "subject")],
     isOrderable: true,
   },
   {
@@ -179,10 +155,7 @@ const RESOURCES: ResourceDoc[] = [
       "",
       "**The list leaves `explainer` out** (`AdminLessonSummary`): the CMS fetches every lesson at once to build its tree, and the decks would be most of that payload. `GET /lessons/{id}` returns the whole lesson.",
     ].join("\n"),
-    listQueryParams: [
-      INCLUDE_ARCHIVED_PARAM,
-      parentFilterParam("topicId", "topic"),
-    ],
+    listQueryParams: [parentFilterParam("topicId", "topic")],
     isOrderable: true,
   },
 ];
@@ -215,7 +188,7 @@ function docsFor(resource: ResourceDoc): RouteDoc[] {
         description: [
           resource.summary,
           "",
-          "**Unfiltered by status, deliberately.** The student API returns `published` rows and nothing else; this one exists to show drafts, and every row carries the `status` that decides whether a child can see it. Archived rows are the one exception — hidden unless asked for.",
+          "**Unfiltered by status, deliberately.** The student API returns `published` rows and nothing else; this one exists to show drafts, and every row carries the `status` that decides whether a child can see it.",
           "",
           "Text arrives in **both locales** under `translations`, unlike `/api/content/*`, which resolves to the child's language. An author edits the pair.",
           "",
@@ -227,7 +200,9 @@ function docsFor(resource: ResourceDoc): RouteDoc[] {
             `Every ${resource.singular}, ordered as the CMS tree renders them.`,
             resource.listSchema,
           ),
-          "400": VALIDATION_RESPONSE,
+          ...(resource.listQueryParams.length > 0
+            ? { "400": VALIDATION_RESPONSE }
+            : {}),
           ...GUARD_RESPONSES,
         },
       },
@@ -295,7 +270,7 @@ function docsFor(resource: ResourceDoc): RouteDoc[] {
         description: [
           `Partial edit. ${AT_LEAST_ONE_FIELD}`,
           "",
-          "**An `in_review`, `approved` or `published` row refuses an edit** with a `409` — move it back to `draft` first. See that response below for why.",
+          "**A `published` row refuses an edit** with a `409` — move it back to `draft` first. See that response below for why.",
           "",
           NO_STATUS_IN_BODY,
           "",
@@ -389,7 +364,7 @@ const STORY_ID_PARAM = pathParam("id", "The story's id.", {
 });
 
 const STORY_PURPOSE =
-  "**Read and publish only.** A story is written as a file and loaded with `pnpm content:load`, which replaces the draft as a whole, so there is no create or edit operation here.";
+  "**Read, publish and delete only.** A story is written as a file and loaded with `pnpm content:load`, which replaces the draft as a whole, so there is no create or edit operation here.";
 
 const STORY_ROUTES: RouteDoc[] = [
   {
@@ -404,10 +379,8 @@ const STORY_ROUTES: RouteDoc[] = [
         "",
         STORY_PURPOSE,
       ].join("\n"),
-      parameters: [INCLUDE_ARCHIVED_PARAM],
       responses: {
         "200": jsonResponse("Every story.", "AdminStoryListResponse"),
-        "400": VALIDATION_RESPONSE,
         ...GUARD_RESPONSES,
       },
     },
@@ -420,7 +393,7 @@ const STORY_ROUTES: RouteDoc[] = [
       tags: ["Admin CMS: Curriculum"],
       summary: "Read one story",
       description: [
-        "The whole story in both locales, whatever its status: what a reviewer reads before publishing it. A locale with no text answers an empty string.",
+        "The whole story in both locales, whatever its status: what an admin reads before publishing it. A locale with no text answers an empty string.",
         "",
         STORY_PURPOSE,
       ].join("\n"),

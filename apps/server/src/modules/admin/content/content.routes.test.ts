@@ -644,26 +644,6 @@ describe("a published row refuses an edit", () => {
     });
   }
 
-  it.each(["in_review", "approved"])(
-    "refuses to rewrite a lesson at %s, so a decision cannot be followed by an unreviewed publish",
-    async (status) => {
-      seedLesson(status);
-
-      const res = await request(app)
-        .patch(`${BASE}/lessons/${LESSON_ID}`)
-        .send({
-          title: "Letter A, rewritten",
-          translations: lessonTranslations("Letter A, rewritten"),
-        });
-
-      expect(res.status).toBe(409);
-      expect(res.body.error.details).toMatchObject({
-        code: "EDIT_REQUIRES_UNPUBLISH",
-        status,
-      });
-    },
-  );
-
   it("returns 409 EDIT_REQUIRES_UNPUBLISH and leaves the content untouched", async () => {
     seedLesson("published");
 
@@ -678,7 +658,7 @@ describe("a published row refuses an edit", () => {
     expect(res.body.error.details).toMatchObject({
       code: "EDIT_REQUIRES_UNPUBLISH",
       status: "published",
-      allowed: ["draft", "archived"],
+      allowed: ["draft"],
     });
 
     // A refusal is not a partial write: the row keeps its title and audit stamp.
@@ -712,19 +692,16 @@ describe("a published row refuses an edit", () => {
     }
   });
 
-  it.each(["draft", "rejected", "archived"])(
-    "allows the edit at %s",
-    async (status) => {
-      seedLesson(status);
+  it("allows the edit of a draft", async () => {
+    seedLesson("draft");
 
-      const res = await request(app)
-        .patch(`${BASE}/lessons/${LESSON_ID}`)
-        .send({ title: "Letter A revised" });
+    const res = await request(app)
+      .patch(`${BASE}/lessons/${LESSON_ID}`)
+      .send({ title: "Letter A revised" });
 
-      expect(res.status).toBe(200);
-      expect(store.lessons[0].title).toBe("Letter A revised");
-    },
-  );
+    expect(res.status).toBe(200);
+    expect(store.lessons[0].title).toBe("Letter A revised");
+  });
 
   it("lets the edit through once the row is withdrawn to draft", async () => {
     seedLesson("published");
@@ -834,8 +811,8 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     });
   }
 
-  it("publishes an approved lesson", async () => {
-    seedLesson("approved");
+  it("publishes a draft in one step", async () => {
+    seedLesson("draft");
 
     const res = await request(app).post(path).send({ to: "published" });
 
@@ -848,8 +825,8 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     });
   });
 
-  it("refuses rejected → published with 409 INVALID_TRANSITION", async () => {
-    seedLesson("rejected");
+  it("refuses to publish what is already published with 409 INVALID_TRANSITION", async () => {
+    seedLesson("published");
 
     const res = await request(app).post(path).send({ to: "published" });
 
@@ -857,26 +834,15 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     expect(res.body.error.code).toBe("CONFLICT");
     expect(res.body.error.details).toMatchObject({
       code: "INVALID_TRANSITION",
-      from: "rejected",
+      from: "published",
       to: "published",
-      allowed: ["draft", "archived"],
+      allowed: ["draft"],
     });
-    expect(store.lessons[0].status).toBe("rejected");
-  });
-
-  it("takes rejected content four hops to reach published, all through review", async () => {
-    seedLesson("rejected");
-
-    for (const to of ["draft", "in_review", "approved", "published"]) {
-      const res = await request(app).post(path).send({ to });
-      expect(res.status, `hop to ${to}`).toBe(200);
-    }
-
-    expect(store.lessons[0].status).toBe("published");
+    expect(store.lessons[0].updatedBy).toBeNull();
   });
 
   it("409s EXPLAINER_REQUIRED publishing a lesson with no explainer cards", async () => {
-    seedLesson("approved");
+    seedLesson("draft");
     store.lessons[0].explainer = null;
 
     const res = await request(app).post(path).send({ to: "published" });
@@ -885,11 +851,11 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     expect(res.body.error.details).toMatchObject({
       code: "EXPLAINER_REQUIRED",
     });
-    expect(store.lessons[0].status).toBe("approved");
+    expect(store.lessons[0].status).toBe("draft");
   });
 
   it("409s EXPLAINER_REQUIRED for a stored explainer that no longer parses", async () => {
-    seedLesson("approved");
+    seedLesson("draft");
     store.lessons[0].explainer = { schemaVersion: 1, cards: [] };
 
     const res = await request(app).post(path).send({ to: "published" });
@@ -901,7 +867,7 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
   });
 
   it("409s UNREGISTERED_ASSET for an explainer URL outside the media library", async () => {
-    seedLesson("approved");
+    seedLesson("draft");
     store.lessons[0].explainer = validExplainer;
 
     const res = await request(app).post(path).send({ to: "published" });
@@ -913,41 +879,35 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     expect(res.body.error.details.urls).toEqual(
       expect.arrayContaining(collectFixtureUrls()),
     );
-    expect(store.lessons[0].status).toBe("approved");
-  });
-
-  it("refuses draft → published, so nothing skips a reviewer", async () => {
-    seedLesson("draft");
-
-    const res = await request(app).post(path).send({ to: "published" });
-
-    expect(res.status).toBe(409);
     expect(store.lessons[0].status).toBe("draft");
   });
 
-  it("returns 400 for a status that is not a status at all", async () => {
-    seedLesson("draft");
+  it.each(["live", "in_review", "approved", "rejected", "archived"])(
+    "returns 400 for %s, which is not a status",
+    async (to) => {
+      seedLesson("draft");
 
-    const res = await request(app).post(path).send({ to: "live" });
+      const res = await request(app).post(path).send({ to });
 
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("VALIDATION_FAILED");
-  });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_FAILED");
+    },
+  );
 
   it("returns 404 for a row that does not exist", async () => {
     const res = await request(app)
       .post(`${BASE}/lessons/ffffffff-0000-4000-8000-000000000009/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(res.status).toBe(404);
   });
 
   it("reads and writes the status inside one Serializable transaction", async () => {
-    seedLesson("in_review");
+    seedLesson("draft");
 
-    await request(app).post(path).send({ to: "approved" });
+    await request(app).post(path).send({ to: "published" });
 
-    // A stub cannot race two approvals; assert the isolation level (READ COMMITTED would let both read `in_review` and succeed).
+    // A stub cannot race two publishes; assert the isolation level (READ COMMITTED would let both read `draft` and succeed).
     expect(store.isolationLevels).toEqual([
       Prisma.TransactionIsolationLevel.Serializable,
     ]);
@@ -963,7 +923,7 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
 
     const res = await request(app)
       .post(`${BASE}/subjects/${SUBJECT_ID}/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(res.status).toBe(200);
     assertContract(
@@ -971,7 +931,7 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
       res.body,
       "POST /api/admin/content/subjects/{id}/transition",
     );
-    expect(store.subjects[0].status).toBe("in_review");
+    expect(store.subjects[0].status).toBe("published");
   });
 });
 
@@ -994,12 +954,12 @@ describe("publishing is immediate visibility (FR-CMS-06)", () => {
       topicId: TOPIC_ID,
       slug: "letter-a",
       title: "Letter A",
-      status: "approved",
+      status: "draft",
       gradeLevels: ["CLASS_1"],
     });
   });
 
-  it("makes an approved lesson visible the moment it is published", async () => {
+  it("makes a draft lesson visible the moment it is published", async () => {
     expect(isVisibleToChild(store.lessons[0])).toBe(false);
 
     await request(app)
@@ -1020,17 +980,6 @@ describe("publishing is immediate visibility (FR-CMS-06)", () => {
 
     expect(isVisibleToChild(store.lessons[0])).toBe(false);
     expect(store.lessons).toHaveLength(1);
-  });
-
-  it("archiving also removes it from students", async () => {
-    await request(app)
-      .post(`${BASE}/lessons/${LESSON_ID}/transition`)
-      .send({ to: "published" });
-    await request(app)
-      .post(`${BASE}/lessons/${LESSON_ID}/transition`)
-      .send({ to: "archived" });
-
-    expect(isVisibleToChild(store.lessons[0])).toBe(false);
   });
 });
 
@@ -1089,70 +1038,6 @@ describe("PATCH /api/admin/content/:resource/reorder", () => {
     expect(res.body.data.map((row: { id: string }) => row.id)).toEqual(
       reversed,
     );
-  });
-
-  describe("and the archived siblings", () => {
-    const ARCHIVED_ID = "cccccccc-0000-4000-8000-00000000000d";
-
-    beforeEach(() => {
-      seed(store.topics, {
-        id: ARCHIVED_ID,
-        subjectId: SUBJECT_ID,
-        slug: "topic-retired",
-        name: "Retired",
-        status: "archived",
-        sortOrder: 3,
-      });
-    });
-
-    it("orders them too when the caller says it can see them", async () => {
-      const withArchived = [ARCHIVED_ID, ...TOPIC_IDS];
-
-      const res = await request(app).patch(`${BASE}/topics/reorder`).send({
-        parentId: SUBJECT_ID,
-        orderedIds: withArchived,
-        includeArchived: true,
-      });
-
-      expect(res.status).toBe(200);
-      assertContract(ReorderedIdsResponseSchema, res.body, OPERATION);
-      expect(withArchived.map(orderOf)).toEqual([0, 1, 2, 3]);
-    });
-
-    it("leaves them out, and untouched, on the default view", async () => {
-      const reversed = [...TOPIC_IDS].reverse();
-
-      const res = await request(app)
-        .patch(`${BASE}/topics/reorder`)
-        .send({ parentId: SUBJECT_ID, orderedIds: reversed });
-
-      expect(res.status).toBe(200);
-      expect(reversed.map(orderOf)).toEqual([0, 1, 2]);
-      expect(orderOf(ARCHIVED_ID)).toBe(3);
-    });
-
-    it("refuses a payload that claims the wrong set", async () => {
-      const res = await request(app)
-        .patch(`${BASE}/topics/reorder`)
-        .send({
-          parentId: SUBJECT_ID,
-          orderedIds: [ARCHIVED_ID, ...TOPIC_IDS],
-        });
-
-      expect(res.status).toBe(400);
-      expect(res.body.error.details.unknown).toEqual([ARCHIVED_ID]);
-    });
-
-    it("refuses a set that omits one it was told to expect", async () => {
-      const res = await request(app).patch(`${BASE}/topics/reorder`).send({
-        parentId: SUBJECT_ID,
-        orderedIds: TOPIC_IDS,
-        includeArchived: true,
-      });
-
-      expect(res.status).toBe(400);
-      expect(res.body.error.details.missing).toEqual([ARCHIVED_ID]);
-    });
   });
 
   it("stamps the acting admin on every row it moved", async () => {
@@ -1251,66 +1136,9 @@ describe("PATCH /api/admin/content/:resource/reorder", () => {
   });
 });
 
-describe("archived rows are hidden by default", () => {
-  beforeEach(() => {
-    seed(store.subjects, {
-      id: SUBJECT_ID,
-      slug: "letters",
-      name: "Letters",
-      status: "draft",
-    });
-    seed(store.subjects, {
-      id: "bbbbbbbb-0000-4000-8000-00000000000a",
-      slug: "retired",
-      name: "Retired",
-      status: "archived",
-      sortOrder: 1,
-    });
-  });
-
-  it("omits them from the list", async () => {
-    const res = await request(app).get(`${BASE}/subjects`);
-
-    expect(res.status).toBe(200);
-    assertContract(
-      AdminSubjectListResponseSchema,
-      res.body,
-      "GET /api/admin/content/subjects",
-    );
-    expect(res.body.data.map((row: { slug: string }) => row.slug)).toEqual([
-      "letters",
-    ]);
-  });
-
-  it("includes them with ?includeArchived=true", async () => {
-    const res = await request(app).get(`${BASE}/subjects?includeArchived=true`);
-
-    expect(res.body.data.map((row: { slug: string }) => row.slug)).toEqual([
-      "letters",
-      "retired",
-    ]);
-  });
-
-  it("still reads one directly by id — hidden from a list is not gone", async () => {
-    const res = await request(app).get(
-      `${BASE}/subjects/bbbbbbbb-0000-4000-8000-00000000000a`,
-    );
-
-    expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe("archived");
-  });
-
-  it("excludes them from a reorder's sibling set", async () => {
-    // Otherwise every default-view reorder would fail: the dragged list never held the archived row.
-    const res = await request(app)
-      .patch(`${BASE}/subjects/reorder`)
-      .send({ orderedIds: [SUBJECT_ID] });
-
-    expect(res.status).toBe(200);
-  });
-
+describe("list filters", () => {
   it("rejects a query parameter the schema does not know", async () => {
-    const res = await request(app).get(`${BASE}/subjects?limit=5`);
+    const res = await request(app).get(`${BASE}/topics?limit=5`);
 
     expect(res.status).toBe(400);
   });
@@ -1318,11 +1146,7 @@ describe("archived rows are hidden by default", () => {
 
 describe("lists show every status, unlike the student API", () => {
   it("returns drafts and published rows alike", async () => {
-    for (const [index, status] of [
-      "draft",
-      "in_review",
-      "published",
-    ].entries()) {
+    for (const [index, status] of ["draft", "published"].entries()) {
       seed(store.subjects, {
         id: `bbbbbbbb-0000-4000-8000-00000000000${index}`,
         slug: `subject-${index}`,
@@ -1343,7 +1167,6 @@ describe("lists show every status, unlike the student API", () => {
     // The safety property is that the student endpoint filters; this one exists to show drafts.
     expect(res.body.data.map((row: { status: string }) => row.status)).toEqual([
       "draft",
-      "in_review",
       "published",
     ]);
   });
@@ -1496,7 +1319,7 @@ describe("the subject item contract", () => {
 
     const res = await request(app)
       .post(`${BASE}/subjects/${SUBJECT_ID}/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(res.status).toBe(200);
     assertContract(
@@ -1504,7 +1327,7 @@ describe("the subject item contract", () => {
       res.body,
       "POST /api/admin/content/subjects/{id}/transition",
     );
-    expect(res.body.data.status).toBe("in_review");
+    expect(res.body.data.status).toBe("published");
   });
 });
 

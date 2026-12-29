@@ -144,11 +144,15 @@ Signing in lands you on **Analytics**. The sidebar has **Curriculum**,
 ### 4.2 The one rule behind every screen
 
 ```
-draft → in_review → approved → published
-              ↘ rejected → (back to draft)
+draft ⇄ published
 ```
 
-Children only ever see `published` content.
+Children only ever see `published` content. **Publish** and **Back to draft** move a row between the two; a published
+row must go back to draft before you can edit it.
+
+**Delete** removes a row for good, whatever its status. The dialog first says what goes with it (a subject takes its
+topics and lessons, a lesson its quiz and activity) and how many children lose their progress or answers. The stars and
+coins they earned stay. To hide something for a while, use **Back to draft** instead.
 
 ### 4.3 Flow A — authoring by hand
 

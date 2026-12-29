@@ -5,14 +5,7 @@ import { PaletteSchema, SubjectIconSchema } from "./content.js";
 import { IsoDateTimeSchema, ok } from "./envelope.js";
 
 /** `/api/admin/content/*` — the curriculum as an **author** sees it (FR-CURR-04, FR-CMS-01, FR-CMS-06). */
-export const CONTENT_STATUSES = [
-  "draft",
-  "in_review",
-  "approved",
-  "rejected",
-  "published",
-  "archived",
-] as const;
+export const CONTENT_STATUSES = ["draft", "published"] as const;
 export const ContentStatusSchema = z.enum(CONTENT_STATUSES);
 export type ContentStatusValue = z.infer<typeof ContentStatusSchema>;
 
@@ -39,12 +32,8 @@ export const ALLOWED_CONTENT_TRANSITIONS: Record<
   ContentStatusValue,
   readonly ContentStatusValue[]
 > = {
-  draft: ["in_review", "archived"],
-  in_review: ["approved", "rejected", "draft"],
-  approved: ["published", "draft"],
-  rejected: ["draft", "archived"],
-  published: ["draft", "archived"],
-  archived: ["draft"],
+  draft: ["published"],
+  published: ["draft"],
 };
 
 /** The legal next states for a status, as a fresh array. */
@@ -54,14 +43,9 @@ export function nextContentStatuses(
   return [...ALLOWED_CONTENT_TRANSITIONS[from]];
 }
 
-/**
- * Whether a row's content may be rewritten at its status. Editing `in_review` changes content under
- * the reviewer; editing `approved` would let `approved → published` ship words nobody approved.
- */
+/** A published row is edited by moving it back to draft, so a half-finished edit never reaches a child. */
 export function isContentEditable(status: ContentStatusValue): boolean {
-  return (
-    status !== "in_review" && status !== "approved" && status !== "published"
-  );
+  return status === "draft";
 }
 
 /** The audit stamp on every curriculum row (requirement 6). */
@@ -174,7 +158,7 @@ export const AdminStorySummarySchema = z
 
 export type AdminStorySummary = z.infer<typeof AdminStorySummarySchema>;
 
-/** Everything a reviewer reads before publishing a story. */
+/** Everything an admin reads before publishing a story. */
 export const AdminStorySchema = AdminStorySummarySchema.extend({
   /** An empty string where a locale has no moral. */
   moral: LocalizedNameSchema,
@@ -219,3 +203,36 @@ export const ReorderedIdsSchema = z
 
 export const ReorderedIdsResponseSchema = ok(ReorderedIdsSchema);
 export type ReorderedIds = z.infer<typeof ReorderedIdsSchema>;
+
+/** Everything the CMS can delete for good, spelled as in the path. */
+export const DELETABLE_CONTENT_RESOURCES = [
+  "subjects",
+  "topics",
+  "lessons",
+  "stories",
+  "quizzes",
+  "activities",
+  "badges",
+] as const;
+export type DeletableContentResourceName =
+  (typeof DELETABLE_CONTENT_RESOURCES)[number];
+
+/** What deleting a row would take with it, for the confirmation to state. */
+export const DeleteImpactSchema = z
+  .object({
+    /** Topics inside a subject; 0 for everything else. */
+    topicCount: z.number().int(),
+    /** Lessons inside a subject or topic; 0 for everything else. */
+    lessonCount: z.number().int(),
+    /** Children who would lose lesson progress, quiz answers or an earned badge. */
+    childCount: z.number().int(),
+  })
+  .strict();
+
+export const DeleteImpactResponseSchema = ok(DeleteImpactSchema);
+export type DeleteImpact = z.infer<typeof DeleteImpactSchema>;
+
+export const ContentDeletedSchema = z.object({ id: z.string() }).strict();
+
+export const ContentDeletedResponseSchema = ok(ContentDeletedSchema);
+export type ContentDeleted = z.infer<typeof ContentDeletedSchema>;

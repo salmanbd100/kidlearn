@@ -15,7 +15,7 @@ const REGIONS: { id: RegionId; title: string; body: string }[] = [
   {
     id: "header",
     title: "Header actions",
-    body: "How this works opens this guide. Show archived reveals retired rows. Refresh reloads the tree when someone else is editing.",
+    body: "How this works opens this guide. Refresh reloads the tree when someone else is editing.",
   },
   {
     id: "cascade",
@@ -25,7 +25,7 @@ const REGIONS: { id: RegionId; title: string; body: string }[] = [
   {
     id: "detail",
     title: "Detail panel",
-    body: "Appears under the columns for whatever you selected: its status, Edit (locked while in review, approved or published) and the status buttons that are legal right now.",
+    body: "Appears under the columns for whatever you selected: its status, Edit (locked while published), Publish or Back to draft, and Delete.",
   },
   {
     id: "parts",
@@ -87,7 +87,6 @@ export function ScreenMap() {
           </span>
           <span className="flex flex-wrap gap-1.5">
             <FakeButton>How this works</FakeButton>
-            <FakeButton>Show archived</FakeButton>
             <FakeButton>Refresh</FakeButton>
           </span>
         </Region>
@@ -107,7 +106,7 @@ export function ScreenMap() {
           <FakeColumn
             title="Lessons"
             rows={[
-              ["Letter A", "in_review"],
+              ["Letter A", "draft"],
               ["Letter E", "draft"],
             ]}
           />
@@ -118,13 +117,11 @@ export function ScreenMap() {
             <span className="font-semibold text-foreground text-xs">
               Letter A
             </span>
-            <StatusChip status="in_review" />
+            <StatusChip status="draft" />
           </span>
           <span className="flex flex-wrap gap-1.5">
-            <FakeButton isPrimary>Approve</FakeButton>
-            <FakeButton>Reject</FakeButton>
-            <FakeButton>Back to draft</FakeButton>
-            <FakeButton isPrimary>Approve &amp; publish</FakeButton>
+            <FakeButton isPrimary>Publish</FakeButton>
+            <FakeButton>Delete</FakeButton>
           </span>
           <Region {...region("parts")} className="flex flex-wrap gap-1.5 p-2">
             <FakeButton>Preview</FakeButton>

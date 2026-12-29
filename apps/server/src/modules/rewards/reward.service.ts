@@ -448,6 +448,14 @@ async function readTotals(
   };
 }
 
+/** The one removal from the ledger: an admin deleting a badge takes it from every child who earned it. */
+export async function removeEarnedBadges(
+  tx: Prisma.TransactionClient,
+  badgeIds: string[],
+): Promise<void> {
+  await tx.rewardLedger.deleteMany({ where: { badgeId: { in: badgeIds } } });
+}
+
 export async function getRewardSummary(
   childId: string,
 ): Promise<RewardSummary> {

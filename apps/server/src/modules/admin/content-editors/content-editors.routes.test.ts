@@ -469,18 +469,6 @@ describe("GET /api/admin/content/quizzes", () => {
     );
     expect(res.body.data[0].questionCount).toBe(1);
   });
-
-  it("hides archived quizzes unless asked", async () => {
-    seedQuiz(QUIZ_ID, "archived");
-
-    const hidden = await request(app).get(`${BASE}/quizzes`);
-    const shown = await request(app).get(
-      `${BASE}/quizzes?includeArchived=true`,
-    );
-
-    expect(hidden.body.data).toEqual([]);
-    expect(shown.body.data).toHaveLength(1);
-  });
 });
 
 describe("POST /api/admin/content/quizzes/:quizId/questions", () => {
@@ -1007,21 +995,10 @@ describe("badges", () => {
 });
 
 describe("transitions", () => {
-  it("publishes a quiz only from approved", async () => {
+  it("publishes a quiz and moves it back to draft", async () => {
     seedQuiz();
 
-    const tooSoon = await request(app)
-      .post(`${BASE}/quizzes/${QUIZ_ID}/transition`)
-      .send({ to: "published" });
-
-    expect(tooSoon.status).toBe(409);
-    expect(tooSoon.body.error.details.code).toBe("INVALID_TRANSITION");
-    expect(tooSoon.body.error.details.allowed).toEqual([
-      "in_review",
-      "archived",
-    ]);
-
-    for (const to of ["in_review", "approved", "published"]) {
+    for (const to of ["published", "draft"]) {
       const hop = await request(app)
         .post(`${BASE}/quizzes/${QUIZ_ID}/transition`)
         .send({ to });
@@ -1031,8 +1008,22 @@ describe("transitions", () => {
         hop.body,
         "POST /api/admin/content/quizzes/{quizId}/transition",
       );
+      expect(store.quizzes[0].status).toBe(to);
     }
-    expect(store.quizzes[0].status).toBe("published");
+  });
+
+  it("refuses to publish what is already published", async () => {
+    seedQuiz(QUIZ_ID, "published");
+
+    const res = await request(app)
+      .post(`${BASE}/quizzes/${QUIZ_ID}/transition`)
+      .send({ to: "published" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toMatchObject({
+      code: "INVALID_TRANSITION",
+      allowed: ["draft"],
+    });
   });
 
   it("returns the badge at its new status", async () => {
@@ -1040,7 +1031,7 @@ describe("transitions", () => {
 
     const res = await request(app)
       .post(`${BASE}/badges/${BADGE_ID}/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(res.status).toBe(200);
     assertContract(
@@ -1048,7 +1039,7 @@ describe("transitions", () => {
       res.body,
       "POST /api/admin/content/badges/{id}/transition",
     );
-    expect(res.body.data.status).toBe("in_review");
+    expect(res.body.data.status).toBe("published");
   });
 
   it("returns the activity at its new status", async () => {
@@ -1056,7 +1047,7 @@ describe("transitions", () => {
 
     const res = await request(app)
       .post(`${BASE}/activities/${ACTIVITY_ID}/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(res.status).toBe(200);
     assertContract(
@@ -1071,7 +1062,7 @@ describe("transitions", () => {
 
     await request(app)
       .post(`${BASE}/activities/${ACTIVITY_ID}/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(store.isolationLevels).toContain(
       Prisma.TransactionIsolationLevel.Serializable,
@@ -1081,7 +1072,7 @@ describe("transitions", () => {
   it("404s for a row that does not exist", async () => {
     const res = await request(app)
       .post(`${BASE}/badges/${BADGE_ID}/transition`)
-      .send({ to: "in_review" });
+      .send({ to: "published" });
 
     expect(res.status).toBe(404);
   });
@@ -1090,7 +1081,7 @@ describe("transitions", () => {
     const TRACKER = "https://tracker.example.com/pixel.png";
 
     function seedActivityLinking(url: string) {
-      seedActivity("approved").definition = {
+      seedActivity("draft").definition = {
         ...validDragDrop,
         items: validDragDrop.items.map((item, index) =>
           index === 0 ? { ...item, image: { kind: "image", url } } : item,
@@ -1114,11 +1105,11 @@ describe("transitions", () => {
         code: "UNREGISTERED_ASSET",
         urls: [TRACKER],
       });
-      expect(store.activities[0].status).toBe("approved");
+      expect(store.activities[0].status).toBe("draft");
     });
 
     it("publishes a quiz whose questions link only library media", async () => {
-      seedQuiz(QUIZ_ID, "approved");
+      seedQuiz(QUIZ_ID, "draft");
       store.questions.push({
         id: "q-library",
         quizId: QUIZ_ID,
@@ -1137,7 +1128,7 @@ describe("transitions", () => {
     });
 
     it("409s publishing a quiz whose question links outside the library", async () => {
-      seedQuiz(QUIZ_ID, "approved");
+      seedQuiz(QUIZ_ID, "draft");
       store.questions.push({
         id: "q-tracker",
         quizId: QUIZ_ID,
@@ -1155,8 +1146,8 @@ describe("transitions", () => {
       expect(res.body.error.details.urls).toEqual([TRACKER]);
     });
 
-    it("does not check links on a hop short of published", async () => {
-      seedActivity().definition = {
+    it("does not check links on the way back to draft", async () => {
+      seedActivity("published").definition = {
         ...validDragDrop,
         items: validDragDrop.items.map((item) => ({
           ...item,
@@ -1166,7 +1157,7 @@ describe("transitions", () => {
 
       const res = await request(app)
         .post(`${BASE}/activities/${ACTIVITY_ID}/transition`)
-        .send({ to: "in_review" });
+        .send({ to: "draft" });
 
       expect(res.status).toBe(200);
     });

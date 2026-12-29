@@ -1024,7 +1024,7 @@ describe("GET /api/content/lessons/:id", () => {
 // their own status, and these relations are invisible to `where` assertions, so
 // the response body is inspected (rule 3).
 describe("related rows carry their own status gate (backend.md §4)", () => {
-  const UNPUBLISHED = ["draft", "in_review", "approved", "rejected"] as const;
+  const UNPUBLISHED = ["draft"] as const;
 
   it.each(UNPUBLISHED)(
     "omits an activity in %s from a published lesson rather than serving it",
@@ -1080,13 +1080,7 @@ describe("related rows carry their own status gate (backend.md §4)", () => {
 });
 
 describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
-  const HIDDEN_STATUSES = [
-    "draft",
-    "in_review",
-    "approved",
-    "rejected",
-    "archived",
-  ];
+  const HIDDEN_STATUSES = ["draft"];
 
   it("never sends a status other than published to Prisma, on any endpoint", async () => {
     signInAs(childProfile());

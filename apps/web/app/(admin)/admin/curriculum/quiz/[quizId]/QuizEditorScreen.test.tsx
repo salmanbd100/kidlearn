@@ -1,11 +1,21 @@
 import { type AdminQuizDetail, validMcq } from "@kidlearn/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { QuizEditorScreen } from "./QuizEditorScreen";
 
 const api = vi.hoisted(() => ({
   fetchQuiz: vi.fn(),
   deleteQuestion: vi.fn(),
+  fetchDeleteImpact: vi.fn(),
+  deleteContent: vi.fn(),
+}));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/features/admin/api/content-api", () => ({
+  fetchDeleteImpact: api.fetchDeleteImpact,
+  deleteContent: api.deleteContent,
 }));
 
 vi.mock("@/features/admin/api/editors-api", async (importOriginal) => ({
@@ -72,5 +82,41 @@ it("deletes a question only after the dialog is confirmed", async () => {
       "quiz-1",
       "question-1",
     ),
+  );
+});
+
+it("goes back to the curriculum once the quiz is deleted", async () => {
+  const quiz: AdminQuizDetail = {
+    id: "quiz-1",
+    title: "Plants",
+    status: "published",
+    gradeLevels: [],
+    questionCount: 0,
+    questions: [],
+    createdAt: "2026-12-28T00:00:00.000Z",
+    updatedAt: "2026-12-28T00:00:00.000Z",
+  };
+  api.fetchQuiz.mockResolvedValue({ ok: true, data: quiz });
+  api.fetchDeleteImpact.mockResolvedValue({
+    ok: true,
+    data: { topicCount: 0, lessonCount: 0, childCount: 2 },
+  });
+  api.deleteContent.mockResolvedValue({ ok: true, data: { id: "quiz-1" } });
+  render(<QuizEditorScreen quizId="quiz-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  const confirm = screen.getByRole("button", { name: "Delete for good" });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  expect(screen.getByRole("alertdialog")).toHaveTextContent(
+    "The quiz answers of 2 children are erased too",
+  );
+  fireEvent.click(confirm);
+
+  await waitFor(() =>
+    expect(push).toHaveBeenCalledExactlyOnceWith(ADMIN_ROUTES.curriculum),
+  );
+  expect(api.deleteContent).toHaveBeenCalledExactlyOnceWith(
+    "quizzes",
+    "quiz-1",
   );
 });

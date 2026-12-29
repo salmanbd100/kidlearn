@@ -12,14 +12,21 @@ import {
 } from "@kidlearn/ui";
 import { Award, Plus, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import type { ContentDraft } from "@/features/admin/api/content-api";
+import {
+  type ContentDraft,
+  deleteContent,
+} from "@/features/admin/api/content-api";
 import {
   createBadge,
   fetchBadges,
   transitionEditorContent,
   updateBadge,
 } from "@/features/admin/api/editors-api";
-import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
+import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
+import {
+  TRANSITION_NOTICES,
+  TransitionButtons,
+} from "@/features/admin/review/TransitionButtons";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
@@ -33,7 +40,6 @@ type DialogState =
 
 export function BadgesScreen() {
   const [badges, setBadges] = useState<AdminBadge[]>([]);
-  const [includeArchived, setIncludeArchived] = useState(false);
   const [status, setStatus] = useState<
     "loading" | "waking" | "ready" | "error"
   >("loading");
@@ -45,14 +51,14 @@ export function BadgesScreen() {
 
   const load = useCallback(async () => {
     setStatus("loading");
-    const result = await fetchBadges({ includeArchived });
+    const result = await fetchBadges();
     if (!result.ok) {
       setStatus("error");
       return;
     }
     setBadges(result.data);
     setStatus("ready");
-  }, [includeArchived]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -81,24 +87,24 @@ export function BadgesScreen() {
     return true;
   }
 
-  async function handleTransition(id: string, hops: ContentStatusValue[]) {
+  async function handleTransition(id: string, to: ContentStatusValue) {
     setIsBusy(true);
     setNotice(undefined);
     setError(undefined);
 
-    for (const to of hops) {
-      const result = await transitionEditorContent("badges", id, to);
-      if (!result.ok) {
-        setError(result.error.message);
-        await load();
-        setIsBusy(false);
-        return;
-      }
-    }
-
+    const result = await transitionEditorContent("badges", id, to);
     await load();
-    setNotice(`Moved to ${hops[hops.length - 1].replace("_", " ")}.`);
+    if (result.ok) setNotice(TRANSITION_NOTICES[to]);
+    else setError(result.error.message);
     setIsBusy(false);
+  }
+
+  async function handleDelete(badge: AdminBadge) {
+    const succeeded = await run(
+      () => deleteContent("badges", badge.id),
+      `Deleted “${badge.name}”.`,
+    );
+    if (succeeded) setSelectedId(undefined);
   }
 
   async function submit(draft: ContentDraft) {
@@ -139,27 +145,17 @@ export function BadgesScreen() {
         title="Badges"
         description="A badge is earnable only once it is published."
         actions={
-          <>
-            <Button
-              type="button"
-              variant={includeArchived ? "default" : "outline"}
-              aria-pressed={includeArchived}
-              onClick={() => setIncludeArchived((current) => !current)}
-            >
-              {includeArchived ? "Hide archived" : "Show archived"}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                setNotice(undefined);
-                setError(undefined);
-                setDialog({ kind: "create" });
-              }}
-            >
-              <Plus aria-hidden="true" className="size-4!" />
-              New badge
-            </Button>
-          </>
+          <Button
+            type="button"
+            onClick={() => {
+              setNotice(undefined);
+              setError(undefined);
+              setDialog({ kind: "create" });
+            }}
+          >
+            <Plus aria-hidden="true" className="size-4!" />
+            New badge
+          </Button>
         }
       />
 
@@ -239,18 +235,27 @@ export function BadgesScreen() {
 
           {isContentEditable(selected.status) ? null : (
             <p className="text-muted-foreground text-xs">
-              Badges that are in review, approved or published cannot be edited
-              — changing a rule after a decision would change what a child has
-              to do to earn it without review. Move it back to draft first.
+              Published badges cannot be edited — a new rule would change what a
+              child has to do to earn it. Move it back to draft first.
             </p>
           )}
 
-          <TransitionButtons
-            status={selected.status}
-            itemLabel={`“${selected.name}”`}
-            isBusy={isBusy}
-            onTransition={(hops) => void handleTransition(selected.id, hops)}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <TransitionButtons
+              status={selected.status}
+              isBusy={isBusy}
+              onTransition={(to) => void handleTransition(selected.id, to)}
+            />
+            <DeleteContentButton
+              key={selected.id}
+              resource="badges"
+              id={selected.id}
+              itemLabel={`“${selected.name}”`}
+              status={selected.status}
+              isBusy={isBusy}
+              onDelete={() => void handleDelete(selected)}
+            />
+          </div>
         </section>
       ) : null}
 

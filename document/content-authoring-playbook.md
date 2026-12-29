@@ -35,7 +35,7 @@ pnpm content:load content/drafts/<slug>.json
 - Every problem is listed with its place in the file, and nothing is saved until there are none.
 - What is saved is always a **draft**.
 - A file whose slug is already here is refused. Add `--replace` to overwrite that draft, **including edits you made to
-  it in the admin panel**. One that has moved on (in review, published…) must go back to draft first.
+  it in the admin panel**. One that is published must go back to draft first.
 - A picture can be a file on your computer. It is uploaded to the Cloudinary account your local server uses and added to
   the media library, once per picture however often you load. Pictures are pushed as links, not copied, so
   **use the production Cloudinary account locally for content you will push**.
@@ -212,7 +212,7 @@ pnpm content:push
 ```
 
 It asks for the production database address (hidden as you paste it, never saved) and prints a **preview**: what is new
-(`+`), what changes (`~`), what is archived (`-`), and what is skipped and why. Nothing is changed. Give it the
+(`+`), what changes (`~`), and what is skipped and why. Nothing is changed. Give it the
 `DIRECT_URL` address — the Supabase session pooler, port 5432. When the preview is right:
 
 ```bash
@@ -225,17 +225,19 @@ failure leaves production as it was.
 | What | How the push treats it |
 | --- | --- |
 | Published here | Sent, with its subject, topic, activity, quiz and media |
-| Draft, in review, approved or rejected here | Not sent. If it is already live, the live version stays |
-| Archived here | Archived there. **This is how you take something down** |
-| Only in production | Listed and left alone |
+| Draft here | Not sent. If it is already live, the live version stays |
+| Only in production, or deleted here | Listed and left alone |
 | Edited in the production admin panel | Marked `(!)`, then overwritten |
 | A question you removed that children have answered | That lesson is skipped. Reword the question instead |
-| The same address, but a different lesson or story | Skipped. Rename or archive one of them |
+| The same address, but a different lesson or story | Skipped. Rename or delete one of them |
 | A picture that is not on our Cloudinary | That lesson or story is skipped. A subject keeps the character production has |
 | Children, parents, progress, badges, characters | Never touched |
 
 The `(!)` mark can miss an edit to a story, activity or quiz if you have since edited the same one locally, and it never
 sees an edit to a single quiz question. The preview still lists that they differ.
+
+**To take something down,** use the production admin panel: **Back to draft** hides it, **Delete** removes it for good.
+Then do the same here, or the next push publishes it again.
 
 ---
 

@@ -71,7 +71,6 @@ describe("the story visibility gate against Postgres", () => {
 
   it.each([
     ["the story is a draft", { status: "draft" as const }],
-    ["the story is in review", { status: "in_review" as const }],
     ["it is tagged for another grade", { gradeLevels: ["CLASS_2" as const] }],
   ])("hides it when %s", async (_, options) => {
     const story = await createStory(options);

@@ -165,17 +165,17 @@ describe("loading a lesson", () => {
     expect((await readLesson(id)).title).toBe("Count to five");
   });
 
-  it.each(["in_review", "published"] as const)(
-    "refuses to overwrite a lesson that is %s",
-    async (status) => {
-      const { id } = await load(exampleLesson());
-      await prisma.lesson.update({ where: { id }, data: { status } });
+  it("refuses to overwrite a published lesson", async () => {
+    const { id } = await load(exampleLesson());
+    await prisma.lesson.update({
+      where: { id },
+      data: { status: "published" },
+    });
 
-      expect(await problemsOf(exampleLesson())).toEqual([
-        expect.stringContaining(`the lesson is ${status}`),
-      ]);
-    },
-  );
+    expect(await problemsOf(exampleLesson())).toEqual([
+      expect.stringContaining("the lesson is published"),
+    ]);
+  });
 
   it("refuses when only the quiz has left draft", async () => {
     const { id } = await load(exampleLesson());

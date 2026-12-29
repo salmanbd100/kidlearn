@@ -10,11 +10,16 @@ import { BookOpen, TriangleAlert } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import {
+  deleteContent,
   fetchStories,
   fetchStory,
   transitionStory,
 } from "@/features/admin/api/content-api";
-import { TransitionButtons } from "@/features/admin/review/TransitionButtons";
+import { DeleteContentButton } from "@/features/admin/review/DeleteContentButton";
+import {
+  TRANSITION_NOTICES,
+  TransitionButtons,
+} from "@/features/admin/review/TransitionButtons";
 import { AdminEmptyState } from "@/features/admin/ui/AdminEmptyState";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
 import { GRADE_LABELS } from "@/features/admin/ui/admin-labels";
@@ -26,7 +31,6 @@ export function StoriesScreen() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
-  const [includeArchived, setIncludeArchived] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   const [story, setStory] = useState<AdminStory>();
   const [isBusy, setIsBusy] = useState(false);
@@ -34,14 +38,14 @@ export function StoriesScreen() {
   const [error, setError] = useState<string>();
 
   const load = useCallback(async () => {
-    const storyResult = await fetchStories({ includeArchived });
+    const storyResult = await fetchStories();
     if (!storyResult.ok) {
       setStatus("error");
       return;
     }
     setStories(storyResult.data);
     setStatus("ready");
-  }, [includeArchived]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -61,28 +65,33 @@ export function StoriesScreen() {
     };
   }, [selectedId]);
 
-  /** Sequential: the second hop is only legal from the status the first wrote. */
-  async function handleTransition(id: string, hops: ContentStatusValue[]) {
+  async function handleTransition(id: string, to: ContentStatusValue) {
     setIsBusy(true);
     setNotice(undefined);
     setError(undefined);
 
-    let failure: string | undefined;
-    for (const to of hops) {
-      const result = await transitionStory(id, to);
-      if (!result.ok) {
-        failure = result.error.message;
-        break;
-      }
-      setStory(result.data);
-    }
-
+    const result = await transitionStory(id, to);
+    if (result.ok) setStory(result.data);
     await load();
-    if (failure === undefined) {
-      setNotice(`Moved to ${hops[hops.length - 1].replace("_", " ")}.`);
+    if (result.ok) setNotice(TRANSITION_NOTICES[to]);
+    else setError(result.error.message);
+    setIsBusy(false);
+  }
+
+  async function handleDelete(deleted: AdminStory) {
+    setIsBusy(true);
+    setNotice(undefined);
+    setError(undefined);
+
+    const result = await deleteContent("stories", deleted.id);
+    if (result.ok) {
+      setSelectedId(undefined);
+      setStory(undefined);
+      setNotice(`Deleted “${deleted.translations.en}”.`);
     } else {
-      setError(failure);
+      setError(result.error.message);
     }
+    await load();
     setIsBusy(false);
   }
 
@@ -117,16 +126,6 @@ export function StoriesScreen() {
       <AdminPageHeader
         title="Stories"
         description="Read a story in both languages, then publish it. Publishing makes it visible to children immediately."
-        actions={
-          <Button
-            type="button"
-            variant={includeArchived ? "default" : "outline"}
-            aria-pressed={includeArchived}
-            onClick={() => setIncludeArchived((current) => !current)}
-          >
-            {includeArchived ? "Hide archived" : "Show archived"}
-          </Button>
-        }
       />
 
       {notice ? (
@@ -204,7 +203,8 @@ export function StoriesScreen() {
             <StoryDetail
               story={story}
               isBusy={isBusy}
-              onTransition={(hops) => void handleTransition(story.id, hops)}
+              onTransition={(to) => void handleTransition(story.id, to)}
+              onDelete={() => void handleDelete(story)}
             />
           )}
         </div>
@@ -217,10 +217,12 @@ function StoryDetail({
   story,
   isBusy,
   onTransition,
+  onDelete,
 }: {
   story: AdminStory;
   isBusy: boolean;
-  onTransition: (hops: ContentStatusValue[]) => void;
+  onTransition: (to: ContentStatusValue) => void;
+  onDelete: () => void;
 }) {
   return (
     <section
@@ -237,12 +239,22 @@ function StoryDetail({
         <StatusChip status={story.status} />
       </div>
 
-      <TransitionButtons
-        status={story.status}
-        itemLabel={`“${story.translations.en}”`}
-        isBusy={isBusy}
-        onTransition={onTransition}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <TransitionButtons
+          status={story.status}
+          isBusy={isBusy}
+          onTransition={onTransition}
+        />
+        <DeleteContentButton
+          key={story.id}
+          resource="stories"
+          id={story.id}
+          itemLabel={`“${story.translations.en}”`}
+          status={story.status}
+          isBusy={isBusy}
+          onDelete={onDelete}
+        />
+      </div>
 
       <ol className="flex flex-col gap-3">
         {story.pages.map((page) => (

@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
   updateContent: vi.fn(),
   transitionContent: vi.fn(),
   reorderContent: vi.fn(),
+  fetchDeleteImpact: vi.fn(),
+  deleteContent: vi.fn(),
 }));
 
 vi.mock("@/features/admin/api/content-api", () => api);
@@ -89,7 +91,7 @@ function fillSubjectForm() {
   fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
 }
 
-describe("editing a row with a review decision on it", () => {
+describe("editing a published row", () => {
   /** The button must agree with the server, which 409s a `PATCH` on a published row. */
   async function renderWithStatus(status: string) {
     api.fetchSubjects.mockResolvedValue(ok([{ ...SUBJECT, status }]));
@@ -104,12 +106,6 @@ describe("editing a row with a review decision on it", () => {
     expect(screen.getByText(/cannot be edited/)).toBeInTheDocument();
   });
 
-  it.each(["in_review", "approved"])("disables Edit at %s", async (status) => {
-    await renderWithStatus(status);
-
-    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
-  });
-
   it("leaves Edit enabled at draft", async () => {
     await renderWithStatus("draft");
 
@@ -117,8 +113,8 @@ describe("editing a row with a review decision on it", () => {
     expect(screen.queryByText(/cannot be edited/)).not.toBeInTheDocument();
   });
 
-  it("offers Withdraw to draft, so the refusal has a way out on screen", async () => {
-    // The hint tells an admin to withdraw; if `published → draft` left the matrix it would describe a missing action.
+  it("offers Back to draft, so the refusal has a way out on screen", async () => {
+    // The hint tells an admin to move it back; if `published → draft` left the matrix it would describe a missing action.
     await renderWithStatus("published");
 
     expect(screen.getByRole("button", { name: /draft/i })).toBeInTheDocument();
@@ -175,7 +171,7 @@ describe("CurriculumScreen messages", () => {
     await renderScreen();
 
     fireEvent.click(screen.getByRole("button", { name: /^Letters/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -189,12 +185,50 @@ describe("CurriculumScreen messages", () => {
     await renderScreen();
 
     fireEvent.click(screen.getByRole("button", { name: /^Letters/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
     await waitFor(() => {
-      expect(banner()).toHaveTextContent("Moved to in review.");
+      expect(banner()).toHaveTextContent("Published.");
     });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("deleting a row", () => {
+  async function confirmDelete() {
+    api.fetchDeleteImpact.mockResolvedValue(
+      ok({ topicCount: 0, lessonCount: 0, childCount: 0 }),
+    );
+    await renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /^Letters/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const confirm = screen.getByRole("button", { name: "Delete for good" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+  }
+
+  it("deletes the selected row, closes its panel and says so", async () => {
+    api.deleteContent.mockResolvedValue(ok({ id: SUBJECT.id }));
+    await confirmDelete();
+
+    await waitFor(() =>
+      expect(banner()).toHaveTextContent("Deleted “Letters”."),
+    );
+    expect(api.deleteContent).toHaveBeenCalledExactlyOnceWith(
+      "subjects",
+      SUBJECT.id,
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("keeps the row selected when the server refuses", async () => {
+    api.deleteContent.mockResolvedValue(fail("The server is busy."));
+    await confirmDelete();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The server is busy.",
+    );
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 });
 
