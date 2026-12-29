@@ -1,8 +1,8 @@
 import {
+  ADMIN_UNAUTHORIZED_RESPONSE,
   errorResponse,
   INTERNAL_RESPONSE,
   jsonResponse,
-  UNAUTHORIZED_RESPONSE,
   VALIDATION_RESPONSE,
 } from "../components.js";
 import type { RouteDoc } from "../route-doc.js";
@@ -18,7 +18,7 @@ export const ADMIN_ROUTES: RouteDoc[] = [
       description: [
         "Returns the signed-in administrator. What the CMS shell calls to decide between the dashboard and the login screen, and what names the admin in the sidebar footer.",
         "",
-        "**A separate principal from a parent, not a parent with extra rights** (spec §4.3). Admins and parents share one better-auth instance and one `user` table — one session store, one cookie, one CORS configuration — so what separates them is a domain row: an `AdminUser` exists for an admin's identity and never for a Google sign-in. That is why a perfectly valid parent session gets a `403` here, and why an admin session gets a `403` from `GET /api/auth/me` in return.",
+        "**A separate principal from a parent, not a parent with extra rights** (spec §4.3). Admins have a better-auth instance and a cookie of their own, so this reads only the admin's: a parent signed in to the same browser gets a `401` here, and an admin gets a `401` from `GET /api/auth/me` in return. The two share one `user` table, so the `AdminUser` row is still checked: it exists for an admin's identity and never for a Google sign-in.",
         "",
         "**Admin sessions last 12 hours from sign-in** — every `/api/admin/*` path, not only this one. The limit counts from the session's creation, so activity does not extend it; past it the session is revoked and the call answers `401`, which is the CMS's cue to show the login screen.",
         "",
@@ -31,9 +31,9 @@ export const ADMIN_ROUTES: RouteDoc[] = [
           "The signed-in administrator's id, name and email.",
           "AdminIdentityResponse",
         ),
-        "401": UNAUTHORIZED_RESPONSE,
+        "401": ADMIN_UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
-          "Authenticated, but no `AdminUser` row claims this identity — every Google-authenticated parent lands here. `403` rather than `404`: the session is real and the caller knows who they are; what they lack is authorisation.",
+          "Authenticated, but no `AdminUser` row claims this identity. `403` rather than `404`: the session is real and the caller knows who they are; what they lack is authorisation.",
           ["FORBIDDEN"],
         ),
         "500": INTERNAL_RESPONSE,
@@ -63,7 +63,7 @@ export const ADMIN_ROUTES: RouteDoc[] = [
           "Platform totals and the two windowed counts, with the instant they were read.",
           "PlatformOverviewResponse",
         ),
-        "401": UNAUTHORIZED_RESPONSE,
+        "401": ADMIN_UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
           "Authenticated, but not an administrator. See `GET /api/admin/me`.",
           ["FORBIDDEN"],
@@ -97,7 +97,7 @@ export const ADMIN_ROUTES: RouteDoc[] = [
           "Every class, Class 1 first, with its subjects in curriculum order.",
           "ClassProgressReportResponse",
         ),
-        "401": UNAUTHORIZED_RESPONSE,
+        "401": ADMIN_UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
           "Authenticated, but not an administrator. See `GET /api/admin/me`.",
           ["FORBIDDEN"],
@@ -153,7 +153,7 @@ export const ADMIN_ROUTES: RouteDoc[] = [
           "AdminParentPageResponse",
         ),
         "400": VALIDATION_RESPONSE,
-        "401": UNAUTHORIZED_RESPONSE,
+        "401": ADMIN_UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
           "Authenticated, but not an administrator. See `GET /api/admin/me`.",
           ["FORBIDDEN"],

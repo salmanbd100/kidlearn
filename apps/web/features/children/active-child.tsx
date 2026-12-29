@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE } from "@kidlearn/i18n";
 import type {
   AvatarCharacterResponse,
   ChildProfileResponse,
+  Locale,
   ParentSummaryResponse,
 } from "@kidlearn/types";
 import {
@@ -67,7 +68,7 @@ const ReadAloudPreviewContext = createContext(false);
 
 /**
  * Marks an admin preview of a child's screen. The lesson preview renders inside the `(student)`
- * layout, so inside `ActiveChildProvider` with no child — without this it would read nothing aloud.
+ * layout, so inside `ActiveChildProvider` with no child, or with a signed-in parent's — neither may decide this.
  */
 export function ReadAloudPreview({ children }: { children: ReactNode }) {
   return (
@@ -90,6 +91,22 @@ export function useReadAloud(): boolean {
   return value.profiles.some((profile) => profile.readAloud);
 }
 
+const PreviewLanguageContext = createContext<
+  (language: Locale | undefined) => void
+>(() => {});
+
+/**
+ * Holds the interface in the language an admin is previewing. It goes through the provider because a parent can be
+ * signed in to the same browser: their active child's language would otherwise fight the preview's.
+ */
+export function usePreviewLanguage(language: Locale | undefined): void {
+  const setPreviewLanguage = useContext(PreviewLanguageContext);
+  useEffect(() => {
+    setPreviewLanguage(language);
+    return () => setPreviewLanguage(undefined);
+  }, [language, setPreviewLanguage]);
+}
+
 export function ActiveChildProvider({ children }: { children: ReactNode }) {
   const { i18n } = useTranslation();
   const [status, setStatus] = useState<ActiveChildStatus>("loading");
@@ -98,6 +115,7 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
   const [avatars, setAvatars] = useState<AvatarCharacterResponse[]>([]);
   const [activeChildId, setActiveChildId] = useState<string | undefined>();
   const [isWakingUp, setIsWakingUp] = useState(false);
+  const [previewLanguage, setPreviewLanguage] = useState<Locale | undefined>();
 
   // Guards against a response from an unmounted provider writing state, and
   // against a slow first load overwriting a faster refresh.
@@ -197,8 +215,8 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
     [profiles, activeChildId],
   );
 
-  /** The child's own language wins over the device cookie. */
-  const language = child?.preferredLanguage;
+  /** The child's own language wins over the device cookie, and an admin's preview over both. */
+  const language = previewLanguage ?? child?.preferredLanguage;
   useEffect(() => {
     if (language !== undefined && i18n.resolvedLanguage !== language) {
       void i18n.changeLanguage(language);
@@ -232,7 +250,9 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
 
   return (
     <ActiveChildContext.Provider value={value}>
-      {children}
+      <PreviewLanguageContext.Provider value={setPreviewLanguage}>
+        {children}
+      </PreviewLanguageContext.Provider>
     </ActiveChildContext.Provider>
   );
 }

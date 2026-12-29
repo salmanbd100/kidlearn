@@ -222,14 +222,14 @@ vi.mock("../../../config/prisma.js", async () => {
 });
 
 const { app } = await import("../../../app.js");
-const { auth } = await import("../../../config/auth.js");
+const { adminAuth } = await import("../../../config/auth.js");
 
 function mockSession(userId: string) {
   // Only the fields the guards read, narrowing the deep better-auth return type.
-  vi.spyOn(auth.api, "getSession").mockResolvedValue({
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue({
     user: { id: userId, email: "someone@example.com", name: "Someone" },
     session: { id: `session_${userId}`, userId, createdAt: new Date() },
-  } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+  } as unknown as Awaited<ReturnType<typeof adminAuth.api.getSession>>);
 }
 
 const localizedName = (name: string) => ({ en: name, bn: `${name} (bn)` });
@@ -314,7 +314,7 @@ describe("the admin guard covers every content path", () => {
   it.each(PROBES)(
     "401 unauthenticated: $method $path",
     async ({ method, path }) => {
-      vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+      vi.spyOn(adminAuth.api, "getSession").mockResolvedValue(null);
 
       const res = await request(app)[method](path).send({});
 

@@ -140,7 +140,7 @@ of file 38's acceptance criteria. Tick them in your sheet.
 
 | Check | How | Expect |
 |---|---|---|
-| Login cookie is strict | 💻 Chrome on `kidlearn.net` signed in → DevTools → **Application → Cookies → `https://api.kidlearn.net`** → the `better-auth…session_token` row | **Secure** ✓, **HttpOnly** ✓, **SameSite `Lax`** — never `None` |
+| Login cookie is strict | 💻 Chrome on `kidlearn.net` signed in → DevTools → **Application → Cookies → `https://api.kidlearn.net`** → the `better-auth…session_token` row (a parent) and the `kidlearn-admin…session_token` row (an admin) | **Secure** ✓, **HttpOnly** ✓, **SameSite `Lax`** — never `None` |
 | Works under Safari's tracking prevention | 📱 iPhone Safari (Settings → Safari → *Prevent Cross-Site Tracking* **on**) → sign in → reload | Still signed in |
 | CORS refuses strangers | 💻 `curl -si -H 'Origin: https://evil.example' https://api.kidlearn.net/health \| grep -i access-control-allow-origin` | **Prints nothing** |
 | Only two doors open | 💻 `brew install nmap` once, then `nmap -Pn 13.234.56.78` (your Elastic IP) | `80/tcp open`, `443/tcp open`, nothing else (22 **closed/filtered**) |

@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SignedIn } from "@/features/site/use-signed-in";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import type { Locale } from "@/shared/lib/locale";
@@ -16,7 +17,7 @@ import { scrollEverythingIntoView } from "@/shared/testing/intersection-observer
 const navigation = vi.hoisted(() => ({ search: "" }));
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 const session = vi.hoisted(() => ({
-  role: "signedOut" as "unknown" | "signedOut" | "parent" | "admin",
+  current: { parent: "signedOut", admin: "signedOut" } as SignedIn,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -24,8 +25,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
-vi.mock("@/features/site/use-signed-in-role", () => ({
-  useSignedInRole: () => session.role,
+vi.mock("@/features/site/use-signed-in", () => ({
+  useSignedIn: () => session.current,
 }));
 
 const { HomeScreen } = await import("./HomeScreen");
@@ -42,7 +43,7 @@ describe("HomeScreen", () => {
   beforeEach(() => {
     resetI18nForTests();
     navigation.search = "";
-    session.role = "signedOut";
+    session.current = { parent: "signedOut", admin: "signedOut" };
     router.replace.mockReset();
   });
 
@@ -114,7 +115,7 @@ describe("HomeScreen", () => {
   });
 
   it("offers a signed-in parent their dashboard instead of sign-in, and keeps the admin sign-in", () => {
-    session.role = "parent";
+    session.current = { parent: "signedIn", admin: "signedOut" };
     renderHome();
 
     expect(
@@ -131,7 +132,7 @@ describe("HomeScreen", () => {
   });
 
   it("offers a signed-in admin the CMS instead of the admin sign-in", () => {
-    session.role = "admin";
+    session.current = { parent: "signedOut", admin: "signedIn" };
     renderHome();
 
     expect(
@@ -140,8 +141,20 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("link", { name: "Admin sign-in" })).toBeNull();
   });
 
+  it("offers both ways back in when a parent and an admin share the browser", () => {
+    session.current = { parent: "signedIn", admin: "signedIn" };
+    renderHome();
+
+    expect(
+      screen.getByRole("link", { name: "Parent dashboard" }),
+    ).toHaveAttribute("href", "/parent");
+    expect(
+      screen.getByRole("link", { name: "Admin dashboard" }),
+    ).toHaveAttribute("href", "/admin/analytics");
+  });
+
   it("keeps the sign-in actions while the session is still unknown", () => {
-    session.role = "unknown";
+    session.current = { parent: "unknown", admin: "unknown" };
     renderHome();
 
     // The profile picker's guard sends a signed-out visitor to sign-in, so this is safe before the probe settles.

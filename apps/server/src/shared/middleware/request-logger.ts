@@ -6,7 +6,7 @@ type SerializedRequest = { url?: string; query?: unknown };
 
 /** Logged by path alone. better-auth carries credentials in query strings (OAuth `code`/`state`, reset tokens); the admin
  * parents search carries a parent's email or a child's name. */
-const REDACTED_PATHS = ["/api/auth", "/api/admin/parents"];
+const REDACTED_PATHS = ["/api/auth", "/api/admin-auth", "/api/admin/parents"];
 
 export function redactSensitiveQuery<T extends SerializedRequest>(req: T): T {
   const { url } = req;

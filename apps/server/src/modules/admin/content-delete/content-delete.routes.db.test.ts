@@ -6,7 +6,7 @@ import {
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../../../app.js";
-import { auth } from "../../../config/auth.js";
+import { adminAuth } from "../../../config/auth.js";
 import { prisma } from "../../../config/prisma.js";
 import { assertContract } from "../../../openapi/assert-contract.js";
 import {
@@ -20,10 +20,10 @@ const BASE = "/api/admin/content";
 
 function signInAs(user: { id: string; email: string }) {
   // Only the fields the guards read, narrowing the deep better-auth return type.
-  vi.spyOn(auth.api, "getSession").mockResolvedValue({
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue({
     user: { ...user, name: "Someone" },
     session: { id: "session", userId: user.id, createdAt: new Date() },
-  } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+  } as unknown as Awaited<ReturnType<typeof adminAuth.api.getSession>>);
 }
 
 beforeEach(async () => {

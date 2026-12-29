@@ -4,7 +4,7 @@ import type { AdminUser } from "@kidlearn/db";
 import { z } from "zod";
 import {
   ADMIN_MIN_PASSWORD_LENGTH,
-  auth,
+  adminAuth,
   revokeAllSessions,
 } from "../config/auth.js";
 import { prisma } from "../config/prisma.js";
@@ -32,7 +32,7 @@ async function assertPasswordSignsIn(
   email: string,
   password: string,
 ): Promise<void> {
-  const ctx = await auth.$context;
+  const ctx = await adminAuth.$context;
   const stored = await ctx.internalAdapter.findUserByEmail(email, {
     includeAccounts: true,
   });
@@ -66,7 +66,7 @@ export async function seedAdmin({
     );
   }
 
-  const ctx = await auth.$context;
+  const ctx = await adminAuth.$context;
   // better-auth lower-cases stored emails; without this a capitalised `ADMIN_EMAIL` creates a second user each run.
   const normalisedEmail = email.toLowerCase();
   const hash = await ctx.password.hash(password);

@@ -1,16 +1,16 @@
 import type { DeletableContentResourceName } from "@kidlearn/types";
 import {
+  ADMIN_UNAUTHORIZED_RESPONSE,
   errorResponse,
   INTERNAL_RESPONSE,
   jsonResponse,
-  UNAUTHORIZED_RESPONSE,
   VALIDATION_RESPONSE,
 } from "../components.js";
 import { pathParam, type RouteDoc } from "../route-doc.js";
 
 const RESPONSES = {
   "400": VALIDATION_RESPONSE,
-  "401": UNAUTHORIZED_RESPONSE,
+  "401": ADMIN_UNAUTHORIZED_RESPONSE,
   "403": errorResponse("Authenticated, but not an administrator.", [
     "FORBIDDEN",
   ]),

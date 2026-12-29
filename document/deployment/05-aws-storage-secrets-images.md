@@ -294,7 +294,7 @@ the way. 💻 on your Mac, with your own email and password in place of the
 examples (keep the leading space):
 
 ```bash
- curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.kidlearn.net/api/auth/sign-in/email \
+ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.kidlearn.net/api/admin-auth/sign-in/email \
   -H 'Origin: https://kidlearn.net' -H 'Content-Type: application/json' \
   -d '{"email":"salman@example.com","password":"Mango-Rickshaw-42"}'
 ```

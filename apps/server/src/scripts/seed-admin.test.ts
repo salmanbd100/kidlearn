@@ -1,6 +1,6 @@
 /**
  * Stubs `config/prisma.js` under the recorded exception in `general.md §5`. Rule 1 (stub state, not answers): the stubbed
- * `upsert` matches on `email`, so "running twice leaves one row" is a row count. better-auth is spied on `auth.$context`
+ * `upsert` matches on `email`, so "running twice leaves one row" is a row count. better-auth is spied on `adminAuth.$context`
  * because the script must write the same three things `sign-up/email` does.
  * Rule 4 — what neither can prove: `AdminUser.email` and `AdminUser.authUserId` are unique in Postgres, asserted against
  * `schema.prisma` at the bottom until a real database replaces it.
@@ -44,9 +44,9 @@ vi.mock("../config/prisma.js", () => ({
   },
 }));
 
-const { auth } = await import("../config/auth.js");
+const { adminAuth } = await import("../config/auth.js");
 const { seedAdmin } = await import("./seed-admin.js");
-const context = await auth.$context;
+const context = await adminAuth.$context;
 
 const identity = {
   users: [] as Array<{ id: string; email: string; name: string }>,

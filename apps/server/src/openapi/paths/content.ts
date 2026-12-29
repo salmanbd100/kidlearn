@@ -203,11 +203,11 @@ export const CONTENT_ROUTES: RouteDoc[] = [
         "",
         "### Administrator preview (`?preview=1`, FR-CMS-04)",
         "",
-        "With `preview=1` **and a session an `AdminUser` row backs**, the `status` and grade filters are skipped, and unpublished activities and quizzes are included rather than omitted — a reviewer looking at a lesson whose activity is still in review needs to see the activity. The quiz is the **whole pool**, not a served mix, and no served set is stored. The response shape is identical, which is the point: the CMS mounts the real student player against it.",
+        "With `preview=1` **and an admin session cookie an `AdminUser` row backs**, the `status` and grade filters are skipped, and unpublished activities and quizzes are included rather than omitted — a reviewer looking at a lesson whose activity is still in review needs to see the activity. The quiz is the **whole pool**, not a served mix, and no served set is stored. The response shape is identical, which is the point: the CMS mounts the real student player against it.",
         "",
         "**The parameter requests the mode; the session grants it.** Sent by a child, a parent, or nobody at all, it is ignored entirely and a draft lesson still answers `404`. Preview also takes `lang`, because there is no child row to read a locale from.",
         "",
-        "Nothing is written in preview. Every endpoint that records progress or an event is behind the parent and active-child guards, which an admin session cannot pass at all.",
+        "Nothing is written in preview. The CMS preview sends no progress or event, and the endpoints that record them read the parent's cookie, never the admin's.",
       ].join("\n"),
       parameters: [
         CONTENT_ID_PARAM("lesson"),

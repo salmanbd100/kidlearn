@@ -1,4 +1,5 @@
 import {
+  ADMIN_SECURITY,
   errorResponse,
   INTERNAL_RESPONSE,
   jsonResponse,
@@ -70,7 +71,7 @@ export const AUTH_ROUTES: RouteDoc[] = [
         ),
         "401": UNAUTHORIZED_RESPONSE,
         "403": errorResponse(
-          "Authenticated, but not through Google — an admin signing in with credentials, for instance. Such a user is not a parent and is refused rather than provisioned a `Parent` row.",
+          "Authenticated, but not through Google — an admin's session token in the parent's cookie, for instance. Such a user is not a parent and is refused rather than provisioned a `Parent` row.",
           ["FORBIDDEN"],
         ),
         "409": errorResponse(
@@ -86,7 +87,7 @@ export const AUTH_ROUTES: RouteDoc[] = [
 export const BETTER_AUTH_ROUTES: RouteDoc[] = [
   {
     method: "post",
-    path: "/api/auth/sign-in/email",
+    path: "/api/admin-auth/sign-in/email",
     operation: {
       operationId: "signInWithEmail",
       tags: ["Admin"],
@@ -94,7 +95,7 @@ export const BETTER_AUTH_ROUTES: RouteDoc[] = [
       description: [
         "Owned by better-auth. The **only** password login in this API, and it exists for administrators (file 31, spec §4.3) — no parent surface offers a password field, and a Google-authenticated parent has no `credential` account for it to match.",
         "",
-        "On success it sets the same session cookie the Google flow sets. What makes the session an *admin* session is not this call but the `AdminUser` row `requireAdmin` looks up; signing in here without one gets a `403` from every `/api/admin/*` path.",
+        "On success it sets the admin's own session cookie, leaving a parent signed in to the same browser as they were. What makes the session an *admin* session is not this call but the `AdminUser` row `requireAdmin` looks up; signing in here without one gets a `403` from every `/api/admin/*` path.",
         "",
         "`401` for both a wrong password and an unknown email, deliberately: distinguishing them would confirm which addresses are administrators.",
       ].join("\n"),
@@ -129,7 +130,7 @@ export const BETTER_AUTH_ROUTES: RouteDoc[] = [
   },
   {
     method: "post",
-    path: "/api/auth/sign-up/email",
+    path: "/api/admin-auth/sign-up/email",
     operation: {
       operationId: "signUpWithEmail",
       tags: ["Admin"],
@@ -137,13 +138,31 @@ export const BETTER_AUTH_ROUTES: RouteDoc[] = [
       description: [
         "Documented so it is on the record as **closed**, not because anything calls it. better-auth is configured with `emailAndPassword.disableSignUp`, so this answers `400 EMAIL_PASSWORD_SIGN_UP_DISABLED` for every request.",
         "",
-        "That is what keeps the shared `user` table safe: nobody can mint an administrator identity over HTTP. Admins exist only because `pnpm --filter server seed:admin` created them, and re-running that seed is how a forgotten password is recovered — there is no self-service reset, so the login page offers neither a signup nor a forgot-password affordance. A signed-in admin can change their own password via better-auth's `POST /api/auth/change-password`; doing so signs out every other session.",
+        "That is what keeps the shared `user` table safe: nobody can mint an administrator identity over HTTP. Admins exist only because `pnpm --filter server seed:admin` created them, and re-running that seed is how a forgotten password is recovered — there is no self-service reset, so the login page offers neither a signup nor a forgot-password affordance. A signed-in admin can change their own password via better-auth's `POST /api/admin-auth/change-password`; doing so signs out every other session.",
       ].join("\n"),
       security: [],
       responses: {
         "400": {
           description:
             "Always. Password sign-up is disabled for every caller, administrator or not.",
+          content: { "application/json": { schema: { type: "object" } } },
+        },
+      },
+    },
+  },
+  {
+    method: "post",
+    path: "/api/admin-auth/sign-out",
+    operation: {
+      operationId: "adminSignOut",
+      tags: ["Admin"],
+      summary: "Admin sign-out (better-auth)",
+      description:
+        "Owned by better-auth. Revokes the admin's session and clears its cookie. A parent signed in to the same browser stays signed in.",
+      security: ADMIN_SECURITY,
+      responses: {
+        "200": {
+          description: "The session was revoked.",
           content: { "application/json": { schema: { type: "object" } } },
         },
       },
@@ -236,7 +255,7 @@ export const BETTER_AUTH_ROUTES: RouteDoc[] = [
       tags: ["Auth"],
       summary: "Sign out (better-auth)",
       description:
-        "Owned by better-auth. Revokes the session and clears the cookie. The active child selection lives on the session row, so it is dropped with it.",
+        "Owned by better-auth. Revokes the parent's session and clears its cookie; an admin signed in to the same browser stays signed in. The active child selection lives on the session row, so it is dropped with it.",
       responses: {
         "200": {
           description: "The session was revoked.",

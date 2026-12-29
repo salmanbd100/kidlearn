@@ -351,6 +351,21 @@ describe("signOut", () => {
     await expect(signOut()).resolves.toBe(true);
   });
 
+  it.each([
+    { args: [], path: "/api/auth/sign-out" },
+    { args: ["/api/admin-auth"] as const, path: "/api/admin-auth/sign-out" },
+  ])("ends one side's session alone, at $path", async ({ args, path }) => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, {}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await signOut(...args);
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
+      new RegExp(`[0-9]${path}$`),
+    );
+  });
+
   it("reports failure on a server error, because the cookie is still live", async () => {
     stubFetch(jsonResponse(500, {}));
 

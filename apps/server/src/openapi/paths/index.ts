@@ -1,3 +1,4 @@
+import { ADMIN_SECURITY } from "../components.js";
 import type { RouteDoc } from "../route-doc.js";
 import { ADMIN_ROUTES } from "./admin.js";
 import { ADMIN_CONTENT_ROUTES } from "./admin-content.js";
@@ -16,6 +17,18 @@ import { PARENT_ROUTES } from "./parent.js";
 import { PROGRESS_ROUTES } from "./progress.js";
 import { STORIES_ROUTES } from "./stories.js";
 
+/** Every route behind `requireAdmin`. Applied here so a new one cannot be documented with the parent's cookie by omission. */
+const ADMIN_GUARDED_ROUTES: RouteDoc[] = [
+  ...ADMIN_ROUTES,
+  ...ADMIN_CONTENT_ROUTES,
+  ...ADMIN_EDITOR_ROUTES,
+  ...ADMIN_CONTENT_DELETE_ROUTES,
+  ...ADMIN_MEDIA_ROUTES,
+].map((route) => ({
+  ...route,
+  operation: { ...route.operation, security: ADMIN_SECURITY },
+}));
+
 export const ROUTE_DOCS: RouteDoc[] = [
   ...HEALTH_ROUTES,
   ...AUTH_ROUTES,
@@ -28,11 +41,7 @@ export const ROUTE_DOCS: RouteDoc[] = [
   ...EVENTS_ROUTES,
   ...ME_ROUTES,
   ...JOBS_ROUTES,
-  ...ADMIN_ROUTES,
-  ...ADMIN_CONTENT_ROUTES,
-  ...ADMIN_EDITOR_ROUTES,
-  ...ADMIN_CONTENT_DELETE_ROUTES,
-  ...ADMIN_MEDIA_ROUTES,
+  ...ADMIN_GUARDED_ROUTES,
 ];
 
 export const EXTERNAL_ROUTE_DOCS: RouteDoc[] = [...BETTER_AUTH_ROUTES];

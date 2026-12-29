@@ -282,16 +282,18 @@ describe("POST /api/admin/jobs/weekly-reports — the secret", () => {
   });
 
   it("does not accept a session cookie in place of the secret", async () => {
-    const { auth } = await import("../../config/auth.js");
-    // Narrowed: `getSession` returns a deep better-auth type; only the fields the middleware reads are supplied.
-    vi.spyOn(auth.api, "getSession").mockResolvedValue({
-      user: { id: "user_1", email: "parent@example.com" },
-      session: { id: "session_1", userId: "user_1" },
-    } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+    const { adminAuth, auth } = await import("../../config/auth.js");
+    for (const instance of [adminAuth, auth]) {
+      // Narrowed: `getSession` returns a deep better-auth type; only the fields the middleware reads are supplied.
+      vi.spyOn(instance.api, "getSession").mockResolvedValue({
+        user: { id: "user_1", email: "someone@example.com" },
+        session: { id: "session_1", userId: "user_1" },
+      } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+    }
 
     const res = await request(app).post(PATH);
 
-    // A signed-in parent is not an authorised scheduler; the credentials are separate schemes.
+    // Nobody signed in, parent or admin, is an authorised scheduler; the credentials are separate schemes.
     expect(res.status).toBe(401);
   });
 });

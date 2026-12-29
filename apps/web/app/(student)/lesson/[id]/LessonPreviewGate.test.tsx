@@ -8,6 +8,14 @@ const LESSON_ID = "33333333-3333-4333-8333-333333333333";
 const admin = vi.hoisted(() => ({ fetchAdminMe: vi.fn() }));
 vi.mock("@/features/admin/api/admin-api", () => admin);
 
+const parentApi = vi.hoisted(() => ({
+  fetchAuthMe: vi.fn(),
+  listChildren: vi.fn(),
+  listAvatars: vi.fn(),
+  activateChild: vi.fn(),
+}));
+vi.mock("@/features/parent/parent-api", () => parentApi);
+
 const player = vi.hoisted(() => ({ render: vi.fn() }));
 vi.mock("@/features/lesson/LessonPlayer", () => ({
   LessonPlayer: (props: Record<string, unknown>) => {
@@ -32,14 +40,20 @@ vi.mock("../../StudentGuard", async () => {
 });
 
 const { LessonPreviewGate } = await import("./LessonPreviewGate");
+const { ActiveChildProvider } = await import(
+  "@/features/children/active-child"
+);
 
 function renderGate(previewLanguage: "en" | "bn" = "en") {
   return render(
     <Providers locale="en">
-      <LessonPreviewGate
-        lessonId={LESSON_ID}
-        previewLanguage={previewLanguage}
-      />
+      {/* As in the `(student)` layout. */}
+      <ActiveChildProvider>
+        <LessonPreviewGate
+          lessonId={LESSON_ID}
+          previewLanguage={previewLanguage}
+        />
+      </ActiveChildProvider>
     </Providers>,
   );
 }
@@ -47,6 +61,13 @@ function renderGate(previewLanguage: "en" | "bn" = "en") {
 beforeEach(() => {
   vi.clearAllMocks();
   resetI18nForTests();
+  const signedOut = {
+    ok: false,
+    error: { code: "UNAUTHORIZED", message: "no session", status: 401 },
+  };
+  parentApi.fetchAuthMe.mockResolvedValue(signedOut);
+  parentApi.listChildren.mockResolvedValue(signedOut);
+  parentApi.listAvatars.mockResolvedValue(signedOut);
 });
 
 describe("LessonPreviewGate", () => {
@@ -71,12 +92,38 @@ describe("LessonPreviewGate", () => {
     await waitFor(() => expect(document.documentElement.lang).toBe("bn"));
   });
 
+  it("keeps the previewed language when a parent is signed in too, with a child who uses the other one", async () => {
+    admin.fetchAdminMe.mockResolvedValue({ ok: true, data: { role: "admin" } });
+    parentApi.fetchAuthMe.mockResolvedValue({
+      ok: true,
+      data: { parent: { id: "parent_1" }, activeChildProfileId: "child_1" },
+    });
+    parentApi.listChildren.mockResolvedValue({
+      ok: true,
+      data: [{ id: "child_1", preferredLanguage: "bn", readAloud: false }],
+    });
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => {
+      seen.push(document.documentElement.lang);
+    });
+    observer.observe(document.documentElement, { attributeFilter: ["lang"] });
+
+    renderGate("en");
+    await waitFor(() => expect(player.render).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    observer.disconnect();
+
+    // Both sides correcting each other would switch the interface back and forth without end.
+    expect(document.documentElement.lang).toBe("en");
+    expect(seen.length).toBeLessThan(3);
+  });
+
   it("gives a parent the ordinary recorded player, not the preview", async () => {
-    // `/api/admin/me` answers 403 for a signed-in parent: `?preview=1` was a parental-controls
+    // A signed-in parent is nobody to `/api/admin/me`: `?preview=1` was a parental-controls
     // bypass when the flag came from the URL.
     admin.fetchAdminMe.mockResolvedValue({
       ok: false,
-      error: { code: "FORBIDDEN", message: "Not an admin" },
+      error: { code: "UNAUTHORIZED", message: "Not an admin" },
     });
 
     renderGate();

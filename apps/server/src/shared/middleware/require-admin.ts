@@ -1,7 +1,7 @@
 import type { AdminUser } from "@kidlearn/db";
 import { fromNodeHeaders } from "better-auth/node";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { ADMIN_SESSION_MAX_AGE_MS, auth } from "../../config/auth.js";
+import { ADMIN_SESSION_MAX_AGE_MS, adminAuth } from "../../config/auth.js";
 import { prisma } from "../../config/prisma.js";
 import { ApiError } from "../errors/errors.js";
 
@@ -33,7 +33,7 @@ export const requireAdmin: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
-    const authenticated = await auth.api.getSession({
+    const authenticated = await adminAuth.api.getSession({
       headers: fromNodeHeaders(req.headers),
     });
     if (!authenticated) {

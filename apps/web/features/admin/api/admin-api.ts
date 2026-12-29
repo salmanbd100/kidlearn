@@ -8,12 +8,16 @@ import { listQuery } from "@/features/admin/shell/admin-url";
 import {
   type ApiFetchInit,
   type ApiResult,
+  type AuthBasePath,
   apiBaseUrl,
   apiFetch,
   signOut,
 } from "@/shared/api/api-client";
 
-/** Who am I. `403` here means a signed-in *parent*, not a broken session. */
+/** The admin's own better-auth, apart from the parent's: see `apps/server/src/config/auth.ts`. */
+const ADMIN_AUTH_PATH = "/api/admin-auth" satisfies AuthBasePath;
+
+/** Who am I. A parent signed in to the same browser does not count: theirs is another cookie, so this is a `401`. */
 export function fetchAdminMe(
   init: ApiFetchInit = {},
 ): Promise<ApiResult<AdminIdentity>> {
@@ -44,16 +48,19 @@ export async function adminSignIn(
   password: string,
 ): Promise<{ ok: boolean }> {
   try {
-    const response = await fetch(`${apiBaseUrl()}/api/auth/sign-in/email`, {
-      method: "POST",
-      // better-auth sets the session cookie on the API origin, as in the parent flow.
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
+    const response = await fetch(
+      `${apiBaseUrl()}${ADMIN_AUTH_PATH}/sign-in/email`,
+      {
+        method: "POST",
+        // better-auth sets the session cookie on the API origin, as in the parent flow.
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ email, password }),
       },
-      body: JSON.stringify({ email, password }),
-    });
+    );
     return { ok: response.ok };
   } catch {
     // Never reached the server; the caller shows the same line either way.
@@ -61,4 +68,6 @@ export async function adminSignIn(
   }
 }
 
-export const adminSignOut = signOut;
+export function adminSignOut(): Promise<boolean> {
+  return signOut(ADMIN_AUTH_PATH);
+}

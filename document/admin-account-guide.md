@@ -132,6 +132,8 @@ which has the full block.
 
 An admin session lasts **12 hours** from sign-in and is not extended by activity.
 
+The admin and a parent can be signed in to the same browser at once, and signing out of one leaves the other signed in.
+
 ---
 
 ## 4. Using the CMS
@@ -184,7 +186,7 @@ for **every** failure. Find the real reason first: 💻 test the account directl
 (keep the leading space; replace email and password):
 
 ```bash
- curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.kidlearn.net/api/auth/sign-in/email \
+ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://api.kidlearn.net/api/admin-auth/sign-in/email \
   -H 'Origin: https://kidlearn.net' -H 'Content-Type: application/json' \
   -d '{"email":"salman.admin@example.com","password":"plum-ferry-orbit-2026"}'
 ```

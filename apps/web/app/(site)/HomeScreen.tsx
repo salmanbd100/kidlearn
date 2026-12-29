@@ -26,7 +26,7 @@ import { PlayGallery } from "@/features/site/home/PlayGallery";
 import { Reveal } from "@/features/site/home/Reveal";
 import { SITE_ROUTES } from "@/features/site/site-routes";
 import { useIsMotionReducedAfterHydration } from "@/features/site/use-is-motion-reduced-after-hydration";
-import { useSignedInRole } from "@/features/site/use-signed-in-role";
+import { useSignedIn } from "@/features/site/use-signed-in";
 import { useSiteTranslation } from "@/features/site/use-site-translation";
 import { STUDENT_ROUTES } from "@/features/student/student-routes";
 
@@ -47,7 +47,8 @@ const DIFFERENCES = [
 export function HomeScreen() {
   const { t } = useSiteTranslation();
   const isMotionReduced = useIsMotionReducedAfterHydration();
-  const role = useSignedInRole();
+  const { parent, admin } = useSignedIn();
+  const isAdmin = admin === "signedIn";
 
   return (
     <div className="flex flex-col gap-16 md:gap-24">
@@ -78,7 +79,7 @@ export function HomeScreen() {
           <div className="flex flex-col gap-4 sm:flex-row">
             <Button asChild size="kidPrimary">
               {/* The portal needs a parent's session: signed out, ask for it here rather than on the bare page. */}
-              {role === "signedOut" ? (
+              {parent === "signedOut" ? (
                 <Link href={PARENT_ROUTES.login} replace scroll={false}>
                   {t("home.startLearning")}
                 </Link>
@@ -88,7 +89,7 @@ export function HomeScreen() {
                 </Link>
               )}
             </Button>
-            {role === "parent" ? (
+            {parent === "signedIn" ? (
               <Button asChild size="kid" variant="outline">
                 <Link href={PARENT_ROUTES.dashboard}>
                   {t("home.parentDashboard")}
@@ -103,20 +104,16 @@ export function HomeScreen() {
             )}
           </div>
           {/* Deliberately quiet: the two actions above are the front door, this one is staff-only.
-              A signed-in admin gets it as the way back in; a signed-in parent is signed out on the way. */}
+              A signed-in admin gets it as the way back in, whether or not a parent is signed in too. */}
           <Link
-            href={
-              role === "admin" ? ADMIN_ROUTES.analytics : ADMIN_ROUTES.login
-            }
+            href={isAdmin ? ADMIN_ROUTES.analytics : ADMIN_ROUTES.login}
             // The dialog opens over this page: keep the scroll, and replace rather than push so Back after
             // closing it leaves the homepage. The CMS is a new page, with its own entry and scroll.
-            replace={role !== "admin"}
-            scroll={role === "admin"}
+            replace={!isAdmin}
+            scroll={isAdmin}
             className="focus-ring -mt-4 inline-flex min-h-11 w-fit items-center rounded-sm text-lg text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            {role === "admin"
-              ? t("home.adminDashboard")
-              : t("home.adminSignIn")}
+            {isAdmin ? t("home.adminDashboard") : t("home.adminSignIn")}
           </Link>
         </div>
         <HeroScene className="mx-auto max-w-sm md:max-w-none" />
@@ -212,7 +209,7 @@ export function HomeScreen() {
       {/* Read the query string, so they suspend rather than forcing the page to client-render. */}
       <Suspense fallback={null}>
         <ParentSignInDialog />
-        <AdminSignInDialog isParentSignedIn={role === "parent"} />
+        <AdminSignInDialog />
       </Suspense>
     </div>
   );

@@ -47,7 +47,7 @@ vi.mock("../../config/prisma.js", () => ({
 }));
 
 const { app } = await import("../../app.js");
-const { auth } = await import("../../config/auth.js");
+const { adminAuth, auth } = await import("../../config/auth.js");
 
 const ADMIN_ROW = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -167,32 +167,42 @@ function findFirstAgainstTheDraft(args: {
 }
 
 // An admin session as the database describes one: an `AdminUser` row, no `Parent`
-// row and no Google account, so every parent route answers `403` for an admin.
+// row and no Google account. No parent is signed in, so every parent route answers `401`.
 function signInAsAdmin(createdAt = new Date()) {
-  mockSession(ADMIN_USER_ID, createdAt);
+  mockSessions({ admin: createdAt });
   db.adminFindUnique.mockResolvedValue(ADMIN_ROW);
   db.parentFindUnique.mockResolvedValue(null);
   db.accountFindFirst.mockResolvedValue(null);
 }
 
 function signInAsParent() {
-  mockSession(PARENT_USER_ID);
+  mockSessions({ parent: new Date() });
   db.adminFindUnique.mockResolvedValue(null);
   db.parentFindUnique.mockResolvedValue(PARENT);
   db.childFindFirst.mockResolvedValue(CHILD);
 }
 
-function mockSession(userId: string, createdAt = new Date()) {
+/** Each side reads its own cookie, so the browser holds an admin session, a parent session, both or neither. */
+function mockSessions(sessions: { admin?: Date; parent?: Date }) {
   // Only the fields the guards read are supplied; narrows the deep better-auth return type.
-  vi.spyOn(auth.api, "getSession").mockResolvedValue({
-    user: { id: userId, email: "someone@example.com", name: "Someone" },
-    session: {
-      id: `session_${userId}`,
-      userId,
-      activeChildProfileId: CHILD.id,
-      createdAt,
-    },
-  } as unknown as Awaited<ReturnType<typeof auth.api.getSession>>);
+  const sessionFor = (userId: string, createdAt: Date | undefined) =>
+    (createdAt === undefined
+      ? null
+      : {
+          user: { id: userId, email: "someone@example.com", name: "Someone" },
+          session: {
+            id: `session_${userId}`,
+            userId,
+            activeChildProfileId: CHILD.id,
+            createdAt,
+          },
+        }) as unknown as Awaited<ReturnType<typeof auth.api.getSession>>;
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue(
+    sessionFor(ADMIN_USER_ID, sessions.admin),
+  );
+  vi.spyOn(auth.api, "getSession").mockResolvedValue(
+    sessionFor(PARENT_USER_ID, sessions.parent),
+  );
 }
 
 function lastWhere(): Record<string, unknown> {
@@ -303,8 +313,8 @@ describe("the preview bypass matrix", () => {
       `/api/content/lessons/${LESSON_ID}?preview=1`,
     );
 
-    // Falls through to the student route, which an admin cannot pass.
-    expect(res.status).toBe(403);
+    // Falls through to the student route, which wants a parent's session.
+    expect(res.status).toBe(401);
     expect(db.lessonFindFirst).not.toHaveBeenCalled();
   });
 
@@ -318,7 +328,7 @@ describe("the preview bypass matrix", () => {
   });
 
   it("401s when nobody is signed in, parameter or not", async () => {
-    vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+    mockSessions({});
 
     const res = await request(app).get(
       `/api/content/lessons/${LESSON_ID}?preview=1`,
@@ -329,21 +339,37 @@ describe("the preview bypass matrix", () => {
   });
 
   it("gives an admin nothing without the parameter", async () => {
-    // An admin is not a parent: `requireParent` refuses to provision a `Parent` for
-    // an account with no Google sign-in, so the student path answers `403`.
+    // The student path reads the parent's cookie, which an admin does not have.
     signInAsAdmin();
 
     const res = await request(app).get(`/api/content/lessons/${LESSON_ID}`);
 
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
     expect(db.lessonFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("with both signed in, previews only when asked and otherwise serves the child", async () => {
+    signInAsParent();
+    db.adminFindUnique.mockResolvedValue(ADMIN_ROW);
+    mockSessions({ admin: new Date(), parent: new Date() });
+
+    const preview = await request(app).get(
+      `/api/content/lessons/${LESSON_ID}?preview=1`,
+    );
+    expect(preview.status).toBe(200);
+
+    const ordinary = await request(app).get(
+      `/api/content/lessons/${LESSON_ID}`,
+    );
+    expect(ordinary.status).toBe(404);
+    expect(lastWhere()).toMatchObject({ status: "published" });
   });
 });
 
 describe("what the interception does not touch", () => {
   it("leaves every other content path to the ordinary guards", async () => {
     // `preview=1` off the lesson-detail path must not be intercepted, or the middleware is a second undocumented read surface.
-    vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
+    mockSessions({});
 
     const res = await request(app).get("/api/content/home?preview=1");
 
@@ -357,8 +383,8 @@ describe("what the interception does not touch", () => {
       "/api/content/lessons/not-a-uuid?preview=1",
     );
 
-    // Falls through, so an admin meets `requireParent`'s `403`, not a `400` about their typo.
-    expect(res.status).toBe(403);
+    // Falls through, so an admin meets `requireParent`'s `401`, not a `400` about their typo.
+    expect(res.status).toBe(401);
     expect(db.lessonFindFirst).not.toHaveBeenCalled();
   });
 
@@ -370,6 +396,6 @@ describe("what the interception does not touch", () => {
       .send({ step: "intro", completed: false });
 
     // Not a `200`: the progress surface is behind the parent guards. Nothing was written.
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 });

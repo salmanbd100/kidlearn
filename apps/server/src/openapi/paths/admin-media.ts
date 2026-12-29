@@ -6,11 +6,11 @@ import {
   type Locale,
 } from "@kidlearn/types";
 import {
+  ADMIN_UNAUTHORIZED_RESPONSE,
   errorResponse,
   INTERNAL_RESPONSE,
   jsonRequestBody,
   jsonResponse,
-  UNAUTHORIZED_RESPONSE,
   VALIDATION_RESPONSE,
 } from "../components.js";
 import type { RouteDoc } from "../route-doc.js";
@@ -37,7 +37,7 @@ const ADMIN_FORBIDDEN_RESPONSE = errorResponse(
 );
 
 const GUARD_RESPONSES = {
-  "401": UNAUTHORIZED_RESPONSE,
+  "401": ADMIN_UNAUTHORIZED_RESPONSE,
   "403": ADMIN_FORBIDDEN_RESPONSE,
   "500": INTERNAL_RESPONSE,
 };

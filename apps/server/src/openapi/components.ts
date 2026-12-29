@@ -375,7 +375,14 @@ export const SECURITY_SCHEMES = {
     in: "cookie",
     name: "better-auth.session_token",
     description:
-      "better-auth session cookie, set by the Google OAuth callback and sent automatically by the browser. Because this page is served from the same origin as the API, signing in at `/api/auth/google` is enough to make **Send** work on every authenticated operation below — leave the value box empty, there is no token to paste. Named `__Secure-better-auth.session_token` in production.\n\nThe generated code samples show this as a `Set-Cookie` request header, which is the one thing they get wrong: script cannot set that header, and nothing needs to — the browser attaches the cookie itself on a same-origin request.",
+      "The parent's better-auth session cookie, set by the Google OAuth callback and sent automatically by the browser. Because this page is served from the same origin as the API, signing in at `/api/auth/google` is enough to make **Send** work on every operation that takes this cookie — leave the value box empty, there is no token to paste. Named `__Secure-better-auth.session_token` in production.\n\nThe generated code samples show this as a `Set-Cookie` request header, which is the one thing they get wrong: script cannot set that header, and nothing needs to — the browser attaches the cookie itself on a same-origin request.",
+  },
+  adminSessionCookie: {
+    type: "apiKey",
+    in: "cookie",
+    name: "kidlearn-admin.session_token",
+    description:
+      "The administrator's session cookie, set by `POST /api/admin-auth/sign-in/email`. A cookie of its own, so an administrator and a parent can be signed in to the same browser at once. Sent automatically here too, once you are signed in to the CMS. Named `__Secure-kidlearn-admin.session_token` in production.",
   },
   cronSecret: {
     type: "http",
@@ -385,8 +392,10 @@ export const SECURITY_SCHEMES = {
   },
 } as const;
 
-/** Applied to every operation; public ones override it with `security: []`. */
+/** Applied to every operation; public ones override it with `security: []`, admin ones with `ADMIN_SECURITY`. */
 export const DEFAULT_SECURITY = [{ sessionCookie: [] }];
+
+export const ADMIN_SECURITY = [{ adminSessionCookie: [] }];
 
 export const TAGS = [
   {
@@ -452,7 +461,7 @@ export const TAGS = [
   {
     name: "Admin",
     description:
-      "The administrator surface (spec §4.3, FR-CMS-01). A **separate principal** from a parent, not a parent with extra rights: an admin has no children and no consent record.\n\nAdmins and parents share one better-auth instance and one `user` table — one session store, one cookie, one CORS configuration — so what separates them is a domain row rather than infrastructure: an `AdminUser` exists for an admin's identity and never for a Google sign-in, and `Parent` provisioning requires a Google account. Each side's guard therefore rejects the other's session with a `403`, in both directions.\n\nThere is **no self-service signup**. `POST /api/auth/sign-up/email` is disabled for everybody, so the only way an admin exists is `pnpm --filter server seed:admin`, and re-running that seed is how a forgotten password is recovered — there is no self-service reset flow. A signed-in admin can change their own password through better-auth's `POST /api/auth/change-password`, undocumented here because `apps/web` does not call it. better-auth applies its own in-memory rate limit to the login route in production; it is per-process and resets on restart, and a dedicated per-IP limiter is proposed as file 41.\n\nAnalytics here is totals only (FR-CMS-07) — platform-wide, or per class and subject. The one path that names a family is `GET /api/admin/parents` (FR-CMS-08), and it withholds a child until their parent has accepted the consent text that says administrators can see them (NFR-SAFE-02).",
+      "The administrator surface (spec §4.3, FR-CMS-01). A **separate principal** from a parent, not a parent with extra rights: an admin has no children and no consent record.\n\nAdmins sign in through a better-auth instance of their own, at `/api/admin-auth`, with its own cookie, so an admin and a parent can be signed in to one browser at once. Both instances share one `user` and one `session` table, so what tells the two apart is still a domain row: an `AdminUser` exists for an admin's identity and never for a Google sign-in, and `Parent` provisioning requires a Google account. Each side's guard reads only its own cookie, and answers `403` to the other's session if its token is put there.\n\nThere is **no self-service signup**. `POST /api/admin-auth/sign-up/email` is disabled for everybody, so the only way an admin exists is `pnpm --filter server seed:admin`, and re-running that seed is how a forgotten password is recovered — there is no self-service reset flow. A signed-in admin can change their own password through better-auth's `POST /api/admin-auth/change-password`, undocumented here because `apps/web` does not call it. better-auth applies its own in-memory rate limit to the login route in production; it is per-process and resets on restart, and a dedicated per-IP limiter is proposed as file 41.\n\nAnalytics here is totals only (FR-CMS-07) — platform-wide, or per class and subject. The one path that names a family is `GET /api/admin/parents` (FR-CMS-08), and it withholds a child until their parent has accepted the consent text that says administrators can see them (NFR-SAFE-02).",
   },
   {
     name: "Admin CMS: Curriculum",
@@ -555,6 +564,11 @@ export function jsonRequestBody(
 
 export const UNAUTHORIZED_RESPONSE = errorResponse(
   "No valid session cookie. Sign in at `GET /api/auth/google` first.",
+  ["UNAUTHORIZED"],
+);
+
+export const ADMIN_UNAUTHORIZED_RESPONSE = errorResponse(
+  "No valid admin session cookie, or one signed in over 12 hours ago. Sign in at `POST /api/admin-auth/sign-in/email` first; a parent's session does not count.",
   ["UNAUTHORIZED"],
 );
 

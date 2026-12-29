@@ -1,7 +1,11 @@
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../../app.js";
-import { ADMIN_SESSION_MAX_AGE_MS, auth } from "../../config/auth.js";
+import {
+  ADMIN_SESSION_MAX_AGE_MS,
+  adminAuth,
+  auth,
+} from "../../config/auth.js";
 import { prisma } from "../../config/prisma.js";
 import { seedAdmin } from "../../scripts/seed-admin.js";
 import request from "../testing/request.js";
@@ -32,7 +36,7 @@ function signedInAs(
   user: AuthSession["user"],
   session: AuthSession["session"],
 ) {
-  vi.spyOn(auth.api, "getSession").mockResolvedValue({ user, session });
+  vi.spyOn(adminAuth.api, "getSession").mockResolvedValue({ user, session });
 }
 
 afterEach(() => {
@@ -70,7 +74,7 @@ describe("requireAdmin against Postgres", () => {
       password: "a-long-enough-admin-password",
       name: "Reviewer",
     });
-    const ctx = await auth.$context;
+    const ctx = await adminAuth.$context;
     const userId = admin.authUserId ?? "";
     const user = await ctx.internalAdapter.findUserById(userId);
     const session = await ctx.internalAdapter.createSession(userId);
@@ -126,20 +130,32 @@ describe("the admin session cap on the row itself", () => {
   }
 
   it("creates an admin session that expires 12 hours after it was made", async () => {
+    const ctx = await adminAuth.$context;
+    const created = await ctx.internalAdapter.createSession(
+      await seededAdminUserId(),
+    );
+
+    const row = await storedSession(created.token);
+    // On the row, so better-auth's own endpoints refuse it too — not only `requireAdmin`.
+    expect(row.expiresAt.getTime() - row.createdAt.getTime()).toBe(
+      ADMIN_SESSION_MAX_AGE_MS,
+    );
+  });
+
+  it("caps an admin's session on the parent instance too, where one from before the split can still turn up", async () => {
     const ctx = await auth.$context;
     const created = await ctx.internalAdapter.createSession(
       await seededAdminUserId(),
     );
 
     const row = await storedSession(created.token);
-    // On the row, so better-auth's own `/api/auth/*` endpoints refuse it too — not only `requireAdmin`.
     expect(row.expiresAt.getTime() - row.createdAt.getTime()).toBe(
       ADMIN_SESSION_MAX_AGE_MS,
     );
   });
 
   it("pulls a sliding refresh back to the cap", async () => {
-    const ctx = await auth.$context;
+    const ctx = await adminAuth.$context;
     const created = await ctx.internalAdapter.createSession(
       await seededAdminUserId(),
     );
