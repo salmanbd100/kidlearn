@@ -176,7 +176,8 @@ files, and `apps/server/src/scripts/content/` moves it. `content:load` validates
 `CLASS_RULES`, and only ever writes drafts to a localhost database. `content:push` compares the local database with
 production and writes the difference in one transaction. It matches worlds, subjects and topics by slug and everything
 else by id, archives but never deletes a lesson or story, and never touches a child's progress. A new content column or
-model must be added to `content-snapshot.ts` and `push-apply.ts`, or the push silently leaves it behind. Nothing a child
+model must be added to `content-snapshot.ts` and `push-apply.ts`; `push-content.db.test.ts` fails on one that does not
+reach production. Nothing a child
 sees is generated live (FR-AI-16).
 
 ## Code style
