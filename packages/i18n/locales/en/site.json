@@ -200,8 +200,8 @@
     },
     "language": {
       "title": "Language",
-      "p1": "KidLearn works in English and Bangla. To switch the language of your own screens, use the button at the top of the parent area. Your choice is remembered on that device.",
-      "p2": "Each child also has their own language, set on their profile. On the child's screens, the child's language wins, so one child can learn in Bangla while a brother or sister learns in English on the same tablet."
+      "p1": "KidLearn works in English and Bangla. To switch the language, use the button at the top of the parent area. It changes your own screens and all your children's screens.",
+      "p2": "To give one child a different language, change it on their profile afterwards. That way one child can learn in Bangla while a brother or sister learns in English on the same tablet."
     },
     "safety": {
       "title": "Safety and privacy",

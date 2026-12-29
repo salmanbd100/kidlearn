@@ -15,9 +15,10 @@ import { cva } from "class-variance-authority";
 import { ChevronDown, Gamepad2, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParentSession } from "@/app/(parent)/context/parent-session";
+import { updateChild } from "@/features/parent/parent-api";
 import {
   isOnboardingPath,
   PARENT_ROUTES,
@@ -28,6 +29,7 @@ import { signOut } from "@/shared/api/api-client";
 import { LanguageSwitch } from "@/shared/components/LanguageSwitch";
 import { Logo } from "@/shared/components/Logo";
 import { ParentAvatar } from "@/shared/components/ParentAvatar";
+import type { Locale } from "@/shared/lib/locale";
 
 const NAV_ITEMS = [
   { href: PARENT_ROUTES.dashboard, labelKey: "nav.dashboard" },
@@ -51,8 +53,10 @@ export function ParentTopBar() {
   const { t } = useTranslation(PARENT_NAMESPACE);
   const pathname = usePathname();
   const router = useRouter();
-  const { status, parent } = useParentSession();
+  const { status, parent, children, refresh } = useParentSession();
   const [hasSignOutFailed, setHasSignOutFailed] = useState(false);
+  const [hasLanguageFailed, setHasLanguageFailed] = useState(false);
+  const languageSaves = useRef<Promise<void>>(Promise.resolve());
 
   // Onboarding stays bare: nothing to navigate to, and sign-out mid-consent is a dead end.
   if (
@@ -76,6 +80,24 @@ export function ParentTopBar() {
     // No `refresh()` first: clearing the session here would let `ParentGuard` race this navigation to
     // the sign-in dialog. Leaving the group unmounts the provider, so nothing keeps the stale parent.
     router.replace(SITE_ROUTES.home);
+  };
+
+  const saveChildrenLanguage = async (preferredLanguage: Locale) => {
+    const results = await Promise.all(
+      (children ?? []).map((child) =>
+        updateChild(child.id, { preferredLanguage }),
+      ),
+    );
+    setHasLanguageFailed(results.some((result) => !result.ok));
+    await refresh();
+  };
+
+  // The child's screens follow the profile, not this device's cookie, so the switch has to reach the profiles.
+  // Queued: two quick switches sent side by side could be stored in the wrong order.
+  const handleLanguageSwitch = (locale: Locale) => {
+    languageSaves.current = languageSaves.current.then(() =>
+      saveChildrenLanguage(locale),
+    );
   };
 
   return (
@@ -110,6 +132,12 @@ export function ParentTopBar() {
         </p>
       ) : null}
 
+      {hasLanguageFailed ? (
+        <p role="alert" className="order-last w-full text-destructive text-sm">
+          {t("nav.languageFailed")}
+        </p>
+      ) : null}
+
       {/* On the bar, not in the account menu: two taps deep behind an avatar, nobody found it. The kid theme
           sets it apart from the parent controls, and on a phone it takes a row of its own to keep its label. */}
       <ThemeScope
@@ -125,7 +153,7 @@ export function ParentTopBar() {
       </ThemeScope>
 
       <div className="ml-auto flex items-center gap-2 sm:ml-0">
-        <LanguageSwitch size="default" />
+        <LanguageSwitch size="default" onSwitch={handleLanguageSwitch} />
 
         <DropdownMenu>
           <DropdownMenuTrigger

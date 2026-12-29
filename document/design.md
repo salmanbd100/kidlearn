@@ -313,7 +313,8 @@ carries meaning alone.
   `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
   story reader, whose own exit control occupies that corner.
 - Parent dashboard uses a **persistent top bar**: wordmark, section links, a *Back to kid mode*
-  button, language switch, and an account menu (identity, settings, sign out). The kid-mode button is the
+  button, language switch (it also sets every child's language; a profile edit can then differ), and an
+  account menu (identity, settings, sign out). The kid-mode button is the
   one kid-themed control on the surface (`ThemeScope theme="kid"`, sunshine pill) so it never blends into
   the parent controls; it always shows its label, on a full-width row of its own below `sm`. Section links
   take a full-width last row below `lg` and sit inline from `lg` up. Data tables collapse to stacked cards on small screens.

@@ -1,6 +1,6 @@
 "use client";
 
-import { PARENT_NAMESPACE } from "@kidlearn/i18n";
+import { PARENT_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { ChildProfileCreate, ChildProfileResponse } from "@kidlearn/types";
 import {
   ChildProfileCreateSchema,
@@ -43,11 +43,10 @@ type FormValues = {
   avatarCharacterId: string;
 };
 
-const EMPTY_VALUES: FormValues = {
+const EMPTY_VALUES: Omit<FormValues, "preferredLanguage"> = {
   firstName: "",
   age: MIN_CHILD_AGE,
   gradeLevel: "CLASS_1",
-  preferredLanguage: "en",
   readAloud: defaultReadAloud("CLASS_1"),
   avatarCharacterId: "",
 };
@@ -71,7 +70,7 @@ export function ChildProfileForm({
   submitLabel,
   cancelHref,
 }: ChildProfileFormProps) {
-  const { t } = useTranslation(PARENT_NAMESPACE);
+  const { t, i18n } = useTranslation(PARENT_NAMESPACE);
   const fieldId = useId();
 
   const [values, setValues] = useState<FormValues>(() =>
@@ -84,7 +83,10 @@ export function ChildProfileForm({
           readAloud: initial.readAloud,
           avatarCharacterId: initial.avatarCharacterId ?? "",
         }
-      : EMPTY_VALUES,
+      : {
+          ...EMPTY_VALUES,
+          preferredLanguage: toLocale(i18n.resolvedLanguage),
+        },
   );
   // A new profile's switch follows the class until the parent sets it; a saved one never does (spec 43 D2).
   const [hasChosenReadAloud, setHasChosenReadAloud] = useState(

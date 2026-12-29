@@ -65,13 +65,15 @@ async function renderForm({
   initial,
   onSubmit = vi.fn(async () => created()) as SubmitSpy,
   onSaved = vi.fn(),
+  locale = "en",
 }: {
   initial?: ChildProfileResponse;
   onSubmit?: SubmitSpy;
   onSaved?: (child: ChildProfileResponse) => void;
+  locale?: "en" | "bn";
 } = {}) {
   render(
-    <Providers locale="en">
+    <Providers locale={locale}>
       <ChildProfileForm
         initial={initial}
         // The prop is typed to the schema's output; the stub is looser so it can record anything.
@@ -85,7 +87,7 @@ async function renderForm({
   // have loaded.
   await waitFor(() =>
     expect(
-      screen.getByRole("radio", { name: "Choose Leo the Lion" }),
+      screen.getByRole("radio", { name: /Leo the Lion/ }),
     ).toBeInTheDocument(),
   );
   return { onSubmit, onSaved };
@@ -211,6 +213,18 @@ describe("ChildProfileForm", () => {
     });
     // The real contract: whatever this form sends, the server's validator accepts.
     expect(ChildProfileCreateSchema.safeParse(payload).success).toBe(true);
+  });
+
+  it("starts a new profile in the language the parent is reading", async () => {
+    await renderForm({ locale: "bn" });
+
+    expect(screen.getByRole("radio", { name: "বাংলা" })).toBeChecked();
+  });
+
+  it("keeps a saved profile's language whatever the parent is reading", async () => {
+    await renderForm({ initial: child(), locale: "bn" });
+
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
   });
 
   describe("read-aloud switch (FR-PROF-08)", () => {

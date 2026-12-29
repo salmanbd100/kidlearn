@@ -8,6 +8,7 @@ const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const api = vi.hoisted(() => ({
   fetchAuthMe: vi.fn(),
   listChildren: vi.fn(),
+  updateChild: vi.fn(),
 }));
 const client = vi.hoisted(() => ({
   signOut: vi.fn(async () => true),
@@ -78,6 +79,7 @@ beforeEach(() => {
     data: { parent: PARENT, activeChildProfileId: null },
   });
   api.listChildren.mockResolvedValue({ ok: true, data: [CHILD] });
+  api.updateChild.mockResolvedValue({ ok: true, data: CHILD });
 });
 
 describe("ParentTopBar", () => {
@@ -219,5 +221,65 @@ describe("ParentTopBar", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
     expect(router.replace).not.toHaveBeenCalledWith(PARENT_ROUTES.login);
     expect(api.fetchAuthMe).toHaveBeenCalledTimes(1);
+  });
+
+  describe("switching the language", () => {
+    const SIBLING = { ...CHILD, id: "child_2", firstName: "Zara" };
+
+    it("saves the new language to every child, then re-reads them", async () => {
+      api.listChildren.mockResolvedValue({ ok: true, data: [CHILD, SIBLING] });
+      renderBar();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+
+      await waitFor(() => expect(api.updateChild).toHaveBeenCalledTimes(2));
+      for (const { id } of [CHILD, SIBLING]) {
+        expect(api.updateChild).toHaveBeenCalledWith(id, {
+          preferredLanguage: "bn",
+        });
+      }
+      await waitFor(() => expect(api.listChildren).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("saves quick switches in the order they were made", async () => {
+      let finishFirst: (value: unknown) => void = () => {};
+      api.updateChild.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishFirst = resolve;
+        }),
+      );
+      renderBar();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: /English/ }));
+
+      await waitFor(() => expect(api.updateChild).toHaveBeenCalledTimes(1));
+      finishFirst({ ok: true, data: CHILD });
+      await waitFor(() => expect(api.updateChild).toHaveBeenCalledTimes(2));
+      expect(api.updateChild).toHaveBeenLastCalledWith(CHILD.id, {
+        preferredLanguage: "en",
+      });
+    });
+
+    it("says so when a child's language could not be saved", async () => {
+      api.updateChild.mockResolvedValue({
+        ok: false,
+        error: { code: "INTERNAL", message: "boom" },
+      });
+      renderBar();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "শিশুদের ভাষা বদলানো যায়নি।",
+      );
+    });
   });
 });
