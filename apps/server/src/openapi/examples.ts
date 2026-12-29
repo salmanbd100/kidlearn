@@ -2,7 +2,7 @@
 
 const CHILD_ID = "clx8k2p9a0001qz7f3m4n5b6c";
 const LESSON_ID = "clx8k2p9a0007qz7f9r2t4v8w";
-const WORLD_ID = "clx8k2p9a0004qz7f6h8j1k3l";
+const SUBJECT_ID = "clx8k2p9a0004qz7f6h8j1k3l";
 
 export const CHILD_PROFILE_LIST_EXAMPLE = {
   data: [
@@ -33,21 +33,22 @@ export const CHILD_PROFILE_LIST_EXAMPLE = {
   ],
 };
 
-export const WORLD_LIST_EXAMPLE = {
+export const STUDENT_HOME_EXAMPLE = {
   data: {
-    worlds: [
+    subjects: [
       {
-        id: WORLD_ID,
-        slug: "jungle",
-        name: "Jungle",
+        id: SUBJECT_ID,
+        slug: "mathematics",
+        name: "Mathematics",
+        sortOrder: 3,
+        icon: "numbers",
         palette: {
-          primary: "#2F8F5B",
-          secondary: "#F2C14E",
-          background: "#EAF7EF",
+          primary: "#E65100",
+          secondary: "#FFCC80",
         },
         mascot: {
           id: "clx8k2p9a0005qz7f7j9k2l4m",
-          url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/worlds/jungle-mascot.png",
+          url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/subjects/mathematics-mascot.png",
           kind: "image",
         },
         lessonsTotal: 8,
@@ -55,14 +56,15 @@ export const WORLD_LIST_EXAMPLE = {
       },
       {
         id: "clx8k2p9a0006qz7f8k1l3m5n",
-        slug: "ocean",
-        name: "Ocean",
+        slug: "general-knowledge",
+        name: "General Knowledge",
+        sortOrder: 6,
+        icon: "idea",
         palette: {
-          primary: "#1E6FA8",
-          secondary: "#7FD4E8",
-          background: "#E8F4FA",
+          primary: "#F9A825",
+          secondary: "#FFF59D",
         },
-        // Artwork not landed yet; the client draws a placeholder keyed on `slug`.
+        // No character uploaded yet; its lessons open without one.
         mascot: null,
         // Nothing published for this child's class yet: shown as "coming soon".
         lessonsTotal: 0,
@@ -72,7 +74,7 @@ export const WORLD_LIST_EXAMPLE = {
     nextLesson: {
       id: LESSON_ID,
       title: "Count to Five",
-      worldId: WORLD_ID,
+      subjectId: SUBJECT_ID,
       completed: false,
       thumbnail: {
         kind: "diagram",
@@ -94,19 +96,19 @@ export const LESSON_DETAIL_EXAMPLE = {
       slug: "count-to-five",
       // Already resolved to the active child's language; no `translations` object on student reads.
       title: "Count to Five",
-      worldId: WORLD_ID,
-      world: {
-        id: WORLD_ID,
-        slug: "jungle",
-        name: "Jungle",
+      subject: {
+        id: SUBJECT_ID,
+        slug: "mathematics",
+        name: "Mathematics",
+        sortOrder: 3,
+        icon: "numbers",
         palette: {
-          primary: "#2F8F5B",
-          secondary: "#F2C14E",
-          background: "#EAF7EF",
+          primary: "#E65100",
+          secondary: "#FFCC80",
         },
         mascot: {
           id: "clx8k2p9a0005qz7f7j9k2l4m",
-          url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/worlds/jungle-mascot.png",
+          url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/subjects/mathematics-mascot.png",
           kind: "image",
         },
       },
@@ -343,20 +345,21 @@ export const AUTH_ME_EXAMPLE = {
   },
 };
 
-export const WORLD_LESSONS_EXAMPLE = {
+export const SUBJECT_LESSONS_EXAMPLE = {
   data: {
-    world: {
-      id: WORLD_ID,
-      slug: "jungle",
-      name: "Jungle",
+    subject: {
+      id: SUBJECT_ID,
+      slug: "mathematics",
+      name: "Mathematics",
+      sortOrder: 3,
+      icon: "numbers",
       palette: {
-        primary: "#2F8F5B",
-        secondary: "#F2C14E",
-        background: "#EAF7EF",
+        primary: "#E65100",
+        secondary: "#FFCC80",
       },
       mascot: {
         id: "clx8k2p9a0005qz7f7j9k2l4m",
-        url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/worlds/jungle-mascot.png",
+        url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/subjects/mathematics-mascot.png",
         kind: "image",
       },
     },
@@ -371,7 +374,6 @@ export const WORLD_LESSONS_EXAMPLE = {
             id: LESSON_ID,
             slug: "count-to-five",
             title: "Count to Five",
-            worldId: WORLD_ID,
             sortOrder: 0,
             thumbnailUrl:
               "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/lessons/count-to-five-thumb.png",
@@ -390,7 +392,6 @@ export const WORLD_LESSONS_EXAMPLE = {
             id: "clx8k2p9a0018qz7f2c4e6g1h",
             slug: "count-to-ten",
             title: "Count to Ten",
-            worldId: WORLD_ID,
             sortOrder: 1,
             // Authored without artwork or a duration yet; not a reason to hide the row.
             thumbnailUrl: null,
@@ -407,7 +408,7 @@ export const WORLD_LESSONS_EXAMPLE = {
         slug: "shapes",
         name: "Shapes",
         sortOrder: 1,
-        // Returned empty rather than omitted so the world's shape stays stable as content lands.
+        // Returned empty rather than omitted so the subject's shape stays stable as content lands.
         lessons: [],
       },
     ],
@@ -423,21 +424,6 @@ export const STORY_DETAIL_EXAMPLE = {
       moral: "Ask for help when you are lost.",
       moralAudioUrl:
         "https://res.cloudinary.com/kidlearn/video/upload/v1770000000/stories/lost-parrot-moral-en.mp3",
-      world: {
-        id: WORLD_ID,
-        slug: "jungle",
-        name: "Jungle",
-        palette: {
-          primary: "#2F8F5B",
-          secondary: "#F2C14E",
-          background: "#EAF7EF",
-        },
-        mascot: {
-          id: "clx8k2p9a0005qz7f7j9k2l4m",
-          url: "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/worlds/jungle-mascot.png",
-          kind: "image",
-        },
-      },
       coverImageUrl:
         "https://res.cloudinary.com/kidlearn/image/upload/v1770000000/stories/lost-parrot-cover.png",
       locale: "en",

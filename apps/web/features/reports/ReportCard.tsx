@@ -158,7 +158,7 @@ export function ReportCard({ report }: ReportCardProps) {
           aria-hidden="true"
           className="absolute top-4 left-4 text-xl leading-none"
         >
-          {/* Generic sparkle stands in for per-world mascot art, which this card has no world for (design.md §9). */}
+          {/* Generic sparkle stands in for a mascot: the characters belong to subjects, and this card covers all of them (design.md §9). */}
           ✨
         </span>
         <p className="text-foreground text-sm">{noteText}</p>

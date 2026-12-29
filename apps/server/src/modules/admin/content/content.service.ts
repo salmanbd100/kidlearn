@@ -11,7 +11,9 @@ import {
   ORDERABLE_CONTENT_RESOURCES,
   type OrderableContentResourceName,
   readExplainer,
+  readSubjectIcon,
   SCHEMA_VERSION,
+  type SubjectIcon,
 } from "@kidlearn/types";
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
@@ -31,8 +33,6 @@ import type {
   SubjectUpdateBody,
   TopicCreateBody,
   TopicUpdateBody,
-  WorldCreateBody,
-  WorldUpdateBody,
 } from "../admin-content.schema.js";
 
 const LANGUAGES = ["en", "bn"] as const satisfies readonly Language[];
@@ -45,17 +45,7 @@ type AuditFields = {
   updatedAt: Date;
 };
 
-export type AdminWorldDto = AuditFields & {
-  id: string;
-  slug: string;
-  name: string;
-  palette: Record<string, string>;
-  mascotAssetId: string | null;
-  status: ContentStatus;
-  translations: LocalizedName;
-};
-
-export type AdminSubjectDto = AuditFields & {
+type AdminNamedDto = AuditFields & {
   id: string;
   slug: string;
   name: string;
@@ -65,7 +55,13 @@ export type AdminSubjectDto = AuditFields & {
   translations: LocalizedName;
 };
 
-export type AdminTopicDto = AdminSubjectDto & { subjectId: string };
+export type AdminSubjectDto = AdminNamedDto & {
+  palette: Record<string, string>;
+  icon: SubjectIcon;
+  mascotAssetId: string | null;
+};
+
+export type AdminTopicDto = AdminNamedDto & { subjectId: string };
 
 export type AdminLessonTranslationDto = {
   title: string;
@@ -75,7 +71,6 @@ export type AdminLessonTranslationDto = {
 export type AdminLessonSummaryDto = AuditFields & {
   id: string;
   topicId: string;
-  worldId: string;
   slug: string;
   title: string;
   sortOrder: number;
@@ -108,106 +103,7 @@ function nameTranslationCreates(translations: LocalizedName) {
   }));
 }
 
-const worldSelect = {
-  id: true,
-  slug: true,
-  name: true,
-  palette: true,
-  mascotAssetId: true,
-  status: true,
-  updatedBy: true,
-  createdAt: true,
-  updatedAt: true,
-  translations: { select: { language: true, name: true } },
-} satisfies Prisma.WorldSelect;
-
-type WorldRow = Prisma.WorldGetPayload<{ select: typeof worldSelect }>;
-
-function toAdminWorld(row: WorldRow): AdminWorldDto {
-  return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    // Cast: `palette` is JSONB (`JsonValue`); `PaletteSchema` states the shape and `assertContract` catches drift.
-    palette: (row.palette ?? {}) as Record<string, string>,
-    mascotAssetId: row.mascotAssetId,
-    status: row.status,
-    updatedBy: row.updatedBy,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    translations: toLocalizedName(row.translations),
-  };
-}
-
-export function listWorlds(options: {
-  includeArchived: boolean;
-}): Promise<AdminWorldDto[]> {
-  return prisma.world
-    .findMany({
-      where: options.includeArchived ? {} : NOT_ARCHIVED,
-      orderBy: { name: "asc" },
-      select: worldSelect,
-    })
-    .then((rows) => rows.map(toAdminWorld));
-}
-
-export async function getWorld(id: string): Promise<AdminWorldDto> {
-  const row = await prisma.world.findUnique({
-    where: { id },
-    select: worldSelect,
-  });
-  if (!row) throw ApiError.notFound("No such world");
-  return toAdminWorld(row);
-}
-
-export async function createWorld(
-  input: WorldCreateBody,
-  adminId: string,
-): Promise<AdminWorldDto> {
-  const row = await asSlugConflict("world", () =>
-    prisma.world.create({
-      data: {
-        slug: input.slug,
-        name: input.name,
-        palette: input.palette,
-        mascotAssetId: input.mascotAssetId ?? null,
-        updatedBy: adminId,
-        translations: { create: nameTranslationCreates(input.translations) },
-      },
-      select: worldSelect,
-    }),
-  );
-  return toAdminWorld(row);
-}
-
-export async function updateWorld(
-  id: string,
-  input: WorldUpdateBody,
-  adminId: string,
-): Promise<AdminWorldDto> {
-  // Named rather than inlined: Prisma's update input is an XOR, and a literal with both a scalar FK and a nested write is ambiguous.
-  const data: Prisma.WorldUncheckedUpdateInput = {
-    ...pick(input, ["slug", "name", "palette"]),
-    ...optionalNullable("mascotAssetId", input.mascotAssetId),
-    updatedBy: adminId,
-    ...(input.translations && {
-      translations: {
-        upsert: nameUpserts(input.translations, (language) => ({
-          worldId_language: { worldId: id, language },
-        })),
-      },
-    }),
-  };
-
-  const row = await editWithinTransaction("worlds", id, (tx) =>
-    asSlugConflict("world", () =>
-      tx.world.update({ where: { id }, data, select: worldSelect }),
-    ),
-  );
-  return toAdminWorld(row);
-}
-
-const subjectSelect = {
+const namedSelect = {
   id: true,
   slug: true,
   name: true,
@@ -218,11 +114,22 @@ const subjectSelect = {
   createdAt: true,
   updatedAt: true,
   translations: { select: { language: true, name: true } },
+} as const;
+
+const subjectSelect = {
+  ...namedSelect,
+  palette: true,
+  icon: true,
+  mascotAssetId: true,
 } satisfies Prisma.SubjectSelect;
 
 type SubjectRow = Prisma.SubjectGetPayload<{ select: typeof subjectSelect }>;
 
-function toAdminSubject(row: SubjectRow): AdminSubjectDto {
+function toAdminNamed(
+  row: Omit<AdminNamedDto, "translations"> & {
+    translations: Array<{ language: Language; name: string }>;
+  },
+): AdminNamedDto {
   return {
     id: row.id,
     slug: row.slug,
@@ -234,6 +141,16 @@ function toAdminSubject(row: SubjectRow): AdminSubjectDto {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     translations: toLocalizedName(row.translations),
+  };
+}
+
+function toAdminSubject(row: SubjectRow): AdminSubjectDto {
+  return {
+    ...toAdminNamed(row),
+    // Cast: `palette` is JSONB (`JsonValue`); `PaletteSchema` states the shape and `assertContract` catches drift.
+    palette: (row.palette ?? {}) as Record<string, string>,
+    icon: readSubjectIcon(row.icon),
+    mascotAssetId: row.mascotAssetId,
   };
 }
 
@@ -270,6 +187,8 @@ export async function createSubject(
         slug: input.slug,
         name: input.name,
         gradeLevels: input.gradeLevels,
+        ...pick(input, ["palette", "icon"]),
+        mascotAssetId: input.mascotAssetId ?? null,
         sortOrder,
         updatedBy: adminId,
         translations: { create: nameTranslationCreates(input.translations) },
@@ -286,7 +205,8 @@ export async function updateSubject(
   adminId: string,
 ): Promise<AdminSubjectDto> {
   const data: Prisma.SubjectUncheckedUpdateInput = {
-    ...pick(input, ["slug", "name", "gradeLevels"]),
+    ...pick(input, ["slug", "name", "gradeLevels", "palette", "icon"]),
+    ...optionalNullable("mascotAssetId", input.mascotAssetId),
     updatedBy: adminId,
     ...(input.translations && {
       translations: {
@@ -306,23 +226,14 @@ export async function updateSubject(
 }
 
 const topicSelect = {
-  id: true,
+  ...namedSelect,
   subjectId: true,
-  slug: true,
-  name: true,
-  sortOrder: true,
-  gradeLevels: true,
-  status: true,
-  updatedBy: true,
-  createdAt: true,
-  updatedAt: true,
-  translations: { select: { language: true, name: true } },
 } satisfies Prisma.TopicSelect;
 
 type TopicRow = Prisma.TopicGetPayload<{ select: typeof topicSelect }>;
 
 function toAdminTopic(row: TopicRow): AdminTopicDto {
-  return { ...toAdminSubject({ ...row }), subjectId: row.subjectId };
+  return { ...toAdminNamed(row), subjectId: row.subjectId };
 }
 
 export function listTopics(options: {
@@ -404,7 +315,6 @@ export async function updateTopic(
 const lessonSummarySelect = {
   id: true,
   topicId: true,
-  worldId: true,
   slug: true,
   title: true,
   sortOrder: true,
@@ -469,7 +379,6 @@ function toAdminLessonSummary(row: LessonSummaryRow): AdminLessonSummaryDto {
   return {
     id: row.id,
     topicId: row.topicId,
-    worldId: row.worldId,
     slug: row.slug,
     title: row.title,
     sortOrder: row.sortOrder,
@@ -492,13 +401,11 @@ function toAdminLesson(row: LessonRow): AdminLessonDto {
 export function listLessons(options: {
   includeArchived: boolean;
   topicId?: string;
-  worldId?: string;
 }): Promise<AdminLessonSummaryDto[]> {
   return prisma.lesson
     .findMany({
       where: {
         ...(options.topicId ? { topicId: options.topicId } : {}),
-        ...(options.worldId ? { worldId: options.worldId } : {}),
         ...(options.includeArchived ? {} : NOT_ARCHIVED),
       },
       orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
@@ -521,14 +428,12 @@ export async function createLesson(
   adminId: string,
 ): Promise<AdminLessonDto> {
   await assertParentExists("topic", input.topicId);
-  await assertParentExists("world", input.worldId);
   const sortOrder = await nextSortOrder("lessons", { topicId: input.topicId });
 
   const row = await asSlugConflict("lesson", () =>
     prisma.lesson.create({
       data: {
         topicId: input.topicId,
-        worldId: input.worldId,
         slug: input.slug,
         title: input.title,
         gradeLevels: input.gradeLevels,
@@ -559,17 +464,14 @@ export async function updateLesson(
 ): Promise<AdminLessonDto> {
   const translations = input.translations;
 
-  const row = await editWithinTransaction("lessons", id, async (tx) => {
-    if (input.worldId) await assertParentExists("world", input.worldId);
-
-    return asSlugConflict("lesson", () =>
+  const row = await editWithinTransaction("lessons", id, (tx) =>
+    asSlugConflict("lesson", () =>
       tx.lesson.update({
         where: { id },
         data: {
           ...pick(input, [
             "slug",
             "title",
-            "worldId",
             "gradeLevels",
             "conceptsIntroduced",
           ]),
@@ -597,8 +499,8 @@ export async function updateLesson(
         },
         select: lessonSelect,
       }),
-    );
-  });
+    ),
+  );
   return toAdminLesson(row);
 }
 
@@ -606,7 +508,6 @@ export { CONTENT_RESOURCES };
 export type ContentResource = ContentResourceName;
 
 export type AdminContentDto =
-  | AdminWorldDto
   | AdminSubjectDto
   | AdminTopicDto
   | AdminLessonSummaryDto
@@ -616,7 +517,6 @@ export const READ_BY_RESOURCE: Record<
   ContentResource,
   (id: string) => Promise<AdminContentDto>
 > = {
-  worlds: getWorld,
   subjects: getSubject,
   topics: getTopic,
   lessons: getLesson,
@@ -624,7 +524,7 @@ export const READ_BY_RESOURCE: Record<
 
 type ContentWriter = Pick<
   typeof prisma,
-  "world" | "subject" | "topic" | "lesson" | "mediaAsset"
+  "subject" | "topic" | "lesson" | "mediaAsset"
 >;
 
 export async function transitionContent(
@@ -659,12 +559,6 @@ async function readGuardFields(
   id: string,
 ): Promise<GuardFields> {
   const select = { status: true } as const;
-
-  if (resource === "worlds") {
-    const row = await tx.world.findUnique({ where: { id }, select });
-    if (!row) throw ApiError.notFound("No such world");
-    return { status: row.status, unregisteredUrls: [] };
-  }
 
   if (resource === "subjects") {
     const row = await tx.subject.findUnique({ where: { id }, select });
@@ -713,8 +607,7 @@ async function writeStatus(
   adminId: string,
 ): Promise<void> {
   const args = { where: { id }, data: { status, updatedBy: adminId } };
-  if (resource === "worlds") await tx.world.update(args);
-  else if (resource === "subjects") await tx.subject.update(args);
+  if (resource === "subjects") await tx.subject.update(args);
   else if (resource === "topics") await tx.topic.update(args);
   else await tx.lesson.update(args);
 }
@@ -735,7 +628,6 @@ async function editWithinTransaction<T>(
   );
 }
 
-// `World` has no `sortOrder`.
 export { ORDERABLE_CONTENT_RESOURCES as ORDERABLE_RESOURCES };
 export type OrderableResource = OrderableContentResourceName;
 
@@ -895,15 +787,13 @@ async function nextSortOrder(
 
 // `404` for a missing parent rather than the `500` Prisma's foreign-key violation would become.
 async function assertParentExists(
-  model: "world" | "subject" | "topic",
+  model: "subject" | "topic",
   id: string,
 ): Promise<void> {
   const select = { id: true } as const;
-  const found = await (model === "world"
-    ? prisma.world.findUnique({ where: { id }, select })
-    : model === "subject"
-      ? prisma.subject.findUnique({ where: { id }, select })
-      : prisma.topic.findUnique({ where: { id }, select }));
+  const found = await (model === "subject"
+    ? prisma.subject.findUnique({ where: { id }, select })
+    : prisma.topic.findUnique({ where: { id }, select }));
 
   if (!found) throw ApiError.notFound(`No such ${model}`);
 }

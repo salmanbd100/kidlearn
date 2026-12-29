@@ -104,8 +104,8 @@ all arrive from the server, stored or computed (FR-AI-16).
 
 ### 3.1 In scope — full parity
 
-**Student Portal** (`data-theme="kid"` equivalent): profile picker, world-themed home
-(Jungle, Ocean and Space worlds), lesson browsing by NCTB subject, the five-step lesson player with
+**Student Portal** (`data-theme="kid"` equivalent): profile picker, a home of
+subject cards, lesson browsing by subject and topic, the five-step lesson player with
 resume — Intro, **Explain** (explainer cards with images and SVG diagrams), Activity, Quiz, Reward —
 all four activity types (drag-drop, trace, match, puzzle), all four quiz formats (MCQ, picture-select,
 match-pair, drag-answer) with hints after a wrong attempt and the server-chosen difficulty mix,
@@ -118,7 +118,7 @@ per-child progress dashboard, weekly reports (with the encouraging note), sign-o
 and account deletion (`/parent/settings`).
 
 Requirement families covered: FR-AUTH (02, 03, 05, 06, 07 — 04 is retired), FR-PROF, FR-CURR,
-FR-WORLD, FR-LSN, FR-ACT, FR-QUIZ, FR-STORY, FR-GAM, FR-I18N, FR-DASH, FR-TIME-06 and
+FR-LSN, FR-ACT, FR-QUIZ, FR-STORY, FR-GAM, FR-I18N, FR-DASH, FR-TIME-06 and
 FR-AI-16 (the app runs no AI), plus NFR-A11Y,
 NFR-SAFE (including NFR-SAFE-07, no external links from student screens) and NFR-PERF adapted to
 native devices.
@@ -167,7 +167,7 @@ apps/
   server/                Express 5 — the one API for every client
   mobile/                NEW — Expo (React Native), iOS + Android
     app/                 expo-router routes
-      (student)/         profile picker, home, world, lesson, stories
+      (student)/         profile picker, home, subject, lesson, stories
       (parent)/          sign-in, onboarding, children, dashboard, reports
       _layout.tsx        providers: theme, i18n, auth, safe area, gesture handler
     components/          native components — kid/, parent/, activities/, quiz/, rewards/
@@ -195,7 +195,7 @@ packages/
 | Locale strings | **Yes**, via `packages/i18n` (shipped) | `apps/web/shared/lib/i18n.ts` already imports `resources` and the namespace constants from it; a parity test fails a key present in one locale only. Mobile adds the i18next instance and `expo-localization` detection (M03). The `site` namespace (`@kidlearn/i18n/site`) is never imported by mobile. |
 | Admin contracts (`packages/types/src/api/admin*`) | **No** | Exported from the same barrel, so a path rule cannot catch them: M01's Biome override on `apps/mobile/**` restricts the admin export *names*, bans namespace imports, and a test keeps the name list in step with `api/admin*.ts` — the MCP contract is admin-only but does not carry the `admin` prefix. The same override bans `@kidlearn/i18n/site`, `@kidlearn/ui` and `@kidlearn/db`. |
 | Pure logic already shared | **Yes** | Quiz grading `evaluateAnswer` (`packages/types/src/quiz/evaluate.ts`, the same function the server grades with), `LESSON_STEPS` and the resume helpers (`domain/progress.ts`), `pickLocale` (`domain/locale.ts`), `MAX_CHILDREN_PER_PARENT` (`domain/children.ts`), `CONSENT_VERSION` and `hasCurrentConsent` (`api/parent.ts`). |
-| Pure logic still in `apps/web` | **Lift on first use** | `shared/lib/duration.ts` and `shared/lib/relative-time.ts` → `@kidlearn/i18n` (M03); `features/parent/parent-redirect.ts` (M08); the avatar slug→glyph table (`features/children/profile/avatars.ts`, M09); the world gradient colours (`features/content/worlds.ts`, M11); `features/lesson/lesson-machine.ts`, `step-reports.ts`, `pending-writes.ts`, `asset-fallback.ts` (M13); `features/activities/evaluate.ts` (M16); the trace coverage and geometry maths (M17); the quiz session reducer (M19); the story reader machine (M23); the diagram layout functions (`DiagramSpec` → shapes and coordinates, spec 44) and the narrated-text timing helper (M15). Each moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change. `worlds.ts` returns `CSSProperties` and `avatars.ts` carries Tailwind classes — lift only the data, never the presentation. Do not extract anything pre-emptively. |
+| Pure logic still in `apps/web` | **Lift on first use** | `shared/lib/duration.ts` and `shared/lib/relative-time.ts` → `@kidlearn/i18n` (M03); `features/parent/parent-redirect.ts` (M08); the avatar slug→glyph table (`features/children/profile/avatars.ts`, M09); the subject gradient colours (`features/content/subject-gradient.ts`, M11); `features/lesson/lesson-machine.ts`, `step-reports.ts`, `pending-writes.ts`, `asset-fallback.ts` (M13); `features/activities/evaluate.ts` (M16); the trace coverage and geometry maths (M17); the quiz session reducer (M19); the story reader machine (M23); the diagram layout functions (`DiagramSpec` → shapes and coordinates, spec 44) and the narrated-text timing helper (M15). Each moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change. `subject-gradient.ts` returns `CSSProperties` and `avatars.ts` carries Tailwind classes — lift only the data, never the presentation. Do not extract anything pre-emptively. |
 | React components (`packages/ui`, `apps/web/shared/components`) | **No** | Radix primitives are DOM-bound, Tailwind v4's `@theme` CSS variables do not exist in React Native, and every gesture-driven kid widget needs a native reimplementation regardless. Sharing here means rewriting the web app, not saving mobile work. |
 | Fetch helpers (`apps/web/shared/api/*` and each feature's `*-api.ts`) | **No, at first** | Mobile needs its own client because auth headers differ (§7.5). Extracting a shared `packages/api-client` later is a fair refactor once both sides have settled. |
 
@@ -385,8 +385,8 @@ Web route → mobile route, with the porting note that matters:
 | `StudentGuard` | `(student)/_layout` guard | Same order as web: signed out → login; `!hasCurrentConsent` → consent; no active child → profile picker. |
 | `/select-profile` | `(student)/select-profile` | Avatar grid; sets active child via `POST /api/children/:id/activate`, not local state. Carries the **named parent chip** (`parent.avatarUrl` + first name from `/api/auth/me`) rather than the anonymous lock the other student screens use — same door, named only here. See `user-journey-manual.md §4.2`. |
 | `ParentCorner` lock | lock button in the student layout | Leads to the parent area with no PIN. Top corner, outside the thumb zone; hidden on the lesson and story players, which put their own exit there. |
-| `/home` | `(student)/home` | World-themed home, streak from `GET /api/me/rewards/summary`. Full-bleed, no nav chrome; waypoints in the thumb zone. |
-| `/world/[worldId]` | `(student)/world/[worldId]` | Lesson map. `expo-image` for world art. |
+| `/home` | `(student)/home` | Subject cards, streak from `GET /api/me/rewards/summary`. Full-bleed, no nav chrome; waypoints in the thumb zone. |
+| `/subject/[subjectId]` | `(student)/subject/[subjectId]` | Lesson cards by topic. |
 | `/lesson/[id]` | `(student)/lesson/[id]` | The five-step machine, resume and serialised step reports are lifted, not copied (§4.2). The server enforces step order (`409 STEP_OUT_OF_ORDER` → resync to `currentStep`) and refuses completion without evidence (`LESSON_NOT_PLAYED`). Add hardware-back handling: a child must not be able to swipe out mid-quiz without the exit confirmation. |
 | — intro step | `components/lesson/steps/IntroStep` | Short text; narration through `expo-audio` when read-aloud is on, or on a tap of the speaker button. |
 | — explain step (spec 44) | `…/ExplainStep` | Explainer cards in a horizontal pager: `expo-image` for card art, `react-native-svg` for `DiagramSpec` diagrams, narration with word highlighting on demand (M14's audio layer, M23's timing logic). Ends on the last card. Preload the next step as `use-preload-next-step` does. No orientation lock. |
@@ -552,7 +552,7 @@ merged first (§3.3); none of 42–49 has started as of 2026-12-16.
 | --- | --- | --- |
 | M0 — Foundation | M01–M05 | Expo scaffold, monorepo wiring, tokens, i18n, API client |
 | M1 — Auth & parent onboarding | M06–M09 | Server auth changes, sign-in, consent, child profiles |
-| M2 — Student shell | M10–M12 | Profile picker, home, world navigation |
+| M2 — Student shell | M10–M12 | Profile picker, home, subject navigation |
 | M3 — Lesson player | M13–M15 | Step engine, intro/explainer cards, audio layer |
 | M4 — Activities | M16–M18 | Engine + drag-drop, tracing, match/puzzle |
 | M5 — Quiz | M19–M20 | Engine + four formats, scoring |
@@ -573,8 +573,8 @@ merged first (§3.3); none of 42–49 has started as of 2026-12-16.
 | M08 | Versioned consent (+ update-the-app path), shared `resolveParentRedirect` lifted from web, settings, account deletion | FR-AUTH-03, FR-AUTH-05, NFR-SAFE-03, 05..06 | M07 | 2–3h |
 | M09 | Child profile CRUD (max 5): age 6–10, Class picker, read-aloud setting, avatar picker, activate-child | FR-PROF-01..08 | M08, web 42, web 43 | 3–4h |
 | M10 | Profile picker + active-child context (class and read-aloud setting included), incl. the named parent chip | FR-AUTH-06, FR-PROF-03, FR-PROF-08 | M09, web 42 | 3–4h |
-| M11 | World-themed home (Jungle, Ocean, Space): waypoints in the thumb zone, streak display, `expo-image` art, both orientations | FR-WORLD-01..04, FR-GAM-06 | M10, web 42 | 3–4h |
-| M12 | World/lesson browsing by NCTB subject over the content API, lesson start | FR-CURR-01..02, FR-WORLD-05 | M11, web 42 | 2–3h |
+| M11 | Home of subject cards: waypoints in the thumb zone, streak display, `expo-image` art, both orientations | FR-CURR-05, FR-GAM-06 | M10, web 54 | 3–4h |
+| M12 | Subject and lesson browsing over the content API, lesson start | FR-CURR-01..02, FR-CURR-05 | M11, web 54 | 2–3h |
 | M13 | Lesson player shell: lift the lesson machine and serialised step reports, resume, server step-order resync, back-button/exit guard; step 2 is `explain` | FR-LSN-01..07 | M12, web 44 | 3–4h |
 | M14 | Audio layer (`expo-audio`): narration on demand (auto-play only when read-aloud is on), UI and feedback sounds, mute, ducking, read-aloud hook | FR-PROF-08, FR-I18N-05, NFR-A11Y-01 | M13, web 43 | 3–4h |
 | M15 | Intro step + explainer cards step: card pager, `expo-image`, `DiagramSpec` diagrams on `react-native-svg`, narrated text with word highlighting, next-step preload | FR-LSN-01..02, NFR-PERF-02 | M14, web 44 | 3–4h |

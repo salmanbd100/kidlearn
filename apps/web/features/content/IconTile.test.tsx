@@ -60,7 +60,7 @@ describe("IconTile", () => {
     renderWithAudio(
       <IconTile
         label="Numbers"
-        audioSrc="/audio/worlds/numbers.en.mp3"
+        audioSrc="/audio/lessons/numbers.en.mp3"
         onPress={onPress}
       />,
     );
@@ -68,7 +68,7 @@ describe("IconTile", () => {
     fireEvent.click(screen.getByRole("button"));
 
     await waitFor(() =>
-      expect(playedSrcs).toEqual(["/audio/worlds/numbers.en.mp3"]),
+      expect(playedSrcs).toEqual(["/audio/lessons/numbers.en.mp3"]),
     );
     expect(onPress).toHaveBeenCalledOnce();
   });

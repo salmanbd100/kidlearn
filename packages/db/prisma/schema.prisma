@@ -99,7 +99,7 @@ model MediaAsset {
   kind                   MediaKind
   language               Language?
   createdAt              DateTime                  @default(now())
-  worldMascots           World[]                   @relation("WorldMascot")
+  subjectMascots         Subject[]                 @relation("SubjectMascot")
   lessonIntroAudios      LessonTranslation[]       @relation("LessonIntroAudio")
   activityPromptAudios   ActivityTranslation[]     @relation("ActivityPromptAudio")
   quizQuestionAudios     QuizQuestionTranslation[] @relation("QuizQuestionAudio")
@@ -115,48 +115,25 @@ model MediaAsset {
   @@index([url])
 }
 
-model World {
-  id   String @id @default(uuid())
-  slug String @unique
-  name String
-
-  palette       Json
-  mascotAssetId String?
-  mascotAsset   MediaAsset?        @relation("WorldMascot", fields: [mascotAssetId], references: [id])
-  status        ContentStatus      @default(draft)
-  lessons       Lesson[]
-  translations  WorldTranslation[]
-  updatedBy     String?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  stories       Story[]
-
-  @@index([status])
-}
-
-model WorldTranslation {
-  id       String   @id @default(uuid())
-  worldId  String
-  world    World    @relation(fields: [worldId], references: [id], onDelete: Cascade)
-  language Language
-  name     String
-
-  @@unique([worldId, language])
-}
-
 model Subject {
   id   String @id @default(uuid())
   slug String @unique
   name String
 
-  sortOrder    Int                  @default(0)
-  gradeLevels  GradeLevel[]
-  status       ContentStatus        @default(draft)
-  topics       Topic[]
-  translations SubjectTranslation[]
-  updatedBy    String?
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
+  sortOrder     Int                  @default(0)
+  gradeLevels   GradeLevel[]
+  /// Flat token → CSS colour, `PaletteSchema` in `@kidlearn/types`.
+  palette       Json                 @default("{}")
+  /// One of `SUBJECT_ICONS` in `@kidlearn/types`.
+  icon          String               @default("book")
+  mascotAssetId String?
+  mascotAsset   MediaAsset?          @relation("SubjectMascot", fields: [mascotAssetId], references: [id])
+  status        ContentStatus        @default(draft)
+  topics        Topic[]
+  translations  SubjectTranslation[]
+  updatedBy     String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 
   @@index([status, sortOrder])
   @@index([sortOrder])
@@ -209,8 +186,6 @@ model Lesson {
   id          String        @id @default(uuid())
   topicId     String
   topic       Topic         @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  worldId     String
-  world       World         @relation(fields: [worldId], references: [id])
   slug        String
   title       String
   sortOrder   Int           @default(0)
@@ -233,7 +208,6 @@ model Lesson {
 
   @@unique([topicId, slug])
   @@index([topicId, sortOrder])
-  @@index([worldId])
   @@index([status])
   @@index([gradeLevels], type: Gin)
 }
@@ -348,8 +322,6 @@ model Story {
   title String
 
   theme        String
-  worldId      String
-  world        World              @relation(fields: [worldId], references: [id])
   gradeLevels  GradeLevel[]
   coverAssetId String?
   coverAsset   MediaAsset?        @relation("StoryCover", fields: [coverAssetId], references: [id])
@@ -359,7 +331,6 @@ model Story {
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
-  @@index([status, worldId])
   @@index([gradeLevels], type: Gin)
 }
 

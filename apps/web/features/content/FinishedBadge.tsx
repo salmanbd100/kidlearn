@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 
-/** The tick on the corner of a finished lesson or world. Decorative: the card's own label says it is finished. */
+/** The tick on the corner of a finished lesson or subject. Decorative: the card's own label says it is finished. */
 export function FinishedBadge() {
   return (
     <span

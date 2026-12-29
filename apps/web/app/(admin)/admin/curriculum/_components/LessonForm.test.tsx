@@ -1,23 +1,8 @@
-import type { AdminLesson, AdminWorld } from "@kidlearn/types";
+import type { AdminLesson } from "@kidlearn/types";
 import { validExplainerWithoutMedia } from "@kidlearn/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LessonForm } from "./LessonForm";
-
-const WORLDS: AdminWorld[] = [
-  {
-    id: "aaaaaaaa-0000-4000-8000-000000000001",
-    slug: "forest",
-    name: "Forest",
-    status: "published",
-    palette: {},
-    mascotAssetId: null,
-    translations: { en: "Forest", bn: "বন" },
-    updatedBy: null,
-    createdAt: "2026-08-01T00:00:00.000Z",
-    updatedAt: "2026-08-01T00:00:00.000Z",
-  },
-];
 
 beforeEach(() => {
   // The explainer's media pickers list the library; an empty one is enough here.
@@ -37,7 +22,6 @@ const LESSON: AdminLesson = {
   title: "Counting on",
   status: "draft",
   topicId: "cccccccc-0000-4000-8000-000000000001",
-  worldId: WORLDS[0]?.id ?? "",
   gradeLevels: ["CLASS_1"],
   conceptsIntroduced: [],
   activityId: null,
@@ -53,12 +37,11 @@ const LESSON: AdminLesson = {
   updatedAt: "2026-08-01T00:00:00.000Z",
 };
 
-function renderForm(worlds = WORLDS, existing?: AdminLesson) {
+function renderForm(existing?: AdminLesson) {
   const onSubmit = vi.fn();
   render(
     <LessonForm
       existing={existing}
-      worlds={worlds}
       topicId="cccccccc-0000-4000-8000-000000000001"
       isBusy={false}
       onSubmit={onSubmit}
@@ -162,7 +145,7 @@ describe("LessonForm", () => {
   });
 
   it("sends an existing lesson's explainer back unchanged", () => {
-    const onSubmit = renderForm(WORLDS, LESSON);
+    const onSubmit = renderForm(LESSON);
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -180,12 +163,5 @@ describe("LessonForm", () => {
     submit();
 
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("status");
-  });
-
-  it("cannot be submitted with no world to point at", () => {
-    renderForm([]);
-
-    expect(screen.getByRole("button", { name: "Create draft" })).toBeDisabled();
-    expect(screen.getByLabelText("World")).toBeDisabled();
   });
 });

@@ -63,13 +63,6 @@ function story(
     title: "The Sharing Monkey",
     moral: "Sharing makes playing better",
     moralAudioUrl: "/dev/sharing-monkey-moral.en.mp3",
-    world: {
-      id: "world_jungle",
-      slug: "jungle",
-      name: "Jungle World",
-      palette: { primary: "#2E7D32" },
-      mascot: null,
-    },
     coverImageUrl: null,
     locale: "en",
     pages: [1, 2].map((pageNumber) => ({

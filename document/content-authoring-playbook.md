@@ -63,39 +63,43 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
 8. **Play it** at phone size, in both languages: **Curriculum** → the lesson → **Preview**.
 
 Then move the lesson, its activity and its quiz to **Published** (a story: **Stories** → open it → move it on). Its
-world, subject and topic must be published too. Children see `published` content only, locally and in production.
+subject and topic must be published too. Children see `published` content only, locally and in production.
 
 ---
 
 ## 3. Subjects and topics
 
-A lesson file names its subject, topic and world by slug; `content:load` never creates them. The seed (spec 42)
-creates the five NCTB subjects for Class 1–5 and every topic below, published, from
+A lesson file names its subject and topic by slug; `content:load` never creates them. The seed (spec 42)
+creates the five NCTB subjects, KidLearn's own General Knowledge, and every topic below, published, from
 `packages/db/prisma/curriculum.ts` — change a row here and there together. Create any further
 topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes.
 
-**Topics are NCTB chapters.** The table is the phase 1 plan and groups chapters; before you
+**Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that
 class's NCTB textbook, and use the book's own chapter name in Bangla.
 
-| Subject | World | Topic (en) | Topic (bn) | Slug | Classes |
-| --- | --- | --- | --- | --- | --- |
-| Bangla | Jungle | Letters and vowel signs | বর্ণ ও কার-চিহ্ন | `bangla-letters` | 1, 2, 3 |
-| Bangla | Jungle | Words and meanings | শব্দ ও অর্থ | `bangla-words` | 1, 2, 3 |
-| Bangla | Jungle | Reading and understanding | পড়ি ও বুঝি | `bangla-reading` | 1, 2, 3 |
-| English | Jungle | Letters and sounds | বর্ণ ও ধ্বনি | `english-letters-sounds` | 1, 2, 3 |
-| English | Jungle | Words | শব্দ | `english-words` | 1, 2, 3 |
-| English | Jungle | Sentences | বাক্য | `english-sentences` | 1, 2, 3 |
-| Mathematics | Ocean | Numbers | সংখ্যা | `math-numbers` | 1, 2, 3 |
-| Mathematics | Ocean | Addition and subtraction | যোগ ও বিয়োগ | `math-add-subtract` | 1, 2, 3 |
-| Mathematics | Ocean | Multiplication and division | গুণ ও ভাগ | `math-multiply-divide` | 2, 3 |
-| Mathematics | Ocean | Shapes and measurement | আকৃতি ও পরিমাপ | `math-shapes-measure` | 1, 2, 3 |
-| Primary Science | Space | Living and non-living things | জীব ও জড় | `science-living-things` | 3 |
-| Primary Science | Space | Plants | উদ্ভিদ | `science-plants` | 3 |
-| Primary Science | Space | Food, water and health | খাদ্য, পানি ও স্বাস্থ্য | `science-health` | 3 |
-| Bangladesh & Global Studies | Jungle | Me and my family | আমি ও আমার পরিবার | `bgs-family` | 3 |
-| Bangladesh & Global Studies | Jungle | Our school and its rules | আমাদের বিদ্যালয় | `bgs-school` | 3 |
-| Bangladesh & Global Studies | Jungle | Our country | আমাদের দেশ | `bgs-our-country` | 3 |
+| Subject | Topic (en) | Topic (bn) | Slug | Classes |
+| --- | --- | --- | --- | --- |
+| Bangla | Letters and vowel signs | বর্ণ ও কার-চিহ্ন | `bangla-letters` | 1, 2, 3 |
+| Bangla | Words and meanings | শব্দ ও অর্থ | `bangla-words` | 1, 2, 3 |
+| Bangla | Reading and understanding | পড়ি ও বুঝি | `bangla-reading` | 1, 2, 3 |
+| English | Letters and sounds | বর্ণ ও ধ্বনি | `english-letters-sounds` | 1, 2, 3 |
+| English | Words | শব্দ | `english-words` | 1, 2, 3 |
+| English | Sentences | বাক্য | `english-sentences` | 1, 2, 3 |
+| Mathematics | Numbers | সংখ্যা | `math-numbers` | 1, 2, 3 |
+| Mathematics | Addition and subtraction | যোগ ও বিয়োগ | `math-add-subtract` | 1, 2, 3 |
+| Mathematics | Multiplication and division | গুণ ও ভাগ | `math-multiply-divide` | 2, 3 |
+| Mathematics | Shapes and measurement | আকৃতি ও পরিমাপ | `math-shapes-measure` | 1, 2, 3 |
+| Primary Science | Living and non-living things | জীব ও জড় | `science-living-things` | 3 |
+| Primary Science | Plants | উদ্ভিদ | `science-plants` | 3 |
+| Primary Science | Food, water and health | খাদ্য, পানি ও স্বাস্থ্য | `science-health` | 3 |
+| Bangladesh & Global Studies | Me and my family | আমি ও আমার পরিবার | `bgs-family` | 3 |
+| Bangladesh & Global Studies | Our school and its rules | আমাদের বিদ্যালয় | `bgs-school` | 3 |
+| Bangladesh & Global Studies | Our country | আমাদের দেশ | `bgs-our-country` | 3 |
+| General Knowledge | Things around us | আমাদের চারপাশ | `gk-around-us` | 1, 2, 3 |
+| General Knowledge | Animals and birds | পশুপাখি | `gk-animals-birds` | 1, 2, 3 |
+| General Knowledge | Know Bangladesh | বাংলাদেশকে জানি | `gk-bangladesh` | 1, 2, 3 |
+| General Knowledge | Our world | আমাদের পৃথিবী | `gk-our-world` | 2, 3 |
 
 Publish the topics (student queries show `published` only). Social Skills is no longer a subject:
 sharing, respect, hygiene and safety live in Bangladesh & Global Studies and in story morals (§5).
@@ -130,7 +134,7 @@ judgement. Class 4–5 already have their numbers there and get their own column
 The quiz pool exists because the server picks each child's mix from the difficulty tags and their
 recent accuracy (FR-QUIZ-10).
 
-### Bangla (Jungle World)
+### Bangla
 
 | Topic | Class 1 | Class 2 | Class 3 | Then |
 | --- | --- | --- | --- | --- |
@@ -138,7 +142,7 @@ recent accuracy (FR-QUIZ-10).
 | Words and meanings | পরিবারের মানুষদের নাম: মা, বাবা, ভাই, বোন | বিপরীত শব্দ: বড়–ছোট, দিন–রাত | সমার্থক শব্দ: সূর্য, রবি, দিবাকর | C1 colours and fruits; C2 action words; C3 one word, two meanings |
 | Reading and understanding | ছোট বাক্য পড়া: "আমি স্কুলে যাই।" | ছোট অনুচ্ছেদ পড়ে প্রশ্নের উত্তর | একটি ছোট গল্প পড়ে মূল ভাব বলা | a short ছড়া each class |
 
-### English (Jungle World)
+### English
 
 | Topic | Class 1 | Class 2 | Class 3 | Then |
 | --- | --- | --- | --- | --- |
@@ -146,7 +150,7 @@ recent accuracy (FR-QUIZ-10).
 | Words | Colour words and number words one to ten | Action words: run, jump, read, eat | Describing words: big, small, happy, tired | C1 classroom things; C2 food words; C3 opposites |
 | Sentences | "This is a …" and "I am …" | Asking with "What" and "Where" | Simple present: "I go to school every day." | C2 "Can you …?"; C3 a short letter to a friend |
 
-### Mathematics (Ocean World)
+### Mathematics
 
 | Topic | Class 1 | Class 2 | Class 3 | Then |
 | --- | --- | --- | --- | --- |
@@ -155,7 +159,7 @@ recent accuracy (FR-QUIZ-10).
 | Multiplication and division | — | Multiplication as equal groups: tables of 2, 5 and 10 | Division as sharing equally | C2 tables of 3 and 4; C3 the link between × and ÷ |
 | Shapes and measurement | Circle, triangle, square and rectangle around us | Measuring length in centimetres | Telling the time to the hour and half hour | C1 longer and shorter; C2 Bangladeshi coins and notes; C3 days, weeks and months |
 
-### Primary Science (Space World) — Class 3
+### Primary Science — Class 3
 
 | Topic | Class 3 | Then |
 | --- | --- | --- |
@@ -163,13 +167,15 @@ recent accuracy (FR-QUIZ-10).
 | Plants | Parts of a plant and what each part does | what plants need to grow |
 | Food, water and health | Healthy food and why we drink clean water | keeping our body clean |
 
-### Bangladesh & Global Studies (Jungle World) — Class 3
+### Bangladesh & Global Studies — Class 3
 
 | Topic | Class 3 | Then |
 | --- | --- | --- |
 | Me and my family | My family and the people who help us every day | families everywhere in the world |
 | Our school and its rules | Rules at school and why we follow them | being a good friend |
 | Our country | Our flag and national symbols: the water lily, the magpie robin, the jackfruit | Bangladesh's seasons and rivers |
+
+General Knowledge has topics but no planned lessons yet; its card says "Coming soon" until one is published.
 
 **Order to write them in:** all Class 1 lessons first, then Class 2, then Class 3. Class 1
 lessons create the most pictures that later classes reuse (fruit, family, everyday objects), so
@@ -179,10 +185,10 @@ you build the image library once, early.
 
 ## 5. Stories — 6, phase 1
 
-Stories carry the morals that used to be Social Skills. Set them in the three worlds and reuse each world's familiar
-characters.
+Stories carry the morals that used to be Social Skills. A story belongs to no subject. Reuse the
+familiar jungle, ocean and space characters across stories.
 
-| World | Theme | Classes | Pages | Ties to |
+| Setting | Theme | Classes | Pages | Ties to |
 | --- | --- | --- | --- | --- |
 | Jungle | Taking turns on the swing makes playtime fun for everyone | 1, 2 | 6–8 | sharing |
 | Jungle | Telling the truth after breaking a friend's clay pot | 2, 3 | 6–8 | honesty |
@@ -216,14 +222,14 @@ failure leaves production as it was.
 
 | What | How the push treats it |
 | --- | --- |
-| Published here | Sent, with its world, subject, topic, activity, quiz and media |
+| Published here | Sent, with its subject, topic, activity, quiz and media |
 | Draft, in review, approved or rejected here | Not sent. If it is already live, the live version stays |
 | Archived here | Archived there. **This is how you take something down** |
 | Only in production | Listed and left alone |
 | Edited in the production admin panel | Marked `(!)`, then overwritten |
 | A question you removed that children have answered | That lesson is skipped. Reword the question instead |
 | The same address, but a different lesson or story | Skipped. Rename or archive one of them |
-| A picture that is not on our Cloudinary | That lesson or story is skipped. A world keeps the mascot production has |
+| A picture that is not on our Cloudinary | That lesson or story is skipped. A subject keeps the character production has |
 | Children, parents, progress, badges, characters | Never touched |
 
 The `(!)` mark can miss an edit to a story, activity or quiz if you have since edited the same one locally, and it never

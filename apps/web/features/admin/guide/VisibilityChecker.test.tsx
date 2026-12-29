@@ -12,21 +12,25 @@ describe("VisibilityChecker", () => {
     document.documentElement.classList.remove(A11Y_PREF_CLASSES.reducedMotion);
   });
 
-  it("opens on the unpublished-world mistake and clears once it is fixed", async () => {
+  it("opens on the unpublished-parent mistake and clears once it is fixed", async () => {
     render(<VisibilityChecker />);
 
     expect(screen.getByText("Hidden from every child.")).toBeInTheDocument();
-    expect(screen.getByText(/The world is unpublished/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/A parent in the tree is unpublished/),
+    ).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Its world is published" }),
+      screen.getByRole("button", {
+        name: "Its topic and that topic's subject are published",
+      }),
     );
 
     expect(
       await screen.findByText("A child in that grade sees this lesson."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/The world is unpublished/),
+      screen.queryByText(/A parent in the tree is unpublished/),
     ).not.toBeInTheDocument();
   });
 
@@ -42,6 +46,8 @@ describe("VisibilityChecker", () => {
     expect(
       await screen.findByText(/The child's grade is missing/),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/The world is unpublished/)).toHaveLength(1);
+    expect(
+      screen.getAllByText(/A parent in the tree is unpublished/),
+    ).toHaveLength(1);
   });
 });

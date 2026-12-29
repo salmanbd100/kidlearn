@@ -73,7 +73,7 @@ describe("the paths the gate covers", () => {
     return unstable_doesMiddlewareMatch({ config, url });
   }
 
-  it.each(["/", "/parent", "/select-profile", "/world/1"])(
+  it.each(["/", "/parent", "/select-profile", "/subject/1"])(
     "runs on %s",
     async (url) => {
       expect(await matches(url)).toBe(true);

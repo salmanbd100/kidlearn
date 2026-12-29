@@ -94,31 +94,6 @@ function signInAs(child: ChildProfile | null) {
   db.childFindFirst.mockResolvedValue(child);
 }
 
-const JUNGLE_MASCOT = {
-  id: "asset_mascot",
-  url: "/dev/mascot-jungle-monkey.png",
-  kind: "image" as const,
-  language: null,
-  createdAt: new Date("2026-01-01T00:00:00.000Z"),
-};
-
-const JUNGLE_WORLD = {
-  id: "world_jungle",
-  slug: "jungle",
-  // The admin label; a child reads `translations`.
-  name: "Jungle World",
-  translations: [
-    { language: "en", name: "Jungle World" },
-    { language: "bn", name: "জঙ্গল জগৎ" },
-  ],
-  palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
-  mascotAssetId: JUNGLE_MASCOT.id,
-  mascotAsset: JUNGLE_MASCOT,
-  status: "published" as const,
-  createdAt: new Date("2026-01-01T00:00:00.000Z"),
-  updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-};
-
 function bilingualTranslations() {
   return [
     {
@@ -142,8 +117,6 @@ function storyRow(overrides: Record<string, unknown> = {}) {
     slug: "the-sharing-monkey",
     title: "The Sharing Monkey",
     theme: "sharing",
-    worldId: JUNGLE_WORLD.id,
-    world: JUNGLE_WORLD,
     gradeLevels: ["CLASS_2", "CLASS_1"],
     status: "published",
     coverAssetId: "asset_cover",
@@ -273,7 +246,7 @@ describe("story route guards", () => {
 });
 
 describe("GET /api/content/stories", () => {
-  it("serves a cover with its world theming and page count", async () => {
+  it("serves a cover with its page count", async () => {
     signInAs(childProfile());
     db.storyFindMany.mockResolvedValue([storyRow()]);
 
@@ -292,17 +265,6 @@ describe("GET /api/content/stories", () => {
         title: "The Sharing Monkey",
         titleAudioUrl: "/dev/story-sharing-monkey-title.en.mp3",
         locale: "en",
-        world: {
-          id: "world_jungle",
-          slug: "jungle",
-          name: "Jungle World",
-          palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
-          mascot: {
-            id: "asset_mascot",
-            url: "/dev/mascot-jungle-monkey.png",
-            kind: "image",
-          },
-        },
         coverImageUrl: "/dev/story-sharing-monkey-cover.png",
         pageCount: 5,
         completed: false,
@@ -321,8 +283,6 @@ describe("GET /api/content/stories", () => {
         where: {
           status: "published",
           gradeLevels: { has: "CLASS_1" },
-          // A story in a draft world would theme its cover from unreviewed content.
-          world: { is: { status: "published" } },
         },
       }),
     );
@@ -347,7 +307,6 @@ describe("GET /api/content/stories", () => {
     expect(res.body.data.stories[0]).toMatchObject({
       title: "ভাগ করে নেওয়া বানর",
       locale: "bn",
-      world: expect.objectContaining({ name: "জঙ্গল জগৎ" }),
     });
   });
 
@@ -670,7 +629,7 @@ describe("GET /api/content/stories/:id", () => {
     expect(res.body.data.story.pages).toHaveLength(1);
   });
 
-  it("gates the story and its world on the same clause the list uses", async () => {
+  it("gates the story on the same clause the list uses", async () => {
     signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
     await request(app).get(`/api/content/stories/${SHARING_MONKEY_ID}`);
@@ -681,7 +640,6 @@ describe("GET /api/content/stories/:id", () => {
           id: SHARING_MONKEY_ID,
           status: "published",
           gradeLevels: { has: "CLASS_1" },
-          world: { is: { status: "published" } },
         },
       }),
     );

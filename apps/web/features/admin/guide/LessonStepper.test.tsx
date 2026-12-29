@@ -12,17 +12,17 @@ describe("LessonStepper", () => {
     document.documentElement.classList.remove(A11Y_PREF_CLASSES.reducedMotion);
   });
 
-  it("starts at the world and moves forward and back", async () => {
+  it("starts at the subject and topic and moves forward and back", async () => {
     render(<LessonStepper />);
 
-    expect(screen.getByText(/Step 1 of 6/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 1 of 5/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText(/Step 2 of 6/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step 2 of 5/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByText(/Step 1 of 6/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step 1 of 5/)).toBeInTheDocument();
   });
 
   it("jumps to a step from the list and marks it current", async () => {
@@ -32,7 +32,7 @@ describe("LessonStepper", () => {
       screen.getByRole("button", { name: /Preview and publish/ }),
     );
 
-    expect(await screen.findByText(/Step 6 of 6/)).toBeInTheDocument();
+    expect(await screen.findByText(/Step 5 of 5/)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Preview and publish/ }),
     ).toHaveAttribute("aria-current", "step");
@@ -47,6 +47,6 @@ describe("LessonStepper", () => {
     next.focus();
     fireEvent.click(next);
 
-    expect(await screen.findByText(/Step 6 of 6/)).toBe(document.activeElement);
+    expect(await screen.findByText(/Step 5 of 5/)).toBe(document.activeElement);
   });
 });

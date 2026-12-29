@@ -35,7 +35,6 @@ type ReportRow = {
 type LessonRow = {
   id: string;
   status: string;
-  worldId: string;
   explainer: Explainer;
 };
 
@@ -66,7 +65,7 @@ type LedgerRow = {
   createdAt: Date;
 };
 
-type StoryRow = { id: string; status: string; worldId: string };
+type StoryRow = { id: string; status: string };
 
 type QuestionRow = { id: string; quizId: string };
 type QuizRow = { id: string; status: string };
@@ -75,7 +74,6 @@ const store = vi.hoisted(() => ({
   reports: [] as unknown[],
   lessons: [] as unknown[],
   badges: [] as unknown[],
-  worlds: [] as unknown[],
   progress: [] as unknown[],
   ledger: [] as unknown[],
   responses: [] as unknown[],
@@ -174,44 +172,27 @@ function signInAs({
   db.childFindFirst.mockResolvedValue(child);
 }
 
-const LIVE_WORLD = "world_meadow";
-const DRAFT_WORLD = "world_unreviewed";
-
 function seedCurriculum() {
-  store.worlds = [
-    { id: LIVE_WORLD, status: "published" },
-    { id: DRAFT_WORLD, status: "draft" },
-  ];
   store.lessons = [
     {
       id: "lesson_a",
       status: "published",
-      worldId: LIVE_WORLD,
       explainer: explainerWith("A", "apple"),
     },
     {
       id: "lesson_b",
       status: "published",
-      worldId: LIVE_WORLD,
       explainer: explainerWith("B", "2"),
     },
     {
       id: "lesson_draft",
       status: "draft",
-      worldId: LIVE_WORLD,
       explainer: explainerWith("D"),
-    },
-    {
-      id: "lesson_curtained",
-      status: "published",
-      worldId: DRAFT_WORLD,
-      explainer: explainerWith("C"),
     },
   ] satisfies LessonRow[];
   store.stories = [
-    { id: "story_live", status: "published", worldId: LIVE_WORLD },
-    { id: "story_pulled", status: "draft", worldId: LIVE_WORLD },
-    { id: "story_curtained", status: "published", worldId: DRAFT_WORLD },
+    { id: "story_live", status: "published" },
+    { id: "story_pulled", status: "draft" },
   ] satisfies StoryRow[];
   store.quizzes = [
     { id: "quiz_live", status: "published" },
@@ -291,26 +272,13 @@ function storedReport(weekStart: string): ReportRow {
 
 type WhereNode = {
   status?: string;
-  world?: { is: { status?: string } };
 };
-
-function matchesWorld(worldId: string, node: WhereNode): boolean {
-  if (node.world === undefined) return true;
-  const world = (store.worlds as { id: string; status: string }[]).find(
-    (row) => row.id === worldId,
-  );
-  if (world === undefined) return false;
-  const wanted = node.world.is.status;
-  return wanted === undefined || world.status === wanted;
-}
 
 // Interprets the query's clauses rather than reimplementing them: a gate the
 // service stops sending stops being applied here, so a test fails (rule 2).
 function visibleLessons(node: WhereNode): LessonRow[] {
   return (store.lessons as LessonRow[]).filter((lesson) => {
-    if (node.status !== undefined && lesson.status !== node.status)
-      return false;
-    return matchesWorld(lesson.worldId, node);
+    return node.status === undefined || lesson.status === node.status;
   });
 }
 
@@ -324,7 +292,6 @@ beforeEach(() => {
   store.reports = [];
   store.lessons = [];
   store.badges = [];
-  store.worlds = [];
   store.progress = [];
   store.ledger = [];
   store.responses = [];
@@ -487,9 +454,7 @@ beforeEach(() => {
       (store.stories as StoryRow[])
         .filter((story) => {
           if (!where.id.in.includes(story.id)) return false;
-          if (where.status !== undefined && story.status !== where.status)
-            return false;
-          return matchesWorld(story.worldId, where);
+          return where.status === undefined || story.status === where.status;
         })
         .map((story) => ({ id: story.id })),
   );
@@ -776,21 +741,7 @@ describe("GET /api/children/:id/reports — what the figures may see", () => {
     ]);
     // Rule 2: assert the clause that keeps the draft row out of the aggregate.
     expect(db.progressFindMany.mock.calls[0][0].where.lesson).toEqual({
-      is: { status: "published", world: { is: { status: "published" } } },
-    });
-  });
-
-  it("keeps a lesson in an unreviewed world out of the report", async () => {
-    signInAs();
-    seedCurriculum();
-    store.progress = [completed("lesson_curtained")] satisfies ProgressRow[];
-
-    const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
-
-    // `World.status` defaults to draft and takes its lessons down with it.
-    expect(res.body.data.reports[0].metrics).toMatchObject({
-      lessonsCompleted: 0,
-      keyTerms: [],
+      is: { status: "published" },
     });
   });
 
@@ -813,7 +764,6 @@ describe("GET /api/children/:id/reports — what the figures may see", () => {
     store.ledger = [
       storyCompletion("story_live", "star"),
       storyCompletion("story_pulled", "star"),
-      storyCompletion("story_curtained", "star"),
     ] satisfies LedgerRow[];
 
     const res = await request(app).get(`/api/children/${CHILD_ID}/reports`);
@@ -823,7 +773,6 @@ describe("GET /api/children/:id/reports — what the figures may see", () => {
     // Rule 2: the gate is a `where` on a second query.
     expect(db.storyFindMany.mock.calls[0][0].where).toMatchObject({
       status: "published",
-      world: { is: { status: "published" } },
     });
   });
 

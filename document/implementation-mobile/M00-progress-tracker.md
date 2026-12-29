@@ -16,7 +16,7 @@
 | ----- | ----- | ----- |
 | M0 — Foundation | M01–M05 | Expo scaffold, monorepo wiring, native theming over `@kidlearn/tokens`, i18n over `@kidlearn/i18n`, API client, primitives |
 | M1 — Auth & parent onboarding | M06–M09 | Server auth changes, sign-in, consent and deletion, child profiles |
-| M2 — Student shell | M10–M12 | Profile picker, world home, lesson browsing |
+| M2 — Student shell | M10–M12 | Profile picker, subject home, lesson browsing |
 | M3 — Lesson player | M13–M15 | Step engine, audio, intro/explainer cards |
 | M4 — Activities | M16–M18 | Engine + drag-drop, tracing, match/puzzle |
 | M5 — Quiz | M19–M20 | Engine + four formats, scoring |
@@ -41,8 +41,8 @@
 | M08 | `M08-consent-and-account-deletion.md` | Versioned consent + update-the-app path, `resolveParentRedirect` lifted into a shared package, account deletion + settings | FR-AUTH-03, FR-AUTH-05, NFR-SAFE-03, 05..06 | M07 | 2–3h | ⬜ Not started |
 | M09 | `M09-child-profile-management.md` | Child profile CRUD (max 5): age 6–10, Class picker, read-aloud setting, avatar picker, activate-child | FR-PROF-01..08 | M08, web 42, web 43 | 3–4h | ⬜ Not started |
 | M10 | `M10-profile-picker-and-active-child.md` | Profile picker + `ActiveChildProvider` (class and read-aloud in context) | FR-AUTH-06, FR-PROF-03, FR-PROF-08 | M09, web 42 | 3–4h | ⬜ Not started |
-| M11 | `M11-student-home-and-streak.md` | World-themed home (Jungle, Ocean, Space), thumb-zone waypoints, streak display, both orientations | FR-WORLD-01..04, FR-GAM-06 | M10, web 42 | 3–4h | ⬜ Not started |
-| M12 | `M12-world-and-lesson-browsing.md` | World screen + NCTB topic/lesson tiles, lesson start | FR-CURR-01..02, FR-WORLD-05 | M11, web 42 | 2–3h | ⬜ Not started |
+| M11 | `M11-student-home-and-streak.md` | Home of subject cards, thumb-zone waypoints, streak display, both orientations | FR-CURR-05, FR-GAM-06 | M10, web 54 | 3–4h | ⬜ Not started |
+| M12 | `M12-subject-and-lesson-browsing.md` | Subject screen + topic/lesson tiles, lesson start | FR-CURR-01..02, FR-CURR-05 | M11, web 54 | 2–3h | ⬜ Not started |
 | M13 | `M13-lesson-player-shell.md` | Lesson machine + serialised step reports lifted from web, resume, step-order resync, back/exit guard; step 2 is `explain` | FR-LSN-01..07 | M12, web 44 | 3–4h | ⬜ Not started |
 | M14 | `M14-audio-layer-and-narration.md` | `expo-audio`: read-aloud on demand (auto-play only with the child's read-aloud on), UI + feedback sounds, mute, ducking | FR-PROF-08, FR-I18N-05, NFR-A11Y-01 | M13, web 43 | 3–4h | ⬜ Not started |
 | M15 | [`M15-intro-and-explainer-steps.md`](./M15-intro-and-explainer-steps.md) | Intro step + explainer cards step: card pager, `expo-image`, `DiagramSpec` diagrams on `react-native-svg`, narrated text with word highlighting, next-step preload (renamed 2026-12-16 from `M15-intro-and-video-steps.md`) | FR-LSN-01..02, NFR-PERF-02 | M14, web 44 | 3–4h | ⬜ Not started |
@@ -84,7 +84,7 @@ Fixed across all mobile files so chunks stay consistent:
 - **CI:** `apps/mobile` exposes `typecheck`, `test` and `test:coverage` so the existing `gates` job runs it; its `build` script is a no-op (EAS builds natively). A file is not ✅ Done until `gates` is green on its PR.
 - **Lint/format:** Biome, repo-wide from the root (`pnpm lint` / `pnpm format`). No per-app lint script.
 - **Shared packages already shipped:** `@kidlearn/types` (built to `dist` — `^build` before typecheck/test), `@kidlearn/tokens` (`brand`, `radius`, `shadow`, `motion`, `typeScale`, `themes`; web's `tokens.css` is generated from it) and `@kidlearn/i18n` (EN/BN JSON; `.` exports `common`, `student`, `parent`, `lesson`; `./site` is web-only; parity test). Mobile consumes them and extends them only for native-only needs (M02, M03).
-- **Lift, don't copy:** platform-free logic still in `apps/web` moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change — `duration.ts` and `relative-time.ts` into `@kidlearn/i18n` (M03), `parent-redirect.ts` (M08), the avatar table (M09), world gradient colours (M11), `lesson-machine.ts` / `step-reports.ts` / `pending-writes.ts` / `asset-fallback.ts` (M13), activity `evaluate.ts` (M16), trace maths (M17), the diagram layout functions and the narration-timing helper (M15, spec 44), the quiz session reducer (M19), the story reader machine (M23). Quiz grading (`evaluateAnswer`) is already shared.
+- **Lift, don't copy:** platform-free logic still in `apps/web` moves into a shared package in the mobile file that first needs it, with `apps/web` re-pointed in the same change — `duration.ts` and `relative-time.ts` into `@kidlearn/i18n` (M03), `parent-redirect.ts` (M08), the avatar table (M09), subject gradient colours (M11), `lesson-machine.ts` / `step-reports.ts` / `pending-writes.ts` / `asset-fallback.ts` (M13), activity `evaluate.ts` (M16), trace maths (M17), the diagram layout functions and the narration-timing helper (M15, spec 44), the quiz session reducer (M19), the story reader machine (M23). Quiz grading (`evaluateAnswer`) is already shared.
 - **App identity:** scheme `kidlearn`, iOS bundle ID and Android package `net.kidlearn.app`. Both are permanent after first submission.
 - **API base URL:** `EXPO_PUBLIC_API_URL`. Never a secret in an `EXPO_PUBLIC_*` variable — those are readable in the shipped bundle.
 - **Server-authoritative:** unchanged from the web app. The mobile client reports events and renders answers; it never computes rewards, minutes or streaks.

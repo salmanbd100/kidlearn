@@ -17,8 +17,6 @@ import {
   AdminSubjectResponseSchema,
   AdminTopicListResponseSchema,
   AdminTopicResponseSchema,
-  AdminWorldListResponseSchema,
-  AdminWorldResponseSchema,
   ReorderedIdsResponseSchema,
   validExplainer,
   validExplainerWithoutMedia,
@@ -44,8 +42,8 @@ const ADMIN_ROW = {
   updatedAt: new Date("2026-08-01T00:00:00.000Z"),
 };
 
-const WORLD_ID = "aaaaaaaa-0000-4000-8000-000000000001";
 const SUBJECT_ID = "bbbbbbbb-0000-4000-8000-000000000001";
+const MASCOT_ID = "aaaaaaaa-0000-4000-8000-000000000001";
 const TOPIC_ID = "cccccccc-0000-4000-8000-000000000001";
 const LESSON_ID = "dddddddd-0000-4000-8000-000000000001";
 
@@ -53,7 +51,6 @@ type Row = Record<string, unknown> & { id: string };
 
 const store = vi.hoisted(() => ({
   admins: [] as Array<Record<string, unknown> & { authUserId: string | null }>,
-  worlds: [] as Row[],
   subjects: [] as Row[],
   topics: [] as Row[],
   lessons: [] as Row[],
@@ -206,7 +203,6 @@ vi.mock("../../../config/prisma.js", async () => {
       return typeof fn === "function" ? fn(client) : undefined;
     },
     adminUser: { findUnique: db.adminFindUnique },
-    world: table(() => store.worlds, ["slug"]),
     subject: table(() => store.subjects, ["slug"]),
     topic: table(() => store.topics, ["subjectId", "slug"]),
     lesson: table(() => store.lessons, ["topicId", "slug"]),
@@ -285,7 +281,6 @@ function seed(table: Row[], row: Partial<Row> & { id: string }): Row {
 
 beforeEach(() => {
   store.admins = [ADMIN_ROW];
-  store.worlds = [];
   store.subjects = [];
   store.topics = [];
   store.lessons = [];
@@ -426,7 +421,6 @@ describe("POST /api/admin/content/lessons", () => {
 
   const body = {
     topicId: TOPIC_ID,
-    worldId: WORLD_ID,
     slug: "letter-a",
     title: "Letter A",
     gradeLevels: ["CLASS_1"],
@@ -435,12 +429,6 @@ describe("POST /api/admin/content/lessons", () => {
   };
 
   beforeEach(() => {
-    seed(store.worlds, {
-      id: WORLD_ID,
-      slug: "forest",
-      name: "Forest",
-      palette: {},
-    });
     seed(store.subjects, { id: SUBJECT_ID, slug: "letters", name: "Letters" });
     seed(store.topics, {
       id: TOPIC_ID,
@@ -517,7 +505,6 @@ describe("PATCH cannot change status", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "letter-a",
       title: "Letter A",
       status: "draft",
@@ -572,7 +559,6 @@ describe("PATCH /api/admin/content/lessons/:id with an explainer", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "letter-a",
       title: "Letter A",
       explainerSchemaVersion: 1,
@@ -652,7 +638,6 @@ describe("a published row refuses an edit", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "letter-a",
       title: "Letter A",
       status,
@@ -705,21 +690,11 @@ describe("a published row refuses an edit", () => {
   });
 
   it("refuses on every resource, not only lessons", async () => {
-    store.worlds = [];
-    seed(store.worlds, {
-      id: WORLD_ID,
-      slug: "space",
-      name: "Space",
-      status: "published",
-    });
     store.subjects[0].status = "published";
     store.topics[0].status = "published";
     seedLesson("published");
 
     const attempts = [
-      request(app)
-        .patch(`${BASE}/worlds/${WORLD_ID}`)
-        .send({ name: "Deep space" }),
       request(app)
         .patch(`${BASE}/subjects/${SUBJECT_ID}`)
         .send({ name: "Reading" }),
@@ -852,7 +827,6 @@ describe("POST /api/admin/content/:resource/:id/transition", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "letter-a",
       title: "Letter A",
       status,
@@ -1018,7 +992,6 @@ describe("publishing is immediate visibility (FR-CMS-06)", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "letter-a",
       title: "Letter A",
       status: "approved",
@@ -1276,15 +1249,6 @@ describe("PATCH /api/admin/content/:resource/reorder", () => {
       Prisma.TransactionIsolationLevel.Serializable,
     ]);
   });
-
-  it("has no endpoint for worlds, which carry no sortOrder", async () => {
-    const res = await request(app)
-      .patch(`${BASE}/worlds/reorder`)
-      .send({ orderedIds: [WORLD_ID] });
-
-    // Falls through to `/worlds/:id`, whose params schema rejects `reorder` as a uuid; not an oversight.
-    expect(res.status).toBe(400);
-  });
 });
 
 describe("archived rows are hidden by default", () => {
@@ -1359,23 +1323,22 @@ describe("lists show every status, unlike the student API", () => {
       "in_review",
       "published",
     ].entries()) {
-      seed(store.worlds, {
-        id: `aaaaaaaa-0000-4000-8000-00000000000${index}`,
-        slug: `world-${index}`,
-        name: `World ${index}`,
-        palette: { primary: "#2E7D32" },
-        mascotAssetId: null,
+      seed(store.subjects, {
+        id: `bbbbbbbb-0000-4000-8000-00000000000${index}`,
+        slug: `subject-${index}`,
+        name: `Subject ${index}`,
+        sortOrder: index,
         status,
       });
     }
 
-    const res = await request(app).get(`${BASE}/worlds`);
+    const res = await request(app).get(`${BASE}/subjects`);
 
     expect(res.status).toBe(200);
     assertContract(
-      AdminWorldListResponseSchema,
+      AdminSubjectListResponseSchema,
       res.body,
-      "GET /api/admin/content/worlds",
+      "GET /api/admin/content/subjects",
     );
     // The safety property is that the student endpoint filters; this one exists to show drafts.
     expect(res.body.data.map((row: { status: string }) => row.status)).toEqual([
@@ -1389,14 +1352,12 @@ describe("lists show every status, unlike the student API", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "a",
       title: "A",
     });
     seed(store.lessons, {
       id: "dddddddd-0000-4000-8000-00000000000b",
       topicId: "cccccccc-0000-4000-8000-0000000000ff",
-      worldId: WORLD_ID,
       slug: "b",
       title: "B",
     });
@@ -1416,7 +1377,6 @@ describe("lists show every status, unlike the student API", () => {
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "a",
       title: "A",
       explainer: validExplainer,
@@ -1440,88 +1400,109 @@ describe("lists show every status, unlike the student API", () => {
   });
 });
 
-describe("the world item contract", () => {
+describe("the subject item contract", () => {
   const body = {
-    slug: "forest",
-    name: "Forest",
-    palette: { primary: "#2E7D32" },
-    translations: localizedName("Forest"),
+    slug: "mathematics",
+    name: "Mathematics",
+    gradeLevels: ["CLASS_1"],
+    palette: { primary: "#E65100" },
+    icon: "numbers",
+    translations: localizedName("Mathematics"),
   };
 
   it("holds on create", async () => {
-    const res = await request(app).post(`${BASE}/worlds`).send(body);
+    const res = await request(app).post(`${BASE}/subjects`).send(body);
 
     expect(res.status).toBe(201);
     assertContract(
-      AdminWorldResponseSchema,
+      AdminSubjectResponseSchema,
       res.body,
-      "POST /api/admin/content/worlds",
+      "POST /api/admin/content/subjects",
     );
     expect(res.body.data).toMatchObject({
-      slug: "forest",
+      slug: "mathematics",
       status: "draft",
-      palette: { primary: "#2E7D32" },
+      palette: { primary: "#E65100" },
+      icon: "numbers",
       mascotAssetId: null,
     });
   });
 
+  it("refuses an icon that is not in the closed list", async () => {
+    const res = await request(app)
+      .post(`${BASE}/subjects`)
+      .send({ ...body, icon: "rocket" });
+
+    expect(res.status).toBe(400);
+  });
+
   it("holds on read-one", async () => {
-    seed(store.worlds, {
-      id: WORLD_ID,
-      slug: "forest",
-      name: "Forest",
+    seed(store.subjects, {
+      id: SUBJECT_ID,
+      slug: "mathematics",
+      name: "Mathematics",
       palette: { primary: "#2E7D32" },
     });
 
-    const res = await request(app).get(`${BASE}/worlds/${WORLD_ID}`);
+    const res = await request(app).get(`${BASE}/subjects/${SUBJECT_ID}`);
 
     expect(res.status).toBe(200);
     assertContract(
-      AdminWorldResponseSchema,
+      AdminSubjectResponseSchema,
       res.body,
-      "GET /api/admin/content/worlds/{id}",
+      "GET /api/admin/content/subjects/{id}",
     );
   });
 
   it("holds on edit", async () => {
-    seed(store.worlds, {
-      id: WORLD_ID,
-      slug: "forest",
-      name: "Forest",
+    seed(store.subjects, {
+      id: SUBJECT_ID,
+      slug: "mathematics",
+      name: "Mathematics",
       palette: {},
     });
 
     const res = await request(app)
-      .patch(`${BASE}/worlds/${WORLD_ID}`)
-      .send({ name: "Deep Forest" });
+      .patch(`${BASE}/subjects/${SUBJECT_ID}`)
+      .send({
+        name: "Maths",
+        palette: { primary: "#1B5E20" },
+        icon: "science",
+        mascotAssetId: MASCOT_ID,
+      });
 
     expect(res.status).toBe(200);
     assertContract(
-      AdminWorldResponseSchema,
+      AdminSubjectResponseSchema,
       res.body,
-      "PATCH /api/admin/content/worlds/{id}",
+      "PATCH /api/admin/content/subjects/{id}",
     );
-    expect(res.body.data.name).toBe("Deep Forest");
+    expect(res.body.data).toMatchObject({
+      name: "Maths",
+      palette: { primary: "#1B5E20" },
+      icon: "science",
+      mascotAssetId: MASCOT_ID,
+    });
   });
 
   it("holds on transition", async () => {
-    seed(store.worlds, {
-      id: WORLD_ID,
-      slug: "forest",
-      name: "Forest",
+    seed(store.subjects, {
+      id: SUBJECT_ID,
+      slug: "mathematics",
+      name: "Mathematics",
       palette: {},
       status: "draft",
     });
 
     const res = await request(app)
-      .post(`${BASE}/worlds/${WORLD_ID}/transition`)
+      .post(`${BASE}/subjects/${SUBJECT_ID}/transition`)
       .send({ to: "in_review" });
 
     expect(res.status).toBe(200);
     assertContract(
-      AdminWorldResponseSchema,
+      AdminSubjectResponseSchema,
       res.body,
-      "POST /api/admin/content/worlds/{id}/transition",
+      "POST /api/admin/content/subjects/{id}/transition",
     );
     expect(res.body.data.status).toBe("in_review");
   });
@@ -1562,16 +1543,9 @@ describe("the read-one contract on every resource", () => {
   });
 
   it("holds for a lesson", async () => {
-    seed(store.worlds, {
-      id: WORLD_ID,
-      slug: "forest",
-      name: "Forest",
-      palette: {},
-    });
     seed(store.lessons, {
       id: LESSON_ID,
       topicId: TOPIC_ID,
-      worldId: WORLD_ID,
       slug: "letter-a",
       title: "Letter A",
     });
@@ -1598,7 +1572,6 @@ describe("what the stub cannot prove — asserted against schema.prisma", () => 
 
   it("declares the unique indexes the 409 DUPLICATE_SLUG path rests on", () => {
     // The stub raises `P2002` on request; Postgres raises it because of these declarations. A real test replaces this later.
-    expect(schema).toMatch(/model World \{[\s\S]*?slug\s+String\s+@unique/);
     expect(schema).toMatch(/model Subject \{[\s\S]*?slug\s+String\s+@unique/);
     expect(schema).toMatch(/@@unique\(\[subjectId, slug\]\)/);
     expect(schema).toMatch(/@@unique\(\[topicId, slug\]\)/);
@@ -1606,6 +1579,6 @@ describe("what the stub cannot prove — asserted against schema.prisma", () => 
 
   it("declares the updatedBy column every write in this file stamps", () => {
     const auditedModels = schema.match(/updatedBy\s+String\?/g) ?? [];
-    expect(auditedModels).toHaveLength(4);
+    expect(auditedModels).toHaveLength(3);
   });
 });

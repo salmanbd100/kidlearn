@@ -9,7 +9,6 @@ import type {
   Session,
   Subject,
   Topic,
-  World,
 } from "@kidlearn/db";
 import { prisma } from "../../config/prisma.js";
 
@@ -68,7 +67,6 @@ export async function createChild(
 }
 
 export interface Curriculum {
-  world: World;
   subject: Subject;
   topic: Topic;
   lesson: Lesson;
@@ -78,22 +76,12 @@ export interface Curriculum {
 export async function createCurriculum(
   status: ContentStatus = "published",
   overrides: {
-    world?: Partial<Prisma.WorldUncheckedCreateInput>;
     subject?: Partial<Prisma.SubjectUncheckedCreateInput>;
     topic?: Partial<Prisma.TopicUncheckedCreateInput>;
     lesson?: Partial<Prisma.LessonUncheckedCreateInput>;
   } = {},
 ): Promise<Curriculum> {
   const suffix = unique();
-  const world = await prisma.world.create({
-    data: {
-      slug: `world-${suffix}`,
-      name: "Test World",
-      palette: { primary: "#2E7D32" },
-      status,
-      ...overrides.world,
-    },
-  });
   const subject = await prisma.subject.create({
     data: {
       slug: `subject-${suffix}`,
@@ -116,7 +104,6 @@ export async function createCurriculum(
   const lesson = await prisma.lesson.create({
     data: {
       topicId: topic.id,
-      worldId: world.id,
       slug: `lesson-${suffix}`,
       title: "Test Lesson",
       gradeLevels: ["CLASS_1"],
@@ -127,7 +114,7 @@ export async function createCurriculum(
       ...overrides.lesson,
     },
   });
-  return { world, subject, topic, lesson };
+  return { subject, topic, lesson };
 }
 
 /** An `AdminUser` row with no better-auth user behind it: enough for anything keyed by admin id. */

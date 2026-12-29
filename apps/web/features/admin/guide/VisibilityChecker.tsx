@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { swapTransition } from "./guide-sections";
 
-type GateId = "lesson" | "parents" | "world" | "grades";
+type GateId = "lesson" | "parents" | "grades";
 
 const GATES: { id: GateId; label: string; failure: string }[] = [
   {
@@ -20,12 +20,6 @@ const GATES: { id: GateId; label: string; failure: string }[] = [
     label: "Its topic and that topic's subject are published",
     failure:
       "A parent in the tree is unpublished, so everything under it is hidden.",
-  },
-  {
-    id: "world",
-    label: "Its world is published",
-    failure:
-      "The world is unpublished — the most common miss, because it lives in its own column.",
   },
   {
     id: "grades",
@@ -62,12 +56,11 @@ const resultVariants = cva(
   },
 );
 
-/** Starts with the world unpublished: the mistake this section exists to prevent. */
+/** Starts with a parent unpublished: the mistake this section exists to prevent. */
 export function VisibilityChecker() {
   const [met, setMet] = useState<Record<GateId, boolean>>({
     lesson: true,
-    parents: true,
-    world: false,
+    parents: false,
     grades: true,
   });
   const isMotionReduced = useIsMotionReduced();

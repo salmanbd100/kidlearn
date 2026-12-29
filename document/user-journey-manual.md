@@ -61,9 +61,9 @@
 | **Goal** | Play, learn, feel proud | Watch progress, manage profiles | Produce & approve content |
 | **Reading required?** | **Early reading** — short, plain text; read-aloud on demand (FR-PROF-08) | Yes | Yes |
 | **Enters via** | Tapping their avatar | Google sign-in | Email + password |
-| **Surface** | Immersive, gamified, world-themed | Clean dashboard behind a Google sign-in | Plain desktop CMS |
+| **Surface** | Immersive, gamified, colourful | Clean dashboard behind a Google sign-in | Plain desktop CMS |
 | **Can they leave the app?** | No external links, no ads, no chat | — | — |
-| **Route group** | `(student)` — `/select-profile`, `/home`, `/world/…`, `/lesson/…`, `/stories/…` | `(parent)` — `/parent/…` | `(admin)` — `/admin/…` |
+| **Route group** | `(student)` — `/select-profile`, `/home`, `/subject/…`, `/lesson/…`, `/stories/…` | `(parent)` — `/parent/…` | `(admin)` — `/admin/…` |
 | **Theme** | `kid` | `parent` | `parent` |
 
 ```mermaid
@@ -157,11 +157,11 @@ flowchart TD
     Home --> Strip["Top: ⭐ stars · 🪙 coins · 🔥 streak chip"]
     Home --> Switch["👥 Child's picture: switch profile<br/>→ /select-profile"]
     Home --> Next["▶ Next lesson card"]
-    Home --> Worlds["Big world cards:<br/>🌴 Jungle · 🌊 Ocean · 🚀 Space"]
+    Home --> Subjects["Big subject cards:<br/>Bangla · English · Mathematics · …"]
     Home --> Stories["📚 Story time card"]
     Home --> Lock["🔒 tiny lock icon<br/>(corner, out of thumb reach)<br/>→ Parent area"]
 
-    Worlds -->|tap a world| Browse["World screen /world/:worldId<br/>lesson tiles grouped by topic"]
+    Subjects -->|tap a subject| Browse["Subject screen /subject/:subjectId<br/>lesson tiles grouped by topic"]
     Browse -->|tap a lesson| Lesson([5-step lesson<br/>/lesson/:id])
     Next -->|tap| Lesson
     Stories -->|tap| Library([Story library])
@@ -171,15 +171,15 @@ flowchart TD
 
 - **Profile picker (`/select-profile`)** — Full-screen, large avatar cards (≥120px). On load, a voice asks *"Who's learning today?"* The child taps their face. Switching between siblings is friction-free by design (FR-AUTH-06).
   - **👤 Parent chip** in the top corner: the signed-in grown-up's Google photo and first name (initials when Google supplied no photo; *"Grown-ups"* when it supplied no name either). This is the same door as the lock icon elsewhere — only named. It is named **here and nowhere else**, deliberately: this is the hand-off screen, before any child is playing, and the person looking for the way into the parent area is an adult who should be able to find it. On a screen a child is *using*, a photo of their own parent is the most tappable thing on the page, so every other student screen keeps the anonymous lock ([Pillar C](./project-requirement-details.md#pillar-c--dual-portal-system)). Since the PIN gate was removed (§5.2), that dullness is the only thing discouraging the tap.
-- **Home (`/home`)** — Immersive and world-themed:
+- **Home (`/home`)** — Immersive and colourful:
   - **Reward strip** at top: star count, coin count, and a **streak chip** shown as `🔥 3`. 🎈 For a brand-new child the flame is dimmed with *"Start a streak!"* — the goal is always visible, never hidden.
   - **Switch profile** — the child's own picture, beside the greeting, opens the profile picker so siblings can hand over. A small badge on it hints at this.
-  - **Next lesson** — one tap into the first unfinished lesson of the world the child played last. Once every lesson is finished it says *"You finished them all!"* and offers the one played longest ago again.
-  - **World cards** — large gradient cards with the world's mascot and name: 🌴 **Jungle** (Bangla, English, Bangladesh & Global Studies), 🌊 **Ocean** (Mathematics) and 🚀 **Space** (Primary Science, promoted to MVP — FR-WORLD-02..04). Each shows how many lessons are done, and a finished world wears a green tick. Tapping one opens that world's lessons; a world with nothing for the child's class says *"Coming soon"* and cannot be tapped. When no world has a lesson for the class yet, *"New worlds are coming soon!"* takes the place of *"Pick a world!"*.
+  - **Next lesson** — one tap into the first unfinished lesson of the subject the child played last. Once every lesson is finished it says *"You finished them all!"* and offers the one played longest ago again.
+  - **Subject cards** — large gradient cards, one for each published subject of the child's class, with the subject's picture (অ, Abc, 123, or an icon) and name (FR-CURR-05). Class 1–2 see four: Bangla, English, Mathematics and General Knowledge. Class 3–5 also see Primary Science and Bangladesh & Global Studies. Each shows how many lessons are done, and a finished subject wears a green tick. Tapping one opens that subject's lessons; a subject with nothing for the child's class says *"Coming soon"* and cannot be tapped. When no subject has a lesson for the class yet, *"New lessons are coming soon!"* takes the place of *"Pick a subject!"*.
   - **Story time card** — opens the story library (§4.8), or says *"Coming soon"* while there are no stories for the child's class.
   - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
-- **World (`/world/[worldId]`)** — opens on one slim row: a round back arrow, then a banner with the world's name and mascot in its own colours (no mascot on a narrow phone), and a count of the lessons finished ("2 of 3 done"), then the world's lessons as small picture cards with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). Each card shows the first picture or diagram from the lesson's own explainer cards (the world's mascot when it has none); a diagram draws itself once on arrival, and again when a mouse moves onto it. One tap opens the lesson. A finished lesson has a green edge, a tick and the word "Done!", and can be played again; the first unfinished one wears a "Play" label that hops a few times. Nothing is locked; 🎈 names play aloud.
-- **Orientation:** worlds and lessons are both two across on a phone; wider screens show worlds three across and as many 160–200px lesson cards as the row holds. Never any horizontal scrolling.
+- **Subject (`/subject/[subjectId]`)** — opens on one slim row: a round back arrow, then a banner with the subject's name and picture in its own colours (no picture on a narrow phone), and a count of the lessons finished ("2 of 3 done"), then the subject's lessons as small picture cards with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). Each card shows the first picture or diagram from the lesson's own explainer cards (the subject's character when it has none); a diagram draws itself once on arrival, and again when a mouse moves onto it. One tap opens the lesson. A finished lesson has a green edge, a tick and the word "Done!", and can be played again; the first unfinished one wears a "Play" label that hops a few times. Nothing is locked; 🎈 names play aloud.
+- **Orientation:** subjects and lessons are both two across on a phone; wider screens show subjects three across (four sit two by two, then four in a row on a desktop) and as many 160–200px lesson cards as the row holds. Never any horizontal scrolling.
 
 ### 4.3 The 5-step lesson adventure
 
@@ -191,7 +191,7 @@ flowchart LR
     V --> A["3 · Activity<br/>✋ hands-on"]
     A --> Q["4 · Quiz<br/>❓ 5–8 questions"]
     Q --> R["5 · Reward<br/>🎉 celebration"]
-    R --> Done([Back to world])
+    R --> Done([Back to subject])
 
     classDef step fill:#fef9c3,stroke:#eab308,color:#000;
     class I,V,A,Q,R step;
@@ -227,7 +227,7 @@ flowchart TD
     end
 ```
 
-- **Intro** — The world mascot appears with a short line of text saying what the child will learn; with read-aloud on it also *speaks* it (FR-LSN-01, FR-PROF-08). The `Let's go!` button is **always tappable** — 🎈 we never trap a child waiting for audio to finish.
+- **Intro** — The subject's character appears with a short line of text saying what the child will learn; with read-aloud on it also *speaks* it (FR-LSN-01, FR-PROF-08). The `Let's go!` button is **always tappable** — 🎈 we never trap a child waiting for audio to finish.
 - **Explain** — 3–6 illustrated explainer cards, one at a time (FR-LSN-02, spec 44): a title, a short text of at most 60 words, and a picture or a diagram — a number line, a ten-frame, a fraction bar, a labelled picture or a bar chart ([`design.md §8`](./design.md#8-component-architecture)). The 🔊 button reads the card aloud with each word highlighted, like the story reader. The child moves at their own pace, can go back and re-read freely, and the step completes on the last card. This replaces the 1–3 minute lesson video, removed 2026-12-16 (requirements §12 resolution 10).
 - **Activity** — One hands-on practice task (see §4.4).
 - **Quiz** — 5–8 gentle questions, with a hint after a wrong try (see §4.5).
@@ -323,7 +323,7 @@ flowchart TD
     StreakCheck -->|Yes| Fire[🔥 Flame + fireworks<br/>special streak audio]
     StreakCheck -->|No| Totals
     Fire --> Totals[Updated ⭐ & 🪙 totals]
-    Totals --> DoneBtn["Big 'Done!' button (≥96px)<br/>→ back to world"]
+    Totals --> DoneBtn["Big 'Done!' button (≥96px)<br/>→ back to subject"]
 ```
 
 **What's earned (server-computed):**
@@ -368,7 +368,7 @@ A calm, always-available corner — separate from lessons — for read-along sto
 ```mermaid
 flowchart TD
     Home[🏠 Home] -->|tap 📚 Stories| Lib["Story library (/stories)<br/>grid of cover cards"]
-    Lib --> Card["Each card: cover · world accent ·<br/>title · ✓ if completed"]
+    Lib --> Card["Each card: cover ·<br/>title · ✓ if completed"]
     Card -->|1st tap| Speak[🗣️ Title reads aloud + card selects]
     Speak -->|2nd tap| Reader["📖 Reader /stories/:id"]
     Card -->|tap different card| Speak
@@ -403,7 +403,7 @@ These are the non-negotiable rules that protect the child's joy. Every new scree
 | 7 | **Celebration over scoring** | The payoff is joy, not a grade. |
 | 8 | **Always an escape** | A safe Back/Home corner, never forced. |
 | 9 | **Respect reduced-motion** | Comfort for sensitive kids. |
-| 10 | **World immersion** | Mascots + themes make it play, not school. |
+| 10 | **Playful immersion** | Mascots + themes make it play, not school. |
 
 ---
 
@@ -579,17 +579,17 @@ flowchart TD
 
 ### 6.2 Building the curriculum
 
-At `/admin/curriculum`: a three-pane tree, **Subjects → Topics → Lessons**, each draggable to reorder (keyboard reordering works too).
+At `/admin/curriculum`: a three-pane tree, **Subjects → Topics → Lessons**, each draggable to reorder (keyboard reordering works too). The order of subjects is the order of the cards on a child's home page, and the subject form sets a card's two colours and picture.
 
 ```mermaid
 flowchart LR
     Subjects["Subjects pane<br/>create · reorder · archive"] -->|select| Topics["Topics pane<br/>create · reorder · status"]
     Topics -->|select| Lessons["Lessons pane<br/>create · reorder · preview · transition"]
     Lessons -->|click| Form["Lesson edit dialog<br/>(en / bn tabs)"]
-    Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: world · class levels ·<br/>activity id · quiz id · concepts introduced"]
+    Form --> Fields["Per language: title · intro script · explainer cards<br/>Shared: class levels ·<br/>activity id · quiz id · concepts introduced"]
 ```
 
-Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44). Shared fields: world, class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. The weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
+Lessons are authored per-locale (English/Bangla tabs) for the title and the intro script the mascot speaks. The 3–6 explainer cards are one shared payload with both languages side by side, so every card's picture or diagram is the same in English and Bangla (spec 44). Shared fields: class levels (Class 1–5), the activity and quiz they use, and the concepts they introduce (`letter:A`, `number:7`). **New activity** on a selected lesson links the saved activity to that lesson, as **Create quiz** does for a quiz, and **Preview** opens it in English or Bangla. The step-by-step walkthrough for authors is the first section of `/admin/guide`. The weekly report's key terms come from the cards' `keyTerm`s instead of these concepts.
 
 ### 6.3 Media & content editors
 
@@ -598,7 +598,7 @@ flowchart TD
     Media["🖼️ Media library"] --> Up["Upload (audio/image)"]
     Up --> Cloud["Direct upload to Cloudinary<br/>(bytes bypass our server)"]
     Cloud --> Register[Register asset → appears in grid]
-    Register --> Attach["Attach to: explainer-card image ·<br/>story illustration · quiz audio/image ·<br/>world mascot · badge icon"]
+    Register --> Attach["Attach to: explainer-card image ·<br/>story illustration · quiz audio/image ·<br/>subject character · badge icon"]
 
     Editors["Content editors<br/>/admin/curriculum/quiz/:id · /activity/:id"] --> QE["Quiz question editor<br/>format → fields → LIVE validation<br/>→ live preview (real renderer)"]
     Editors --> AE["Activity editor<br/>type → fields → live preview"]

@@ -11,7 +11,6 @@ import type {
   StoryFields,
   SubjectFields,
   TopicFields,
-  WorldFields,
 } from "./content-snapshot.js";
 
 export interface Change<TFields> {
@@ -34,7 +33,6 @@ export interface ArchiveTarget {
 }
 
 export interface PushPlan {
-  worlds: Change<WorldFields>[];
   subjects: Change<SubjectFields>[];
   topics: Change<TopicFields>[];
   activities: Change<ActivityFields>[];
@@ -44,7 +42,7 @@ export interface PushPlan {
   /** Files the changes above use that production's library does not list yet. */
   media: MediaFields[];
   archive: Record<
-    "worlds" | "subjects" | "topics" | "lessons" | "stories",
+    "subjects" | "topics" | "lessons" | "stories",
     ArchiveTarget[]
   >;
   skipped: { label: string; reasons: string[] }[];
@@ -78,7 +76,6 @@ export function planPush(
     findLessonReasons(lesson, local, production, library),
   );
   const stories = accept("story", local.stories, (story) => [
-    ...findUnpublished(local, { world: story.fields.world }),
     ...findSlugConflict(story, production.stories),
     ...findMediaReasons(collectUrls(story.fields), library),
   ]);
@@ -96,17 +93,13 @@ export function planPush(
     local.subjects,
     topics.map((topic) => topic.fields.subject),
   ) as typeof local.subjects;
-  const worlds = used(
-    local.worlds,
-    [...lessons, ...stories].map((one) => one.fields.world),
-  ) as typeof local.worlds;
-
   const plan: PushPlan = {
-    worlds: diff(
-      worlds.map((world) => keepProductionMascot(world, production, notes)),
-      production.worlds,
+    subjects: diff(
+      subjects.map((subject) =>
+        keepProductionMascot(subject, production, notes),
+      ),
+      production.subjects,
     ),
-    subjects: diff(subjects, production.subjects),
     topics: diff(topics, production.topics),
     activities: diff(
       used(
@@ -131,7 +124,6 @@ export function planPush(
     stories: diff(stories, production.stories, { matchBy: "id" }),
     media: [],
     archive: {
-      worlds: findArchived(local.worlds, production.worlds, "key"),
       subjects: findArchived(local.subjects, production.subjects, "key"),
       topics: findArchived(local.topics, production.topics, "key"),
       lessons: findArchived(local.lessons, production.lessons, "id"),
@@ -165,7 +157,6 @@ function findLessonReasons(
 
   return [
     ...findUnpublished(local, {
-      world: fields.world,
       topic: fields.topic,
       subject: topic?.fields.subject,
     }),
@@ -193,14 +184,13 @@ function reasonUnlessPublished(
 
 function findUnpublished(
   local: ContentSnapshot,
-  keys: { world: string; topic?: string; subject?: string | undefined },
+  keys: { topic: string; subject: string | undefined },
 ): string[] {
   const statusOf = (
     entries: readonly Entry<unknown>[],
     key: string | undefined,
   ) => entries.find((one) => one.key === key)?.status;
   return [
-    ...reasonUnlessPublished("its world", statusOf(local.worlds, keys.world)),
     ...reasonUnlessPublished(
       "its subject",
       statusOf(local.subjects, keys.subject),
@@ -281,21 +271,21 @@ function collectUrls(value: unknown, into = new Set<string>()): Set<string> {
   return into;
 }
 
-/** The development mascots are files in the web app, not on Cloudinary; one must not hold back a whole world's lessons. */
+/** The development mascots are files in the web app, not on Cloudinary; one must not hold back a whole subject's lessons. */
 function keepProductionMascot(
-  world: Entry<WorldFields>,
+  subject: Entry<SubjectFields>,
   production: ContentSnapshot,
   notes: string[],
-): Entry<WorldFields> {
-  const { mascot } = world.fields;
-  if (mascot === null || isDeliveryUrl(mascot)) return world;
-  const live = production.worlds.find((one) => one.key === world.key);
+): Entry<SubjectFields> {
+  const { mascot } = subject.fields;
+  if (mascot === null || isDeliveryUrl(mascot)) return subject;
+  const live = production.subjects.find((one) => one.key === subject.key);
   notes.push(
-    `world ${world.key}: its mascot here is not on our Cloudinary, so production ${live?.fields.mascot ? "keeps its own" : "gets none"}`,
+    `subject ${subject.key}: its character here is not on our Cloudinary, so production ${live?.fields.mascot ? "keeps its own" : "gets none"}`,
   );
   return {
-    ...world,
-    fields: { ...world.fields, mascot: live?.fields.mascot ?? null },
+    ...subject,
+    fields: { ...subject.fields, mascot: live?.fields.mascot ?? null },
   };
 }
 
@@ -351,8 +341,8 @@ function diff<TFields extends object>(
 }
 
 /**
- * A push writes no `updatedBy` and the local row's own `updatedAt`, so either one moving on is a hand edit. Worlds,
- * subjects and topics are matched by slug and may have been seeded separately, so for them only `updatedBy` counts.
+ * A push writes no `updatedBy` and the local row's own `updatedAt`, so either one moving on is a hand edit. Subjects
+ * and topics are matched by slug and may have been seeded separately, so for them only `updatedBy` counts.
  */
 function wasEditedInProduction(
   entry: Entry<unknown>,
@@ -367,6 +357,8 @@ const FIELD_LABELS: Record<string, string> = {
   conceptsIntroduced: "concepts",
   definition: "content",
   explainer: "cards",
+  mascot: "character",
+  palette: "colours",
   gradeLevels: "classes",
   promptAudio: "audio",
   quizId: "which quiz",
@@ -471,7 +463,7 @@ function findNewMedia(
       (change) => change.fields,
     ),
   );
-  for (const { fields } of plan.worlds) {
+  for (const { fields } of plan.subjects) {
     if (fields.mascot !== null) urls.add(fields.mascot);
   }
   const live = new Set(production.media.map((asset) => asset.url));
@@ -483,7 +475,6 @@ function findNewMedia(
 
 export function countChanges(plan: PushPlan): number {
   return (
-    plan.worlds.length +
     plan.subjects.length +
     plan.topics.length +
     plan.activities.length +
@@ -505,7 +496,6 @@ export function renderPlan(plan: PushPlan): string {
       ? `+ ${change.label}`
       : `~ ${change.label}: ${change.changed.join(", ")}${change.isEditedInProduction ? "  (!) edited in production — this push overwrites that edit" : ""}`;
 
-  section("Worlds", plan.worlds.map(describe));
   section("Subjects", plan.subjects.map(describe));
   section("Topics", plan.topics.map(describe));
   section("Lessons", plan.lessons.map(describe));

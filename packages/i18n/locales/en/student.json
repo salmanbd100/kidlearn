@@ -9,9 +9,8 @@
   "home": {
     "greeting": "Hi, {{name}}!",
     "switchProfile": "Switch player",
-    "pickWorld": "Pick a world!",
-    "open": "Go to {{name}}",
-    "empty": "New worlds are coming soon!",
+    "pickSubject": "Pick a subject!",
+    "empty": "New lessons are coming soon!",
     "next": "Next lesson",
     "openNext": "Play {{title}} — your next lesson",
     "play": "Play",
@@ -48,12 +47,12 @@
       "more": "More stories"
     }
   },
-  "world": {
+  "subject": {
     "back": "Back",
     "open": "Play {{title}}",
     "openCompleted": "Play {{title}} again — you finished this one",
     "empty": "Nothing here yet!",
-    "notFound": "That world is closed.",
+    "notFound": "That subject is closed.",
     "done": "Done!",
     "playNext": "Play",
     "openNext": "Play {{title}} — this one is next",

@@ -44,11 +44,12 @@ function lessonDetail(
     id: "33333333-3333-4333-8333-333333333333",
     slug: "count-on",
     title: "Counting on",
-    worldId: "world_ocean",
-    world: {
-      id: "world_ocean",
-      slug: "ocean",
-      name: "Ocean World",
+    subject: {
+      id: "subject_maths",
+      slug: "mathematics",
+      name: "Mathematics",
+      sortOrder: 2,
+      icon: "numbers",
       palette: { primary: "#1565C0" },
       mascot: null,
     },

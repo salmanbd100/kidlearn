@@ -2523,7 +2523,6 @@ describe("POST /api/progress/stories/:id/complete", () => {
         id: STORY_ID,
         status: "published",
         gradeLevels: { has: "CLASS_1" },
-        world: { is: { status: "published" } },
       },
       select: { id: true },
     });
@@ -2579,7 +2578,6 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
     id: LESSON_ID,
     status: "published",
     gradeLevels: { has: "CLASS_2" },
-    world: { is: { status: "published" } },
     // The topic and subject gates the content list endpoints apply; without them a withdrawn topic's lessons stayed recordable via a bookmarked id.
     topic: {
       is: {
@@ -2671,7 +2669,6 @@ describe("lesson visibility (FR-CURR-02, NFR-SAFE-02)", () => {
         quizId: QUIZ_ID,
         status: "published",
         gradeLevels: { has: "CLASS_2" },
-        world: { is: { status: "published" } },
         topic: {
           is: {
             status: "published",

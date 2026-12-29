@@ -156,22 +156,16 @@ function findGradeProblems(
 
 async function resolveLesson(
   draft: LessonDraft,
-  tx: Pick<Tx, "world" | "topic" | "lesson">,
+  tx: Pick<Tx, "topic" | "lesson">,
   isReplacing: boolean,
 ) {
-  const [world, topic] = await Promise.all([
-    tx.world.findUnique({ where: { slug: draft.world } }),
-    tx.topic.findFirst({
-      where: { slug: draft.topic, subject: { slug: draft.subject } },
-      include: { subject: { select: { gradeLevels: true } } },
-    }),
-  ]);
-  if (!world || !topic) {
+  const topic = await tx.topic.findFirst({
+    where: { slug: draft.topic, subject: { slug: draft.subject } },
+    include: { subject: { select: { gradeLevels: true } } },
+  });
+  if (!topic) {
     throw new DraftProblems([
-      ...(world ? [] : [`world: there is no world "${draft.world}"`]),
-      ...(topic
-        ? []
-        : [`topic: there is no topic "${draft.topic}" in "${draft.subject}"`]),
+      `topic: there is no topic "${draft.topic}" in "${draft.subject}"`,
     ]);
   }
 
@@ -222,7 +216,7 @@ async function resolveLesson(
   ];
   if (problems.length > 0) throw new DraftProblems(problems);
 
-  return { world, topic, existing, isActivityOwn };
+  return { topic, existing, isActivityOwn };
 }
 
 async function saveLesson(
@@ -230,7 +224,7 @@ async function saveLesson(
   tx: Tx,
   isReplacing: boolean,
 ): Promise<LoadResult> {
-  const { world, topic, existing, isActivityOwn } = await resolveLesson(
+  const { topic, existing, isActivityOwn } = await resolveLesson(
     draft,
     tx,
     isReplacing,
@@ -258,7 +252,6 @@ async function saveLesson(
   await saveQuestions(quiz.id, draft.quiz, existing?.quiz?.questions ?? [], tx);
 
   const data = {
-    worldId: world.id,
     title: draft.title,
     gradeLevels: draft.gradeLevels,
     conceptsIntroduced: draft.conceptsIntroduced ?? [],
@@ -379,20 +372,16 @@ function questionKey(definition: unknown): string | null {
 
 async function resolveStory(
   draft: StoryDraft,
-  tx: Pick<Tx, "world" | "story">,
+  tx: Pick<Tx, "story">,
   isReplacing: boolean,
 ) {
-  const [world, existing] = await Promise.all([
-    tx.world.findUnique({ where: { slug: draft.world } }),
-    tx.story.findUnique({ where: { slug: draft.slug } }),
-  ]);
+  const existing = await tx.story.findUnique({ where: { slug: draft.slug } });
   const problems = [
-    ...(world ? [] : [`world: there is no world "${draft.world}"`]),
     ...findStatusProblems([{ label: "the story", status: existing?.status }]),
     ...findReplaceProblems(draft.slug, existing?.status, isReplacing),
   ];
-  if (!world || problems.length > 0) throw new DraftProblems(problems);
-  return { world, existing };
+  if (problems.length > 0) throw new DraftProblems(problems);
+  return existing;
 }
 
 async function saveStory(
@@ -400,7 +389,7 @@ async function saveStory(
   tx: Tx,
   isReplacing: boolean,
 ): Promise<LoadResult> {
-  const { world, existing } = await resolveStory(draft, tx, isReplacing);
+  const existing = await resolveStory(draft, tx, isReplacing);
   const urls = [draft.cover, ...draft.pages.map((page) => page.picture)].filter(
     (url): url is string => url !== undefined,
   );
@@ -414,7 +403,6 @@ async function saveStory(
   const data = {
     title: draft.title,
     theme: draft.theme,
-    worldId: world.id,
     gradeLevels: draft.gradeLevels,
     coverAssetId: assetIdOf(draft.cover),
   };

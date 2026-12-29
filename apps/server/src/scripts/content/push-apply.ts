@@ -33,8 +33,7 @@ export async function applyPlan(plan: PushPlan, tx: Tx): Promise<void> {
     return id;
   };
 
-  await writeWorlds(plan, tx, assetId);
-  await writeSubjectsAndTopics(plan, tx);
+  await writeSubjectsAndTopics(plan, tx, assetId);
   await writeActivities(plan, tx, assetId);
   for (const quiz of plan.quizzes) await writeQuiz(quiz, tx, assetId);
   await writeLessons(plan, tx, assetId);
@@ -44,31 +43,11 @@ export async function applyPlan(plan: PushPlan, tx: Tx): Promise<void> {
 
 type AssetIdOf = (url: string | null | undefined) => string | null;
 
-async function writeWorlds(plan: PushPlan, tx: Tx, assetId: AssetIdOf) {
-  for (const { id, isNew, fields, updatedAt } of plan.worlds) {
-    const data = {
-      ...PUBLISHED,
-      updatedAt,
-      name: fields.name,
-      palette: json(fields.palette),
-      mascotAssetId: assetId(fields.mascot),
-    };
-    if (isNew)
-      await tx.world.create({ data: { ...data, id, slug: fields.slug } });
-    else await tx.world.update({ where: { id }, data });
-
-    await tx.worldTranslation.deleteMany({ where: { worldId: id } });
-    await tx.worldTranslation.createMany({
-      data: entriesOf(fields.translations).map(([language, name]) => ({
-        worldId: id,
-        language,
-        name,
-      })),
-    });
-  }
-}
-
-async function writeSubjectsAndTopics(plan: PushPlan, tx: Tx) {
+async function writeSubjectsAndTopics(
+  plan: PushPlan,
+  tx: Tx,
+  assetId: AssetIdOf,
+) {
   const shared = ({
     fields,
     updatedAt,
@@ -82,7 +61,12 @@ async function writeSubjectsAndTopics(plan: PushPlan, tx: Tx) {
 
   for (const subject of plan.subjects) {
     const { id, isNew, fields } = subject;
-    const data = shared(subject);
+    const data = {
+      ...shared(subject),
+      palette: json(fields.palette),
+      icon: fields.icon,
+      mascotAssetId: assetId(fields.mascot),
+    };
     if (isNew)
       await tx.subject.create({ data: { ...data, id, slug: fields.slug } });
     else await tx.subject.update({ where: { id }, data });
@@ -216,15 +200,10 @@ async function writeLessons(plan: PushPlan, tx: Tx, assetId: AssetIdOf) {
       where: { slug: topicSlug, subject: { slug: subjectSlug } },
       select: { id: true },
     });
-    const world = await tx.world.findUniqueOrThrow({
-      where: { slug: fields.world },
-      select: { id: true },
-    });
     const data = {
       ...PUBLISHED,
       updatedAt,
       topicId: topic.id,
-      worldId: world.id,
       slug: fields.slug,
       title: fields.title,
       sortOrder: fields.sortOrder,
@@ -256,17 +235,12 @@ async function writeLessons(plan: PushPlan, tx: Tx, assetId: AssetIdOf) {
 
 async function writeStories(plan: PushPlan, tx: Tx, assetId: AssetIdOf) {
   for (const { id, fields, updatedAt } of plan.stories) {
-    const world = await tx.world.findUniqueOrThrow({
-      where: { slug: fields.world },
-      select: { id: true },
-    });
     const data = {
       status: "published",
       updatedAt,
       slug: fields.slug,
       title: fields.title,
       theme: fields.theme,
-      worldId: world.id,
       gradeLevels: fields.gradeLevels,
       coverAssetId: assetId(fields.cover),
     } as const;
@@ -315,7 +289,6 @@ async function archive({ archive: rows }: PushPlan, tx: Tx) {
     id: { in: targets.map((target) => target.id) },
   });
   const data = { status: "archived", updatedBy: null } as const;
-  await tx.world.updateMany({ where: where(rows.worlds), data });
   await tx.subject.updateMany({ where: where(rows.subjects), data });
   await tx.topic.updateMany({ where: where(rows.topics), data });
   await tx.lesson.updateMany({ where: where(rows.lessons), data });

@@ -18,7 +18,6 @@ export interface StoryFixture {
   slug: string;
   title: string;
   theme: string;
-  worldSlug: string;
   gradeLevels: GradeLevel[];
   cover?: MediaFixture;
   translations: Partial<
@@ -51,7 +50,6 @@ const SHARING_MONKEY: StoryFixture = {
   slug: "the-sharing-monkey",
   title: "The Sharing Monkey",
   theme: "sharing",
-  worldSlug: "jungle",
   gradeLevels: ["CLASS_1"],
   cover: asset("000000000601", "/dev/story-sharing-monkey.png", "image"),
   translations: {
@@ -227,7 +225,6 @@ const DOT_COUNTS_THE_FISH: StoryFixture = {
   slug: "dot-counts-the-fish",
   title: "Dot Counts the Fish",
   theme: "curiosity",
-  worldSlug: "ocean",
   gradeLevels: ["CLASS_1"],
   cover: asset("000000000621", "/dev/story-dot-counts-the-fish.png", "image"),
   translations: {

@@ -74,7 +74,6 @@ const CHILD = {
 const DRAFT_LESSON = {
   id: LESSON_ID,
   topicId: "22222222-2222-4222-8222-222222222222",
-  worldId: "world_jungle",
   slug: "letter-a-sounds",
   title: "The Letter A",
   sortOrder: 1,
@@ -84,18 +83,23 @@ const DRAFT_LESSON = {
   quizId: "quiz_1",
   createdAt: new Date("2026-08-01T00:00:00.000Z"),
   updatedAt: new Date("2026-08-01T00:00:00.000Z"),
-  world: {
-    id: "world_jungle",
-    slug: "jungle",
-    name: "Jungle World",
-    translations: [
-      { language: "en", name: "Jungle World" },
-      { language: "bn", name: "জঙ্গল জগৎ" },
-    ],
-    palette: { primary: "#2E7D32" },
-    mascotAssetId: null,
-    mascotAsset: null,
-    status: "draft",
+  topic: {
+    subjectId: "subject_maths",
+    subject: {
+      id: "subject_maths",
+      slug: "mathematics",
+      name: "Mathematics",
+      sortOrder: 3,
+      translations: [
+        { language: "en", name: "Mathematics" },
+        { language: "bn", name: "গণিত" },
+      ],
+      palette: { primary: "#E65100" },
+      icon: "numbers",
+      mascotAssetId: null,
+      mascotAsset: null,
+      status: "draft",
+    },
   },
   explainer: null,
   translations: [
@@ -148,9 +152,15 @@ function findFirstAgainstTheDraft(args: {
   if (grade !== undefined && !DRAFT_LESSON.gradeLevels.includes(grade)) {
     return null;
   }
-  const worldStatus = (where.world as { is?: { status?: string } } | undefined)
-    ?.is?.status;
-  if (worldStatus !== undefined && worldStatus !== DRAFT_LESSON.world.status) {
+  const subjectStatus = (
+    where.topic as
+      | { is?: { subject?: { is?: { status?: string } } } }
+      | undefined
+  )?.is?.subject?.is?.status;
+  if (
+    subjectStatus !== undefined &&
+    subjectStatus !== DRAFT_LESSON.topic.subject.status
+  ) {
     return null;
   }
   return DRAFT_LESSON;
@@ -335,7 +345,7 @@ describe("what the interception does not touch", () => {
     // `preview=1` off the lesson-detail path must not be intercepted, or the middleware is a second undocumented read surface.
     vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
 
-    const res = await request(app).get("/api/content/worlds?preview=1");
+    const res = await request(app).get("/api/content/home?preview=1");
 
     expect(res.status).toBe(401);
   });

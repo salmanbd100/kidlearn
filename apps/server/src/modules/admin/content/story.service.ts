@@ -16,7 +16,6 @@ export type AdminStorySummaryDto = {
   slug: string;
   title: string;
   theme: string;
-  worldId: string;
   gradeLevels: GradeLevel[];
   status: ContentStatus;
   translations: Localized;
@@ -40,7 +39,6 @@ const summarySelect = {
   slug: true,
   title: true,
   theme: true,
-  worldId: true,
   gradeLevels: true,
   status: true,
   createdAt: true,
@@ -80,7 +78,6 @@ function toSummary(row: SummaryRow): AdminStorySummaryDto {
     slug: row.slug,
     title: row.title,
     theme: row.theme,
-    worldId: row.worldId,
     gradeLevels: row.gradeLevels,
     status: row.status,
     translations: localize(row.translations, ({ title }) => title),

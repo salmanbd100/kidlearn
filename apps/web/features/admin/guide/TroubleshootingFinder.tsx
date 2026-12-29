@@ -59,8 +59,8 @@ const PROBLEMS: Problem[] = [
   },
   {
     symptom: "Published, but a child cannot see it",
-    meaning: "One of the four visibility conditions is not met.",
-    fix: "Check the world, topic and subject are published, and the child's grade is ticked on all three levels.",
+    meaning: "One of the three visibility conditions is not met.",
+    fix: "Check the topic and subject are published, and the child's grade is ticked on all three levels.",
   },
   {
     symptom: "The lesson plays without its quiz or activity",

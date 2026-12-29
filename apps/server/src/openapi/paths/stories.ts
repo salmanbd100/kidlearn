@@ -21,12 +21,6 @@ const LOCALISED = [
   "Grade and language come **only** from the server-side child record — this API accepts no query parameters, so `?locale=bn` changes nothing (FR-PROF-03).",
 ].join("\n");
 
-const WORLD_IS_A_ROW = [
-  "`world` is the full world row — slug, child-facing name, `palette` and mascot — not a `jungle | ocean | space` literal. A story's characters come from the learning worlds (FR-STORY-04), and the cover is themed from the same `palette` the home screen's world tiles use, so adding a fourth world stays a database insert rather than a change to this contract (FR-WORLD-05).",
-  "",
-  "A published story in an **unpublished** world is invisible here and 404s on the detail endpoint: the world supplies theming a reviewer has not approved yet, and the two endpoints must agree about what exists.",
-].join("\n");
-
 const COMPLETED = [
   '`completed` is true exactly when this child has a `RewardLedger` row with `sourceType: "story_completion"` and `sourceId` set to this story — the grant the reader writes once on finishing it. There is no story-progress table: one record of the fact the child\'s stars were paid from, rather than two that can disagree.',
   "",
@@ -44,11 +38,9 @@ export const STORIES_ROUTES: RouteDoc[] = [
       description: [
         `Every published story tagged for this child's grade — the whole library screen in one request (FR-STORY-01, FR-STORY-08). ${LOCALISED}`,
         "",
-        WORLD_IS_A_ROW,
-        "",
         COMPLETED,
         "",
-        "Ordered by world slug and then by creation date. The order is deliberately stable between visits: a young child navigates by where a cover *was*, and a grid that reshuffles itself is one they cannot learn.",
+        "Ordered by creation date, oldest first. The order is deliberately stable between visits: a young child navigates by where a cover *was*, and a grid that reshuffles itself is one they cannot learn.",
         "",
         "`titleAudioUrl` is the title read aloud so a pre-reader can hear what a cover says before opening it (NFR-A11Y-01). It is `null` until the voice pipeline (file 36) records one, and it falls back to English independently of `title` — a Bangla title with English narration is a normal response.",
         "",
@@ -81,7 +73,6 @@ export const STORIES_ROUTES: RouteDoc[] = [
         "",
         "`moral` is the story's learning theme (FR-STORY-03) and is `null` when no locale has a translated one. It deliberately does **not** fall back to the untranslated `Story.theme` column: that is an authoring label, not a sentence to read to a child.",
         "",
-        WORLD_IS_A_ROW,
       ].join("\n"),
       parameters: [
         pathParam("id", "The story id. Must be a uuid.", {
@@ -91,7 +82,7 @@ export const STORIES_ROUTES: RouteDoc[] = [
       ],
       responses: {
         "200": jsonResponse(
-          "The story, its world, and its pages in reading order.",
+          "The story and its pages in reading order.",
           "StoryDetailResponse",
           STORY_DETAIL_EXAMPLE,
         ),
@@ -99,7 +90,7 @@ export const STORIES_ROUTES: RouteDoc[] = [
         "401": UNAUTHORIZED_RESPONSE,
         "403": NO_ACTIVE_CHILD_RESPONSE,
         "404": errorResponse(
-          "No such story, **or** it is not published, **or** it is not tagged for this child's grade, **or** its world is not published. All four are the same `404`: a `403` would confirm the row exists, and an unpublished story must be indistinguishable from one that was never written (spec §7.3.4, NFR-SAFE-02).",
+          "No such story, **or** it is not published, **or** it is not tagged for this child's grade. All three are the same `404`: a `403` would confirm the row exists, and an unpublished story must be indistinguishable from one that was never written (spec §7.3.4, NFR-SAFE-02).",
           ["NOT_FOUND"],
         ),
         "500": INTERNAL_RESPONSE,

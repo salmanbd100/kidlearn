@@ -506,7 +506,6 @@ describe("POST /api/events/activity", () => {
     const expected = {
       status: "published",
       gradeLevels: { has: "CLASS_1" },
-      world: { is: { status: "published" } },
     };
     // A lesson has two more gates than a story: its topic and subject each carry their own status and grade tags.
     expect(db.lessonFindFirst).toHaveBeenCalledWith({

@@ -61,7 +61,7 @@ speak() {
 # Flat shapes only: no gradients, no external fonts, no embedded images — the
 # thumbnailer renders all three inconsistently.
 
-echo "world mascots"
+echo "subject characters"
 
 render mascot-ocean-dolphin 512 512 "#B3E5FC" <<'EOF'
 <path d="M120 300 Q 200 160 330 170 Q 300 210 320 250 L 420 210 Q 400 280 330 310 Q 240 360 120 300 Z" fill="#0277BD"/>

@@ -434,17 +434,20 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   reduced motion it is a cross-fade. Nothing on a card loops.
 - **Focus:** a new card moves focus to its title (`useFocusWhenDropped`, §7).
 
-### World card (home)
+### Subject card (home)
 
-- Mascot over the world's own gradient, with its name and "2 of 5 done" on one plate. Three across; two on a
-  phone, where a last odd card takes the whole row.
+- The subject's picture on a plain disc over its own gradient, with its name and "2 of 5 done" on one plate. The
+  picture is a large অ, Abc or 123, or a Lucide icon; never an emoji. Disc and plate exist because the gradient is
+  content data and may not contrast.
+- Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two until `lg`,
+  then sit four in a row.
 - **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** drained of colour rather than
   faded, so its "Coming soon" stays readable, and not a button.
 
-### Lesson card (world screen)
+### Lesson card (subject screen)
 
 - 160–200px wide, two across on a phone. Picture (4:3), title, then a status row every card reserves.
-- **Picture:** the lesson's first explainer picture or diagram, else the world's mascot. It is decorative
+- **Picture:** the lesson's first explainer picture or diagram, else the subject's character. It is decorative
   and hidden from screen readers, so a diagram's numerals may fall below the 18px kid floor here: the
   title carries the meaning, and the same diagram is shown full size inside the lesson.
 - **Finished:** `--success` edge, a tick and the word "Done!". **Next:** `--primary` edge and an

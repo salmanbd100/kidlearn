@@ -94,7 +94,7 @@ settings do not interfere: values given on the command line win.
 > **Never run `prisma migrate dev` against this database.** It can delete data.
 > `migrate deploy` is the only safe one.
 
-**8d. Add the starting structure** (worlds, subjects, characters, badges) — 💻,
+**8d. Add the starting structure** (subjects, topics, characters, badges) — 💻,
 the same two strings as 8c:
 
 ```bash
@@ -111,7 +111,7 @@ Lessons and stories come later, through the admin CMS.
 > broken images and hear nothing.
 
 ✅ **Check:** it finishes with no red error. In Supabase → **Table Editor**,
-`World` has 3 rows, `Badge` has 7, and `Lesson` is empty.
+`Subject` has 6 rows, `Badge` has 7, and `Lesson` is empty.
 
 > **Re-running it on a database seeded before Class 1–5?** Read the warning in
 > [`11-dev-environment.md`](11-dev-environment.md), step 32, first: it hides the

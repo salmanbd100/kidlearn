@@ -25,7 +25,6 @@ function asJson(value: unknown): Prisma.InputJsonValue {
 /** Creates missing names only, so a name corrected in the CMS survives a re-seed; `overwrite` is for a one-off upgrade. */
 async function seedNames(
   rows: {
-    world?: string;
     subject?: string;
     topic?: string;
     en: string;
@@ -37,13 +36,6 @@ async function seedNames(
     for (const language of ["en", "bn"] as const) {
       const name = row[language];
       const update = overwrite ? { name } : {};
-      if (row.world !== undefined) {
-        await prisma.worldTranslation.upsert({
-          where: { worldId_language: { worldId: row.world, language } },
-          update,
-          create: { worldId: row.world, language, name },
-        });
-      }
       if (row.subject !== undefined) {
         await prisma.subjectTranslation.upsert({
           where: { subjectId_language: { subjectId: row.subject, language } },
@@ -82,7 +74,13 @@ async function seedCurriculum(): Promise<void> {
     const { id: subjectId } = await prisma.subject.upsert({
       where: { slug: subject.slug },
       update: isPreNctb ? fields : {},
-      create: { slug: subject.slug, status: "published", ...fields },
+      create: {
+        slug: subject.slug,
+        status: "published",
+        icon: subject.icon,
+        palette: subject.palette,
+        ...fields,
+      },
     });
     await seedNames([{ subject: subjectId, en: subject.en, bn: subject.bn }], {
       overwrite: isPreNctb,
@@ -113,47 +111,8 @@ async function seedCurriculum(): Promise<void> {
   });
 }
 
-/** Structure a production database needs before the admin CMS can add lessons: worlds, subjects, characters, badges. */
+/** Structure a production database needs before the admin CMS can add lessons: subjects, characters, badges. */
 async function seedReference() {
-  const jungle = await prisma.world.upsert({
-    where: { slug: "jungle" },
-    update: {},
-    create: {
-      slug: "jungle",
-      name: "Jungle World",
-      status: "published",
-      palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
-    },
-  });
-
-  const ocean = await prisma.world.upsert({
-    where: { slug: "ocean" },
-    update: {},
-    create: {
-      slug: "ocean",
-      name: "Ocean World",
-      status: "published",
-      palette: { primary: "#0277BD", secondary: "#80DEEA", bg: "#E1F5FE" },
-    },
-  });
-
-  const space = await prisma.world.upsert({
-    where: { slug: "space" },
-    update: {},
-    create: {
-      slug: "space",
-      name: "Space World",
-      status: "published",
-      palette: { primary: "#4527A0", secondary: "#FFD54F", bg: "#EDE7F6" },
-    },
-  });
-
-  await seedNames([
-    { world: jungle.id, en: "Jungle World", bn: "জঙ্গল জগৎ" },
-    { world: ocean.id, en: "Ocean World", bn: "সমুদ্র জগৎ" },
-    { world: space.id, en: "Space World", bn: "মহাকাশ জগৎ" },
-  ]);
-
   await seedCurriculum();
 
   const characterLion = await prisma.character.upsert({
@@ -274,7 +233,7 @@ async function seedReference() {
     data: { status: "archived" },
   });
 
-  return { jungle, characterLion };
+  return { characterLion };
 }
 
 /**
@@ -326,7 +285,6 @@ async function adoptPreNctbLessons(): Promise<void> {
 
 /** Dev parent, sample lessons and stories. Their media lives in the gitignored `apps/web/public/dev` and on placeholder hosts, so none of it may reach a deployed database. */
 async function seedDevFixtures({
-  jungle,
   characterLion,
 }: Awaited<ReturnType<typeof seedReference>>) {
   await adoptPreNctbLessons();
@@ -385,7 +343,6 @@ async function seedDevFixtures({
       gradeLevels: ["CLASS_1"],
       status: "draft",
       topicId: lettersTopic.id,
-      worldId: jungle.id,
       conceptsIntroduced: ["letter:A", "word:apple", "word:ant"],
     },
   });
@@ -537,7 +494,7 @@ async function seedDevFixtures({
 
   // Local paths, not an unresolvable CDN: a broken media url is indistinguishable from a broken player, and a remote host
   // missing from `MEDIA_ASSET_HOSTS` makes `next/image` throw and takes down the whole home screen.
-  const jungleMascot = await prisma.mediaAsset.upsert({
+  const monkeyMascot = await prisma.mediaAsset.upsert({
     where: { id: "00000000-0000-0000-0000-000000000401" },
     update: { url: "/dev/mascot-jungle-monkey.png" },
     create: {
@@ -558,10 +515,12 @@ async function seedDevFixtures({
     },
   });
 
-  // A separate update because the `jungle` upsert above passes `update: {}`.
-  await prisma.world.update({
-    where: { id: jungle.id },
-    data: { mascotAssetId: jungleMascot.id },
+  // A separate update because the reference seed creates subjects without a mascot: these files exist only locally.
+  await prisma.subject.updateMany({
+    where: {
+      slug: { in: ["bangla", "english", "bangladesh-global-studies"] },
+    },
+    data: { mascotAssetId: monkeyMascot.id },
   });
 
   const dragTheAnimalHome = await prisma.activity.upsert({
@@ -636,7 +595,6 @@ async function seedDevFixtures({
       gradeLevels: ["CLASS_1"],
       status: "published",
       topicId: lettersTopic.id,
-      worldId: jungle.id,
       activityId: dragTheAnimalHome.id,
       quizId: letterASoundsQuiz.id,
       conceptsIntroduced: ["letter:A", "word:apple", "word:alligator"],
@@ -691,7 +649,6 @@ async function seedDevFixtures({
       gradeLevels: ["CLASS_1"],
       status: "published",
       topicId: lettersTopic.id,
-      worldId: jungle.id,
       activityId: dragTheAnimalHome.id,
       conceptsIntroduced: [],
     },
@@ -721,7 +678,6 @@ async function seedDevFixtures({
       gradeLevels: ["CLASS_1"],
       status: "in_review",
       topicId: lettersTopic.id,
-      worldId: jungle.id,
       conceptsIntroduced: ["letter:C", "word:cat"],
     },
   });
@@ -739,15 +695,14 @@ async function seedDevFixtures({
       gradeLevels: ["CLASS_2"],
       status: "published",
       topicId: lettersTopic.id,
-      worldId: jungle.id,
       conceptsIntroduced: ["letter:Z", "word:zebra"],
     },
   });
 
-  // Last: the fixtures resolve their worlds by slug. Also runnable alone via `seed:stories`.
+  // Also runnable alone via `seed:stories`.
   await seedStories(prisma);
 
-  // Last: resolves worlds and subjects by the slugs created above.
+  // Last: resolves topics and subjects by the slugs created above.
   await seedJourney(prisma);
 }
 

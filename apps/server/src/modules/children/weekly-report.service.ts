@@ -323,11 +323,8 @@ export async function generateWeeklyReport(
 ): Promise<void> {
   const { from, to } = weekBounds(weekStart, env.APP_TIMEZONE);
 
-  // Status and world, no grade, as in the dashboard feed.
-  const visibleLesson: Prisma.LessonWhereInput = {
-    ...publishedOnly,
-    world: publishedRelation,
-  };
+  // Status, no grade, as in the dashboard feed.
+  const visibleLesson: Prisma.LessonWhereInput = publishedOnly;
 
   const [events, lessons, stories, responses, badgeRows] = await Promise.all([
     prisma.sessionEvent.findMany({
@@ -442,7 +439,7 @@ async function visibleStoryIds(
   if (ids.length === 0) return new Set();
 
   const published = await prisma.story.findMany({
-    where: { id: { in: ids }, ...publishedOnly, world: publishedRelation },
+    where: { id: { in: ids }, ...publishedOnly },
     select: { id: true },
   });
 

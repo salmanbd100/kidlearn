@@ -34,7 +34,6 @@ const STEPS: ExampleStep[] = [
     values: [
       ["Slug", "count-1-to-5 (lowercase, hyphens, permanent)"],
       ["Internal title", "Count 1 to 5"],
-      ["World", "Ocean World for Mathematics, Jungle World for languages"],
       ["Classes", "Class 1"],
       ["Title a child sees", "Count 1 to 5 / ১ থেকে ৫ গুনি"],
       [
@@ -123,7 +122,7 @@ const CHECKLIST = [
   `${EXPLAINER_CARD_BOUNDS.min}–${EXPLAINER_CARD_BOUNDS.max} cards, each with a picture or a diagram unless it is a text-only example.`,
   "A fluent reader has read the Bangla.",
   "The activity and the quiz are Published, not only the lesson.",
-  "The lesson, topic, subject and world are all Published.",
+  "The lesson, its topic and its subject are all Published.",
 ];
 
 const HEAD_CELL = "px-3 py-2 font-medium text-foreground";

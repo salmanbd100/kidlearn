@@ -1,10 +1,10 @@
-import type { AdminWorld, MediaAsset } from "@kidlearn/types";
+import type { AdminSubject, MediaAsset } from "@kidlearn/types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AttachDialog } from "./AttachDialog";
 
 const api = vi.hoisted(() => ({
-  fetchWorlds: vi.fn(),
+  fetchSubjects: vi.fn(),
   updateContent: vi.fn(),
   fetchBadges: vi.fn(),
   updateBadge: vi.fn(),
@@ -26,12 +26,15 @@ const IMAGE: MediaAsset = {
   createdAt: TIMESTAMPS.createdAt,
 };
 
-const world = (id: string, name: string, status: AdminWorld["status"]) => ({
+const subject = (id: string, name: string, status: AdminSubject["status"]) => ({
   id,
   slug: name.toLowerCase(),
   name,
   status,
   palette: {},
+  icon: "book" as const,
+  sortOrder: 0,
+  gradeLevels: ["CLASS_1" as const],
   mascotAssetId: null,
   translations: { en: name, bn: name },
   updatedBy: null,
@@ -40,11 +43,11 @@ const world = (id: string, name: string, status: AdminWorld["status"]) => ({
 
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset();
-  api.fetchWorlds.mockResolvedValue({
+  api.fetchSubjects.mockResolvedValue({
     ok: true,
     data: [
-      world("world-1", "Forest", "draft"),
-      world("world-2", "Ocean", "published"),
+      subject("subject-1", "Bangla", "draft"),
+      subject("subject-2", "English", "published"),
     ],
   });
   api.fetchBadges.mockResolvedValue({ ok: true, data: [] });
@@ -59,30 +62,30 @@ describe("AttachDialog", () => {
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Row" }), {
       key: "Enter",
     });
-    fireEvent.click(await screen.findByRole("option", { name: "Forest" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Bangla" }));
     fireEvent.click(screen.getByRole("button", { name: "Attach" }));
 
     await waitFor(() =>
-      expect(onAttached).toHaveBeenCalledWith("Attached to world mascot."),
+      expect(onAttached).toHaveBeenCalledWith("Attached to subject character."),
     );
-    expect(api.updateContent).toHaveBeenCalledWith("worlds", "world-1", {
+    expect(api.updateContent).toHaveBeenCalledWith("subjects", "subject-1", {
       mascotAssetId: "asset-1",
     });
   });
 
   it("does not offer a published row", async () => {
     render(<AttachDialog asset={IMAGE} onAttached={vi.fn()} />);
-    await waitFor(() => expect(api.fetchWorlds).toHaveBeenCalled());
+    await waitFor(() => expect(api.fetchSubjects).toHaveBeenCalled());
 
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Row" }), {
       key: "Enter",
     });
 
     expect(
-      await screen.findByRole("option", { name: "Forest" }),
+      await screen.findByRole("option", { name: "Bangla" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("option", { name: "Ocean" }),
+      screen.queryByRole("option", { name: "English" }),
     ).not.toBeInTheDocument();
   });
 

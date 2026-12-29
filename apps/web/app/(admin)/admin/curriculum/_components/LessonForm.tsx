@@ -1,23 +1,8 @@
 "use client";
 
-import type {
-  AdminLesson,
-  AdminWorld,
-  GradeLevelValue,
-  Locale,
-} from "@kidlearn/types";
+import type { AdminLesson, GradeLevelValue, Locale } from "@kidlearn/types";
 import { LOCALES } from "@kidlearn/types";
-import {
-  Button,
-  DialogFooter,
-  Input,
-  Label,
-  SelectMenu,
-  SelectMenuContent,
-  SelectMenuItem,
-  SelectMenuTrigger,
-  Textarea,
-} from "@kidlearn/ui";
+import { Button, DialogFooter, Input, Label, Textarea } from "@kidlearn/ui";
 import { type FormEvent, useMemo, useState } from "react";
 import type { ContentDraft } from "@/features/admin/api/content-api";
 import { ExplainerEditor } from "@/features/admin/editors/ExplainerEditor";
@@ -48,7 +33,6 @@ const REQUIRED_LOCALE_FIELDS = [
 export interface LessonFormProps {
   existing?: AdminLesson;
   topicId?: string;
-  worlds: AdminWorld[];
   isBusy: boolean;
   error?: string;
   onSubmit: (draft: ContentDraft) => void;
@@ -58,7 +42,6 @@ export interface LessonFormProps {
 export function LessonForm({
   existing,
   topicId,
-  worlds,
   isBusy,
   error,
   onSubmit,
@@ -68,9 +51,6 @@ export function LessonForm({
 
   const [slug, setSlug] = useState(existing?.slug ?? "");
   const [title, setTitle] = useState(existing?.title ?? "");
-  const [worldId, setWorldId] = useState(
-    existing?.worldId ?? worlds[0]?.id ?? "",
-  );
   const [gradeLevels, setGradeLevels] = useState<GradeLevelValue[]>(
     existing?.gradeLevels ?? [],
   );
@@ -111,7 +91,6 @@ export function LessonForm({
 
     const draft: ContentDraft = {
       title,
-      worldId,
       gradeLevels,
       // Trimmed and emptied so a trailing comma doesn't become a token no weekly report matches.
       conceptsIntroduced: concepts
@@ -159,34 +138,6 @@ export function LessonForm({
             onChange={(event) => setTitle(event.target.value)}
           />
         </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="lesson-world">World</Label>
-        <SelectMenu
-          value={worldId}
-          required
-          disabled={isBusy || worlds.length === 0}
-          onValueChange={setWorldId}
-        >
-          <SelectMenuTrigger
-            id="lesson-world"
-            size="sm"
-            placeholder="No worlds yet"
-            aria-describedby="lesson-world-hint"
-          />
-          <SelectMenuContent>
-            {worlds.map((world) => (
-              <SelectMenuItem key={world.id} value={world.id}>
-                {world.name}
-              </SelectMenuItem>
-            ))}
-          </SelectMenuContent>
-        </SelectMenu>
-        <p id="lesson-world-hint" className="text-muted-foreground text-xs">
-          A lesson in an unpublished world stays invisible to children even once
-          published — the world carries its own status.
-        </p>
       </div>
 
       <GradeLevelPicker
@@ -319,7 +270,7 @@ export function LessonForm({
         </Button>
         <Button
           type="submit"
-          disabled={gradeLevels.length === 0 || worldId === ""}
+          disabled={gradeLevels.length === 0}
           isLoading={isBusy}
         >
           {isEditing ? "Save" : "Create draft"}

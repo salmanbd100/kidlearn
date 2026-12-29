@@ -56,8 +56,7 @@ describe("right-to-erasure cascades (NFR-SAFE-05/06)", () => {
   });
 
   it("does not cascade content away when a child is deleted", () => {
-    // A child's deletion must never reach the curriculum; `Lesson.world`/`activity` have no referential action, so Postgres restricts.
-    expect(field("Lesson", "world")).not.toContain("onDelete: Cascade");
+    // A child's deletion must never reach the curriculum; `Lesson.activity`/`quiz` have no referential action, so Postgres restricts.
     expect(field("Lesson", "activity")).not.toContain("onDelete: Cascade");
     expect(field("Lesson", "quiz")).not.toContain("onDelete: Cascade");
   });
@@ -65,7 +64,6 @@ describe("right-to-erasure cascades (NFR-SAFE-05/06)", () => {
 
 describe("content translations cascade with their parent row", () => {
   it.each([
-    ["WorldTranslation", "world"],
     ["SubjectTranslation", "subject"],
     ["TopicTranslation", "topic"],
     ["LessonTranslation", "lesson"],
@@ -79,7 +77,6 @@ describe("content translations cascade with their parent row", () => {
   });
 
   it.each([
-    ["WorldTranslation", "worldId, language"],
     ["SubjectTranslation", "subjectId, language"],
     ["TopicTranslation", "topicId, language"],
     ["LessonTranslation", "lessonId, language"],
@@ -126,7 +123,6 @@ describe("per-child uniqueness", () => {
 describe("child-facing curriculum names are translatable (FR-I18N-01)", () => {
   /** Read responses promise one string already resolved to the child's language; before these tables only narration kept that promise. */
   it.each([
-    ["WorldTranslation", "name"],
     ["SubjectTranslation", "name"],
     ["TopicTranslation", "name"],
     ["LessonTranslation", "title"],
@@ -140,7 +136,6 @@ describe("child-facing curriculum names are translatable (FR-I18N-01)", () => {
 
   it("keeps the admin label on the row itself", () => {
     // Both: the column feeds the CMS list and slug; a localised admin list is its own bug.
-    expect(field("World", "name")).toMatch(/\bString\b/);
     expect(field("Subject", "name")).toMatch(/\bString\b/);
     expect(field("Topic", "name")).toMatch(/\bString\b/);
     expect(field("Lesson", "title")).toMatch(/\bString\b/);
@@ -180,7 +175,6 @@ describe("indexes on the columns the read paths filter by", () => {
     ["ChildProfile", "@@index([parentId])"],
     ["Topic", "@@index([subjectId, sortOrder])"],
     ["Lesson", "@@index([topicId, sortOrder])"],
-    ["Lesson", "@@index([worldId])"],
     ["SessionEvent", "@@index([childId, occurredAt])"],
     ["RewardLedger", "@@index([childId, createdAt])"],
     ["QuizResponse", "@@index([childId, answeredAt])"],
@@ -194,7 +188,6 @@ describe("indexes on the columns the read paths filter by", () => {
 describe("student-facing content carries a status column", () => {
   /** `backend.md §4`: student queries filter `status: "published"`, so every student-reachable model needs the column. */
   it.each([
-    "World",
     "Subject",
     "Topic",
     "Lesson",

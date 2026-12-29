@@ -8,7 +8,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
-  fetchWorlds: vi.fn(),
   fetchSubjects: vi.fn(),
   fetchTopics: vi.fn(),
   fetchLessons: vi.fn(),
@@ -29,6 +28,9 @@ const { ADMIN_ROUTES } = await import("@/features/admin/shell/admin-routes");
 const SUBJECT = {
   id: "bbbbbbbb-0000-4000-8000-000000000001",
   slug: "letters",
+  palette: { primary: "#2E7D32", secondary: "#A5D6A7" },
+  icon: "bangla" as const,
+  mascotAssetId: null,
   name: "Letters",
   status: "draft" as const,
   gradeLevels: ["CLASS_2" as const],
@@ -47,7 +49,6 @@ const fail = (message: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.fetchWorlds.mockResolvedValue(ok([]));
   api.fetchSubjects.mockResolvedValue(ok([SUBJECT]));
   api.fetchTopics.mockResolvedValue(ok([]));
   api.fetchLessons.mockResolvedValue(ok([]));

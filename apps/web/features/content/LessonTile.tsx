@@ -1,7 +1,7 @@
 "use client";
 
 import { STUDENT_NAMESPACE, toLocale } from "@kidlearn/i18n";
-import type { WorldLessonResponse } from "@kidlearn/types";
+import type { SubjectLessonResponse } from "@kidlearn/types";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { IconTile } from "./IconTile";
 import { LessonThumbnail } from "./LessonThumbnail";
 
 export interface LessonTileProps {
-  lesson: WorldLessonResponse;
+  lesson: SubjectLessonResponse;
   /** The first lesson this child has not finished: pointed at, never enforced. */
   isNext?: boolean;
   /** Stands in when the lesson has no picture of its own. */
@@ -47,12 +47,12 @@ export function LessonTile({
         <span className="flex min-h-9 items-center justify-center">
           {state === "done" ? (
             <span className="rounded-pill bg-success px-4 py-1 font-display text-lg text-success-foreground leading-tight">
-              {t("world.done")}
+              {t("subject.done")}
             </span>
           ) : state === "next" ? (
             <span className="flex animate-hop items-center gap-1 rounded-pill bg-accent px-4 py-1 font-display text-accent-foreground text-lg leading-tight">
               <Play aria-hidden="true" className="size-5 fill-current" />
-              {t("world.playNext")}
+              {t("subject.playNext")}
             </span>
           ) : null}
         </span>
@@ -68,7 +68,7 @@ export function LessonTile({
 }
 
 const ACCESSIBLE_LABEL = {
-  done: "world.openCompleted",
-  next: "world.openNext",
-  default: "world.open",
+  done: "subject.openCompleted",
+  next: "subject.openNext",
+  default: "subject.open",
 } as const;

@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   ChildProfileResponse,
-  HomeWorldResponse,
-  WorldTopicLessonsResponse,
+  HomeSubjectResponse,
+  SubjectTopicLessonsResponse,
 } from "@kidlearn/types";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -24,8 +24,8 @@ const api = vi.hoisted(() => ({
   activateChild: vi.fn(),
 }));
 const content = vi.hoisted(() => ({
-  listWorlds: vi.fn(),
-  listWorldLessons: vi.fn(),
+  getHome: vi.fn(),
+  listSubjectLessons: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -47,7 +47,7 @@ const { SelectProfileScreen } = await import(
   "./select-profile/SelectProfileScreen"
 );
 const { HomeScreen } = await import("./home/HomeScreen");
-const { WorldScreen } = await import("./world/[worldId]/WorldScreen");
+const { SubjectScreen } = await import("./subject/[subjectId]/SubjectScreen");
 
 const CHILD: ChildProfileResponse = {
   id: "child_1",
@@ -61,12 +61,14 @@ const CHILD: ChildProfileResponse = {
   stats: { stars: 3, coins: 8, badges: 1, currentStreak: 2 },
 };
 
-/** Hostile on purpose: a CMS author could save any string as a world name or lesson title. */
-const WORLDS: HomeWorldResponse[] = [
+/** Hostile on purpose: a CMS author could save any string as a subject name or lesson title. */
+const SUBJECTS: HomeSubjectResponse[] = [
   {
-    id: "world_jungle",
-    slug: "jungle",
-    name: "Jungle World https://example.com",
+    id: "subject_bangla",
+    slug: "bangla",
+    name: "Bangla https://example.com",
+    sortOrder: 0,
+    icon: "bangla",
     palette: { primary: "#2E7D32", secondary: "#FDD835" },
     mascot: null,
     lessonsTotal: 1,
@@ -74,7 +76,7 @@ const WORLDS: HomeWorldResponse[] = [
   },
 ];
 
-const TOPICS: WorldTopicLessonsResponse[] = [
+const TOPICS: SubjectTopicLessonsResponse[] = [
   {
     id: "topic_1",
     slug: "letters",
@@ -85,7 +87,6 @@ const TOPICS: WorldTopicLessonsResponse[] = [
         id: "lesson_1",
         slug: "letter-a",
         title: "The Letter A — see https://example.com",
-        worldId: "world_jungle",
         sortOrder: 1,
         thumbnailUrl: null,
         durationEstimateSec: null,
@@ -151,13 +152,13 @@ describe("no external links anywhere in the Student Portal", () => {
     });
     api.listChildren.mockResolvedValue({ ok: true, data: [CHILD] });
     api.listAvatars.mockResolvedValue({ ok: true, data: [] });
-    content.listWorlds.mockResolvedValue({
+    content.getHome.mockResolvedValue({
       ok: true,
-      data: { worlds: WORLDS, nextLesson: null, hasStories: true },
+      data: { subjects: SUBJECTS, nextLesson: null, hasStories: true },
     });
-    content.listWorldLessons.mockResolvedValue({
+    content.listSubjectLessons.mockResolvedValue({
       ok: true,
-      data: { world: WORLDS[0], topics: TOPICS },
+      data: { subject: SUBJECTS[0], topics: TOPICS },
     });
   });
 
@@ -171,20 +172,20 @@ describe("no external links anywhere in the Student Portal", () => {
     expect(siteHrefs()).toEqual([]);
   });
 
-  it("holds on /home, including world names that contain a URL", async () => {
+  it("holds on /home, including subject names that contain a URL", async () => {
     navigation.pathname = "/home";
     renderStudent(<HomeScreen />);
 
     await screen.findByRole("button", {
-      name: "Go to Jungle World https://example.com — 0 of 1 done",
+      name: "Go to Bangla https://example.com — 0 of 1 done",
     });
     expect(externalHrefs()).toEqual([]);
     expect(siteHrefs()).toEqual([]);
   });
 
-  it("holds on /world/[worldId], including lesson titles that contain a URL", async () => {
-    navigation.pathname = "/world/world_jungle";
-    renderStudent(<WorldScreen worldId="world_jungle" />);
+  it("holds on /subject/[subjectId], including lesson titles that contain a URL", async () => {
+    navigation.pathname = "/subject/subject_bangla";
+    renderStudent(<SubjectScreen subjectId="subject_bangla" />);
 
     await screen.findByText(/The Letter A/);
     expect(externalHrefs()).toEqual([]);

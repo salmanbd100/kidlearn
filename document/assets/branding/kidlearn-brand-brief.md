@@ -33,9 +33,9 @@ Website: **kidlearn.net**
 
 ## What a child gets
 
-- **School subjects, in three themed worlds.** Jungle World (Bangla, English, and
-  Bangladesh & Global Studies), Ocean World (Mathematics) and Space World (Primary
-  Science), with topics taken from the NCTB textbook chapters.
+- **School subjects, each with its own colours and character.** Bangla, English,
+  Mathematics, Primary Science, and Bangladesh & Global Studies, with topics taken
+  from the NCTB textbook chapters, plus KidLearn's own General Knowledge.
 - **Every lesson has the same five steps**, so a child always knows what comes next:
   1. a friendly character says hello and explains what they will learn
   2. 3–6 illustrated explainer cards — short text with a picture or a diagram (number
@@ -148,6 +148,6 @@ Say "designed for COPPA and GDPR", not "COPPA certified" — there is no certifi
 
 - Launch status and date (in development, beta, live?)
 - Pricing — free forever, or a paid tier planned?
-- Mascot name(s) for each world
+- Name(s) for each subject's character
 - Social handles (YouTube, Facebook, Instagram, LinkedIn)
 - Primary market at launch (Bangladesh, diaspora, international?)

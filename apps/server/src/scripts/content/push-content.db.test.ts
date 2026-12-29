@@ -34,14 +34,6 @@ const published = { status: "published" } as const;
 
 async function seedCurriculum(client: PrismaClient) {
   const names = { create: { language: "en", name: "Name" } } as const;
-  await client.world.createMany({
-    data: ["ocean", "jungle"].map((slug) => ({
-      slug,
-      name: slug,
-      palette: { accent: "#0099cc" },
-      ...published,
-    })),
-  });
   await client.subject.create({
     data: {
       slug: "mathematics",
@@ -160,7 +152,7 @@ describe("the first push", () => {
     );
     expect(output).toContain("+ example-kind-crow");
     expect(confirm).not.toHaveBeenCalled();
-    expect(await production.world.count()).toBe(0);
+    expect(await production.subject.count()).toBe(0);
   });
 
   it("changes nothing when the host is not confirmed", async () => {
@@ -202,14 +194,14 @@ describe("the first push", () => {
     expect((await push()).outcome).toBe("nothing");
   });
 
-  it("uses the worlds and topics production already has, whatever their ids", async () => {
+  it("uses the subjects and topics production already has, whatever their ids", async () => {
     await seedCurriculum(production);
     const topic = await production.topic.findFirstOrThrow();
 
     await push();
 
     expect(await production.topic.count()).toBe(1);
-    expect(await production.world.count()).toBe(2);
+    expect(await production.subject.count()).toBe(1);
     expect(
       (await production.lesson.findUniqueOrThrow({ where: { id: lessonId } }))
         .topicId,
@@ -309,13 +301,11 @@ describe("a later push", () => {
   });
 
   it("lists what only production has, and leaves it alone", async () => {
-    const world = await production.world.findFirstOrThrow();
     await production.story.create({
       data: {
         slug: "made-there",
         title: "Made there",
         theme: "Any",
-        worldId: world.id,
         ...published,
       },
     });
@@ -332,13 +322,11 @@ describe("content that cannot be sent", () => {
   it("skips a lesson when a different one holds its address", async () => {
     await seedCurriculum(production);
     const topic = await production.topic.findFirstOrThrow();
-    const world = await production.world.findFirstOrThrow();
     await production.lesson.create({
       data: {
         slug: "example-count-to-five",
         title: "Another",
         topicId: topic.id,
-        worldId: world.id,
       },
     });
 
@@ -359,18 +347,39 @@ describe("content that cannot be sent", () => {
     expect(await production.story.count()).toBe(0);
   });
 
-  it("sends a world without its development mascot", async () => {
-    const mascot = await prisma.mediaAsset.create({
-      data: { kind: "image", url: "/dev/mascot.png" },
-    });
-    await prisma.world.updateMany({ data: { mascotAssetId: mascot.id } });
+  it.each([
+    ["keeps", "https://res.cloudinary.com/test-cloud/image/upload/v1/own.png"],
+    ["goes without", null],
+  ])(
+    "sends a subject whose character is a development file, and production %s one",
+    async (_, url) => {
+      const local = await prisma.mediaAsset.create({
+        data: { kind: "image", url: "/dev/mascot.png" },
+      });
+      await prisma.subject.updateMany({
+        data: { mascotAssetId: local.id, name: "Renamed" },
+      });
+      if (url !== null) {
+        await seedCurriculum(production);
+        const own = await production.mediaAsset.create({
+          data: { kind: "image", url },
+        });
+        await production.subject.updateMany({
+          data: { mascotAssetId: own.id },
+        });
+      }
 
-    const { output } = await push();
+      const { output } = await push();
 
-    expect(output).toContain("its mascot here is not on our Cloudinary");
-    expect(await production.world.count()).toBe(2);
-    expect((await push()).outcome).toBe("nothing");
-  });
+      expect(output).toContain("its character here is not on our Cloudinary");
+      const subject = await production.subject.findFirstOrThrow({
+        include: { mascotAsset: true },
+      });
+      expect(subject.name).toBe("Renamed");
+      expect(subject.mascotAsset?.url ?? null).toBe(url);
+      expect((await push()).outcome).toBe("nothing");
+    },
+  );
 
   it("sends nothing at all when one write fails", async () => {
     // A quiz belongs to one lesson only, so production refuses the second owner halfway through the write.
@@ -387,14 +396,13 @@ describe("content that cannot be sent", () => {
         slug: "holds-the-quiz",
         title: "Holds the quiz",
         topicId: lesson.topicId,
-        worldId: lesson.worldId,
         quizId,
       },
     });
-    await prisma.world.updateMany({ data: { name: "Renamed" } });
+    await prisma.subject.updateMany({ data: { name: "Renamed" } });
 
     await expect(push()).rejects.toThrow();
-    expect(await production.world.count({ where: { name: "Renamed" } })).toBe(
+    expect(await production.subject.count({ where: { name: "Renamed" } })).toBe(
       0,
     );
   });
@@ -431,7 +439,6 @@ const LEFT_BEHIND: Partial<
   Record<Prisma.ModelName, "everything" | readonly string[]>
 > = {
   // A push clears `updatedBy`, so that a name there means a hand edit in production.
-  World: ["createdAt", "updatedBy"],
   Subject: ["createdAt", "updatedBy"],
   Topic: ["createdAt", "updatedBy"],
   Lesson: ["createdAt", "updatedBy"],
@@ -440,7 +447,6 @@ const LEFT_BEHIND: Partial<
   Story: ["createdAt"],
   // Production gives these rows ids of its own.
   MediaAsset: ["id", "createdAt"],
-  WorldTranslation: ["id"],
   SubjectTranslation: ["id"],
   TopicTranslation: ["id"],
   LessonTranslation: ["id"],
@@ -479,15 +485,14 @@ async function fillEveryColumn() {
     return (await prisma.mediaAsset.create({ data })).id;
   };
 
-  await prisma.world.updateMany({
-    data: { mascotAssetId: await asset("image", "mascot.png") },
+  await prisma.subject.updateMany({
+    data: {
+      sortOrder: 3,
+      palette: { primary: "#E65100", secondary: "#FFCC80" },
+      icon: "numbers",
+      mascotAssetId: await asset("image", "mascot.png"),
+    },
   });
-  for (const { id } of await prisma.world.findMany()) {
-    await prisma.worldTranslation.create({
-      data: { worldId: id, language: "en", name: "Name" },
-    });
-  }
-  await prisma.subject.updateMany({ data: { sortOrder: 3 } });
   await prisma.topic.updateMany({ data: { sortOrder: 4 } });
 
   await prisma.lesson.updateMany({
@@ -552,7 +557,7 @@ async function readPushedModels(client: PrismaClient) {
   for (const { name } of pushedModels()) {
     const delegate = name.charAt(0).toLowerCase() + name.slice(1);
     // Cast: a model picked by name at runtime has no static type; every delegate has `findMany`.
-    const { findMany } = client[delegate as "world"] as unknown as {
+    const { findMany } = client[delegate as "subject"] as unknown as {
       findMany: () => Promise<Row[]>;
     };
     const rows = await findMany();

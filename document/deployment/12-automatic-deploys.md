@@ -438,7 +438,7 @@ not on CI's empty test database, or `gates` would stop it first:
    ```sql
    -- Deliberate failure for the file 38a rehearsal. NEVER MERGE.
    DO $$ BEGIN
-     IF EXISTS (SELECT 1 FROM "World") THEN
+     IF EXISTS (SELECT 1 FROM "Subject") THEN
        RAISE EXCEPTION 'deliberate migration failure (38a rehearsal)';
      END IF;
    END $$;

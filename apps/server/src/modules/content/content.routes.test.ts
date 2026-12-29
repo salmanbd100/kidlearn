@@ -7,6 +7,8 @@ import type { ChildProfile, Parent } from "@kidlearn/db";
 import {
   LessonDetailResponseSchema,
   LessonListResponseSchema,
+  StudentHomeResponseSchema,
+  SubjectLessonsResponseSchema,
   SubjectListResponseSchema,
   TopicListResponseSchema,
   validDragDrop,
@@ -15,8 +17,6 @@ import {
   validMcq,
   validMcqWithoutAudio,
   validPictureSelect,
-  WorldLessonsResponseSchema,
-  WorldListResponseSchema,
 } from "@kidlearn/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertContract } from "../../openapi/assert-contract.js";
@@ -27,8 +27,6 @@ const db = vi.hoisted(() => ({
   parentUpsert: vi.fn(),
   accountFindFirst: vi.fn(),
   childFindFirst: vi.fn(),
-  worldFindMany: vi.fn(),
-  worldFindFirst: vi.fn(),
   subjectFindMany: vi.fn(),
   subjectFindFirst: vi.fn(),
   topicFindMany: vi.fn(),
@@ -45,7 +43,6 @@ vi.mock("../../config/prisma.js", () => ({
     parent: { findUnique: db.parentFindUnique, upsert: db.parentUpsert },
     account: { findFirst: db.accountFindFirst },
     childProfile: { findFirst: db.childFindFirst },
-    world: { findMany: db.worldFindMany, findFirst: db.worldFindFirst },
     subject: { findMany: db.subjectFindMany, findFirst: db.subjectFindFirst },
     topic: { findMany: db.topicFindMany, findFirst: db.topicFindFirst },
     lesson: { findMany: db.lessonFindMany, findFirst: db.lessonFindFirst },
@@ -124,7 +121,7 @@ function signInAs(child: ChildProfile | null) {
   db.childFindFirst.mockResolvedValue(child);
 }
 
-const JUNGLE_MASCOT = {
+const MATHS_MASCOT = {
   id: "asset_mascot",
   url: "https://cdn.kidlearn.test/images/monkey.png",
   kind: "image" as const,
@@ -132,28 +129,40 @@ const JUNGLE_MASCOT = {
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
-const JUNGLE_WORLD = {
-  id: "world_jungle",
-  slug: "jungle",
+const MATHS = {
+  id: SUBJECT_ID,
+  slug: "mathematics",
   // The admin label; a child reads `translations`.
-  name: "Jungle World",
+  name: "Mathematics",
   translations: [
-    { language: "en", name: "Jungle World" },
-    { language: "bn", name: "জঙ্গল জগৎ" },
+    { language: "en", name: "Mathematics" },
+    { language: "bn", name: "গণিত" },
   ],
-  palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
-  mascotAssetId: JUNGLE_MASCOT.id,
-  mascotAsset: JUNGLE_MASCOT,
+  sortOrder: 3,
+  gradeLevels: ["CLASS_1", "CLASS_2"],
+  palette: { primary: "#E65100", secondary: "#FFCC80" },
+  icon: "numbers",
+  mascotAssetId: MATHS_MASCOT.id,
+  mascotAsset: MATHS_MASCOT,
   status: "published" as const,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+};
+
+const MATHS_SUMMARY = {
+  id: SUBJECT_ID,
+  slug: "mathematics",
+  name: "Mathematics",
+  sortOrder: 3,
+  palette: { primary: "#E65100", secondary: "#FFCC80" },
+  icon: "numbers",
+  mascot: { id: "asset_mascot", url: MATHS_MASCOT.url, kind: "image" },
 };
 
 function lessonRow(overrides: Record<string, unknown> = {}) {
   return {
     id: LESSON_ID,
     topicId: TOPIC_ID,
-    worldId: JUNGLE_WORLD.id,
     slug: "letter-a-sounds",
     title: "The Letter A",
     sortOrder: 1,
@@ -165,8 +174,7 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
     explainerSchemaVersion: 1,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    world: JUNGLE_WORLD,
-    topic: { subjectId: SUBJECT_ID },
+    topic: { subjectId: SUBJECT_ID, subject: MATHS },
     translations: [
       {
         id: "lt_en",
@@ -239,8 +247,6 @@ function lessonRow(overrides: Record<string, unknown> = {}) {
 
 function everyWhereClause(): unknown[] {
   return [
-    db.worldFindMany,
-    db.worldFindFirst,
     db.subjectFindMany,
     db.subjectFindFirst,
     db.topicFindMany,
@@ -260,12 +266,10 @@ beforeEach(() => {
   for (const fn of Object.values(db)) {
     fn.mockReset();
   }
-  db.worldFindMany.mockResolvedValue([]);
   db.subjectFindMany.mockResolvedValue([]);
   db.topicFindMany.mockResolvedValue([]);
   db.lessonFindMany.mockResolvedValue([]);
-  db.worldFindFirst.mockResolvedValue(JUNGLE_WORLD);
-  db.subjectFindFirst.mockResolvedValue({ id: SUBJECT_ID });
+  db.subjectFindFirst.mockResolvedValue(MATHS);
   db.topicFindFirst.mockResolvedValue({ id: TOPIC_ID });
   db.lessonFindFirst.mockResolvedValue(null);
   db.storyFindFirst.mockResolvedValue(null);
@@ -281,10 +285,10 @@ describe("content route guards", () => {
   it("returns 401 UNAUTHORIZED when the request carries no session", async () => {
     vi.spyOn(auth.api, "getSession").mockResolvedValue(null);
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
     expect(res.status).toBe(401);
-    expect(db.worldFindMany).not.toHaveBeenCalled();
+    expect(db.subjectFindMany).not.toHaveBeenCalled();
   });
 
   it("returns 403 FORBIDDEN when the session has no active child profile", async () => {
@@ -308,33 +312,21 @@ describe("content route guards", () => {
   });
 });
 
-describe("GET /api/content/worlds", () => {
-  it("returns palette and mascot so the client can theme itself (FR-WORLD-05)", async () => {
+describe("GET /api/content/home", () => {
+  it("returns each subject's colours, icon and character (FR-CURR-05)", async () => {
     signInAs(childProfile());
-    db.worldFindMany.mockResolvedValue([JUNGLE_WORLD]);
+    db.subjectFindMany.mockResolvedValue([MATHS]);
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
     expect(res.status).toBe(200);
     assertContract(
-      WorldListResponseSchema,
+      StudentHomeResponseSchema,
       res.body,
-      "GET /api/content/worlds",
+      "GET /api/content/home",
     );
-    expect(res.body.data.worlds).toEqual([
-      {
-        id: "world_jungle",
-        slug: "jungle",
-        name: "Jungle World",
-        palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
-        mascot: {
-          id: "asset_mascot",
-          url: "https://cdn.kidlearn.test/images/monkey.png",
-          kind: "image",
-        },
-        lessonsTotal: 0,
-        lessonsDone: 0,
-      },
+    expect(res.body.data.subjects).toEqual([
+      { ...MATHS_SUMMARY, lessonsTotal: 0, lessonsDone: 0 },
     ]);
     expect(res.body.data.nextLesson).toBeNull();
     expect(res.body.data.hasStories).toBe(false);
@@ -342,7 +334,7 @@ describe("GET /api/content/worlds", () => {
 
   it("counts the child's lessons and names the next one, with its picture", async () => {
     signInAs(childProfile());
-    db.worldFindMany.mockResolvedValue([JUNGLE_WORLD]);
+    db.subjectFindMany.mockResolvedValue([MATHS]);
     const progress = [{ completedAt: new Date(), updatedAt: new Date() }];
     db.lessonFindMany.mockResolvedValue([
       { ...lessonRow(), progress },
@@ -351,35 +343,41 @@ describe("GET /api/content/worlds", () => {
     db.lessonFindFirst.mockResolvedValue({ explainer: validExplainer });
     db.storyFindFirst.mockResolvedValue({ id: "story_1" });
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
     assertContract(
-      WorldListResponseSchema,
+      StudentHomeResponseSchema,
       res.body,
-      "GET /api/content/worlds",
+      "GET /api/content/home",
     );
     expect(res.body.data).toMatchObject({
-      worlds: [{ lessonsTotal: 2, lessonsDone: 1 }],
-      nextLesson: { id: "lesson_2", title: "The Letter A", completed: false },
+      subjects: [{ lessonsTotal: 2, lessonsDone: 1 }],
+      nextLesson: {
+        id: "lesson_2",
+        title: "The Letter A",
+        subjectId: SUBJECT_ID,
+        completed: false,
+      },
       hasStories: true,
     });
     expect(res.body.data.nextLesson.thumbnail).not.toBeNull();
   });
 
-  it("asks Prisma only for published worlds", async () => {
+  it("asks Prisma only for published subjects of the child's class", async () => {
     signInAs(childProfile());
 
-    await request(app).get("/api/content/worlds");
+    await request(app).get("/api/content/home");
 
-    expect(db.worldFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { status: "published" } }),
+    expect(db.subjectFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: "published", gradeLevels: { has: "CLASS_2" } },
+      }),
     );
   });
 });
 
-describe("GET /api/content/worlds/:id/lessons", () => {
+describe("GET /api/content/subjects/:id/lessons", () => {
   const SECOND_TOPIC_ID = "44444444-4444-4444-8444-444444444444";
-  const WORLD_ID = "55555555-5555-4555-8555-555555555555";
 
   function topicRow(overrides: Record<string, unknown> = {}) {
     return {
@@ -396,7 +394,7 @@ describe("GET /api/content/worlds/:id/lessons", () => {
     };
   }
 
-  it("groups the world's lessons under their topic headings", async () => {
+  it("groups the subject's lessons under their topic headings", async () => {
     signInAs(childProfile());
     const letters = topicRow();
     const numbers = topicRow({
@@ -433,20 +431,16 @@ describe("GET /api/content/worlds/:id/lessons", () => {
     ]);
 
     const res = await request(app).get(
-      `/api/content/worlds/${WORLD_ID}/lessons`,
+      `/api/content/subjects/${SUBJECT_ID}/lessons`,
     );
 
     expect(res.status).toBe(200);
     assertContract(
-      WorldLessonsResponseSchema,
+      SubjectLessonsResponseSchema,
       res.body,
-      "GET /api/content/worlds/{id}/lessons",
+      "GET /api/content/subjects/{id}/lessons",
     );
-    expect(res.body.data.world).toMatchObject({
-      id: JUNGLE_WORLD.id,
-      name: "Jungle World",
-      mascot: { url: JUNGLE_MASCOT.url },
-    });
+    expect(res.body.data.subject).toEqual(MATHS_SUMMARY);
     expect(res.body.data.topics).toEqual([
       {
         id: TOPIC_ID,
@@ -481,21 +475,19 @@ describe("GET /api/content/worlds/:id/lessons", () => {
   it("gates the lesson, its topic and its subject — not the lesson alone", async () => {
     signInAs(childProfile({ gradeLevel: "CLASS_1" }));
 
-    await request(app).get(`/api/content/worlds/${WORLD_ID}/lessons`);
+    await request(app).get(`/api/content/subjects/${SUBJECT_ID}/lessons`);
 
     expect(db.lessonFindMany).toHaveBeenCalledWith({
       where: {
-        worldId: JUNGLE_WORLD.id,
         status: "published",
         gradeLevels: { has: "CLASS_1" },
         // A lesson can sit under a topic tagged for another grade or a subject still in
-        // draft; neither shows on the lesson's own row. The world gate rides along
-        // because all four come from one `visibleLessonWhere`.
-        world: { is: { status: "published" } },
+        // draft; neither shows on the lesson's own row.
         topic: {
           is: {
             status: "published",
             gradeLevels: { has: "CLASS_1" },
+            subjectId: SUBJECT_ID,
             subject: {
               is: { status: "published", gradeLevels: { has: "CLASS_1" } },
             },
@@ -519,49 +511,55 @@ describe("GET /api/content/worlds/:id/lessons", () => {
     });
   });
 
-  it("resolves the world through the published filter before reading lessons", async () => {
+  it("resolves the subject through the class and published filter before reading lessons", async () => {
     signInAs(childProfile());
 
-    await request(app).get(`/api/content/worlds/${WORLD_ID}/lessons`);
+    await request(app).get(`/api/content/subjects/${SUBJECT_ID}/lessons`);
 
-    expect(db.worldFindFirst).toHaveBeenCalledWith({
-      where: { id: WORLD_ID, status: "published" },
+    expect(db.subjectFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: SUBJECT_ID,
+        status: "published",
+        gradeLevels: { has: "CLASS_2" },
+      },
       include: { mascotAsset: true, translations: true },
     });
   });
 
-  it("returns 404 for an unpublished world rather than an empty list", async () => {
+  it("returns 404 for an unpublished subject rather than an empty list", async () => {
     signInAs(childProfile());
-    db.worldFindFirst.mockResolvedValue(null);
+    db.subjectFindFirst.mockResolvedValue(null);
 
     const res = await request(app).get(
-      `/api/content/worlds/${MISSING_ID}/lessons`,
+      `/api/content/subjects/${MISSING_ID}/lessons`,
     );
 
     expect(res.status).toBe(404);
     expect(db.lessonFindMany).not.toHaveBeenCalled();
   });
 
-  it("returns 200 with no topics when a published world holds nothing for this grade", async () => {
+  it("returns 200 with no topics when a published subject has no lesson yet", async () => {
     signInAs(childProfile());
     db.lessonFindMany.mockResolvedValue([]);
 
     const res = await request(app).get(
-      `/api/content/worlds/${WORLD_ID}/lessons`,
+      `/api/content/subjects/${SUBJECT_ID}/lessons`,
     );
 
     expect(res.status).toBe(200);
     expect(res.body.data.topics).toEqual([]);
   });
 
-  it("rejects a non-uuid world id before touching the database", async () => {
+  it("rejects a non-uuid subject id before touching the database", async () => {
     signInAs(childProfile());
 
-    const res = await request(app).get("/api/content/worlds/jungle/lessons");
+    const res = await request(app).get(
+      "/api/content/subjects/mathematics/lessons",
+    );
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_FAILED");
-    expect(db.worldFindFirst).not.toHaveBeenCalled();
+    expect(db.subjectFindFirst).not.toHaveBeenCalled();
   });
 });
 
@@ -593,7 +591,9 @@ describe("GET /api/content/subjects", () => {
         slug: "language",
         name: "Language",
         sortOrder: 1,
-        iconAsset: null,
+        palette: {},
+        icon: "book",
+        mascot: null,
       },
     ]);
   });
@@ -705,7 +705,6 @@ describe("GET /api/content/topics/:id/lessons", () => {
         id: LESSON_ID,
         slug: "letter-a-sounds",
         title: "The Letter A",
-        worldId: "world_jungle",
         sortOrder: 1,
         thumbnailUrl: null,
         durationEstimateSec: null,
@@ -725,8 +724,7 @@ describe("GET /api/content/topics/:id/lessons", () => {
         topicId: TOPIC_ID,
         status: "published",
         gradeLevels: { has: "CLASS_2" },
-        // World, topic and subject each carry their own status; the list must agree with the detail endpoint (same `visibleLessonWhere`).
-        world: { is: { status: "published" } },
+        // Topic and subject each carry their own status; the list must agree with the detail endpoint (same `visibleLessonWhere`).
         topic: {
           is: {
             status: "published",
@@ -774,17 +772,7 @@ describe("GET /api/content/lessons/:id", () => {
     expect(lesson.introScript).toBe("Hello! Today we learn the letter A.");
     expect(lesson.explainer).toEqual(validExplainer);
     expect(lesson).not.toHaveProperty("videoUrl");
-    expect(lesson.world).toEqual({
-      id: "world_jungle",
-      slug: "jungle",
-      name: "Jungle World",
-      palette: { primary: "#2E7D32", secondary: "#FDD835", bg: "#E8F5E9" },
-      mascot: {
-        id: "asset_mascot",
-        url: "https://cdn.kidlearn.test/images/monkey.png",
-        kind: "image",
-      },
-    });
+    expect(lesson.subject).toEqual(MATHS_SUMMARY);
     expect(lesson.activity).toEqual({
       id: "activity_1",
       type: "drag_drop",
@@ -1032,7 +1020,7 @@ describe("GET /api/content/lessons/:id", () => {
   });
 });
 
-// `Lesson.status` is only part of the guard: `Activity`, `Quiz` and `World` carry
+// `Lesson.status` is only part of the guard: `Activity` and `Quiz` carry
 // their own status, and these relations are invisible to `where` assertions, so
 // the response body is inspected (rule 3).
 describe("related rows carry their own status gate (backend.md §4)", () => {
@@ -1089,19 +1077,6 @@ describe("related rows carry their own status gate (backend.md §4)", () => {
     expect(res.body.data.lesson.activity).not.toBeNull();
     expect(res.body.data.lesson.quiz.questions).toHaveLength(3);
   });
-
-  it("requires the lesson's world to be published, on both the detail and list queries", async () => {
-    signInAs(childProfile());
-
-    await request(app).get(`/api/content/lessons/${LESSON_ID}`);
-    await request(app).get(`/api/content/topics/${TOPIC_ID}/lessons`);
-
-    // A required to-one relation cannot be filtered in an `include`, so the condition sits in `where` and an unpublished world 404s the lesson.
-    for (const fn of [db.lessonFindFirst, db.lessonFindMany]) {
-      const [args] = fn.mock.calls[0] as [{ where: Record<string, unknown> }];
-      expect(args.where.world).toEqual({ is: { status: "published" } });
-    }
-  });
 });
 
 describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
@@ -1115,7 +1090,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
 
   it("never sends a status other than published to Prisma, on any endpoint", async () => {
     signInAs(childProfile());
-    await request(app).get("/api/content/worlds");
+    await request(app).get("/api/content/home");
     await request(app).get("/api/content/subjects");
     await request(app).get(`/api/content/subjects/${SUBJECT_ID}/topics`);
     await request(app).get(`/api/content/topics/${TOPIC_ID}/lessons`);
@@ -1131,7 +1106,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
 
   it("constrains every content query by status, with no unfiltered reads", async () => {
     signInAs(childProfile());
-    await request(app).get("/api/content/worlds");
+    await request(app).get("/api/content/home");
     await request(app).get("/api/content/subjects");
     await request(app).get(`/api/content/subjects/${SUBJECT_ID}/topics`);
     await request(app).get(`/api/content/topics/${TOPIC_ID}/lessons`);
@@ -1146,8 +1121,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
 
   it("gates the lesson row itself on status and grade, on every lesson query", async () => {
     signInAs(childProfile({ gradeLevel: "CLASS_2" }));
-    const worldId = "55555555-5555-4555-8555-555555555555";
-    await request(app).get(`/api/content/worlds/${worldId}/lessons`);
+    await request(app).get(`/api/content/subjects/${SUBJECT_ID}/lessons`);
     await request(app).get(`/api/content/topics/${TOPIC_ID}/lessons`);
     await request(app).get(`/api/content/lessons/${LESSON_ID}`);
 
@@ -1156,7 +1130,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
       ...db.lessonFindFirst.mock.calls,
     ].map(([args]) => (args as { where?: unknown }).where);
 
-    // The nested `topic.is.status` and `world.is.status` also contain
+    // The nested `topic.is.status` also contains
     // `"status":"published"`, so a substring check survives deleting the lesson's
     // own `status`; pin the top-level keys.
     expect(lessonWheres.length).toBeGreaterThanOrEqual(3);
@@ -1183,7 +1157,6 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
           id: LESSON_ID,
           status: "published",
           gradeLevels: { has: "CLASS_2" },
-          world: { is: { status: "published" } },
           topic: {
             is: {
               status: "published",
@@ -1200,7 +1173,7 @@ describe("leak-proofing (FR-CURR-02, spec §7.3.4)", () => {
 
   it("returns 404 for a lesson whose topic has been withdrawn to draft", async () => {
     signInAs(childProfile({ gradeLevel: "CLASS_2" }));
-    // Regression: the detail endpoint gated the lesson and its world but not topic
+    // Regression: the detail endpoint gated the lesson but not its topic
     // or subject, so a withdrawn topic left a bookmarked lesson playable, recording
     // progress against unreviewed curriculum. The `where` is the guard, so assert it (rule 2).
     db.lessonFindFirst.mockResolvedValue(null);
@@ -1376,20 +1349,20 @@ describe("locale resolution (FR-PROF-03, FR-I18N-01)", () => {
 describe("curriculum names are localised (FR-I18N-01)", () => {
   const BANGLA = { preferredLanguage: "bn" as const };
 
-  it("serves the world name in the child's language", async () => {
+  it("serves the subject name on the home screen in the child's language", async () => {
     signInAs(childProfile(BANGLA));
-    db.worldFindMany.mockResolvedValue([JUNGLE_WORLD]);
+    db.subjectFindMany.mockResolvedValue([MATHS]);
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
     expect(res.status).toBe(200);
     assertContract(
-      WorldListResponseSchema,
+      StudentHomeResponseSchema,
       res.body,
-      "GET /api/content/worlds",
+      "GET /api/content/home",
     );
-    expect(res.body.data.worlds[0].name).toBe("জঙ্গল জগৎ");
-    expect(res.text).not.toContain("Jungle World");
+    expect(res.body.data.subjects[0].name).toBe("গণিত");
+    expect(res.text).not.toContain("Mathematics");
   });
 
   it("serves the subject name in the child's language", async () => {
@@ -1453,35 +1426,35 @@ describe("curriculum names are localised (FR-I18N-01)", () => {
 
   it("falls back to English before falling back to the admin label", async () => {
     signInAs(childProfile(BANGLA));
-    db.worldFindMany.mockResolvedValue([
+    db.subjectFindMany.mockResolvedValue([
       {
-        ...JUNGLE_WORLD,
-        name: "internal-jungle-v2",
-        translations: [{ language: "en", name: "Jungle World" }],
+        ...MATHS,
+        name: "internal-maths-v2",
+        translations: [{ language: "en", name: "Mathematics" }],
       },
     ]);
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
-    expect(res.body.data.worlds[0].name).toBe("Jungle World");
+    expect(res.body.data.subjects[0].name).toBe("Mathematics");
   });
 
   it("falls back to the row's own label when nothing is translated", async () => {
     // Not a blank tile or a 404: content authored before a translation existed stays usable, and the gap is a content report.
     signInAs(childProfile(BANGLA));
-    db.worldFindMany.mockResolvedValue([{ ...JUNGLE_WORLD, translations: [] }]);
+    db.subjectFindMany.mockResolvedValue([{ ...MATHS, translations: [] }]);
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
-    expect(res.body.data.worlds[0].name).toBe("Jungle World");
+    expect(res.body.data.subjects[0].name).toBe("Mathematics");
   });
 
   it("gives an English-preferring child the English name", async () => {
     signInAs(childProfile({ preferredLanguage: "en" }));
-    db.worldFindMany.mockResolvedValue([JUNGLE_WORLD]);
+    db.subjectFindMany.mockResolvedValue([MATHS]);
 
-    const res = await request(app).get("/api/content/worlds");
+    const res = await request(app).get("/api/content/home");
 
-    expect(res.body.data.worlds[0].name).toBe("Jungle World");
+    expect(res.body.data.subjects[0].name).toBe("Mathematics");
   });
 });

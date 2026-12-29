@@ -4,7 +4,6 @@ import type {
   AdminLessonSummary,
   AdminSubject,
   AdminTopic,
-  AdminWorld,
   ContentResourceName,
   ContentStatusValue,
   GradeLevelValue,
@@ -29,7 +28,6 @@ import {
   fetchLessons,
   fetchSubjects,
   fetchTopics,
-  fetchWorlds,
   reorderContent,
   transitionContent,
   updateContent,
@@ -53,7 +51,6 @@ type DialogState =
   | { kind: "edit"; resource: ContentResourceName };
 
 export function CurriculumScreen() {
-  const [worlds, setWorlds] = useState<AdminWorld[]>([]);
   const [subjects, setSubjects] = useState<AdminSubject[]>([]);
   const [topics, setTopics] = useState<AdminTopic[]>([]);
   const [lessons, setLessons] = useState<AdminLessonSummary[]>([]);
@@ -61,7 +58,6 @@ export function CurriculumScreen() {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>();
   const [selectedTopicId, setSelectedTopicId] = useState<string>();
   const [selectedLessonId, setSelectedLessonId] = useState<string>();
-  const [selectedWorldId, setSelectedWorldId] = useState<string>();
 
   const [includeArchived, setIncludeArchived] = useState(false);
   const [status, setStatus] = useState<
@@ -89,25 +85,17 @@ export function CurriculumScreen() {
     setStatus("loading");
     const options = { includeArchived };
 
-    const [worldResult, subjectResult, topicResult, lessonResult] =
-      await Promise.all([
-        fetchWorlds({ ...options, onColdStart: () => setStatus("waking") }),
-        fetchSubjects(options),
-        fetchTopics(options),
-        fetchLessons(options),
-      ]);
+    const [subjectResult, topicResult, lessonResult] = await Promise.all([
+      fetchSubjects({ ...options, onColdStart: () => setStatus("waking") }),
+      fetchTopics(options),
+      fetchLessons(options),
+    ]);
 
-    if (
-      !worldResult.ok ||
-      !subjectResult.ok ||
-      !topicResult.ok ||
-      !lessonResult.ok
-    ) {
+    if (!subjectResult.ok || !topicResult.ok || !lessonResult.ok) {
       setStatus("error");
       return;
     }
 
-    setWorlds(worldResult.data);
     setSubjects(subjectResult.data);
     setTopics(topicResult.data);
     setLessons(lessonResult.data);
@@ -128,17 +116,14 @@ export function CurriculumScreen() {
     [lessons, selectedTopicId],
   );
 
-  const selectedLesson =
-    selectedWorldId === undefined
-      ? lessons.find((lesson) => lesson.id === selectedLessonId)
-      : undefined;
+  const selectedLesson = lessons.find(
+    (lesson) => lesson.id === selectedLessonId,
+  );
 
   const selected = useSelection({
-    worlds,
     subjects,
     topics,
     lessons,
-    selectedWorldId,
     selectedSubjectId,
     selectedTopicId,
     selectedLessonId,
@@ -282,7 +267,6 @@ export function CurriculumScreen() {
             setSelectedSubjectId(id);
             setSelectedTopicId(undefined);
             setSelectedLessonId(undefined);
-            setSelectedWorldId(undefined);
           }}
           onCreate={() => openDialog({ kind: "create", resource: "subjects" })}
           onReorder={(orderedIds) =>
@@ -305,7 +289,6 @@ export function CurriculumScreen() {
           onSelect={(id) => {
             setSelectedTopicId(id);
             setSelectedLessonId(undefined);
-            setSelectedWorldId(undefined);
           }}
           onCreate={() => openDialog({ kind: "create", resource: "topics" })}
           onReorder={(orderedIds) =>
@@ -329,29 +312,13 @@ export function CurriculumScreen() {
               ? "Pick a topic."
               : "No lessons in this topic yet."
           }
-          onSelect={(id) => {
-            setSelectedLessonId(id);
-            setSelectedWorldId(undefined);
-          }}
+          onSelect={setSelectedLessonId}
           onCreate={() => openDialog({ kind: "create", resource: "lessons" })}
           onReorder={(orderedIds) =>
             void handleReorder("lessons", orderedIds, selectedTopicId, (ids) =>
               setLessons(reorderWithinParent(lessons, ids)),
             )
           }
-        />
-
-        <ContentColumn
-          title="Worlds"
-          items={worlds.map(toColumnItem)}
-          selectedId={selectedWorldId}
-          emptyHint="No worlds yet."
-          onSelect={(id) => {
-            setSelectedWorldId(id);
-            setSelectedLessonId(undefined);
-          }}
-          onCreate={() => openDialog({ kind: "create", resource: "worlds" })}
-          // No `onReorder`: `World` has no `sortOrder`.
         />
       </div>
 
@@ -363,13 +330,11 @@ export function CurriculumScreen() {
                 {selected.label}
               </h2>
               <StatusChip status={selected.row.status} />
-              {selected.row.gradeLevels ? (
-                <span className="text-muted-foreground text-xs">
-                  {selected.row.gradeLevels
-                    .map((grade) => GRADE_LABELS[grade])
-                    .join(", ")}
-                </span>
-              ) : null}
+              <span className="text-muted-foreground text-xs">
+                {selected.row.gradeLevels
+                  .map((grade) => GRADE_LABELS[grade])
+                  .join(", ")}
+              </span>
             </div>
             <Button
               type="button"
@@ -442,7 +407,6 @@ export function CurriculumScreen() {
                 <LessonEditForm
                   lessonId={selectedLessonId}
                   topicId={selectedTopicId}
-                  worlds={worlds}
                   isBusy={isBusy}
                   error={error}
                   onCancel={() => setDialog({ kind: "closed" })}
@@ -453,7 +417,6 @@ export function CurriculumScreen() {
               ) : dialog.resource === "lessons" ? (
                 <LessonForm
                   topicId={selectedTopicId}
-                  worlds={worlds}
                   isBusy={isBusy}
                   error={error}
                   onCancel={() => setDialog({ kind: "closed" })}
@@ -467,7 +430,6 @@ export function CurriculumScreen() {
                   existing={
                     dialog.kind === "edit"
                       ? findRow(dialog.resource, {
-                          worlds,
                           subjects,
                           topics,
                           id: selected?.row.id,
@@ -545,27 +507,21 @@ type SelectedRow = {
   row: {
     id: string;
     status: ContentStatusValue;
-    /** Absent on a world, which serves every class. */
-    gradeLevels?: GradeLevelValue[];
+    gradeLevels: GradeLevelValue[];
     updatedBy: string | null;
     updatedAt: string;
   };
 };
 
 function useSelection(input: {
-  worlds: AdminWorld[];
   subjects: AdminSubject[];
   topics: AdminTopic[];
   lessons: AdminLessonSummary[];
-  selectedWorldId?: string;
   selectedSubjectId?: string;
   selectedTopicId?: string;
   selectedLessonId?: string;
 }): SelectedRow | undefined {
   return useMemo(() => {
-    const world = input.worlds.find((one) => one.id === input.selectedWorldId);
-    if (world) return { resource: "worlds", label: world.name, row: world };
-
     const lesson = input.lessons.find(
       (one) => one.id === input.selectedLessonId,
     );
@@ -702,15 +658,12 @@ function reorderWithinParent<TRow extends { id: string }>(
 function findRow(
   resource: ContentResourceName,
   input: {
-    worlds: AdminWorld[];
     subjects: AdminSubject[];
     topics: AdminTopic[];
     id?: string;
   },
-): AdminWorld | AdminSubject | AdminTopic | undefined {
+): AdminSubject | AdminTopic | undefined {
   if (input.id === undefined) return undefined;
-  if (resource === "worlds")
-    return input.worlds.find((one) => one.id === input.id);
   if (resource === "subjects")
     return input.subjects.find((one) => one.id === input.id);
   if (resource === "topics")

@@ -5,14 +5,15 @@ import type {
   RewardSummaryResponse,
   StudentHomeResponse,
 } from "@kidlearn/types";
+import { cn } from "@kidlearn/ui";
 import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActiveChild, useReadAloud } from "@/features/children/active-child";
-import { listWorlds } from "@/features/content/content-api";
+import { getHome } from "@/features/content/content-api";
 import { NextLessonCard } from "@/features/content/NextLessonCard";
-import { WorldCard } from "@/features/content/WorldCard";
+import { SubjectCard } from "@/features/content/SubjectCard";
 import { StoryTimeCard } from "@/features/stories/StoryTimeCard";
 import { ChildAvatar } from "@/features/student/ChildAvatar";
 import { RewardStrip } from "@/features/student/RewardStrip";
@@ -44,7 +45,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
 
   useEffect(() => {
     let isCurrent = true;
-    void listWorlds({
+    void getHome({
       onColdStart: () => {
         if (isCurrent) setIsWakingUp(true);
       },
@@ -81,10 +82,9 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
           currentStreak: rewards.currentStreak,
         };
 
-  const worlds = home?.worlds ?? [];
+  const subjects = home?.subjects ?? [];
   const nextLesson = home?.nextLesson;
-  // An older API sends no count, and its worlds all open.
-  const hasOpenWorld = worlds.some(({ lessonsTotal }) => lessonsTotal !== 0);
+  const hasOpenSubject = subjects.some(({ lessonsTotal }) => lessonsTotal > 0);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
@@ -123,7 +123,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
         <StudentStatus tone="loading">
           {isWakingUp ? t("status.waking") : t("selectProfile.loading")}
         </StudentStatus>
-      ) : worlds.length === 0 ? (
+      ) : subjects.length === 0 ? (
         <StudentStatus tone="status">{t("home.empty")}</StudentStatus>
       ) : (
         <>
@@ -131,22 +131,28 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
             <NextLessonCard
               lesson={nextLesson}
               mascotUrl={
-                worlds.find((world) => world.id === nextLesson.worldId)?.mascot
-                  ?.url
+                subjects.find((subject) => subject.id === nextLesson.subjectId)
+                  ?.mascot?.url
               }
               onOpen={(lessonId) => router.push(`/lesson/${lessonId}`)}
             />
           ) : null}
           <h2 className="font-display text-2xl text-foreground">
-            {t(hasOpenWorld ? "home.pickWorld" : "home.empty")}
+            {t(hasOpenSubject ? "home.pickSubject" : "home.empty")}
           </h2>
-          {/* Two across on a phone, where a last odd world takes the whole row rather than leaving a hole. */}
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">
-            {worlds.map((world) => (
-              <li key={world.id} className="flex max-sm:last:odd:col-span-2">
-                <WorldCard
-                  world={world}
-                  onPress={() => router.push(`/world/${world.id}`)}
+          {/* Two across on a phone, where a last odd subject takes the whole row rather than leaving a hole.
+              Four (Class 1 and 2) stay two by two until they fit in one row, for the same reason. */}
+          <ul
+            className={cn(
+              "grid grid-cols-2 gap-4 sm:gap-6",
+              subjects.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3",
+            )}
+          >
+            {subjects.map((subject) => (
+              <li key={subject.id} className="flex max-sm:last:odd:col-span-2">
+                <SubjectCard
+                  subject={subject}
+                  onPress={() => router.push(`/subject/${subject.id}`)}
                 />
               </li>
             ))}

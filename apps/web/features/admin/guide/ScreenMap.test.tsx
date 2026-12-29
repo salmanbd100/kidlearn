@@ -6,10 +6,10 @@ describe("ScreenMap", () => {
   it("names each region by its title alone and explains the chosen one", () => {
     render(<ScreenMap />);
 
-    const worlds = screen.getByRole("button", { name: /^\d+\s*Worlds$/ });
-    fireEvent.click(worlds);
+    const detail = screen.getByRole("button", { name: /^\d+\s*Detail panel$/ });
+    fireEvent.click(detail);
 
-    expect(worlds).toHaveAttribute("aria-current", "true");
-    expect(screen.getByText(/Worlds have no order/)).toBeInTheDocument();
+    expect(detail).toHaveAttribute("aria-current", "true");
+    expect(screen.getByText(/Appears under the columns/)).toBeInTheDocument();
   });
 });

@@ -34,9 +34,6 @@ import {
   AdminTopicListResponseSchema,
   AdminTopicResponseSchema,
   AdminTopicSchema,
-  AdminWorldListResponseSchema,
-  AdminWorldResponseSchema,
-  AdminWorldSchema,
   AuthMeResponseSchema,
   AuthMeSchema,
   AvatarCharacterListResponseSchema,
@@ -65,7 +62,7 @@ import {
   HealthResponseSchema,
   HeartbeatResponseSchema,
   HeartbeatSchema,
-  HomeWorldSchema,
+  HomeSubjectSchema,
   LearningTimeReadResponseSchema,
   LearningTimeSchema,
   LessonActivitySchema,
@@ -112,8 +109,12 @@ import {
   StoryListResponseSchema,
   StoryPageSchema,
   StorySummarySchema,
+  StudentHomeResponseSchema,
+  SubjectLessonSchema,
+  SubjectLessonsResponseSchema,
   SubjectListResponseSchema,
   SubjectSummarySchema,
+  SubjectTopicLessonsSchema,
   TopicListResponseSchema,
   TopicSummarySchema,
   UploadSignatureResponseSchema,
@@ -126,11 +127,6 @@ import {
   WeeklyReportListSchema,
   WeeklyReportMetricsSchema,
   WeeklyReportSchema,
-  WorldLessonSchema,
-  WorldLessonsResponseSchema,
-  WorldListResponseSchema,
-  WorldSummarySchema,
-  WorldTopicLessonsSchema,
 } from "@kidlearn/types";
 import type { ZodTypeAny } from "zod";
 import {
@@ -142,8 +138,6 @@ import {
   TopicCreateSchema,
   TopicUpdateSchema,
   TransitionSchema,
-  WorldCreateSchema,
-  WorldUpdateSchema,
 } from "../modules/admin/admin-content.schema.js";
 import {
   ActivityUpsertSchema,
@@ -213,20 +207,19 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   CharacterUnlockListResponse: CharacterUnlockListResponseSchema,
 
   MediaSummary: MediaSummarySchema,
-  WorldSummary: WorldSummarySchema,
   SubjectSummary: SubjectSummarySchema,
   TopicSummary: TopicSummarySchema,
   LessonListItem: LessonListItemSchema,
-  WorldLesson: WorldLessonSchema,
-  HomeWorld: HomeWorldSchema,
+  SubjectLesson: SubjectLessonSchema,
+  HomeSubject: HomeSubjectSchema,
   NextLesson: NextLessonSchema,
-  WorldTopicLessons: WorldTopicLessonsSchema,
+  SubjectTopicLessons: SubjectTopicLessonsSchema,
   LessonActivity: LessonActivitySchema,
   LessonQuizQuestion: LessonQuizQuestionSchema,
   LessonQuiz: LessonQuizSchema,
   LessonDetail: LessonDetailSchema,
-  WorldListResponse: WorldListResponseSchema,
-  WorldLessonsResponse: WorldLessonsResponseSchema,
+  StudentHomeResponse: StudentHomeResponseSchema,
+  SubjectLessonsResponse: SubjectLessonsResponseSchema,
   SubjectListResponse: SubjectListResponseSchema,
   TopicListResponse: TopicListResponseSchema,
   LessonListResponse: LessonListResponseSchema,
@@ -284,8 +277,6 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminParentPageResponse: AdminParentPageResponseSchema,
 
   // Request schemas are the objects `validate()` runs, so a `.strict()` body rejecting `status` is rejected in the document too.
-  AdminWorldCreateBody: WorldCreateSchema,
-  AdminWorldUpdateBody: WorldUpdateSchema,
   AdminSubjectCreateBody: SubjectCreateSchema,
   AdminSubjectUpdateBody: SubjectUpdateSchema,
   AdminTopicCreateBody: TopicCreateSchema,
@@ -294,9 +285,6 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   AdminLessonUpdateBody: LessonUpdateSchema,
   ContentTransitionBody: TransitionSchema,
   ContentReorderBody: ReorderSchema,
-  AdminWorld: AdminWorldSchema,
-  AdminWorldResponse: AdminWorldResponseSchema,
-  AdminWorldListResponse: AdminWorldListResponseSchema,
   AdminSubject: AdminSubjectSchema,
   AdminSubjectResponse: AdminSubjectResponseSchema,
   AdminSubjectListResponse: AdminSubjectListResponseSchema,
@@ -436,7 +424,7 @@ export const TAGS = [
   {
     name: "Stories",
     description:
-      "The Story Library — reachable from the main menu at any time and never nested inside a lesson (FR-STORY-01). Filtered and localised exactly like the curriculum: `status = published`, the child's grade, their language with an English fallback, all decided server-side. A story's `world` travels as the full world row, so a cover themes itself from the same `palette` a world tile does (FR-STORY-04). Replays are unlimited and free (FR-STORY-06) — `completed` marks a cover, it never locks one.",
+      "The Story Library — reachable from the main menu at any time and never nested inside a lesson (FR-STORY-01). Filtered and localised exactly like the curriculum: `status = published`, the child's grade, their language with an English fallback, all decided server-side. Replays are unlimited and free (FR-STORY-06) — `completed` marks a cover, it never locks one.",
   },
   {
     name: "Progress",
@@ -461,7 +449,7 @@ export const TAGS = [
   {
     name: "Admin CMS: Curriculum",
     description:
-      "The curriculum hierarchy — worlds, subjects, topics, lessons — and the workflow that decides what a child can see (file 32, FR-CURR-04, FR-CMS-01, FR-CMS-06).\n\n**The mirror image of the `Content` tag.** Those endpoints return `status = published` rows with text resolved to one child's language; these return every row in every status, with both locales, and the ids an editor needs. The safety property is not that this API is careful — it is that the *student* API filters, so the only thing that makes content visible here is writing `published` to the column.\n\n**`status` changes on one path only.** Create and edit bodies are `.strict()` with no `status` key, so `POST /{id}/transition` is the sole door, and behind it is a matrix in which `published` is reachable from `approved` and nowhere else. Rejected work cannot be published by undoing the rejection; it goes back through `draft → in_review → approved`. An illegal hop is a `409` carrying `INVALID_TRANSITION` and the legal alternatives.\n\n**Publishing takes effect at once** — no staging flag, no cache, no queue — and so does unpublishing, which returns a row to `draft` while keeping it and the progress recorded against it.\n\nOrdering is a separate operation for the same reason status is: `PATCH /{resource}/reorder` writes a whole sibling set at once, because one row's position is a claim about its siblings'. Every write here stamps `updatedBy` with the acting administrator.",
+      "The curriculum hierarchy — subjects, topics, lessons — and the workflow that decides what a child can see (file 32, FR-CURR-04, FR-CMS-01, FR-CMS-06).\n\n**The mirror image of the `Content` tag.** Those endpoints return `status = published` rows with text resolved to one child's language; these return every row in every status, with both locales, and the ids an editor needs. The safety property is not that this API is careful — it is that the *student* API filters, so the only thing that makes content visible here is writing `published` to the column.\n\n**`status` changes on one path only.** Create and edit bodies are `.strict()` with no `status` key, so `POST /{id}/transition` is the sole door, and behind it is a matrix in which `published` is reachable from `approved` and nowhere else. Rejected work cannot be published by undoing the rejection; it goes back through `draft → in_review → approved`. An illegal hop is a `409` carrying `INVALID_TRANSITION` and the legal alternatives.\n\n**Publishing takes effect at once** — no staging flag, no cache, no queue — and so does unpublishing, which returns a row to `draft` while keeping it and the progress recorded against it.\n\nOrdering is a separate operation for the same reason status is: `PATCH /{resource}/reorder` writes a whole sibling set at once, because one row's position is a claim about its siblings'. Every write here stamps `updatedBy` with the acting administrator.",
   },
   {
     name: "Admin CMS: Editors",

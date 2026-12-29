@@ -22,20 +22,28 @@ export const MediaSummarySchema = z
   .strict();
 
 /**
- * Data-driven theming (FR-WORLD-05): a flat map of token name → CSS colour. Stored as JSONB, so
+ * A subject's colours as data (FR-CURR-05): a flat map of token name → CSS colour. Stored as JSONB, so
  * the flatness is a contract this schema asserts, not one the database enforces.
  */
 export const PaletteSchema = z.record(z.string());
 
-export const WorldSummarySchema = z
-  .object({
-    id: z.string(),
-    slug: z.string(),
-    name: z.string(),
-    palette: PaletteSchema,
-    mascot: MediaSummarySchema.nullable(),
-  })
-  .strict();
+/** What a subject's card can draw. Closed: a new key needs a drawing in the web app, a new subject does not. */
+export const SUBJECT_ICONS = [
+  "bangla",
+  "english",
+  "numbers",
+  "science",
+  "globe",
+  "idea",
+  "book",
+] as const;
+export const SubjectIconSchema = z.enum(SUBJECT_ICONS);
+export type SubjectIcon = z.infer<typeof SubjectIconSchema>;
+
+/** The column is free text, so a key this build does not know draws the default rather than failing the screen. */
+export function readSubjectIcon(value: string): SubjectIcon {
+  return SubjectIconSchema.catch("book").parse(value);
+}
 
 export const SubjectSummarySchema = z
   .object({
@@ -43,8 +51,10 @@ export const SubjectSummarySchema = z
     slug: z.string(),
     name: z.string(),
     sortOrder: z.number().int(),
-    /** Reserved, always `null`: no `Subject.iconAsset` column yet; present so adding one is not breaking. */
-    iconAsset: MediaSummarySchema.nullable(),
+    palette: PaletteSchema,
+    icon: SubjectIconSchema,
+    /** The character that greets and cheers the child inside this subject's lessons. */
+    mascot: MediaSummarySchema.nullable(),
   })
   .strict();
 
@@ -62,7 +72,6 @@ export const LessonListItemSchema = z
     id: z.string(),
     slug: z.string(),
     title: z.string(),
-    worldId: z.string(),
     sortOrder: z.number().int(),
     /** Reserved, always `null` — the settled `Lesson` model has no such column. */
     thumbnailUrl: z.string().nullable(),
@@ -124,8 +133,7 @@ export const LessonDetailSchema = z
     id: z.string(),
     slug: z.string(),
     title: z.string(),
-    worldId: z.string(),
-    world: WorldSummarySchema,
+    subject: SubjectSummarySchema,
     /** Which locale supplied `introScript`. The URLs fall back independently. */
     locale: LocaleSchema,
     introScript: z.string().nullable(),
@@ -158,22 +166,22 @@ export const LessonThumbnailSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("diagram"), diagram: DiagramSpecSchema }).strict(),
 ]);
 
-/** A lesson as the world screen lists it. */
-export const WorldLessonSchema = LessonListItemSchema.extend({
+/** A lesson as the subject screen lists it. */
+export const SubjectLessonSchema = LessonListItemSchema.extend({
   /** Whether this child has ever finished it; a replay in progress does not take it back. */
   completed: z.boolean(),
   /** `null` when the lesson has no explainer card with a picture or diagram. */
   thumbnail: LessonThumbnailSchema.nullable(),
 }).strict();
 
-/** One topic heading and the lessons of the requested world under it. */
-export const WorldTopicLessonsSchema = TopicSummarySchema.extend({
-  lessons: z.array(WorldLessonSchema),
+/** One topic heading and the lessons under it. */
+export const SubjectTopicLessonsSchema = TopicSummarySchema.extend({
+  lessons: z.array(SubjectLessonSchema),
 }).strict();
 
-/** A world on the home screen, counting only the lessons this child can open. */
-export const HomeWorldSchema = WorldSummarySchema.extend({
-  /** `0` is a world with nothing published for the child's class yet. */
+/** A subject on the home screen, counting only the lessons this child can open. */
+export const HomeSubjectSchema = SubjectSummarySchema.extend({
+  /** `0` is a subject with nothing published for the child's class yet. */
   lessonsTotal: z.number().int().nonnegative(),
   lessonsDone: z.number().int().nonnegative(),
 }).strict();
@@ -182,28 +190,28 @@ export const NextLessonSchema = z
   .object({
     id: z.string(),
     title: z.string(),
-    worldId: z.string(),
+    subjectId: z.string(),
     /** True only when every lesson is finished, and this one is offered again. */
     completed: z.boolean(),
     thumbnail: LessonThumbnailSchema.nullable(),
   })
   .strict();
 
-export const WorldListResponseSchema = ok(
+export const StudentHomeResponseSchema = ok(
   z
     .object({
-      worlds: z.array(HomeWorldSchema),
+      subjects: z.array(HomeSubjectSchema),
       /** `null` when nothing is published for the child's class. */
       nextLesson: NextLessonSchema.nullable(),
       hasStories: z.boolean(),
     })
     .strict(),
 );
-export const WorldLessonsResponseSchema = ok(
+export const SubjectLessonsResponseSchema = ok(
   z
     .object({
-      world: WorldSummarySchema,
-      topics: z.array(WorldTopicLessonsSchema),
+      subject: SubjectSummarySchema,
+      topics: z.array(SubjectTopicLessonsSchema),
     })
     .strict(),
 );
@@ -220,17 +228,19 @@ export const LessonDetailResponseSchema = ok(
   z.object({ lesson: LessonDetailSchema }).strict(),
 );
 
-export type WorldSummaryResponse = z.infer<typeof WorldSummarySchema>;
-export type HomeWorldResponse = z.infer<typeof HomeWorldSchema>;
+export type SubjectSummaryResponse = z.infer<typeof SubjectSummarySchema>;
+export type HomeSubjectResponse = z.infer<typeof HomeSubjectSchema>;
 export type NextLessonResponse = z.infer<typeof NextLessonSchema>;
 export type StudentHomeResponse = z.infer<
-  typeof WorldListResponseSchema
+  typeof StudentHomeResponseSchema
 >["data"];
 export type TopicSummaryResponse = z.infer<typeof TopicSummarySchema>;
 export type LessonListItemResponse = z.infer<typeof LessonListItemSchema>;
 export type LessonThumbnail = z.infer<typeof LessonThumbnailSchema>;
-export type WorldLessonResponse = z.infer<typeof WorldLessonSchema>;
-export type WorldTopicLessonsResponse = z.infer<typeof WorldTopicLessonsSchema>;
+export type SubjectLessonResponse = z.infer<typeof SubjectLessonSchema>;
+export type SubjectTopicLessonsResponse = z.infer<
+  typeof SubjectTopicLessonsSchema
+>;
 export type LessonAssetFallbacks = z.infer<typeof LessonAssetFallbacksSchema>;
 /** What the lesson player is handed, and what each of its five steps receives. */
 export type LessonDetailResponse = z.infer<typeof LessonDetailSchema>;

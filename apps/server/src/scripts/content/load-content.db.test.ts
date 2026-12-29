@@ -25,13 +25,9 @@ const upload = vi.fn<UploadImage>(({ publicId }) =>
 beforeEach(async () => {
   upload.mockClear();
   await createCurriculum("published", {
-    world: { slug: "ocean" },
     subject: { slug: "mathematics" },
     topic: { slug: "math-numbers" },
     lesson: { slug: "already-here", sortOrder: 4 },
-  });
-  await prisma.world.create({
-    data: { slug: "jungle", name: "Jungle", palette: {} },
   });
 });
 
@@ -207,11 +203,16 @@ describe("loading a lesson", () => {
     expect((await readLesson(id)).activityId).not.toBe(activityId);
   });
 
-  it("names a world, topic or class that does not exist here", async () => {
-    expect(
-      await problemsOf({ ...exampleLesson(), topic: "shapes", world: "moon" }),
-    ).toEqual([
-      'world: there is no world "moon"',
+  it("refuses a file that still names a world", async () => {
+    for (const draft of [exampleLesson(), exampleStory()]) {
+      expect(await problemsOf({ ...draft, world: "ocean" })).toEqual([
+        expect.stringContaining("'world'"),
+      ]);
+    }
+  });
+
+  it("names a topic or class that does not exist here", async () => {
+    expect(await problemsOf({ ...exampleLesson(), topic: "shapes" })).toEqual([
       'topic: there is no topic "shapes" in "mathematics"',
     ]);
 

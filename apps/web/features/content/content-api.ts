@@ -4,8 +4,8 @@ import type {
   StoryDetailResponse,
   StorySummaryResponse,
   StudentHomeResponse,
-  WorldSummaryResponse,
-  WorldTopicLessonsResponse,
+  SubjectSummaryResponse,
+  SubjectTopicLessonsResponse,
 } from "@kidlearn/types";
 import { type ApiResult, apiFetch } from "@/shared/api/api-client";
 
@@ -19,26 +19,29 @@ export interface LessonPreviewOptions {
   language?: Locale;
 }
 
-export function listWorlds(
+export function getHome(
   options: ContentFetchOptions = {},
 ): Promise<ApiResult<StudentHomeResponse>> {
-  return apiFetch<StudentHomeResponse>("/api/content/worlds", {
+  return apiFetch<StudentHomeResponse>("/api/content/home", {
     onColdStart: options.onColdStart,
   });
 }
 
-export interface WorldLessons {
-  world: WorldSummaryResponse;
-  topics: WorldTopicLessonsResponse[];
+export interface SubjectLessons {
+  subject: SubjectSummaryResponse;
+  topics: SubjectTopicLessonsResponse[];
 }
 
-export function listWorldLessons(
-  worldId: string,
+export function listSubjectLessons(
+  subjectId: string,
   options: ContentFetchOptions = {},
-): Promise<ApiResult<WorldLessons>> {
-  return apiFetch<WorldLessons>(`/api/content/worlds/${worldId}/lessons`, {
-    onColdStart: options.onColdStart,
-  });
+): Promise<ApiResult<SubjectLessons>> {
+  return apiFetch<SubjectLessons>(
+    `/api/content/subjects/${subjectId}/lessons`,
+    {
+      onColdStart: options.onColdStart,
+    },
+  );
 }
 
 export function getLesson(

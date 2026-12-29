@@ -16,20 +16,11 @@ beforeEach(async () => {
 
 async function createStory() {
   counter += 1;
-  const world = await prisma.world.create({
-    data: {
-      slug: `read-world-${counter}`,
-      name: "Story World",
-      palette: { primary: "#2E7D32" },
-      status: "published",
-    },
-  });
   return prisma.story.create({
     data: {
       slug: `read-story-${counter}`,
       title: "The Brave Hen",
       theme: "courage",
-      worldId: world.id,
       gradeLevels: ["CLASS_1"],
       status: "published",
       translations: { create: { language: "en", title: "The Brave Hen" } },

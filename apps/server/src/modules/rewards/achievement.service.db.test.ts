@@ -68,7 +68,6 @@ async function createBangla() {
     prisma.lesson.create({
       data: {
         topicId: secondTopic.id,
-        worldId: first.world.id,
         slug,
         title: slug,
         gradeLevels,

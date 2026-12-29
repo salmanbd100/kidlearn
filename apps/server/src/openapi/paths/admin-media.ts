@@ -71,7 +71,7 @@ const REGISTER_DESCRIPTION = [
   "",
   "`language` is `null` for a language-neutral asset — an illustration or a photograph. A narration clip must name its locale, because that is what decides whether a Bangla learner hears Bangla (FR-I18N-01). Omitting the field means `null` explicitly rather than unknown.",
   "",
-  "There is deliberately **no update and no delete**. An asset is referenced by explicit foreign keys from worlds, lessons, stories, badges and characters, so rewriting a row's URL would silently change what all of them play, and deleting one would break them. Retiring an asset means unlinking it from its owners, which the `/api/admin/content/*` edit endpoints already do.",
+  "There is deliberately **no update and no delete**. An asset is referenced by explicit foreign keys from subjects, lessons, stories, badges and characters, so rewriting a row's URL would silently change what all of them play, and deleting one would break them. Retiring an asset means unlinking it from its owners, which the `/api/admin/content/*` edit endpoints already do.",
 ].join("\n");
 
 const LIST_DESCRIPTION = [

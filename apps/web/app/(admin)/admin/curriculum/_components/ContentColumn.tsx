@@ -178,7 +178,7 @@ function ContentRow({
         </button>
 
         {/* Only when the column reorders: dnd-kit's `attributes` always carry `aria-disabled`,
-            which announced every world as dimmed. */}
+            which announced every row of a fixed column as dimmed. */}
         {isDraggable ? (
           <button
             type="button"

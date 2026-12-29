@@ -7,7 +7,7 @@ import {
 
 /**
  * Lessons that make the whole child journey walkable in development: one per activity type (`trace`, `match`, `puzzle`,
- * `drag_drop`), each with a quiz and explainer cards (`explainers.ts`), spread so all three worlds hold a lesson.
+ * `drag_drop`), each with a quiz and explainer cards (`explainers.ts`), spread so several subjects hold a lesson.
  *
  * `MediaAsset.url` takes a relative `/dev/...` path served from `apps/web/public`; payload-embedded assets must parse as
  * `https://` (`ImageAssetRefSchema`), so images use `placehold.co` (list it in `MEDIA_ASSET_HOSTS`) and payload audio stays on
@@ -587,7 +587,6 @@ interface LessonFixture {
   slug: string;
   title: string;
   sortOrder: number;
-  worldSlug: "jungle" | "ocean" | "space";
   topicSlug: string;
   gradeLevels: GradeLevel[];
   conceptsIntroduced: string[];
@@ -609,7 +608,6 @@ const LESSONS: LessonFixture[] = [
     slug: "trace-letter-a",
     title: "Trace the Letter A",
     sortOrder: 4,
-    worldSlug: "jungle",
     topicSlug: "english-letters-sounds",
     gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["letter:A"],
@@ -637,7 +635,6 @@ const LESSONS: LessonFixture[] = [
     slug: "count-the-fish",
     title: "Count the Fish",
     sortOrder: 1,
-    worldSlug: "ocean",
     topicSlug: "math-numbers",
     gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["number:1", "number:2", "number:3"],
@@ -664,7 +661,6 @@ const LESSONS: LessonFixture[] = [
     slug: "meet-the-dolphin",
     title: "Meet the Dolphin",
     sortOrder: 1,
-    worldSlug: "ocean",
     topicSlug: "math-shapes-measure",
     gradeLevels: ["CLASS_1"],
     conceptsIntroduced: ["animal:dolphin"],
@@ -692,7 +688,6 @@ const LESSONS: LessonFixture[] = [
     slug: "living-or-not",
     title: "Living or Not?",
     sortOrder: 1,
-    worldSlug: "space",
     topicSlug: "science-living-things",
     gradeLevels: ["CLASS_3"],
     conceptsIntroduced: ["word:living", "word:non-living"],
@@ -725,11 +720,6 @@ async function upsertIntroAudio(
 }
 
 export async function seedJourney(prisma: PrismaClient): Promise<void> {
-  const worlds = new Map(
-    (await prisma.world.findMany({ select: { id: true, slug: true } })).map(
-      (world) => [world.slug, world.id],
-    ),
-  );
   const topics = new Map(
     (
       await prisma.topic.findMany({
@@ -739,12 +729,12 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
     ).map((topic) => [topic.slug, topic.id]),
   );
 
-  // Without a mascot a world's home tile renders empty; Jungle World's is set in `seed.ts`.
+  // The other subjects' mascot is set in `seed.ts`.
   for (const [slug, mascot] of [
-    ["ocean", MEDIA.oceanMascot],
-    ["space", MEDIA.spaceMascot],
+    ["mathematics", MEDIA.oceanMascot],
+    ["science", MEDIA.spaceMascot],
   ] as const) {
-    await prisma.world.update({
+    await prisma.subject.update({
       where: { slug },
       data: { mascotAssetId: await upsertAsset(prisma, mascot) },
     });
@@ -752,10 +742,9 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
 
   for (const lesson of LESSONS) {
     const topicId = topics.get(lesson.topicSlug);
-    const worldId = worlds.get(lesson.worldSlug);
-    if (topicId === undefined || worldId === undefined) {
+    if (topicId === undefined) {
       throw new Error(
-        `Topic "${lesson.topicSlug}" or world "${lesson.worldSlug}" is missing — run \`pnpm db:seed\` first.`,
+        `Topic "${lesson.topicSlug}" is missing — run \`pnpm db:seed\` first.`,
       );
     }
 
@@ -786,7 +775,6 @@ export async function seedJourney(prisma: PrismaClient): Promise<void> {
       sortOrder: lesson.sortOrder,
       gradeLevels: lesson.gradeLevels,
       status: "published" as const,
-      worldId,
       activityId,
       quizId,
       conceptsIntroduced: lesson.conceptsIntroduced,

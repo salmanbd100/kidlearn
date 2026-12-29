@@ -9,7 +9,7 @@ import { type ReactNode, useState } from "react";
 import { StatusChip } from "@/features/admin/ui/StatusChip";
 import { swapTransition } from "./guide-sections";
 
-type RegionId = "header" | "cascade" | "worlds" | "detail" | "parts";
+type RegionId = "header" | "cascade" | "detail" | "parts";
 
 const REGIONS: { id: RegionId; title: string; body: string }[] = [
   {
@@ -21,11 +21,6 @@ const REGIONS: { id: RegionId; title: string; body: string }[] = [
     id: "cascade",
     title: "Subjects → Topics → Lessons",
     body: "Pick a subject and its topics appear; pick a topic and its lessons appear. New in a column is greyed out until the column to its left has a selection. Drag the grip to reorder — that order is what a child sees.",
-  },
-  {
-    id: "worlds",
-    title: "Worlds",
-    body: "Themes, independent of the tree. Every lesson picks one. Worlds have no order.",
   },
   {
     id: "detail",
@@ -97,35 +92,26 @@ export function ScreenMap() {
           </span>
         </Region>
 
-        <div className="grid gap-3 sm:grid-cols-[3fr_1fr]">
-          <Region
-            {...region("cascade")}
-            className="grid gap-2 p-3 sm:grid-cols-3"
-          >
-            <FakeColumn
-              title="Subjects"
-              rows={[
-                ["Letters", "published"],
-                ["Numbers", "draft"],
-              ]}
-            />
-            <FakeColumn title="Topics" rows={[["Vowels", "published"]]} />
-            <FakeColumn
-              title="Lessons"
-              rows={[
-                ["Letter A", "in_review"],
-                ["Letter E", "draft"],
-              ]}
-            />
-          </Region>
-          <Region {...region("worlds")} className="p-3">
-            <FakeColumn
-              title="Worlds"
-              rows={[["Jungle", "published"]]}
-              isReorderable={false}
-            />
-          </Region>
-        </div>
+        <Region
+          {...region("cascade")}
+          className="grid gap-2 p-3 sm:grid-cols-3"
+        >
+          <FakeColumn
+            title="Subjects"
+            rows={[
+              ["Letters", "published"],
+              ["Numbers", "draft"],
+            ]}
+          />
+          <FakeColumn title="Topics" rows={[["Vowels", "published"]]} />
+          <FakeColumn
+            title="Lessons"
+            rows={[
+              ["Letter A", "in_review"],
+              ["Letter E", "draft"],
+            ]}
+          />
+        </Region>
 
         <Region {...region("detail")} className="flex flex-col gap-2 p-3">
           <span className="flex items-center gap-2">
@@ -248,11 +234,9 @@ function FakeButton({
 function FakeColumn({
   title,
   rows,
-  isReorderable = true,
 }: {
   title: string;
   rows: [string, ContentStatusValue][];
-  isReorderable?: boolean;
 }) {
   return (
     <span className="flex flex-col gap-1.5">
@@ -269,9 +253,7 @@ function FakeColumn({
             {label}
           </span>
           <StatusChip status={status} />
-          {isReorderable ? (
-            <GripVertical className="size-3.5 text-muted-foreground" />
-          ) : null}
+          <GripVertical className="size-3.5 text-muted-foreground" />
         </span>
       ))}
     </span>

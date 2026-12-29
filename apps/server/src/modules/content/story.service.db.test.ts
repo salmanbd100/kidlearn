@@ -4,7 +4,7 @@ import { prisma } from "../../config/prisma.js";
 import { createChild, createParent } from "../../shared/testing/factories.js";
 import { getStoryForChild, listStoriesForChild } from "./story.service.js";
 
-// A story is visible only when it and its world are both published and it is tagged for the child's grade.
+// A story is visible only when it is published and tagged for the child's grade.
 
 let child: ChildProfile;
 
@@ -16,27 +16,14 @@ beforeEach(async () => {
 let counter = 0;
 
 async function createStory(
-  options: {
-    status?: ContentStatus;
-    worldStatus?: ContentStatus;
-    gradeLevels?: GradeLevel[];
-  } = {},
+  options: { status?: ContentStatus; gradeLevels?: GradeLevel[] } = {},
 ) {
   counter += 1;
-  const world = await prisma.world.create({
-    data: {
-      slug: `story-world-${counter}`,
-      name: "Story World",
-      palette: { primary: "#2E7D32" },
-      status: options.worldStatus ?? "published",
-    },
-  });
   return prisma.story.create({
     data: {
       slug: `story-${counter}`,
       title: "The Brave Hen",
       theme: "courage",
-      worldId: world.id,
       gradeLevels: options.gradeLevels ?? ["CLASS_1"],
       status: options.status ?? "published",
       translations: { create: { language: "en", title: "The Brave Hen" } },
@@ -52,6 +39,18 @@ async function createStory(
   });
 }
 
+it("lists the oldest story first, so a cover stays where the child left it", async () => {
+  const [newer, older] = [await createStory(), await createStory()];
+  await prisma.story.update({
+    where: { id: older.id },
+    data: { createdAt: new Date(Date.UTC(2026, 0, 1)) },
+  });
+
+  const listed = await listStoriesForChild(child);
+
+  expect(listed.map(({ id }) => id)).toEqual([older.id, newer.id]);
+});
+
 async function reach(storyId: string) {
   const listed = (await listStoriesForChild(child)).some(
     ({ id }) => id === storyId,
@@ -64,7 +63,7 @@ async function reach(storyId: string) {
 }
 
 describe("the story visibility gate against Postgres", () => {
-  it("serves a published story in a published world for the child's grade", async () => {
+  it("serves a published story for the child's grade", async () => {
     const story = await createStory();
 
     expect(await reach(story.id)).toEqual({ listed: true, opened: true });
@@ -73,7 +72,6 @@ describe("the story visibility gate against Postgres", () => {
   it.each([
     ["the story is a draft", { status: "draft" as const }],
     ["the story is in review", { status: "in_review" as const }],
-    ["its world is a draft", { worldStatus: "draft" as const }],
     ["it is tagged for another grade", { gradeLevels: ["CLASS_2" as const] }],
   ])("hides it when %s", async (_, options) => {
     const story = await createStory(options);

@@ -1,23 +1,22 @@
-import type { WorldLessonResponse } from "@kidlearn/types";
+import type { SubjectLessonResponse } from "@kidlearn/types";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 
-const content = vi.hoisted(() => ({ listWorldLessons: vi.fn() }));
+const content = vi.hoisted(() => ({ listSubjectLessons: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/features/content/content-api", () => content);
 vi.mock("@/features/children/active-child", () => ({
   useReadAloud: () => false,
 }));
 
-const { WorldScreen } = await import("./WorldScreen");
+const { SubjectScreen } = await import("./SubjectScreen");
 
-const LESSON: WorldLessonResponse = {
+const LESSON: SubjectLessonResponse = {
   id: "lesson_1",
   slug: "letter-a",
   title: "The Letter A",
-  worldId: "world_jungle",
   sortOrder: 1,
   thumbnailUrl: null,
   durationEstimateSec: null,
@@ -27,22 +26,21 @@ const LESSON: WorldLessonResponse = {
   thumbnail: null,
 };
 
-const JUNGLE = {
-  id: "world_jungle",
-  slug: "jungle",
-  name: "Jungle World",
+const BANGLA = {
+  id: "subject_bangla",
+  slug: "bangla",
+  name: "Bangla",
+  sortOrder: 0,
   palette: {},
+  icon: "bangla" as const,
   mascot: null,
 };
 
-function respondWith(
-  world: typeof JUNGLE | undefined,
-  lessons: WorldLessonResponse[] = [LESSON],
-) {
-  content.listWorldLessons.mockResolvedValue({
+function respondWith(lessons: SubjectLessonResponse[] = [LESSON]) {
+  content.listSubjectLessons.mockResolvedValue({
     ok: true,
     data: {
-      world,
+      subject: BANGLA,
       topics: [
         {
           id: "topic_1",
@@ -59,34 +57,26 @@ function respondWith(
 function renderScreen() {
   render(
     <Providers locale="en">
-      <WorldScreen worldId="world_jungle" />
+      <SubjectScreen subjectId="subject_bangla" />
     </Providers>,
   );
 }
 
-describe("WorldScreen", () => {
+describe("SubjectScreen", () => {
   beforeEach(() => resetI18nForTests());
 
-  it("heads the lessons with the world's name", async () => {
-    respondWith(JUNGLE);
+  it("heads the lessons with the subject's name", async () => {
+    respondWith();
     renderScreen();
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Jungle World" }),
+      await screen.findByRole("heading", { level: 1, name: "Bangla" }),
     ).toBeInTheDocument();
     expect(screen.getByText("The Letter A")).toBeInTheDocument();
   });
 
-  it("still lists the lessons when an older API sends no world", async () => {
-    respondWith(undefined);
-    renderScreen();
-
-    expect(await screen.findByText("The Letter A")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-  });
-
   it("counts what is finished and points at only the first lesson left", async () => {
-    respondWith(JUNGLE, [
+    respondWith([
       { ...LESSON, completed: true },
       { ...LESSON, id: "lesson_2", title: "The Letter B" },
       { ...LESSON, id: "lesson_3", title: "The Letter C" },
@@ -106,12 +96,25 @@ describe("WorldScreen", () => {
   });
 
   it("points at nothing once every lesson is finished", async () => {
-    respondWith(JUNGLE, [{ ...LESSON, completed: true }]);
+    respondWith([{ ...LESSON, completed: true }]);
     renderScreen();
 
     expect(await screen.findByText("1 of 1 done")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /this one is next/ }),
     ).toBeNull();
+  });
+
+  it("closes the door quietly on a subject this child cannot open", async () => {
+    content.listSubjectLessons.mockResolvedValue({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+    renderScreen();
+
+    expect(
+      await screen.findByText("That subject is closed."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

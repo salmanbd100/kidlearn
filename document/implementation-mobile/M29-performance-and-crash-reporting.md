@@ -22,9 +22,9 @@ Make the app survive contact with real devices and real networks: an asset and b
 ## Detailed Requirements
 
 1. **Bundle and asset budget, measured then written down.** Produce a production bundle, inspect what is in it, and record the numbers in the notes file. Then act on the obvious: check whether Lottie (M21) and any icon set are pulling more than they earn, confirm no dev-only dependency is in the production graph, and confirm the bundled SFX (M14) total is small. State a budget figure the team will hold to, so a future dependency has something to be measured against.
-2. **Image caching.** Set `expo-image`'s cache policy explicitly per surface: world covers, story covers, badge and character art are long-lived (`memory-disk`); activity, quiz option and explainer-card images (M15) are per-lesson and can be memory-first. Measure an explainer step's image and narration weight on mobile data and record it — it answers plan §17 question 9 (whether to cache a lesson ahead); `react-native-svg` diagrams cost nothing to fetch. Confirm on a device that re-entering a world does not re-download its covers. Cap the number of prefetch targets per screen — M22's shelves and M12's paths must not prefetch a whole library.
+2. **Image caching.** Set `expo-image`'s cache policy explicitly per surface: story covers, badge and character art are long-lived (`memory-disk`); activity, quiz option and explainer-card images (M15) are per-lesson and can be memory-first. Measure an explainer step's image and narration weight on mobile data and record it — it answers plan §17 question 9 (whether to cache a lesson ahead); `react-native-svg` diagrams cost nothing to fetch. Confirm on a device that re-entering a world does not re-download its covers. Cap the number of prefetch targets per screen — M22's shelves and M12's paths must not prefetch a whole library.
 3. **Audio memory.** M14 creates a short-sound player per SFX call; confirm players are released and that rapid tapping does not accumulate them. If they do, pool the players — this is exactly the kind of leak that only shows up after ten minutes of play.
-4. **List performance.** Apply the M28 findings: `FlatList` tuning (`initialNumToRender`, `windowSize`, `getItemLayout` for fixed-size cells, `removeClippedSubviews` on Android) for the story library, the world path, and the dashboard's activity timeline. Re-measure and record.
+4. **List performance.** Apply the M28 findings: `FlatList` tuning (`initialNumToRender`, `windowSize`, `getItemLayout` for fixed-size cells, `removeClippedSubviews` on Android) for the story library, the subject screen, and the dashboard's activity timeline. Re-measure and record.
 5. **Error boundaries — three levels, deliberately.**
    - **App root**: catches anything unhandled, shows a calm recovery screen with one action (restart), and reports.
    - **Route group**: separate boundaries around `(student)` and `(parent)` so a failure on one surface does not blank the other.
@@ -105,7 +105,6 @@ Cache policy as data rather than scattered props:
 ```ts
 // apps/mobile/lib/image-cache.ts
 export const CACHE = {
-  worldCover: "memory-disk",
   storyCover: "memory-disk",
   badgeArt: "memory-disk",
   activityAsset: "memory",     // per-lesson, not worth disk
@@ -129,7 +128,7 @@ const message = waited < 6 ? t("common:waking") : t("common:stillWaking");
 
 1. Read M28's notes for the baseline numbers; create `notes/performance.md` from them. (~15 min)
 2. Produce a production bundle, inspect its composition, record the figures and state a budget. Remove anything unjustified. (~40 min)
-3. Add `lib/image-cache.ts`, apply per-surface policies, and verify on device that revisiting a world re-uses cached covers. Cap prefetch counts. (~30 min)
+3. Add `lib/image-cache.ts`, apply per-surface policies, and verify on device that revisiting the story library re-uses cached covers. Cap prefetch counts. (~30 min)
 4. Audit M14's SFX players for accumulation under rapid tapping; pool them if needed. (~25 min)
 5. Apply the `FlatList` tuning from M28's findings and re-measure the library scroll. (~30 min)
 6. Build `ErrorBoundary`, `KidRecovery` and `ParentRecovery`; install boundaries at root, per route group, and around each lesson step and activity/quiz renderer. Test each level. (~50 min)
@@ -142,9 +141,9 @@ const message = waited < 6 ? t("common:waking") : t("common:stillWaking");
 ## Acceptance Criteria
 
 - [ ] Production bundle composition is measured and recorded, with a stated budget and any unjustified dependency removed.
-- [ ] Image cache policy is set per surface; revisiting a world or the story library re-uses cached art on a real device.
+- [ ] Image cache policy is set per surface; revisiting the story library re-uses cached art on a real device.
 - [ ] Rapid tapping does not accumulate audio players over a ten-minute session.
-- [ ] List performance for the story library, world path and activity timeline is measurably improved against M28's baseline, with numbers recorded.
+- [ ] List performance for the story library, subject screen and activity timeline is measurably improved against M28's baseline, with numbers recorded.
 - [ ] Error boundaries exist at app root, per route group, and around each lesson step and activity/quiz renderer; a thrown error in one step leaves the rest of the lesson walkable.
 - [ ] Kid-facing recovery UI is mascot plus ≤4 words plus one big button — no stack trace, no error code.
 - [ ] The crash-reporting decision is implemented behind the single `reportError` seam and documented in `notes/observability.md`, and it matches what M30 will declare in the privacy policy and Data Safety form.

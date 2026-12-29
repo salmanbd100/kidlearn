@@ -5,7 +5,6 @@ import { cn, useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import {
   BookOpen,
-  Globe,
   Layers,
   Library,
   ListChecks,
@@ -16,7 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { swapTransition } from "./guide-sections";
 
-type NodeId = "subject" | "topic" | "lesson" | "activity" | "quiz" | "world";
+type NodeId = "subject" | "topic" | "lesson" | "activity" | "quiz";
 
 interface TreeNode {
   label: string;
@@ -35,7 +34,7 @@ const NODES: Record<NodeId, TreeNode> = {
     tag: "Grade-tagged",
     where: "Subjects column → New",
     points: [
-      "The top of the tree. A child picks a subject first.",
+      "The top of the tree. A child picks a subject first, so it carries the colours and picture on their home page, and the character in its lessons.",
       "Tick every grade that should see anything inside it — a lesson for Class 1 under a subject without Class 1 stays hidden.",
     ],
   },
@@ -54,7 +53,7 @@ const NODES: Record<NodeId, TreeNode> = {
     label: "Lesson",
     example: "The letter A",
     icon: BookOpen,
-    tag: "Grade-tagged · one world",
+    tag: "Grade-tagged",
     where: "Select a topic → Lessons column → New",
     points: [
       "What a child actually plays: a mascot intro, 3–6 explainer cards, one activity, a quiz and a reward.",
@@ -82,17 +81,6 @@ const NODES: Record<NodeId, TreeNode> = {
     points: [
       "A pool of questions; the server picks which ones each child is asked. Create quiz makes it and links it for you.",
       "Has its own status — publish it from its own page.",
-    ],
-  },
-  world: {
-    label: "World",
-    example: "Jungle",
-    icon: Globe,
-    tag: "Theme · all grades",
-    where: "Worlds column → New",
-    points: [
-      "The visual theme and mascot a lesson plays inside. Shared by every grade.",
-      "A lesson in an unpublished world is invisible, even when the lesson is published.",
     ],
   },
 };
@@ -126,21 +114,7 @@ export function ContentTreeDiagram() {
         <Stem />
         <TreeNodeButton id="topic" {...nodeProps} />
         <Stem />
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <TreeNodeButton id="lesson" {...nodeProps} />
-          <span
-            aria-hidden="true"
-            className="hidden flex-1 items-center gap-2 text-muted-foreground text-xs sm:flex"
-          >
-            <span className="h-px flex-1 border-border border-t border-dashed" />
-            plays in
-            <span className="h-px flex-1 border-border border-t border-dashed" />
-          </span>
-          <span className="pl-4 text-muted-foreground text-xs sm:hidden">
-            plays in ↓
-          </span>
-          <TreeNodeButton id="world" {...nodeProps} />
-        </div>
+        <TreeNodeButton id="lesson" {...nodeProps} />
         <div className="ml-6 flex flex-col gap-2 border-border border-l pt-2 pl-6">
           <TreeNodeButton id="activity" {...nodeProps} />
           <TreeNodeButton id="quiz" {...nodeProps} />

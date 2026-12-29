@@ -5,7 +5,7 @@ import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import { StoryCard } from "./StoryCard";
 
-// A cover themes itself from the world row, not a slug branch, and a finished story says so by shape and in the button label, not colour alone.
+// A finished story says so by shape and in the button label, not colour alone.
 
 const SHARING_MONKEY: StorySummaryResponse = {
   id: "story_1",
@@ -13,13 +13,6 @@ const SHARING_MONKEY: StorySummaryResponse = {
   title: "The Sharing Monkey",
   titleAudioUrl: "/dev/story-sharing-monkey.title.en.mp3",
   locale: "en",
-  world: {
-    id: "world_jungle",
-    slug: "jungle",
-    name: "Jungle World",
-    palette: { primary: "#2E7D32", secondary: "#FDD835" },
-    mascot: null,
-  },
   coverImageUrl: null,
   pageCount: 5,
   completed: false,
@@ -38,30 +31,13 @@ function renderCard(story: StorySummaryResponse = SHARING_MONKEY) {
 describe("StoryCard", () => {
   beforeEach(resetI18nForTests);
 
-  it("accents the cover with the world's own palette", () => {
+  it("stands a book in for a cover that has no picture", () => {
     renderCard();
 
-    // Jungle is green because the row said so; a fourth world stays a database insert.
     expect(
       screen
         .getByRole("button", { name: "Read The Sharing Monkey" })
-        .querySelector("[style]"),
-    ).toHaveStyle({
-      backgroundImage: "linear-gradient(160deg, #2E7D32, #FDD835)",
-    });
-  });
-
-  it("keeps the theme's own surface when the world carries no colours", () => {
-    renderCard({
-      ...SHARING_MONKEY,
-      world: { ...SHARING_MONKEY.world, palette: {} },
-    });
-
-    // A malformed palette must not produce `linear-gradient(undefined, …)`.
-    expect(
-      screen
-        .getByRole("button", { name: "Read The Sharing Monkey" })
-        .querySelector(".bg-muted"),
+        .querySelector(".bg-muted svg"),
     ).toBeInTheDocument();
   });
 

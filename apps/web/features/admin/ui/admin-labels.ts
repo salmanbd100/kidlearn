@@ -1,4 +1,9 @@
-import type { GradeLevelValue, Locale, QuizDifficulty } from "@kidlearn/types";
+import type {
+  GradeLevelValue,
+  Locale,
+  QuizDifficulty,
+  SubjectIcon,
+} from "@kidlearn/types";
 
 export const GRADE_LABELS: Record<GradeLevelValue, string> = {
   CLASS_1: "Class 1",
@@ -17,4 +22,14 @@ export const DIFFICULTY_LABELS: Record<QuizDifficulty, string> = {
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
   bn: "Bangla",
+};
+
+export const SUBJECT_ICON_LABELS: Record<SubjectIcon, string> = {
+  bangla: "Bangla letter (অ)",
+  english: "English letters (Abc)",
+  numbers: "Numbers (123)",
+  science: "Flask",
+  globe: "Globe",
+  idea: "Light bulb",
+  book: "Open book",
 };
