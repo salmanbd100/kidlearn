@@ -21,4 +21,19 @@ describe("KeyText", () => {
       render(<KeyText text={text} />).container.querySelector("mark"),
     ).toBeNull();
   });
+
+  it.each([
+    ["বড়", "pt-[0.1em]", "pb-[0.18em]"],
+    ["মা", "pt-[0.1em]", "pb-0"],
+    ["পানিতে", "pt-[0.4em]", "pb-0"],
+    ["পর্দা", "pt-[0.4em]", "pb-0"],
+    ["কুকুর", "pt-[0.1em]", "pb-[0.35em]"],
+    ["মুরগি", "pt-[0.4em]", "pb-[0.35em]"],
+    ["big", "pt-[0.1em]", "pb-[0.18em]"],
+    ["E", "pt-[0.1em]", "pb-0"],
+  ])("makes room for what rises or hangs in %s", (word, top, bottom) => {
+    const { container } = render(<KeyText text={`*${word}*`} />);
+
+    expect(container.querySelector("mark")).toHaveClass(top, bottom);
+  });
 });

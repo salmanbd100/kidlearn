@@ -159,7 +159,7 @@ flowchart TD
     Home --> Next["▶ Next lesson card"]
     Home --> Subjects["Big subject cards:<br/>Bangla · English · Mathematics · …"]
     Home --> Stories["📚 Story time card"]
-    Home --> Lock["🔒 tiny lock icon<br/>(corner, out of thumb reach)<br/>→ Parent area"]
+    Home --> Corner["👤 small parent picture<br/>(corner, out of thumb reach)<br/>→ Parent area"]
 
     Subjects -->|tap a subject| Browse["Subject screen /subject/:subjectId<br/>lesson tiles grouped by topic"]
     Browse -->|tap a lesson| Lesson([5-step lesson<br/>/lesson/:id])
@@ -170,14 +170,14 @@ flowchart TD
 **Screen-by-screen:**
 
 - **Profile picker (`/select-profile`)** — Full-screen, large avatar cards (≥120px). On load, a voice asks *"Who's learning today?"* The child taps their face. Switching between siblings is friction-free by design (FR-AUTH-06).
-  - **👤 Parent chip** in the top corner: the signed-in grown-up's Google photo and first name (initials when Google supplied no photo; *"Grown-ups"* when it supplied no name either). This is the same door as the lock icon elsewhere — only named. It is named **here and nowhere else**, deliberately: this is the hand-off screen, before any child is playing, and the person looking for the way into the parent area is an adult who should be able to find it. On a screen a child is *using*, a photo of their own parent is the most tappable thing on the page, so every other student screen keeps the anonymous lock ([Pillar C](./project-requirement-details.md#pillar-c--dual-portal-system)). Since the PIN gate was removed (§5.2), that dullness is the only thing discouraging the tap.
+  - **👤 Parent chip** in the top corner: the signed-in grown-up's Google photo and first name (initials when Google supplied no photo; *"Grown-ups"* when it supplied no name either). This is the same door as the parent picture on the other student screens, with the name added, because this is the hand-off screen, before any child is playing, and an adult looking for the parent area should find it at once. Until 2026-12-30 the other screens showed an anonymous lock, to keep the door dull; the owner chose the picture instead ([Pillar C](./project-requirement-details.md#pillar-c--dual-portal-system)). Since the PIN gate was removed (§5.2), its small size and its corner are what discourage a child's tap.
 - **Home (`/home`)** — Immersive and colourful:
   - **Reward strip** at top: star count, coin count, and a **streak chip** shown as `🔥 3`. 🎈 For a brand-new child the flame is dimmed with *"Start a streak!"* — the goal is always visible, never hidden.
   - **Switch profile** — the child's own picture, beside the greeting, opens the profile picker so siblings can hand over. A small badge on it hints at this.
   - **Next lesson** — in a scene of sky and hills, with a big Play button; one tap into the first unfinished lesson of the subject the child played last. Once every lesson is finished it says *"You finished them all!"* and offers the one played longest ago again.
   - **Subject cards** — large tiles in the subject's own pale colour, one for each published subject of the child's class, each with a calm drawing and the subject's name (FR-CURR-05). The drawing is made for the child's class and shows one idea from the subject in the subject's own soft colour; behind it is the class's place: a village home, a market, a river, a fair or a city for Class 1 to 5. Class 1–2 see four: Bangla, English, Mathematics and General Knowledge. Class 3–5 also see Primary Science and Bangladesh & Global Studies. Each shows a tick for every finished lesson (a bar when there are more than six) and the count in words, and a finished subject wears a green tick. Tapping one opens that subject's lessons; a subject with nothing for the child's class says *"Coming soon"* and cannot be tapped. When no subject has a lesson for the class yet, *"New lessons are coming soon!"* takes the place of *"Pick a subject!"*.
   - **Story time card** — opens the story library (§4.8), or says *"Coming soon"* while there are no stories for the child's class.
-  - **🔒 Lock icon** — pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). Unnamed and unillustrated on every screen except the profile picker — see §4.2's parent-chip note for why the two differ. Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
+  - **👤 Parent picture** — the grown-up's round Google photo, or initials when there is none, pinned to a top corner, deliberately *outside the thumb zone* so a child won't tap it by accident. It leads to the parent area (`/parent/children`). It has no name beside it, except on the profile picker (see the parent chip above). Not shown inside a lesson or an open story: those screens put their own exit button in that corner, and a grown-up leaves through it.
 - **Subject (`/subject/[subjectId]`)** — opens on one slim row: a round back arrow, then a banner with the subject's name and picture in its own colours (no picture on a narrow phone), and a count of the lessons finished ("2 of 3 done"), then the subject's lessons as small picture cards with names (≥18px), grouped by topic — topics are the NCTB textbook chapters for the child's class (FR-CURR-01). Each card shows the first picture or diagram from the lesson's own explainer cards (the subject's character when it has none); a diagram draws itself once on arrival, and again when a mouse moves onto it. One tap opens the lesson. A finished lesson has a green edge, a tick and the word "Done!", and can be played again; the first unfinished one wears a "Play" label that hops a few times. Nothing is locked; 🎈 names play aloud.
 - **Orientation:** subjects and lessons are both two across on a phone; wider screens show subjects three across (four sit two by two, then four in a row on a desktop) and as many 160–200px lesson cards as the row holds. Never any horizontal scrolling.
 
@@ -463,11 +463,11 @@ The PIN gate that used to sit here — a 15-minute server-side grant, a blocking
 lockouts — was **removed on 2026-09-09** for simplicity, retiring FR-AUTH-04.
 
 **What that costs, stated plainly:** the Google session persists on a shared family tablet, so the
-lock icon in the Student Portal is a one-tap door into the parent area, and the parent area can
+parent picture in the Student Portal is a one-tap door into the parent area, and the parent area can
 edit and delete child profiles. The two things that soften it are deliberate and documented:
 
-- The exit stays **visually dull** — an anonymous lock on every screen a child is using, named
-  only on `/select-profile` where no child is playing yet (see §4.2).
+- The exit stays **small and out of thumb reach** — the parent's picture in a top corner, with a name
+  only on `/select-profile` where no child is playing yet (see §4.2). It was an anonymous lock until 2026-12-30.
 - **Account deletion is still two-step**, behind a single-use token that expires in 15 minutes.
   It is the one action that asks twice.
 

@@ -82,7 +82,8 @@ for decorative/game art.
 | `--brand-sunshine` | Sunshine | `oklch(0.86 0.16 90)` · `#FFC93C` | Highlights, rewards, stars |
 | `--brand-coral` | Coral | `oklch(0.70 0.18 25)` · `#FF6B6B` | Playful alerts, "pop" feedback |
 | `--brand-mint` | Mint | `oklch(0.78 0.14 165)` · `#34D399` | Success, "correct!", growth |
-| `--brand-blossom` | Blossom | `oklch(0.68 0.17 330)` · `#D16CC9` | Game art only — sits between grape and coral so six pair highlights stay distinguishable |
+| `--brand-blossom` | Blossom | `oklch(0.68 0.17 330)` · `#D16CC9` | Game art only — a pink-purple for the matched pairs |
+| `--brand-cocoa` | Cocoa | `oklch(0.61 0.08 55)` · `#A9744F` | Game art only — the sixth matched-pair colour. Coral is never one: it is `--destructive`, so a right match would look wrong |
 | `--brand-ink` | Ink | `oklch(0.27 0.05 280)` · `#2B2A4A` | Friendly near-black text |
 | `--brand-cream` | Cream | `oklch(0.99 0.01 95)` · `#FFFDF7` | Warm kid background |
 
@@ -312,8 +313,8 @@ carries meaning alone.
 - Kid screens are **full-bleed and immersive** — no traditional nav chrome; navigation is
   large illustrated waypoints, placed in the thumb zone (lower/center), not top corners. The one
   standing exception is the **parent corner**: a small adult-only control pinned to a top corner,
-  deliberately outside the thumb zone. It is an anonymous lock icon everywhere except
-  `/select-profile`, where it is a named chip carrying the parent's photo — see
+  deliberately outside the thumb zone. It is the parent's round photo (initials when there is none),
+  with their name beside it on `/select-profile` only — see
   `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
   story reader, whose own exit control occupies that corner.
 - Parent dashboard uses a **persistent top bar**: wordmark, section links, a *Back to kid mode*
@@ -476,6 +477,7 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 - **The key letter or word stands out.** The part an author marks, `*E*`, sits on an `--accent` chip with an ink edge, a
   quarter larger than the words round it (`KeyText`). In a question or instruction with no marks, a letter standing alone or
   the words after a colon are found by themselves (`splitKeyText`). One chip, two at most. Card titles and bodies take marks too.
+  The chip leaves room above or below for Bangla signs, so the word sits in its middle.
 - The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
 - **Answers are big enough to see across a table:** picture 48px and word 30px on a phone, side by side in a full-width card;
   96px and 36px on a tablet or computer, picture above word. Letters and numbers are larger still. The words of one set share one

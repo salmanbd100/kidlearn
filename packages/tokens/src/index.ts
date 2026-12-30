@@ -9,6 +9,7 @@ export const brand = {
   coral: "#ff6b6b",
   mint: "#34d399",
   blossom: "#d16cc9",
+  cocoa: "#a9744f",
   ink: "#2b2a4a",
   cream: "#fffdf7",
 } as const;

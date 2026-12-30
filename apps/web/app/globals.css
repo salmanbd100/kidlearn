@@ -57,14 +57,15 @@
 }
 
 /* Matched-pair palette: six hues, the most pairs a match payload may carry. Brand hues are fine for
-   decorative game art (design.md §2.2); the line and tick say "matched", not colour (§2.3). */
+   decorative game art (design.md §2.2); the line and tick say "matched", not colour (§2.3).
+   Never coral: it is the kid theme's `--destructive`, so a right match would look like a mistake. */
 @theme {
   --color-pair-1: var(--color-grape);
   --color-pair-2: var(--color-mint);
-  --color-pair-3: var(--color-coral);
+  --color-pair-3: var(--color-sunshine);
   --color-pair-4: var(--color-sky);
   --color-pair-5: var(--color-blossom);
-  --color-pair-6: var(--color-sunshine);
+  --color-pair-6: var(--color-cocoa);
 }
 
 /* Puzzle completion shine: transform and opacity only, capped at `--dur-slow` (design.md §5.2).
