@@ -1,6 +1,6 @@
 ---
 name: create-content
-description: Use when writing kidlearn learning content — lessons from a textbook the owner gives, continuing a book in a later session, a lesson, its explainer cards, activity and quiz, or a story — for the local database, or when adding a new subject or drawing a subject's home-page card. Trigger on "create the content for this book", "continue the content", "make the next lesson", "what is done and what is next", "write a lesson", "create content", "make a quiz", "new story", "add a Class 2 maths lesson", "new subject", "add a subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
+description: Use when writing or changing kidlearn learning content — lessons from a textbook the owner gives, continuing a book in a later session, a lesson, its explainer cards, activity and quiz, or a story — for the local database, or when adding a new subject or drawing a subject's home-page card. Trigger on "create the content for this book", "continue the content", "make the next lesson", "what is done and what is next", "write a lesson", "create content", "make a quiz", "new story", "update the story", "change this lesson", "fix this question", "redraw the pictures", "add a Class 2 maths lesson", "new subject", "add a subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
 ---
 
 # Create kidlearn content
@@ -12,19 +12,19 @@ journey, and what happens after you, is in
 **Making content from a textbook, or asked to "continue" or "make the next lesson"? Follow
 [`textbook-lessons.md`](textbook-lessons.md) first.** It finds what is already done and what comes next, across sessions.
 
+**Changing a lesson or story that already exists? Follow [`update-content.md`](update-content.md) first.** It keeps the owner's
+admin panel edits from being overwritten.
+
 **A new subject, or a new class for one, starts with its cards:** follow [`subject-cards.md`](subject-cards.md) first.
 
 ## Never
 
 - **Never publish.** Do not change any `status`, in the admin panel, through the API or in the database. The one exception is
-  `content:load --to-draft`, below.
+  `content:load --to-draft`, for content you were asked to change ([`update-content.md`](update-content.md)).
 - **Never run `pnpm content:push --apply`,** and never ask for or handle the production database address.
-- **Never add `--replace` without the owner's yes** unless you created that draft in this conversation. It overwrites
-  edits they made in the admin panel.
-- **Published content you were asked to change:** once the new file or pictures are ready, load it with
-  `pnpm content:load --to-draft content/drafts/<slug>.json`. It goes back to draft and takes the change in one step; the owner
-  has allowed this. First compare the file with the database: if the admin panel holds newer text, put that in the file, or it
-  is lost. Only for what the owner asked to change, and tell them which ones now need publishing again.
+- **Never add `--replace` without the owner's yes** unless you created that draft in this conversation, or were asked to
+  change it and `pnpm content:diff` shows none of their edits would be lost.
+- **Never run `pnpm content:publish`.** The owner runs it after checking the content; give them the command.
 - Never write into the database directly. `content:load` is the only way in, because it is what checks the file.
 
 ## Steps

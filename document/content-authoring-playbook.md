@@ -45,9 +45,12 @@ pnpm content:load content/drafts/<slug>.json
 - Every problem is listed with its place in the file, and nothing is saved until there are none.
 - What is saved is always a **draft**.
 - A file whose slug is already here is refused. Add `--replace` to overwrite that draft, **including edits you made to
-  it in the admin panel**. One that is published is refused too:
+  it in the admin panel**. To see those edits first, run `pnpm content:diff content/drafts/<slug>.json`: it lists what differs
+  between the file and the database, and changes nothing. One that is published is refused too:
   add `--to-draft` to take it back to draft and load the file in one step. If the load fails, it stays published. Until you
-  publish it again, no child sees it here. Its
+  publish it again, no child sees it here: check it, then run `pnpm content:publish`, which publishes everything
+  `--to-draft` took back. To publish other drafts, name their files: `pnpm content:publish content/drafts/<slug>.json`. It
+  runs the admin panel's own checks, works only on this computer's database, and **you run it, never Claude**. Its
   activity and quiz each have their own status: a published one may stay as it is while the file does not change it.
 - A picture can be a file on your computer. It is uploaded to the Cloudinary account your local server uses and added to
   the media library, once per picture however often you load. Pictures are pushed as links, not copied, so

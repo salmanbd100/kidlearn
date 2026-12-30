@@ -25,6 +25,7 @@ import {
   uploadImages,
   uploadToCloudinary,
 } from "./local-images.js";
+import { addWaiting } from "./waiting-list.js";
 
 /** Everything wrong with a file, at once: fixing one problem per run would take as many runs as problems. */
 export class DraftProblems extends Error {
@@ -39,6 +40,8 @@ export interface LoadResult {
   id: string;
   slug: string;
   isCreated: boolean;
+  /** Children could see it until this load took it back to draft. */
+  wasPublished: boolean;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -338,6 +341,7 @@ async function saveLesson(
     id: lesson.id,
     slug: lesson.slug,
     isCreated: existing === null,
+    wasPublished: existing?.status === "published",
   };
 }
 
@@ -501,6 +505,7 @@ async function saveStory(
     id: story.id,
     slug: story.slug,
     isCreated: existing === null,
+    wasPublished: existing?.status === "published",
   };
 }
 
@@ -534,8 +539,9 @@ if (isDirectRun) {
         resolve(process.env.INIT_CWD ?? process.cwd(), file),
         { isReplacing, isUnpublishing },
       );
+      if (result.wasPublished) addWaiting(result);
       console.log(
-        `${result.isCreated ? "Created" : "Updated"} ${result.kind} "${result.slug}" as a draft. ${describeNextStep(result)}`,
+        `${result.isCreated ? "Created" : "Updated"} ${result.kind} "${result.slug}" as a draft. ${describeNextStep(result)}${result.wasPublished ? " It was published before: once you have checked it, run pnpm content:publish." : ""}`,
       );
     }
   } catch (error) {

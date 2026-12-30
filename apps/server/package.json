@@ -14,6 +14,8 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "test:db:local": "TEST_DATABASE_URL=postgresql://postgres:password@localhost:5433/kidlearn_test pnpm run test:db",
     "content:load": "tsx src/scripts/content/load-content.ts",
+    "content:diff": "tsx src/scripts/content/diff-content.ts",
+    "content:publish": "tsx src/scripts/content/publish-content.ts",
     "content:push": "tsx src/scripts/content/push-content.ts",
     "openapi:write": "tsx src/openapi/write.ts",
     "admin:account": "tsx src/scripts/admin-account.ts",
