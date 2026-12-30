@@ -2,7 +2,7 @@
 
 import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import { cva } from "class-variance-authority";
-import { Lock } from "lucide-react";
+import { CircleUserRound } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { useActiveChild } from "@/features/children/active-child";
@@ -11,7 +11,7 @@ import { ParentAvatar } from "@/shared/components/ParentAvatar";
 
 const PARENT_DESTINATION = "/parent/children";
 
-/** The lesson player and story reader have their own 48px exit X and toggle in the top-right corner; the lock would take those taps, so those screens hide it. */
+/** The lesson player and story reader have their own 48px exit X and toggle in the top-right corner; this one would take those taps, so those screens hide it. */
 function isFullScreenPlayer(pathname: string): boolean {
   return pathname.startsWith("/lesson/") || /^\/stories\/[^/]+$/.test(pathname);
 }
@@ -24,10 +24,10 @@ const parentCornerVariants = cva(
     variants: {
       appearance: {
         chip: "max-w-[45vw] gap-2 bg-card pr-4 pl-1.5 shadow-sm",
-        lock: "w-11 justify-center",
+        photo: "w-11 justify-center",
       },
     },
-    defaultVariants: { appearance: "lock" },
+    defaultVariants: { appearance: "photo" },
   },
 );
 
@@ -37,7 +37,7 @@ export function ParentCorner() {
   const pathname = usePathname();
   const { parent } = useActiveChild();
 
-  /** Named on `/select-profile` (no child playing yet), anonymous elsewhere: a photo of their parent is the most tappable thing on a child's screen. With no PIN behind this door, that dullness is all that discourages the tap. */
+  /** Named on `/select-profile` (no child playing yet); the picture alone elsewhere, small and out of thumb reach, since no PIN stands behind this door. */
   const isNamed =
     pathname === STUDENT_ROUTES.selectProfile && parent !== undefined;
 
@@ -47,24 +47,24 @@ export function ParentCorner() {
     <button
       type="button"
       className={parentCornerVariants({
-        appearance: isNamed ? "chip" : "lock",
+        appearance: isNamed ? "chip" : "photo",
       })}
       aria-label={t("parentCorner.label")}
       onClick={() => {
         router.push(PARENT_DESTINATION);
       }}
     >
-      {isNamed && parent !== undefined ? (
-        <>
-          <ParentAvatar parent={parent} size="sm" />
-          {/* Truncated, not wrapped: the chip must stay one 44px row against a long Google display name. */}
-          <span className="truncate font-body text-base">
-            {parent.name ?? t("parentCorner.chipFallback")}
-          </span>
-        </>
+      {parent === undefined ? (
+        <CircleUserRound aria-hidden="true" className="size-8" />
       ) : (
-        <Lock aria-hidden="true" className="size-5" />
+        <ParentAvatar parent={parent} size="sm" />
       )}
+      {isNamed ? (
+        // Truncated, not wrapped: the chip must stay one 44px row against a long Google display name.
+        <span className="truncate font-body text-base">
+          {parent.name ?? t("parentCorner.chipFallback")}
+        </span>
+      ) : null}
     </button>
   );
 }
