@@ -75,6 +75,7 @@ do not manufacture edits to look busy.
 | `design.md` | A token changed; a layout pattern was chosen against what §6 specifies; a component-placement or animation rule changed. | A component merely *using* the existing rules correctly. |
 | `database-design.md` | `schema.prisma` changed — a model, field, enum, index, cascade or migration. §11 gets the new migration row. | An API exposing an existing column. The column is already documented; what the API returns is not this document's subject. |
 | `mobile-app-plan.md` | A web surface changed that §8's parity map names, or a server change lands in §7, or a phase row in §13 gains work. | Web-internal changes with no native counterpart. |
+| `content-authoring-playbook.md` **and** the guide at `/admin/guide` (`apps/web/features/admin/guide/LocalContent.tsx`) | How content is created, updated, published or pushed changed: a `content:*` command or option, a step in the `create-content` skill, who does what. Always change both. | New lessons or stories. |
 | `engineering-standards.md` | Almost never — it is an index. Its `standards/*.md` targets are governed by the `code-review` skill's rules, not this one. | Anything else. |
 
 **Also check** `CLAUDE.md` (root) and `apps/web/AGENTS.md` — they are loaded into every session,

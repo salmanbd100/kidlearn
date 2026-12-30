@@ -24,6 +24,23 @@
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"] },
     "test:coverage": { "dependsOn": ["^build"], "outputs": ["coverage/**"] },
+    "web#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/apps/server/src/scripts/content/*.ts"
+      ]
+    },
+    "web#test:coverage": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/apps/server/src/scripts/content/*.ts"
+      ]
+    },
     "db:generate": { "cache": false },
     "db:migrate": { "cache": false, "persistent": false }
   }
