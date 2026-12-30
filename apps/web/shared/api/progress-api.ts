@@ -1,4 +1,5 @@
 import type {
+  ActivityEventReport,
   CharacterUnlockResponse,
   LessonCompletionResponse,
   LessonProgressResponse,
@@ -11,7 +12,7 @@ import type {
   SessionEventReport,
   StoryCompletionResponse,
 } from "@kidlearn/types";
-import { type ApiResult, apiFetch } from "./api-client";
+import { type ApiFailure, type ApiResult, apiFetch } from "./api-client";
 
 export function getLessonProgress(
   lessonId: string,
@@ -36,12 +37,41 @@ export function completeLesson(
 ): Promise<ApiResult<LessonCompletionResponse>> {
   return apiFetch(`/api/progress/lessons/${lessonId}/complete`, {
     method: "POST",
-    // Replay-safe: every grant is guarded by the ledger's unique index.
+    // Replay-safe: a repeat is answered with the reward the first one was given.
     isIdempotent: true,
   });
 }
 
-export function completeStory(
+/**
+ * The server pays a story only against a `story_start`, which the reader sends once without retrying. When that one was
+ * lost or has aged out, it is recorded again here rather than costing the child the reward.
+ */
+export async function completeStory(
+  storyId: string,
+): Promise<ApiResult<StoryCompletionResponse>> {
+  const result = await postStoryCompletion(storyId);
+  if (result.ok || !isStoryNotStarted(result.error)) return result;
+
+  const start: ActivityEventReport = { type: "story_start", refId: storyId };
+  await apiFetch("/api/events/activity", {
+    method: "POST",
+    body: JSON.stringify(start),
+    // A second `story_start` row changes nothing: the server looks for any.
+    isIdempotent: true,
+  });
+  return postStoryCompletion(storyId);
+}
+
+function isStoryNotStarted({ details }: ApiFailure): boolean {
+  return (
+    typeof details === "object" &&
+    details !== null &&
+    "code" in details &&
+    details.code === "STORY_NOT_STARTED"
+  );
+}
+
+function postStoryCompletion(
   storyId: string,
 ): Promise<ApiResult<StoryCompletionResponse>> {
   return apiFetch(`/api/progress/stories/${storyId}/complete`, {
@@ -90,6 +120,7 @@ export function submitQuizResponses(
   return apiFetch(`/api/progress/quizzes/${quizId}/responses`, {
     method: "POST",
     body: JSON.stringify({ responses }),
-    retries: 0,
+    // Replay-safe: the server recognises a submission it already stored.
+    isIdempotent: true,
   });
 }

@@ -573,6 +573,21 @@ describe("a lesson that is not there", () => {
     expect(progress.sendSessionEvent).not.toHaveBeenCalled();
   });
 
+  it.each(["NOT_FOUND", "NETWORK_ERROR"])(
+    "gives the child a way home when the lesson fails with %s",
+    async (code) => {
+      content.getLesson.mockResolvedValue({
+        ok: false,
+        error: { code, message: "no lesson" },
+      });
+      renderPlayer();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Go home" }));
+
+      expect(router.push).toHaveBeenCalledWith("/home");
+    },
+  );
+
   it("offers to try again on a real failure", async () => {
     content.getLesson.mockResolvedValue({
       ok: false,

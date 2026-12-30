@@ -1,4 +1,4 @@
-import type { ChildProfile } from "@kidlearn/db";
+import type { ChildProfile, Prisma } from "@kidlearn/db";
 import type {
   CharacterUnlockResponse,
   NewBadgeResponse,
@@ -288,6 +288,7 @@ export async function unlockCharacters(
   tx: AchievementClient,
   childId: string,
   totals: UnlockTotals,
+  unlockedAt: Date = new Date(),
 ): Promise<NewCharacterResponse[]> {
   const characters = await tx.character.findMany({
     where: { status: "published", isDefault: false },
@@ -316,13 +317,46 @@ export async function unlockCharacters(
   if (newly.length === 0) return [];
 
   await tx.childCharacter.createMany({
-    data: newly.map((character) => ({ childId, characterId: character.id })),
+    data: newly.map((character) => ({
+      childId,
+      characterId: character.id,
+      unlockedAt,
+    })),
     // The unique index on `(childId, characterId)` is the real guard; this keeps
     // a losing race a no-op rather than a 500 in the middle of a celebration.
     skipDuplicates: true,
   });
 
   return newly.map((character) => ({
+    id: character.id,
+    slug: character.slug,
+    name: character.name,
+    imageUrl: character.asset?.url ?? null,
+  }));
+}
+
+/** What one `unlockCharacters` call unlocked, found by the stamp it was given. */
+export async function charactersUnlockedAt(
+  tx: Prisma.TransactionClient,
+  childId: string,
+  unlockedAt: Date,
+): Promise<NewCharacterResponse[]> {
+  const unlocks = await tx.childCharacter.findMany({
+    where: { childId, unlockedAt },
+    orderBy: { character: { name: "asc" } },
+    select: {
+      character: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          asset: { select: { url: true } },
+        },
+      },
+    },
+  });
+
+  return unlocks.map(({ character }) => ({
     id: character.id,
     slug: character.slug,
     name: character.name,

@@ -1,6 +1,6 @@
 "use client";
 
-import { LESSON_NAMESPACE } from "@kidlearn/i18n";
+import { LESSON_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { LessonCompletionResponse } from "@kidlearn/types";
 import { useIsMotionReduced } from "@kidlearn/ui";
 import type { TFunction } from "i18next";
@@ -20,6 +20,7 @@ import { useAudio } from "@/shared/components/AudioProvider";
 import { BadgeReveal } from "@/shared/components/kid/BadgeReveal";
 import { BigButton } from "@/shared/components/kid/BigButton";
 import { randomCheerAudioUrl } from "@/shared/components/kid/feedback-audio";
+import { formatNumber } from "@/shared/lib/format-number";
 import { unlockNames } from "@/shared/lib/unlock-names";
 import type { LessonStepProps } from "./lesson-step-props";
 
@@ -335,7 +336,8 @@ function MascotCheer({ url }: { url?: string }) {
 }
 
 function Totals({ totals }: { totals: LessonCompletionResponse["totals"] }) {
-  const { t } = useTranslation(LESSON_NAMESPACE);
+  const { t, i18n } = useTranslation(LESSON_NAMESPACE);
+  const locale = toLocale(i18n.resolvedLanguage);
 
   return (
     <p
@@ -351,14 +353,14 @@ function Totals({ totals }: { totals: LessonCompletionResponse["totals"] }) {
         <span className="sr-only">
           {t("reward.totalStars", { count: totals.stars })}
         </span>
-        <span aria-hidden="true">{totals.stars}</span>
+        <span aria-hidden="true">{formatNumber(totals.stars, locale)}</span>
       </span>
       <span className="inline-flex items-center gap-2">
         <Coins aria-hidden="true" className="size-5 fill-accent text-accent" />
         <span className="sr-only">
           {t("reward.totalCoins", { count: totals.coins })}
         </span>
-        <span aria-hidden="true">{totals.coins}</span>
+        <span aria-hidden="true">{formatNumber(totals.coins, locale)}</span>
       </span>
     </p>
   );

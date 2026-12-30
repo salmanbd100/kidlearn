@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { ChildProfile, LessonProgress, SessionEvent } from "@kidlearn/db";
 import { Prisma } from "@kidlearn/db";
 import {
@@ -20,6 +21,7 @@ import { withSerializationRetry } from "../../shared/utils/serializable-retry.js
 import { findQuizServing } from "../content/quiz-serving.service.js";
 import {
   type CompletionRewards,
+  type GrantSource,
   grantLessonCompletion,
 } from "../rewards/reward.service.js";
 import {
@@ -84,98 +86,99 @@ export async function getLessonProgress(
   });
 }
 
-export function reportLessonStep(
+export async function reportLessonStep(
   child: ChildProfile,
   lessonId: string,
   report: LessonStepReport,
-): Promise<LessonProgress> {
-  return writeLessonStep(child, lessonId, report, "next");
-}
-
-async function writeLessonStep(
-  child: ChildProfile,
-  lessonId: string,
-  report: LessonStepReport,
-  advance: StepAdvance,
 ): Promise<LessonProgress> {
   const visibleLessonId = await requireVisibleLessonId(child, lessonId);
 
-  await recordServerObservedBeat(
-    child.id,
-    advance === "completion" ? "lesson_complete" : "lesson_step",
-  );
+  await recordServerObservedBeat(child.id, "lesson_step");
 
   return withSerializationRetry(() =>
-    reportLessonStepOnce(child.id, visibleLessonId, report, advance),
+    prisma.$transaction(
+      (tx) => writeLessonStep(tx, child.id, visibleLessonId, report, "next"),
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    ),
   );
 }
 
-function reportLessonStepOnce(
+async function writeLessonStep(
+  tx: Prisma.TransactionClient,
   childId: string,
   lessonId: string,
   report: LessonStepReport,
   advance: StepAdvance,
+  writtenAt: Date = new Date(),
 ): Promise<LessonProgress> {
-  return prisma.$transaction(
-    async (tx) => {
-      const existing = await tx.lessonProgress.findUnique({
-        where: { childId_lessonId: { childId, lessonId } },
-      });
+  const existing = await tx.lessonProgress.findUnique({
+    where: { childId_lessonId: { childId, lessonId } },
+  });
 
-      assertReachable(existing?.currentStep ?? null, report.step, advance);
+  assertReachable(existing?.currentStep ?? null, report.step, advance);
 
-      // A finished run re-posting `intro` is a replay starting over, so the row follows it back and
-      // `assertPlayedThrough` can tell a replay played through from a completion merely re-posted.
-      const isReplayStart =
-        advance === "next" &&
-        existing !== null &&
-        isFinishedRun(existing) &&
-        report.step === LESSON_STEPS[0];
+  // A finished run re-posting `intro` is a replay starting over, so the row follows it back and
+  // `isCompletionPaid` can tell a replay played through from a completion merely re-posted.
+  const isReplayStart =
+    advance === "next" &&
+    existing !== null &&
+    isFinishedRun(existing) &&
+    report.step === LESSON_STEPS[0];
 
-      const currentStep =
-        existing === null || isReplayStart
-          ? report.step
-          : laterStep(existing.currentStep, report.step);
+  const currentStep =
+    existing === null || isReplayStart
+      ? report.step
+      : laterStep(existing.currentStep, report.step);
 
-      // Already-set completion is never rewritten.
-      const completedAt =
-        existing?.completedAt ?? (report.completed ? new Date() : null);
+  // Already-set completion is never rewritten.
+  const completedAt =
+    existing?.completedAt ?? (report.completed ? writtenAt : null);
 
-      if (existing === null) {
-        return tx.lessonProgress.create({
-          data: { childId, lessonId, currentStep, completedAt },
-        });
-      }
+  if (existing === null) {
+    return tx.lessonProgress.create({
+      data: { childId, lessonId, currentStep, completedAt },
+    });
+  }
 
-      return tx.lessonProgress.update({
-        where: { id: existing.id },
-        data: { currentStep, completedAt },
-      });
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
+  return tx.lessonProgress.update({
+    where: { id: existing.id },
+    data: { currentStep, completedAt, updatedAt: writtenAt },
+  });
 }
 
 export async function completeLesson(
   child: ChildProfile,
   lessonId: string,
 ): Promise<CompletionRewards> {
-  await assertPlayedThrough(child, lessonId);
+  const visibleLessonId = await requireVisibleLessonId(child, lessonId);
+  // Checked again inside the transaction; here so a refused or repeated completion leaves no beat behind.
+  if (!(await isCompletionPaid(prisma, child.id, visibleLessonId))) {
+    await recordServerObservedBeat(child.id, "lesson_complete");
+  }
 
-  const progress = await writeLessonStep(
+  // One transaction with the grants: a completion recorded without them would leave the child unpaid.
+  return grantLessonCompletion(
     child,
-    lessonId,
-    { step: "reward", completed: true },
-    "completion",
+    visibleLessonId,
+    async (tx, grantedAt) => {
+      if (await isCompletionPaid(tx, child.id, visibleLessonId)) return false;
+      await writeLessonStep(
+        tx,
+        child.id,
+        visibleLessonId,
+        { step: "reward", completed: true },
+        "completion",
+        grantedAt,
+      );
+      return true;
+    },
   );
-
-  return grantLessonCompletion(child, progress.lessonId);
 }
 
 /** The last step a completion requires; not `quiz`, whose report is sent as the reward step mounts, and a dropped request should not cost the child the celebration. */
 const STEP_BEFORE_COMPLETION: LessonStep = "activity";
 
-/** A row a completion has already been paid against; only a replay from `intro` moves it on. */
+/** Only a replay from `intro` moves such a row on. */
 function isFinishedRun(
   progress: Pick<LessonProgress, "currentStep" | "completedAt">,
 ): boolean {
@@ -183,30 +186,46 @@ function isFinishedRun(
 }
 
 /**
- * Completion pays stars, coins, the day's coins and the streak, so it is refused unless this run reached the activity. A replay counts
- * once it has been played through again; re-posting the completion of a finished run would otherwise pay the daily grant every day.
+ * Completion pays stars, coins, the day's coins and the streak, so it is refused unless this run reached the activity. `true` for a finished
+ * run that has not been replayed since: paying it again would hand out the daily grant every day, so a repeat is only told what it was given.
  */
-async function assertPlayedThrough(
-  child: ChildProfile,
+async function isCompletionPaid(
+  db: Prisma.TransactionClient,
+  childId: string,
   lessonId: string,
-): Promise<void> {
-  const visibleLessonId = await requireVisibleLessonId(child, lessonId);
-  const progress = await prisma.lessonProgress.findUnique({
-    where: {
-      childId_lessonId: { childId: child.id, lessonId: visibleLessonId },
-    },
+): Promise<boolean> {
+  const progress = await db.lessonProgress.findUnique({
+    where: { childId_lessonId: { childId, lessonId } },
     select: { currentStep: true, completedAt: true },
   });
 
-  const hasPlayedThrough =
-    progress !== null &&
-    !isFinishedRun(progress) &&
-    stepIndex(progress.currentStep) >= stepIndex(STEP_BEFORE_COMPLETION);
-  if (!hasPlayedThrough) {
+  if (
+    progress === null ||
+    stepIndex(progress.currentStep) < stepIndex(STEP_BEFORE_COMPLETION)
+  ) {
     throw ApiError.conflict("Lesson has not been played through", {
       code: "LESSON_NOT_PLAYED",
     });
   }
+
+  // A step report can finish a run without paying it; that one is still owed.
+  return isFinishedRun(progress) && isLessonPaid(db, childId, lessonId);
+}
+
+async function isLessonPaid(
+  db: Prisma.TransactionClient,
+  childId: string,
+  lessonId: string,
+): Promise<boolean> {
+  const paid = await db.rewardLedger.findFirst({
+    where: {
+      childId,
+      sourceType: "lesson_completion" satisfies GrantSource,
+      sourceId: lessonId,
+    },
+    select: { id: true },
+  });
+  return paid !== null;
 }
 
 export async function recordSessionEvent(
@@ -267,15 +286,9 @@ export async function recordQuizResponses(
     );
   }
 
-  // Scored over what this child was served (spec 48 D3). No serving means a quiz opened before spec 48 shipped or
-  // by an old client: score over the whole quiz as before, and say so.
+  // Scored over what this child was served (spec 48 D3).
   const serving = await findQuizServing(child.id, quizId);
-  if (serving === null) {
-    log.warn(
-      { childId: child.id, quizId },
-      "quiz submitted without a serving — scoring over the whole quiz",
-    );
-  } else {
+  if (serving !== null) {
     const served = new Set(serving.questionIds);
     const unserved = submit.responses.find(
       (response) => !served.has(response.questionId),
@@ -299,16 +312,31 @@ export async function recordQuizResponses(
     ),
   }));
 
-  const totalQuestions =
-    serving?.questionIds.length ?? lesson.quiz.questions.length;
   const correctCount = graded.filter((response) => response.isCorrect).length;
-  const score = Math.round((100 * correctCount) / totalQuestions);
-
-  await withSerializationRetry(() =>
-    recordQuizResponsesOnce(child.id, lesson.id, quizId, graded, score),
+  const scoreOver = (totalQuestions: number): QuizScoreResponse => ({
+    lessonId: lesson.id,
+    score: Math.round((100 * correctCount) / totalQuestions),
+    correctCount,
+    totalQuestions,
+  });
+  const result = scoreOver(
+    serving?.questionIds.length ?? lesson.quiz.questions.length,
   );
 
-  return { lessonId: lesson.id, score, correctCount, totalQuestions };
+  const isStored = await withSerializationRetry(() =>
+    recordQuizResponsesOnce(child.id, lesson.id, quizId, graded, result.score),
+  );
+
+  if (serving !== null) return result;
+  // The first copy consumed the serving, so what was submitted is the nearest record of what was served.
+  if (!isStored) return scoreOver(graded.length);
+
+  // A quiz opened before spec 48 shipped or by an old client.
+  log.warn(
+    { childId: child.id, quizId },
+    "quiz submitted without a serving — scoring over the whole quiz",
+  );
+  return result;
 }
 
 /**
@@ -372,19 +400,70 @@ function gradeResponse(
   };
 }
 
+/**
+ * Whether the newest stored submission is this very one, sent again because its reply was lost. Asked only when there was no serving
+ * to consume: reopening the lesson writes a new one, so equal answers with a serving behind them are a genuine replay.
+ */
+async function isRepeatedSubmission(
+  tx: Prisma.TransactionClient,
+  childId: string,
+  quizId: string,
+  graded: readonly GradedResponse[],
+): Promise<boolean> {
+  const stored = await tx.quizResponse.findMany({
+    where: { childId, question: { quizId } },
+    orderBy: { answeredAt: "desc" },
+    // One more than was sent, so a longer submission does not pass for this one.
+    take: graded.length + 1,
+    select: {
+      questionId: true,
+      answer: true,
+      attempts: true,
+      hintsUsed: true,
+      answeredAt: true,
+    },
+  });
+  const submittedAt = stored[0]?.answeredAt.getTime();
+  const newest = stored.filter(
+    (row) => row.answeredAt.getTime() === submittedAt,
+  );
+
+  return (
+    newest.length === graded.length &&
+    graded.every((response) =>
+      newest.some(
+        (row) =>
+          row.questionId === response.questionId &&
+          row.attempts === response.attempts &&
+          row.hintsUsed === response.hintsUsed &&
+          isDeepStrictEqual(row.answer, response.answer),
+      ),
+    )
+  );
+}
+
+/** `false` when this submission was already stored, and nothing was written. */
 function recordQuizResponsesOnce(
   childId: string,
   lessonId: string,
   quizId: string,
   graded: readonly GradedResponse[],
   score: number,
-): Promise<void> {
+): Promise<boolean> {
   // One stamp per submission: the reward reads the newest one as a set (`readQuizOutcome`).
   const answeredAt = new Date();
   return prisma.$transaction(
     async (tx) => {
-      // Consumed with the responses it scored, so a replay is served a fresh mix; `deleteMany` keeps a retry a no-op.
-      await tx.quizServing.deleteMany({ where: { childId, quizId } });
+      // Consumed with the responses it scored, so a replay is served a fresh mix.
+      const consumed = await tx.quizServing.deleteMany({
+        where: { childId, quizId },
+      });
+      if (
+        consumed.count === 0 &&
+        (await isRepeatedSubmission(tx, childId, quizId, graded))
+      ) {
+        return false;
+      }
 
       await tx.quizResponse.createMany({
         data: graded.map((response) => ({
@@ -407,7 +486,7 @@ function recordQuizResponsesOnce(
 
       if (existing === null) {
         await tx.lessonProgress.create({ data: { childId, lessonId, score } });
-        return;
+        return true;
       }
 
       // A replay keeps the best: lowering it would let a more tired run erase the first, and a parent's report reads this row.
@@ -417,6 +496,7 @@ function recordQuizResponsesOnce(
           data: { score },
         });
       }
+      return true;
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );

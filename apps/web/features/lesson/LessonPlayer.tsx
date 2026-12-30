@@ -1,6 +1,6 @@
 "use client";
 
-import { LESSON_NAMESPACE, toLocale } from "@kidlearn/i18n";
+import { DEFAULT_NAMESPACE, LESSON_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type {
   LessonAssetFallbacks,
   LessonDetailResponse,
@@ -14,6 +14,7 @@ import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getLesson } from "@/features/content/content-api";
 import { useHeartbeat } from "@/features/events/use-heartbeat";
+import { STUDENT_ROUTES } from "@/features/student/student-routes";
 import { getLessonProgress, sendSessionEvent } from "@/shared/api/progress-api";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { BigButton } from "@/shared/components/kid/BigButton";
@@ -78,6 +79,7 @@ function LessonPlayerContent({
   onRetry,
 }: LessonPlayerProps & { onRetry: () => void }) {
   const { t, i18n } = useTranslation(LESSON_NAMESPACE);
+  const { t: tCommon } = useTranslation(DEFAULT_NAMESPACE);
   const contentLocale =
     (isPreview ? previewLanguage : undefined) ??
     toLocale(i18n.resolvedLanguage);
@@ -166,12 +168,23 @@ function LessonPlayerContent({
       </StudentStatus>
     );
   }
+  // An admin's preview tab has no child's home to go back to.
+  const back = isPreview
+    ? undefined
+    : {
+        label: tCommon("actions.goHome"),
+        onPress: () => router.push(STUDENT_ROUTES.home),
+      };
   if (load.status === "gone") {
-    return <StudentStatus tone="status">{t("notFound")}</StudentStatus>;
+    return (
+      <StudentStatus tone="status" back={back}>
+        {t("notFound")}
+      </StudentStatus>
+    );
   }
   if (load.status === "error") {
     return (
-      <StudentStatus tone="alert" onRetry={onRetry}>
+      <StudentStatus tone="alert" onRetry={onRetry} back={back}>
         {t("error")}
       </StudentStatus>
     );

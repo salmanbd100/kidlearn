@@ -30,6 +30,13 @@ function isWithin(a: Point, b: Point, tolerance: number): boolean {
   return dx * dx + dy * dy <= tolerance * tolerance;
 }
 
+/** The frontier never rests behind samples already covered, or the look-ahead would stop short of the next gap. */
+function pastCovered(covered: readonly boolean[], frontier: number): number {
+  let reached = frontier;
+  while (covered[reached + 1] === true) reached += 1;
+  return reached;
+}
+
 /**
  * Returns the same reference when nothing new was covered: the rAF loop compares identity before
  * touching React state.
@@ -61,7 +68,22 @@ export function updateCoverage(
   }
 
   if (covered === undefined) return state;
-  return { covered, frontier };
+  return { covered, frontier: pastCovered(covered, frontier) };
+}
+
+/**
+ * Where the child picks up after lifting. Samples skipped too far behind the frontier can no longer be covered; once
+ * they alone hold the stroke below `COMPLETE_RATIO`, the frontier goes back to the first of them. Otherwise the same
+ * reference: a slip that will be forgiven does not send the child back.
+ */
+export function resumeAfterLift(state: CoverageState): CoverageState {
+  const total = state.covered.length;
+  const lost = state.covered
+    .slice(0, Math.max(0, state.frontier - JITTER_BEHIND))
+    .filter((isCovered) => !isCovered).length;
+  if (total - lost >= total * COMPLETE_RATIO) return state;
+
+  return { ...state, frontier: state.covered.indexOf(false) - 1 };
 }
 
 export function isStrokeComplete(state: CoverageState, total: number): boolean {

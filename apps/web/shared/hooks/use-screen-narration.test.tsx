@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,9 +15,8 @@ vi.mock("@/shared/components/AudioProvider", () => ({
   AudioProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-const { screenNarrationUrl, useScreenNarration } = await import(
-  "./use-screen-narration"
-);
+const { SCREEN_NARRATION_KEYS, screenNarrationUrl, useScreenNarration } =
+  await import("./use-screen-narration");
 
 function Screen({ isAutoPlay = true }: { isAutoPlay?: boolean }) {
   useScreenNarration("home", isAutoPlay);
@@ -68,5 +69,15 @@ describe("useScreenNarration", () => {
     expect(screenNarrationUrl("selectProfile", "bn")).toBe(
       "/audio/ui/selectProfile.bn.mp3",
     );
+  });
+});
+
+describe("the clips in public/audio/ui", () => {
+  it.each(
+    SCREEN_NARRATION_KEYS.flatMap((key) =>
+      (["en", "bn"] as const).map((locale) => screenNarrationUrl(key, locale)),
+    ),
+  )("has a file at %s, so no screen asks for a 404", (url) => {
+    expect(existsSync(join(process.cwd(), "public", url))).toBe(true);
   });
 });

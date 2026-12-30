@@ -14,10 +14,15 @@ import { localDateIn } from "../../shared/utils/local-date.js";
 import { isPublished } from "../../shared/utils/published-for-child.js";
 import { withSerializationRetry } from "../../shared/utils/serializable-retry.js";
 import {
+  charactersUnlockedAt,
   findNewlyEarnedBadges,
   unlockCharacters,
 } from "./achievement.service.js";
-import { liveStreakLength, updateStreakForActivity } from "./streak.service.js";
+import {
+  liveStreakLength,
+  milestoneAt,
+  updateStreakForActivity,
+} from "./streak.service.js";
 
 /** Fixed constants deliberately: a tunable knob shipped before anything can turn it ends up configurable in three places and authoritative in none. */
 export const REWARD_RULES = {
@@ -163,15 +168,25 @@ function grantKey(spec: {
   return `${spec.rewardType}|${spec.sourceType}|${spec.sourceId}`;
 }
 
+/**
+ * Runs first in the grant's own transaction, so the completion and its reward land together or not at all. It writes `grantedAt` to the
+ * progress row's `updatedAt`, which is how a repeat finds what that run was given. `false` when the run was already paid.
+ */
+type RecordCompletion = (
+  tx: Prisma.TransactionClient,
+  grantedAt: Date,
+) => Promise<boolean>;
+
 export async function grantLessonCompletion(
   child: ChildProfile,
   lessonId: string,
+  recordCompletion?: RecordCompletion,
 ): Promise<CompletionRewards> {
   // Read once and passed in so a retry cannot straddle local midnight and take the day's coins under two keys.
   const localDate = localDateIn(env.APP_TIMEZONE, new Date());
 
   return withSerializationRetry(() =>
-    grantLessonCompletionOnce(child, lessonId, localDate),
+    grantLessonCompletionOnce(child, lessonId, localDate, recordCompletion),
   );
 }
 
@@ -179,10 +194,16 @@ function grantLessonCompletionOnce(
   child: ChildProfile,
   lessonId: string,
   localDate: string,
+  recordCompletion?: RecordCompletion,
 ): Promise<CompletionRewards> {
   const childId = child.id;
   return prisma.$transaction(
     async (tx) => {
+      const grantedAt = new Date();
+      if (recordCompletion && !(await recordCompletion(tx, grantedAt))) {
+        return readLessonCompletion(tx, childId, lessonId);
+      }
+
       const { quizAttempted, quizCoins } = await readQuizOutcome(
         tx,
         childId,
@@ -214,7 +235,11 @@ function grantLessonCompletionOnce(
 
       if (fresh.length > 0) {
         await tx.rewardLedger.createMany({
-          data: fresh.map((spec) => ({ childId, ...spec })),
+          data: fresh.map((spec) => ({
+            childId,
+            ...spec,
+            createdAt: grantedAt,
+          })),
           // Belt to the isolation level's braces: keeps a losing race a no-op rather than a 500 mid-celebration.
           skipDuplicates: true,
         });
@@ -236,26 +261,27 @@ function grantLessonCompletionOnce(
             sourceType: "badge_unlock" satisfies GrantSource,
             sourceId: badge.slug,
             badgeId: badge.id,
+            createdAt: grantedAt,
           })),
           skipDuplicates: true,
         });
       }
 
       const totals = await readTotals(tx, childId);
-      const newCharacters = await unlockCharacters(tx, childId, {
-        stars: totals.stars,
-        coins: totals.coins,
-        badges: totals.badgeCount,
-      });
-
-      const sumOf = (rewardType: RewardType): number =>
-        fresh
-          .filter((spec) => spec.rewardType === rewardType)
-          .reduce((total, spec) => total + spec.amount, 0);
+      const newCharacters = await unlockCharacters(
+        tx,
+        childId,
+        {
+          stars: totals.stars,
+          coins: totals.coins,
+          badges: totals.badgeCount,
+        },
+        grantedAt,
+      );
 
       return {
-        starsEarned: sumOf("star"),
-        coinsEarned: sumOf("coin"),
+        starsEarned: sumAmounts(fresh, "star"),
+        coinsEarned: sumAmounts(fresh, "coin"),
         newBadges,
         newCharacters,
         // `longest` is deliberately left out of the response (see `CompletionStreakSchema`).
@@ -265,6 +291,74 @@ function grantLessonCompletionOnce(
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
+}
+
+function sumAmounts(
+  rows: readonly { rewardType: RewardType; amount: number }[],
+  rewardType: RewardType,
+): number {
+  return rows
+    .filter((row) => row.rewardType === rewardType)
+    .reduce((total, row) => total + row.amount, 0);
+}
+
+/** What the lesson's last completed run was given, for a completion sent again because its reply was lost. Writes nothing. */
+async function readLessonCompletion(
+  tx: Prisma.TransactionClient,
+  childId: string,
+  lessonId: string,
+): Promise<CompletionRewards> {
+  const { updatedAt: grantedAt } = await tx.lessonProgress.findUniqueOrThrow({
+    where: { childId_lessonId: { childId, lessonId } },
+    select: { updatedAt: true },
+  });
+  const granted = await tx.rewardLedger.findMany({
+    where: { childId, createdAt: grantedAt },
+    select: {
+      rewardType: true,
+      amount: true,
+      sourceType: true,
+      badge: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          iconAsset: { select: { url: true } },
+        },
+      },
+    },
+  });
+  const streak = await tx.streak.findUnique({ where: { childId } });
+  const totals = await readTotals(tx, childId);
+
+  // The day's coins mark the lesson that moved the streak, for as long as that is still the streak's latest day.
+  const hasMovedStreak =
+    granted.some(({ sourceType }) => sourceType === "daily_activity") &&
+    streak?.lastActivityDate?.toISOString().slice(0, 10) ===
+      localDateIn(env.APP_TIMEZONE, grantedAt);
+
+  return {
+    starsEarned: sumAmounts(granted, "star"),
+    coinsEarned: sumAmounts(granted, "coin"),
+    newBadges: granted.flatMap(({ badge }) =>
+      badge
+        ? [
+            {
+              id: badge.id,
+              slug: badge.slug,
+              name: badge.name,
+              iconUrl: badge.iconAsset?.url ?? null,
+            },
+          ]
+        : [],
+    ),
+    newCharacters: await charactersUnlockedAt(tx, childId, grantedAt),
+    streak: {
+      current: streak?.current ?? 0,
+      milestone: hasMovedStreak ? milestoneAt(streak?.current ?? 0) : null,
+    },
+    totals: { stars: totals.stars, coins: totals.coins },
+  };
 }
 
 export async function grantStoryCompletion(

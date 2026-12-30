@@ -6,11 +6,15 @@ import { useTranslation } from "react-i18next";
 import { useAudio } from "@/shared/components/AudioProvider";
 import type { Locale } from "@/shared/lib/locale";
 
-export type ScreenNarrationKey =
-  | "selectProfile"
-  | "home"
-  | "subject"
-  | "stories";
+export const SCREEN_NARRATION_KEYS = [
+  "selectProfile",
+  "home",
+  "subject",
+  "stories",
+  "exitConfirm",
+] as const;
+
+export type ScreenNarrationKey = (typeof SCREEN_NARRATION_KEYS)[number];
 
 export function screenNarrationUrl(
   key: ScreenNarrationKey,

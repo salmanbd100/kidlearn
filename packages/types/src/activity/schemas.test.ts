@@ -311,6 +311,21 @@ describe("MatchActivitySchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects an id used in both columns, which the board could never match", () => {
+    const [sun, ...others] = validMatch.leftSet;
+    const result = MatchActivitySchema.safeParse({
+      ...validMatch,
+      leftSet: [{ ...sun, id: "day" }, ...others],
+      pairs: validMatch.pairs.map((pair) =>
+        pair.leftId === sun.id ? { ...pair, leftId: "day" } : pair,
+      ),
+    });
+
+    expect(
+      result.success ? [] : result.error.issues.map((issue) => issue.message),
+    ).toEqual([expect.stringContaining('id "day" is used in both columns')]);
+  });
+
   it("rejects a left-hand item that appears in no pair", () => {
     const result = MatchActivitySchema.safeParse(invalidMatchUnpairedLeftItem);
     expect(result.success).toBe(false);

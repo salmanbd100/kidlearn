@@ -32,7 +32,7 @@ export function addDuplicateIdIssues(
   });
 }
 
-/** Validates a two-column pairing: ids exist, none is used twice per side, every left entry has a correct target. */
+/** Validates a two-column pairing: ids exist, no id is on both sides, none is used twice per side, every left entry has a correct target. */
 export function addPairingIssues(
   ctx: z.RefinementCtx,
   left: readonly Identified[],
@@ -43,6 +43,13 @@ export function addPairingIssues(
   const leftIds = new Set(left.map((item) => item.id));
   const rightIds = new Set(right.map((item) => item.id));
   const usedLeft = new Set<string>();
+
+  // The board tells its cards apart by id alone, so a shared one selects and locks both.
+  for (const id of leftIds) {
+    if (rightIds.has(id)) {
+      addIssue(ctx, [field], `id "${id}" is used in both columns`);
+    }
+  }
   const usedRight = new Set<string>();
 
   pairs.forEach((pair, index) => {

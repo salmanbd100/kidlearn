@@ -2,7 +2,21 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
-import { ExitConfirm } from "./ExitConfirm";
+
+const readAloud = vi.hoisted(() => ({ isOn: true }));
+const audio = vi.hoisted(() => ({
+  play: vi.fn(async () => {}),
+  stop: vi.fn(),
+}));
+vi.mock("@/features/children/active-child", () => ({
+  useReadAloud: () => readAloud.isOn,
+}));
+vi.mock("@/shared/components/AudioProvider", async (importActual) => ({
+  ...(await importActual<typeof import("@/shared/components/AudioProvider")>()),
+  useAudio: () => audio,
+}));
+
+const { ExitConfirm } = await import("./ExitConfirm");
 
 function renderConfirm(isOpen = true) {
   const onStay = vi.fn();
@@ -18,6 +32,21 @@ function renderConfirm(isOpen = true) {
 describe("ExitConfirm", () => {
   beforeEach(() => {
     resetI18nForTests();
+    readAloud.isOn = true;
+    audio.play.mockClear();
+    audio.stop.mockClear();
+  });
+
+  it("speaks on opening only when the child's read-aloud is on (FR-PROF-08)", () => {
+    renderConfirm();
+    expect(audio.play).toHaveBeenCalledWith("/audio/ui/exitConfirm.en.mp3", {
+      interrupt: true,
+    });
+
+    audio.play.mockClear();
+    readAloud.isOn = false;
+    renderConfirm();
+    expect(audio.play).not.toHaveBeenCalled();
   });
 
   it("asks before letting a child leave", () => {
@@ -25,6 +54,15 @@ describe("ExitConfirm", () => {
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Leave the lesson?")).toBeInTheDocument();
+  });
+
+  it("silences the lesson behind it when read-aloud is off, but only once open", () => {
+    readAloud.isOn = false;
+    renderConfirm(false);
+    expect(audio.stop).not.toHaveBeenCalled();
+
+    renderConfirm();
+    expect(audio.stop).toHaveBeenCalledTimes(1);
   });
 
   it("renders nothing when closed", () => {
