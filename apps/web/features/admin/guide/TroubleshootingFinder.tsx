@@ -12,6 +12,26 @@ interface Problem {
 
 const PROBLEMS: Problem[] = [
   {
+    symptom: "content:load says the draft is already here",
+    meaning: "A draft with that slug is in your database.",
+    fix: "Run content:diff to see what would be lost, then load again with --replace.",
+  },
+  {
+    symptom: "content:load says it is published, not a draft",
+    meaning: "Published content is never overwritten in place.",
+    fix: "Load it with --to-draft, check it, then run content:publish.",
+  },
+  {
+    symptom: "content:push says the databases have different migrations",
+    meaning: "The code on the live site and on your computer do not match.",
+    fix: "Missing in production: merge the code into dev and wait for the deploy. Missing here: pull dev and run pnpm db:migrate.",
+  },
+  {
+    symptom: "Published on your computer, but not on the live site",
+    meaning: "Merging code never sends content.",
+    fix: "Run content:push, read the list, then run it with --apply.",
+  },
+  {
     symptom: "Edit is greyed out",
     meaning: "The row is published.",
     fix: "Use Back to draft first. A published row leaves children until it is republished.",

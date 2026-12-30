@@ -1,61 +1,24 @@
 import { Button } from "@kidlearn/ui";
-import {
-  ArrowRight,
-  Hammer,
-  type LucideIcon,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ContentTreeDiagram } from "@/features/admin/guide/ContentTreeDiagram";
-import { FirstLesson } from "@/features/admin/guide/FirstLesson";
-import { FormatGallery } from "@/features/admin/guide/FormatGallery";
 import { GuideCallout } from "@/features/admin/guide/GuideCallout";
 import { GuideContents } from "@/features/admin/guide/GuideContents";
 import { GuideSection } from "@/features/admin/guide/GuideSection";
-import type { GuideSectionId } from "@/features/admin/guide/guide-sections";
 import { LessonStepper } from "@/features/admin/guide/LessonStepper";
 import { LocalContent } from "@/features/admin/guide/LocalContent";
-import { ScreenMap } from "@/features/admin/guide/ScreenMap";
 import { StatusSimulator } from "@/features/admin/guide/StatusSimulator";
 import { TroubleshootingFinder } from "@/features/admin/guide/TroubleshootingFinder";
 import { VisibilityChecker } from "@/features/admin/guide/VisibilityChecker";
-import { WritingTips } from "@/features/admin/guide/WritingTips";
 import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
 import { AdminPageHeader } from "@/features/admin/ui/AdminPageHeader";
-
-const ROUTES_IN = [
-  {
-    icon: Sparkles,
-    title: "New here?",
-    body: "Section 1 builds one Class 1 lesson from start to finish. Sections 2–5 explain why it works.",
-    href: "#first-lesson",
-  },
-  {
-    icon: Hammer,
-    title: "Building a lesson today?",
-    body: "Follow the step-by-step builder in section 6.",
-    href: "#build-a-lesson",
-  },
-  {
-    icon: Terminal,
-    title: "Writing with Claude Code?",
-    body: "Section 8: write and test on your own computer, then push to the live site.",
-    href: "#local-content",
-  },
-] as const satisfies readonly {
-  icon: LucideIcon;
-  title: string;
-  body: string;
-  href: `#${GuideSectionId}`;
-}[];
 
 export function CurriculumGuideScreen() {
   return (
     <div className="flex flex-col gap-8">
       <AdminPageHeader
         title="Curriculum guide"
-        description="How the curriculum CMS works, how a lesson is put together, and how content reaches children. Every example below is a sandbox — nothing you click here is saved."
+        description="How to create and update content, and how it reaches children. The examples are a sandbox: nothing you click here is saved."
         actions={
           <Button asChild>
             <Link href={ADMIN_ROUTES.curriculum}>
@@ -65,28 +28,6 @@ export function CurriculumGuideScreen() {
           </Button>
         }
       />
-
-      <ul className="grid gap-3 md:grid-cols-3">
-        {ROUTES_IN.map((route) => (
-          <li key={route.href}>
-            <a
-              href={route.href}
-              className="focus-ring flex h-full min-h-11 flex-col gap-1.5 rounded-(--radius) border border-border bg-card p-4 transition-colors hover:border-primary hover:bg-primary/5"
-            >
-              <span className="flex items-center gap-2 font-medium text-foreground text-sm">
-                <route.icon
-                  aria-hidden="true"
-                  className="size-4 text-primary"
-                />
-                {route.title}
-              </span>
-              <span className="text-muted-foreground text-sm">
-                {route.body}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
 
       <details className="rounded-(--radius) border border-border bg-card p-2 lg:hidden">
         <summary className="focus-ring flex min-h-11 cursor-pointer items-center rounded-(--radius) px-2 font-medium text-foreground text-sm">
@@ -98,10 +39,10 @@ export function CurriculumGuideScreen() {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="flex min-w-0 flex-col gap-10">
           <GuideSection
-            id="first-lesson"
-            lead="One real Class 1 lesson, Count 1 to 5, from an empty topic to a child's screen. Follow it once with these values, then swap in your own."
+            id="local-content"
+            lead="Make and change every lesson and story on your own computer with Claude Code, then send it to the live site. Claude never publishes or sends anything: you do."
           >
-            <FirstLesson />
+            <LocalContent />
           </GuideSection>
 
           <GuideSection
@@ -129,13 +70,6 @@ export function CurriculumGuideScreen() {
           </GuideSection>
 
           <GuideSection
-            id="the-screen"
-            lead="The Curriculum page is three columns and a detail panel. Choose a numbered part to see what it does."
-          >
-            <ScreenMap />
-          </GuideSection>
-
-          <GuideSection
             id="status-workflow"
             lead="Every subject, topic, lesson, activity and quiz moves through the same statuses. The buttons below are the real ones from the CMS — try them."
           >
@@ -145,9 +79,9 @@ export function CurriculumGuideScreen() {
               title="Changing something that is live"
             >
               <p>
-                Published content cannot be edited. Back to draft → Edit →
-                Publish. Between the first and last click it is hidden from
-                children, so do it at a quiet time.
+                Published content cannot be edited. Take it back to draft, edit
+                it, then publish it again. Do this on your computer: children on
+                the live site keep the old version until you push.
               </p>
               <p>
                 Slugs never change once created — they are part of the URL of
@@ -161,11 +95,7 @@ export function CurriculumGuideScreen() {
                 many children lose their progress or answers. The stars and
                 coins they earned stay.
               </p>
-              <p>
-                To hide something for a while, use Back to draft instead. If you
-                write content on your own computer, delete it there too, or the
-                next push puts it back on the live site.
-              </p>
+              <p>To hide something for a while, use Back to draft instead.</p>
             </GuideCallout>
           </GuideSection>
 
@@ -184,30 +114,9 @@ export function CurriculumGuideScreen() {
 
           <GuideSection
             id="build-a-lesson"
-            lead="The full path, typed in by hand. Each step needs the one before it."
+            lead="Without Claude Code. Do this in the admin panel on your computer, publish it there, then send it with steps 6 and 7 of section 1."
           >
             <LessonStepper />
-          </GuideSection>
-
-          <GuideSection
-            id="activities-and-quizzes"
-            lead="Both editors validate as you type and preview with the exact component a child sees. Spoken audio in both languages is expected for Class 1–2, whose children are still learning to read, and optional for Class 3–5."
-          >
-            <FormatGallery />
-          </GuideSection>
-
-          <GuideSection
-            id="local-content"
-            lead="New lessons and stories are written and tested on your own computer, then pushed to the live site."
-          >
-            <LocalContent />
-          </GuideSection>
-
-          <GuideSection
-            id="writing-for-kids"
-            lead="The children are six to ten. They read short text and hear it on request, and all of them are using a phone or tablet."
-          >
-            <WritingTips />
           </GuideSection>
 
           <GuideSection

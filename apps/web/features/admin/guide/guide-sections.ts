@@ -5,15 +5,11 @@ export interface GuideSectionEntry {
 
 /** The contents list and the section ids, in reading order. */
 export const GUIDE_SECTIONS = [
-  { id: "first-lesson", title: "Create your first lesson" },
+  { id: "local-content", title: "Create content with Claude Code" },
   { id: "mental-model", title: "How content fits together" },
-  { id: "the-screen", title: "The Curriculum screen" },
-  { id: "status-workflow", title: "Status workflow" },
+  { id: "status-workflow", title: "Draft and published" },
   { id: "child-visibility", title: "What a child can see" },
   { id: "build-a-lesson", title: "Build a lesson by hand" },
-  { id: "activities-and-quizzes", title: "Activities and quizzes" },
-  { id: "local-content", title: "Create content with Claude Code" },
-  { id: "writing-for-kids", title: "Writing for ages 6–10" },
   { id: "troubleshooting", title: "Troubleshooting" },
 ] as const satisfies readonly GuideSectionEntry[];
 

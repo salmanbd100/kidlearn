@@ -1,51 +1,149 @@
-import { CopyBlock } from "./CopyBlock";
 import { GuideCallout } from "./GuideCallout";
 import { type GuideStep, GuideSteps } from "./GuideSteps";
 
 const STEPS: GuideStep[] = [
   {
-    title: "Ask Claude Code for the content",
-    body: "In the kidlearn folder on your own computer, say what you want: “Create a Class 2 lesson on adding within 20.” The create-content skill knows the file format and the limits for each class.",
+    title: "Start the site on your computer",
+    body: "Run these in the kidlearn folder, then sign in to the local admin panel.",
+    copy: {
+      label: "Terminal",
+      text: "docker compose up -d postgres\npnpm dev",
+    },
   },
   {
-    title: "Load it into your local database",
-    body: "Claude runs content:load. It checks every card, question and picture first, lists anything wrong, and saves nothing until it is all right. What it saves is a draft.",
+    title: "Tell Claude Code what you want",
+    body: "For a textbook, attach the book: Claude finds what is done and makes what comes next. To change something, name the lesson or story and say only what should change. A new topic is the one thing you create yourself, in Curriculum.",
+    copy: {
+      label: "Examples, use one",
+      text: "Use the create-content skill. Continue the Class 1 maths book.\nUse the create-content skill. Write a Class 2 lesson on adding with carrying.\nUse the create-content skill. Update the story “The lost little crab”: make page 3 shorter.",
+    },
   },
   {
-    title: "Read it and play it",
-    body: "Start the site on your computer, open the draft in Curriculum or Stories, and preview it in both languages. A fluent reader should read the Bangla.",
+    title: "Claude writes it and loads a draft",
+    body: "Every card, question and picture is checked first, and nothing is saved until all of it is right. Before changing existing content, Claude compares its file with your database, so your own edits are not lost.",
   },
   {
-    title: "Publish it locally",
-    body: "Click Publish. Only published content is ever sent to the live site.",
+    title: "Check it yourself",
+    body: "Preview it at phone size, in English and in Bangla. Work out every answer again, and look at every picture. If something is wrong, tell Claude and check again.",
   },
   {
-    title: "Preview the push, then push",
-    body: "content:push shows what would change on the live site and changes nothing. Run it again with --apply when the list is right.",
+    title: "Publish it on your computer",
+    body: "Only published content is sent to the live site. With no file name, this publishes everything Claude took back to draft to change. For new content, name its file. The Publish buttons in the admin panel work too.",
+    copy: {
+      label: "Terminal",
+      text: "pnpm content:publish\npnpm content:publish content/drafts/<file>.json",
+    },
+  },
+  {
+    title: "Preview what the live site would get",
+    body: "Paste the production database address (DIRECT_URL, port 5432) when asked. It is not shown or saved. The list shows what is new (+), changed (~) or skipped. Nothing is sent yet.",
+    copy: { label: "Terminal", text: "pnpm content:push" },
+  },
+  {
+    title: "Send it",
+    body: "When the list is right, run it with --apply and type the database host name to confirm. If anything fails, the live site stays as it was.",
+    copy: { label: "Terminal", text: "pnpm content:push --apply" },
   },
 ];
 
-const COMMANDS = `pnpm content:load content/drafts/<file>.json
-pnpm content:push
-pnpm content:push --apply`;
+const COMMANDS: { command: string; does: string; who: string }[] = [
+  {
+    command: "node .claude/skills/create-content/status.mjs",
+    does: "Shows which textbook lessons are done and what is next.",
+    who: "Either",
+  },
+  {
+    command: "pnpm content:diff <file>",
+    does: "Lists what differs between a file and your database. Changes nothing.",
+    who: "Either",
+  },
+  {
+    command: "pnpm content:load <file>",
+    does: "Checks a new file and saves it as a draft.",
+    who: "Claude",
+  },
+  {
+    command: "pnpm content:load --replace <file>",
+    does: "Overwrites a draft, including edits made in the admin panel.",
+    who: "Claude",
+  },
+  {
+    command: "pnpm content:load --to-draft <file>",
+    does: "Takes published content back to draft and loads the changed file.",
+    who: "Claude",
+  },
+  {
+    command: "pnpm content:publish [file]",
+    does: "Publishes on your computer only.",
+    who: "You",
+  },
+  {
+    command: "pnpm content:push",
+    does: "Previews the changes to the live site. Sends nothing.",
+    who: "You",
+  },
+  {
+    command: "pnpm content:push --apply",
+    does: "Sends the changes to the live site.",
+    who: "You",
+  },
+];
+
+const HEAD_CELL = "px-3 py-2 font-medium text-foreground";
+const CELL = "px-3 py-2 text-muted-foreground";
 
 export function LocalContent() {
   return (
     <div className="flex flex-col gap-6">
       <GuideSteps steps={STEPS} />
-      <CopyBlock label="The commands" text={COMMANDS} />
-      <GuideCallout tone="warning" title="Your local copy wins.">
+
+      <div className="flex flex-col gap-3">
+        <h3 className="font-semibold text-base text-foreground">
+          All the commands
+        </h3>
+        <div className="overflow-x-auto rounded-(--radius) border border-border">
+          <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+            <thead className="bg-muted">
+              <tr>
+                <th scope="col" className={HEAD_CELL}>
+                  Command
+                </th>
+                <th scope="col" className={HEAD_CELL}>
+                  What it does
+                </th>
+                <th scope="col" className={HEAD_CELL}>
+                  Who runs it
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMMANDS.map(({ command, does, who }) => (
+                <tr key={command} className="border-border border-t">
+                  <th scope="row" className={HEAD_CELL}>
+                    <code className="font-mono text-xs">{command}</code>
+                  </th>
+                  <td className={CELL}>{does}</td>
+                  <td className={CELL}>{who}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <GuideCallout tone="warning" title="Your computer has the original">
         <p>
-          A push overwrites the same lesson or story on the live site. If you
-          fixed something there by hand, the preview says so: make the same fix
-          on your computer first.
+          A push overwrites the same lesson or story on the live site, so make
+          every change on your computer. An edit made on the live site is
+          usually marked (!) in the preview.
         </p>
-      </GuideCallout>
-      <GuideCallout tone="info" title="You are the review step.">
         <p>
-          Claude writes drafts and never publishes or pushes them. Only publish
-          material you have the right to use, and never upload a photo that
-          identifies a real child.
+          A push never deletes or hides a lesson or story. To remove one, do it
+          on the live site and on your computer, or the next push puts it back.
+        </p>
+        <p>
+          Unpublished work is only on your computer. Back up the database and
+          the content/drafts folder.
         </p>
       </GuideCallout>
     </div>

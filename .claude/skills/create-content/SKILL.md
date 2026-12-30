@@ -17,6 +17,9 @@ admin panel edits from being overwritten.
 
 **A new subject, or a new class for one, starts with its cards:** follow [`subject-cards.md`](subject-cards.md) first.
 
+**Changing the process itself** (a command, a step, who does what)? In the same change, update the owner's guide,
+`apps/web/features/admin/guide/LocalContent.tsx` (shown at `/admin/guide`), and the playbook. Do it without being asked.
+
 ## Never
 
 - **Never publish.** Do not change any `status`, in the admin panel, through the API or in the database. The one exception is

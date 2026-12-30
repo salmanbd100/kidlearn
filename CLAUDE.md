@@ -187,6 +187,12 @@ model must be added to `content-snapshot.ts` and `push-apply.ts`; `push-content.
 reach production. Nothing a child
 sees is generated live (FR-AI-16).
 
+**The guide at `/admin/guide` always describes the current process.** Any change to how content is created, updated,
+published or pushed (a command, an option, a step in the `create-content` skill, who does what) updates
+`apps/web/features/admin/guide/LocalContent.tsx` and `document/content-authoring-playbook.md` in the same change, without
+being asked. Keep the guide short and in plain words. `LocalContent.test.tsx` fails when a `content:*` command or option is
+missing from it; a changed step has no test, so check the text yourself.
+
 ## Code style
 
 **Minimal comments — only explain non-obvious logic.** Do not restate what the code already says, add section banners, or write JSDoc for self-evident functions. Comment the *why* (a workaround, a spec constraint, a non-obvious invariant), never the *what*. The specific comments `document/standards/general.md` mandates — justifying an `as` cast, a non-obvious side-effect import, a Prisma-stub file header — still apply.

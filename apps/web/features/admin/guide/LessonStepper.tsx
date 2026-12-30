@@ -127,7 +127,7 @@ const STEPS: Step[] = [
       {
         name: "Instruction / prompt audio",
         isRequired: false,
-        hint: "Both languages. Expected for Class 1–2, optional for Class 3–5",
+        hint: "Optional. The read-aloud button is hidden where there is no clip",
       },
     ],
     tip: "Publish each from its own page — they have their own status.",

@@ -5,6 +5,8 @@ How to fill KidLearn with lessons, quizzes and stories for **Class 1 to Class 5*
 database, and then sent to production. The website itself runs no AI and needs no AI key
 ([spec 50](./implementation/50-remove-ai-local-content-flow.md)).
 
+The short version is the guide in the admin panel, `/admin/guide`. A change to this process updates both.
+
 ```
 Claude Code ──► content/drafts/*.json ──► pnpm content:load ──► local database (draft)
                                                                       │
