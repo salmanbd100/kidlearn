@@ -16,10 +16,15 @@ journey, and what happens after you, is in
 
 ## Never
 
-- **Never publish.** Do not change any `status`, in the admin panel, through the API or in the database.
+- **Never publish.** Do not change any `status`, in the admin panel, through the API or in the database. The one exception is
+  `content:load --to-draft`, below.
 - **Never run `pnpm content:push --apply`,** and never ask for or handle the production database address.
 - **Never add `--replace` without the owner's yes** unless you created that draft in this conversation. It overwrites
   edits they made in the admin panel.
+- **Published content you were asked to change:** once the new file or pictures are ready, load it with
+  `pnpm content:load --to-draft content/drafts/<slug>.json`. It goes back to draft and takes the change in one step; the owner
+  has allowed this. First compare the file with the database: if the admin panel holds newer text, put that in the file, or it
+  is lost. Only for what the owner asked to change, and tell them which ones now need publishing again.
 - Never write into the database directly. `content:load` is the only way in, because it is what checks the file.
 
 ## Steps
@@ -57,12 +62,14 @@ The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": 
 | `activity` | one of `drag_drop`, `trace`, `match`, `puzzle`, with an `instruction` | `activity/schemas.ts` |
 | `quiz` | 8–12 questions (the class sets the minimum), enough in each difficulty, each with 1–2 hints of 140 characters at most | `quiz/schemas.ts`, `quiz/pool.ts` |
 
-**Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, optional `cover` and page `picture`, and a
+**Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, a `cover` and a moving `picture` on every page, and a
 `quiz` of 3–5 questions. Ask what the story said, then what it teaches, answerable from the pages alone. Hints follow the
 lesson rules, and the right answer moves about.
 
 **Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or
-story: one idea, a pale background, dark line, one soft accent, nothing decorative. Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that was uploaded
+story: one idea, a pale background, dark line, one soft accent, nothing decorative. **A story is the exception: its pages are
+colourful, gently animated pictures (never video),** made with [`story-art/`](story-art/) as the guide's "Story pictures" says.
+Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that was uploaded
 before by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
 needed and there is none, leave it out where the schema allows it and give the owner the guide's brief for it.
 
@@ -182,4 +189,5 @@ The app shows the words, then two birds, a plus and three birds, large, above th
 - Every emoji on a lesson card is in a list and shows as a big tile. Look at each at phone width: the Next button is on the screen.
 - The lesson has a thumbnail that says what it is about: open its subject page and look, once the owner has published it.
 - Every picture passes the guide's check, and no quiz picture gives its answer away.
+- Every story page has a colourful moving picture that shows what its words say, and gives nothing away early.
 - English and Bangla say the same thing.

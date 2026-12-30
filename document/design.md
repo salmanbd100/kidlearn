@@ -258,6 +258,10 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   entrance when scrolled into view and react to a tap, to show how the app works. They still never
   loop, and render settled under reduced motion. The tracing picture may also animate an SVG stroke's
   `pathLength`, a one-off draw-in on a small path. Covers `features/site/home/` only.
+- **Story picture exception (2026-12-30):** a story page's picture may loop quietly (blinking, breathing, a wave, a
+  swing), because seeing the action helps a child follow the story. It is an animated WebP, never a video: no sound, no
+  controls, no scene change. Under reduced motion the reader shows its first frame. Covers story pages only; story
+  covers, lessons, activities and quizzes stay still.
 
 ### 5.3 Sound (Student Portal only)
 
@@ -554,6 +558,8 @@ Rules every diagram renderer follows:
   white or very pale background, an even dark outline, and **one soft accent colour** with its tint. A second accent only
   when the difference is the lesson; true colours only when the colour is the fact. No gradients, shadows, sparkles, or
   faces on objects. Friendly, not babyish: familiar Bangladeshi things and settings, children of school age.
+- **Stories are the exception: full colour, and gently moving** (§5.2). Characters and places have their own bright, flat
+  colours, in a whole scene, with the same dark outline. *Added 2026-12-30: the pale style made stories hard to follow.*
 - **A picture must help the child understand;** one that only decorates is left out. In a quiz, all options share one
   size and style, and neither colour nor detail gives the answer away.
 - No text, numerals or letters inside an uploaded image — labels belong in a `labelled-image` diagram so they can be
