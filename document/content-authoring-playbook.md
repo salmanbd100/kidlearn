@@ -74,8 +74,7 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
 3. **Class fit.** Read one card as a child of that age would. Can they understand it without help?
 4. **Bangla.** Natural চলিত, the way a teacher writes for a child, spelled as the textbook spells.
 5. **Cards.** Each picture or diagram shows exactly what its text says, and the cards build in order. New pictures follow
-   `.claude/skills/create-content/illustration-guide.md`: one idea, one soft accent colour, nothing decorative. Story pages are the
-   exception: colourful, gently animated pictures (WebP, never video).
+   `.claude/skills/create-content/illustration-guide.md`: one idea, one soft accent colour, nothing decorative.
 6. **Hints and difficulty.** No hint gives the answer away. Easy is easy; hard asks for more.
 7. **Safety.** Nothing scary, dangerous, religious, political or branded.
 8. **Play it** at phone size, in both languages: **Curriculum** → the lesson → **Preview**.
@@ -231,7 +230,7 @@ across stories.
 | The man who listened to plants | Jagadish Chandra Bose shows that plants respond to the world | scientific curiosity | 5 |
 | The school fair stall | Friends plan costs, prices and profit for a stall | planning, money | 5 |
 
-Every story has 6–8 pages, one colourful, gently animated illustration per page, and is written for the youngest class it is shown to. Class 1
+Every story has 6–8 pages, one illustration per page, and is written for the youngest class it is shown to. Class 1
 pages carry 1–3 short sentences; Class 3 pages 3–5; Class 5 pages about 35 words, so the text and picture fit a phone.
 Check every fact in a story about a real person against two sources.
 
