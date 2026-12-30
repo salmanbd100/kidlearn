@@ -177,17 +177,57 @@ describe("loading a lesson", () => {
     ]);
   });
 
-  it("refuses when only the quiz has left draft", async () => {
-    const { id } = await load(exampleLesson());
-    const { quizId } = await readLesson(id);
-    await prisma.quiz.update({
-      where: { id: quizId ?? "" },
-      data: { status: "published" },
-    });
+  async function publishParts(id: string) {
+    const { activityId, quizId } = await readLesson(id);
+    const data = { status: "published" as const };
+    await prisma.activity.update({ where: { id: activityId ?? "" }, data });
+    await prisma.quiz.update({ where: { id: quizId ?? "" }, data });
+  }
 
-    expect(await problemsOf(exampleLesson())).toEqual([
+  it("refuses to change a published activity or quiz", async () => {
+    const draft = exampleLesson();
+    const { id } = await load(draft);
+    await publishParts(id);
+    const before = await readLesson(id);
+
+    expect(
+      await problemsOf({
+        ...draft,
+        activity: {
+          ...draft.activity,
+          instruction: { en: "Do it again.", bn: "আবার করো।" },
+        },
+        quiz: [...draft.quiz].reverse(),
+      }),
+    ).toEqual([
+      expect.stringContaining("its activity is published"),
       expect.stringContaining("its quiz is published"),
     ]);
+    expect(await problemsOf({ ...draft, title: "Another title" })).toEqual([
+      expect.stringContaining("its quiz is published"),
+    ]);
+    expect(await readLesson(id)).toEqual(before);
+  });
+
+  it("changes a draft lesson's cards beside a published activity and quiz the file leaves alone", async () => {
+    const draft = exampleLesson();
+    const { id } = await load(draft);
+    await publishParts(id);
+    const before = await readLesson(id);
+    const [first, ...rest] = draft.explainer.cards;
+    if (!first) throw new Error("example card missing");
+    const title = { en: "A new title", bn: "নতুন শিরোনাম" };
+
+    await load({
+      ...draft,
+      explainer: { ...draft.explainer, cards: [{ ...first, title }, ...rest] },
+    });
+
+    const after = await readLesson(id);
+    expect(after.explainer).toMatchObject({ cards: [{ title }, ...rest] });
+    expect(after.status).toBe("draft");
+    expect(after.activity).toEqual(before.activity);
+    expect(after.quiz).toEqual(before.quiz);
   });
 
   it("gives the lesson its own activity rather than change one another lesson shares", async () => {

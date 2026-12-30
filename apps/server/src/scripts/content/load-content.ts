@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import type { ContentStatus, GradeLevel, Prisma } from "@kidlearn/db";
 import {
   LOCALES,
@@ -173,11 +174,16 @@ async function resolveLesson(
     where: { topicId_slug: { topicId: topic.id, slug: draft.slug } },
     include: {
       activity: {
-        select: { status: true, _count: { select: { lessons: true } } },
+        select: {
+          status: true,
+          definition: true,
+          _count: { select: { lessons: true } },
+        },
       },
       quiz: {
         select: {
           status: true,
+          title: true,
           questions: {
             orderBy: { sortOrder: "asc" },
             select: {
@@ -192,6 +198,18 @@ async function resolveLesson(
   });
   // An activity other lessons share is left alone, so its status does not matter here.
   const isActivityOwn = existing?.activity?._count.lessons === 1;
+  // Published and the same as the file: nothing to write, so there is no reason to take it from children first.
+  const isActivityKept =
+    isActivityOwn &&
+    existing?.activity?.status === "published" &&
+    isDeepStrictEqual(existing.activity.definition, draft.activity);
+  const isQuizKept =
+    existing?.quiz?.status === "published" &&
+    existing.quiz.title === draft.title &&
+    isDeepStrictEqual(
+      existing.quiz.questions.map(({ definition }) => definition),
+      draft.quiz,
+    );
 
   const problems = [
     ...findGradeProblems(
@@ -208,15 +226,21 @@ async function resolveLesson(
       { label: "the lesson", status: existing?.status },
       {
         label: "its activity",
-        status: isActivityOwn ? existing?.activity?.status : undefined,
+        status:
+          isActivityOwn && !isActivityKept
+            ? existing?.activity?.status
+            : undefined,
       },
-      { label: "its quiz", status: existing?.quiz?.status },
+      {
+        label: "its quiz",
+        status: isQuizKept ? undefined : existing?.quiz?.status,
+      },
     ]),
     ...findReplaceProblems(draft.slug, existing?.status, isReplacing),
   ];
   if (problems.length > 0) throw new DraftProblems(problems);
 
-  return { topic, existing, isActivityOwn };
+  return { topic, existing, isActivityOwn, isActivityKept, isQuizKept };
 }
 
 async function saveLesson(
@@ -224,32 +248,44 @@ async function saveLesson(
   tx: Tx,
   isReplacing: boolean,
 ): Promise<LoadResult> {
-  const { topic, existing, isActivityOwn } = await resolveLesson(
-    draft,
-    tx,
-    isReplacing,
-  );
+  const { topic, existing, isActivityOwn, isActivityKept, isQuizKept } =
+    await resolveLesson(draft, tx, isReplacing);
 
   const activityData = {
     type: draft.activity.type,
     definition: draft.activity,
     schemaVersion: draft.activity.schemaVersion,
   };
-  const activity =
-    isActivityOwn && existing?.activityId
-      ? await tx.activity.update({
-          where: { id: existing.activityId },
-          data: activityData,
-        })
-      : await tx.activity.create({ data: activityData });
+  const saveActivity = async () => {
+    const { id } =
+      isActivityOwn && existing?.activityId
+        ? await tx.activity.update({
+            where: { id: existing.activityId },
+            data: activityData,
+          })
+        : await tx.activity.create({ data: activityData });
+    return id;
+  };
+  const activityId = isActivityKept
+    ? existing?.activityId
+    : await saveActivity();
 
-  const quiz = existing?.quizId
-    ? await tx.quiz.update({
-        where: { id: existing.quizId },
-        data: { title: draft.title },
-      })
-    : await tx.quiz.create({ data: { title: draft.title } });
-  await saveQuestions(quiz.id, draft.quiz, existing?.quiz?.questions ?? [], tx);
+  const saveQuiz = async () => {
+    const quiz = existing?.quizId
+      ? await tx.quiz.update({
+          where: { id: existing.quizId },
+          data: { title: draft.title },
+        })
+      : await tx.quiz.create({ data: { title: draft.title } });
+    await saveQuestions(
+      quiz.id,
+      draft.quiz,
+      existing?.quiz?.questions ?? [],
+      tx,
+    );
+    return quiz.id;
+  };
+  const quizId = isQuizKept ? existing?.quizId : await saveQuiz();
 
   const data = {
     title: draft.title,
@@ -257,8 +293,8 @@ async function saveLesson(
     conceptsIntroduced: draft.conceptsIntroduced ?? [],
     explainer: draft.explainer,
     explainerSchemaVersion: draft.explainer.schemaVersion,
-    activityId: activity.id,
-    quizId: quiz.id,
+    activityId,
+    quizId,
     // Null reads as "a script" in the admin panel: nobody edited this by hand.
     updatedBy: null,
   };
