@@ -389,7 +389,13 @@ function ReadingSurface({ story }: { story: StoryDetailResponse }) {
         className="flex flex-1 flex-col px-6 pb-4 outline-none short:pb-1"
       >
         {page === undefined ? null : (
-          <StoryPageView page={page} elapsedMs={elapsedMs} />
+          <StoryPageView
+            page={page}
+            nextIllustrationUrl={
+              story.pages[state.pageIndex + 1]?.illustrationUrl
+            }
+            elapsedMs={elapsedMs}
+          />
         )}
       </main>
 

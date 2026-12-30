@@ -130,8 +130,11 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         })}
       </span>
 
-      {/* One row on a sideways phone, so the answers keep the height. */}
-      <div className="flex w-full shrink-0 flex-col items-center gap-4 short:flex-row short:justify-center">
+      {/*
+        One row on a sideways phone, so the answers keep the height. On a large screen the wrapper steps aside
+        (`contents`): the fruit stays at the top, and the spare height splits above the question and below the answers.
+      */}
+      <div className="flex w-full shrink-0 flex-col items-center gap-4 roomy:contents short:flex-row short:justify-center">
         <ProgressFruit
           questionIds={questionIds}
           currentIndex={session.currentIndex}
@@ -141,7 +144,7 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         Question and speaker side by side: a sideways phone has ~240px and a stacked control costs a
         fifth of it (design.md §6). A question with no clip for this locale shows no speaker (FR-QUIZ-05).
       */}
-        <div className="flex w-full max-w-2xl shrink-0 items-center short:w-auto short:shrink justify-center gap-4">
+        <div className="flex w-full max-w-2xl shrink-0 items-center justify-center gap-4 roomy:mt-auto roomy:mb-4 roomy:max-w-4xl short:w-auto short:shrink">
           <QuestionPrompt
             ref={promptRef}
             prompt={current.definition.prompt[locale]}
@@ -168,13 +171,13 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
       </div>
 
       {/* Hints beside the answers on a sideways phone: stacked, they push the answers off the screen. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 landscape:flex-row">
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 landscape:flex-row roomy:mb-auto roomy:flex-initial">
         {hasHintsToOffer ? (
           <HintList hints={openedHints} locale={locale} />
         ) : null}
 
         {/*
-          At the top of its space, so the answers stay beside the question on a tall screen.
+          At the top of its space, so the answers stay beside the question on a tall phone.
           Keyed on the question id so tried options do not carry over and fade out cards on the next
           question.
         */}

@@ -258,6 +258,10 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
   entrance when scrolled into view and react to a tap, to show how the app works. They still never
   loop, and render settled under reduced motion. The tracing picture may also animate an SVG stroke's
   `pathLength`, a one-off draw-in on a small path. Covers `features/site/home/` only.
+- **Story picture exception (2026-12-30):** a story page's picture may loop quietly (blinking, breathing, a wave, a
+  swing), because seeing the action helps a child follow the story. It is an animated WebP, never a video: no sound, no
+  controls, no scene change. Under reduced motion the reader shows its first frame. Covers story pages only; story
+  covers, lessons, activities and quizzes stay still.
 
 ### 5.3 Sound (Student Portal only)
 
@@ -436,6 +440,11 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 - **Layouts:** `image-left`, `image-top`, `diagram` and `example`. Mobile-first: every layout
   stacks visual-over-text in portrait below `md`; `image-left` sits side-by-side from `md` or in
   landscape. Text never overlaps the image, and the layout reserves height for +40% text (§1, principle 7).
+- **A list of things is drawn large.** A body such as "A: 🍎 Apple. B: ⚽ Ball." becomes one tile for each thing
+  (`PictureList`, parsed by `readPictureList` in `@kidlearn/types`): letter, picture (60px on a phone, 96px on a tablet)
+  and word, on a pale wash of the pair palette. Tiles are rows on a phone and columns when the card is wide. Where names carry
+  a fact, a phone's tiles are smaller so Next stays on the screen. High contrast drops the wash. A thing with no emoji shows the card's
+  own drawing (`listImages`) at the same size. `content:load` refuses an emoji anywhere else on a card. A card of words may carry one `emoji`, drawn above them at up to 128px. A card with words alone sets them larger, up to `text-6xl` and `text-4xl`.
 - **Narration:** optional per locale, with word timings, so the card reuses the story reader's
   pattern — `StoryPageView` + `NarratedText` word highlighting. The read-aloud control (§7) sits
   in the card's thumb zone; the highlight is a background tint, not motion, so it survives
@@ -459,12 +468,19 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 ### Quiz questions and activities
 
 - **The question and its answers are one group.** The instruction sits right above the cards, in the same centred column,
-  and spare height goes below them, never between. Only a sideways phone (`short`) puts them side by side.
+  and spare height never goes between them. On a phone it goes below; on a tablet or computer (`roomy`) the quiz's question
+  and answers are centred together, with the fruit strip still at the top. Only a sideways phone (`short`) puts them side by side.
 - **What the question is about is drawn large.** "Which one goes with this: 🚪 Door" shows the words, then the door
   (80px on a phone, 128px on a tablet) with its name on a pale panel (`QuestionPrompt`). A sum told as a
   story shows its groups, "🐦🐦 + 🐦🐦🐦", each on its own panel in rows of five; the total is never shown or read out.
+- **The key letter or word stands out.** The part an author marks, `*E*`, sits on an `--accent` chip with an ink edge, a
+  quarter larger than the words round it (`KeyText`). In a question or instruction with no marks, a letter standing alone or
+  the words after a colon are found by themselves (`splitKeyText`). One chip, two at most. Card titles and bodies take marks too.
 - The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
-- Three answers sit in one row in landscape, and on any screen when they are as short as a number. Match cards are wider than tall on a phone, so a long word fits.
+- **Answers are big enough to see across a table:** picture 48px and word 30px on a phone, side by side in a full-width card;
+  96px and 36px on a tablet or computer, picture above word. Letters and numbers are larger still. The words of one set share one
+  size, taken from the longest (`labelSizeOf`): a short word drawn bigger looks like the answer.
+- Three answers sit in one row in landscape, and on any screen when they are as short as a number; four do on a computer. Match cards are wider than tall on a phone, so a long word fits.
 
 ### Subject card (home)
 
@@ -487,7 +503,8 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 ### Lesson card (subject screen)
 
 - 160–200px wide, two across on a phone. Picture (4:3), title, then a status row every card reserves.
-- **Picture:** the lesson's first explainer picture or diagram, else the subject's character. It is decorative
+- **Picture:** the lesson's first explainer picture or diagram, else the first emoji on its cards, drawn at half the tile's
+  width, else the subject's character. `content:load` refuses a lesson with no picture on any card. It is decorative
   and hidden from screen readers, so a diagram's numerals may fall below the 18px kid floor here: the
   title carries the meaning, and the same diagram is shown full size inside the lesson.
 - **Finished:** `--success` edge, a tick and the word "Done!". **Next:** `--primary` edge and an
@@ -541,6 +558,8 @@ Rules every diagram renderer follows:
   white or very pale background, an even dark outline, and **one soft accent colour** with its tint. A second accent only
   when the difference is the lesson; true colours only when the colour is the fact. No gradients, shadows, sparkles, or
   faces on objects. Friendly, not babyish: familiar Bangladeshi things and settings, children of school age.
+- **Stories are the exception: full colour, and gently moving** (§5.2). Characters and places have their own bright, flat
+  colours, in a whole scene, with the same dark outline. *Added 2026-12-30: the pale style made stories hard to follow.*
 - **A picture must help the child understand;** one that only decorates is left out. In a quiz, all options share one
   size and style, and neither colour nor detail gives the answer away.
 - No text, numerals or letters inside an uploaded image — labels belong in a `labelled-image` diagram so they can be

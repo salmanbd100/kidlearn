@@ -403,9 +403,13 @@ function CardFields({
           onChange={(diagram) => update({ diagram })}
         />
       ) : null}
-      {(issues.at([...at, "image"]) ?? issues.at([...at, "diagram"])) ? (
+      {(issues.at([...at, "image"]) ??
+      issues.at([...at, "diagram"]) ??
+      issues.at([...at, "listImages"])) ? (
         <p role="alert" className="text-destructive text-xs">
-          {issues.at([...at, "image"]) ?? issues.at([...at, "diagram"])}
+          {issues.at([...at, "image"]) ??
+            issues.at([...at, "diagram"]) ??
+            issues.at([...at, "listImages"])}
         </p>
       ) : null}
 

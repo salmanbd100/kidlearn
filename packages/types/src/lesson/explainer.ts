@@ -7,6 +7,7 @@ import { z } from "zod";
 import { NarrationTimingsSchema } from "../domain/narration.js";
 import {
   AudioAssetRefSchema,
+  type ImageAssetRef,
   ImageAssetRefSchema,
   LOCALES,
   LocalizedTextSchema,
@@ -18,7 +19,10 @@ import {
   migratePayload,
   type PayloadMigrations,
 } from "../versioning.js";
-import { DiagramSpecSchema } from "./diagram.js";
+import { type DiagramSpec, DiagramSpecSchema } from "./diagram.js";
+import { EMOJI, PICTURE_LIST_MAX, readPictureList } from "./picture-list.js";
+
+const ONE_EMOJI = new RegExp(`^${EMOJI}$`, "u");
 
 export const EXPLAINER_CARD_BOUNDS = { min: 3, max: 6 } as const;
 export const EXPLAINER_BODY_MAX_WORDS = 60;
@@ -54,6 +58,14 @@ const ExplainerCardBaseSchema = z
     body: LocalizedTextSchema,
     image: ImageAssetRefSchema.optional(),
     diagram: DiagramSpecSchema.optional(),
+    /** One emoji drawn as the picture of a card that would otherwise be only words. */
+    emoji: z.string().regex(ONE_EMOJI, "must be exactly one emoji").optional(),
+    /** For a body that lists things (`readPictureList`): a drawing for each one with no emoji, in the body's order. */
+    listImages: z
+      .array(ImageAssetRefSchema)
+      .min(1)
+      .max(PICTURE_LIST_MAX)
+      .optional(),
     /** Per locale, so a card can be narrated in one language before the other is recorded. */
     narration: z
       .object({
@@ -107,6 +119,44 @@ function addCardIssues(card: ExplainerCardShape, ctx: z.RefinementCtx): void {
       break;
   }
 
+  if (card.emoji !== undefined) {
+    if (card.image || card.diagram || card.listImages) {
+      issue(["emoji"], "a card with an emoji shows no other picture");
+    }
+    for (const locale of LOCALES) {
+      if (readPictureList(card.body[locale]) !== undefined) {
+        issue(
+          ["body", locale],
+          "the card has an emoji of its own, so its body cannot be a list of pictures",
+        );
+      }
+    }
+  }
+
+  if (card.listImages !== undefined) {
+    const count = card.listImages.length;
+    if (card.image || card.diagram) {
+      issue(["listImages"], "a card with a list shows no other picture");
+    }
+    // On the body, which is what an author edits: the pictures follow its words.
+    const bareIn = LOCALES.map((locale) => {
+      const items = readPictureList(card.body[locale], true) ?? [];
+      const bare = items.flatMap((item, index) =>
+        item.emoji === undefined ? [index] : [],
+      );
+      if (bare.length !== count) {
+        issue(
+          ["body", locale],
+          `the card has ${count} drawn picture(s), so the body must be a list with ${count} thing(s) that have no emoji; it has ${bare.length}`,
+        );
+      }
+      return bare.join();
+    });
+    if (new Set(bareIn).size > 1) {
+      issue(["listImages"], "both languages must list the things in one order");
+    }
+  }
+
   // Screen readers read it, and the illustrator works from it.
   if (card.image && !card.image.alt) {
     issue(["image", "alt"], "a card image needs alt text in both locales");
@@ -144,6 +194,33 @@ export const ExplainerSchema = ExplainerBaseSchema.superRefine((value, ctx) => {
   addDuplicateIdIssues(ctx, value.cards, "cards");
 });
 export type Explainer = z.infer<typeof ExplainerBaseSchema>;
+
+export type LessonPicture =
+  | { kind: "image"; image: ImageAssetRef }
+  | { kind: "diagram"; diagram: DiagramSpec }
+  | { kind: "emoji"; emoji: string };
+
+/** The picture that stands for a whole lesson: the first drawn one, else the first emoji, else a list's drawing. */
+export function readLessonPicture(
+  cards: readonly ExplainerCard[],
+): LessonPicture | undefined {
+  for (const { diagram, image } of cards) {
+    // Callouts and their label list are unreadable at tile size, so only the picture beneath them is used.
+    if (diagram?.kind === "labelled-image") {
+      return { kind: "image", image: diagram.image };
+    }
+    if (diagram) return { kind: "diagram", diagram };
+    if (image) return { kind: "image", image };
+  }
+  for (const { emoji, body } of cards) {
+    const first =
+      emoji ??
+      readPictureList(body.en)?.find((item) => item.emoji !== undefined)?.emoji;
+    if (first !== undefined) return { kind: "emoji", emoji: first };
+  }
+  const image = cards.find((card) => card.listImages)?.listImages?.[0];
+  return image && { kind: "image", image };
+}
 
 /** Non-throwing, strict write-path check; never use it to read a stored payload. */
 export function safeParseExplainer(

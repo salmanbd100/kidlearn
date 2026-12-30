@@ -6,6 +6,7 @@ import {
   type ExplainerCard,
   ExplainerSchema,
   readExplainer,
+  readLessonPicture,
 } from "./explainer.js";
 
 const [imageCard, diagramCard, exampleCard] = validExplainer.cards;
@@ -29,6 +30,91 @@ describe("countWords", () => {
   it("splits on any run of Unicode whitespace, after trimming", () => {
     expect(countWords("  one two\tthree\n ")).toBe(3);
     expect(countWords("")).toBe(0);
+  });
+});
+
+describe("listImages", () => {
+  const image = { kind: "image", url: "https://example.com/jupiter.png" };
+  const list = (change: object) =>
+    withCards(imageCard, diagramCard, {
+      ...exampleCard,
+      body: {
+        en: "🌙 Moon: a satellite. Jupiter: a planet.",
+        bn: "🌙 চাঁদ: উপগ্রহ। বৃহস্পতি: গ্রহ।",
+      },
+      listImages: [image],
+      ...change,
+    });
+
+  it("takes one drawing for each thing with no emoji", () => {
+    expect(issues(list({}))).toEqual([]);
+  });
+
+  it("refuses a drawing too many, on the body", () => {
+    expect(issues(list({ listImages: [image, image] }))).toEqual([
+      "cards.2.body.en",
+      "cards.2.body.bn",
+    ]);
+  });
+
+  it("refuses things listed in another order in the other language", () => {
+    const bn = "বৃহস্পতি: গ্রহ। 🌙 চাঁদ: উপগ্রহ।";
+    const en = "🌙 Moon: a satellite. Jupiter: a planet.";
+    expect(issues(list({ body: { en, bn } }))).toEqual(["cards.2.listImages"]);
+  });
+});
+
+describe("a card's emoji", () => {
+  const plain = {
+    ...exampleCard,
+    body: { en: "This is our country.", bn: "এটি আমাদের দেশ।" },
+  };
+
+  it("takes one emoji on a card of words", () => {
+    const card = { ...plain, emoji: "🇧🇩" };
+    expect(issues(withCards(imageCard, diagramCard, card))).toEqual([]);
+  });
+
+  it("refuses words, two emoji, a second picture and a list of pictures", () => {
+    const listed = { en: "A: 🍎 Apple. B: ⚽ Ball.", bn: "আ: 🥭 আম।" };
+    for (const [change, path] of [
+      [{ emoji: "flag" }, "cards.2.emoji"],
+      [{ emoji: "🍎🍎" }, "cards.2.emoji"],
+      [{ emoji: "🍎", image: imageCard.image }, "cards.2.emoji"],
+      [{ emoji: "🍎", body: listed }, "cards.2.body.en"],
+    ] as const) {
+      const deck = withCards(imageCard, diagramCard, { ...plain, ...change });
+      expect(issues(deck)).toContain(path);
+    }
+  });
+});
+
+describe("readLessonPicture", () => {
+  const words = {
+    ...exampleCard,
+    image: undefined,
+    diagram: undefined,
+    body: { en: "Read this.", bn: "এটি পড়ো।" },
+  };
+  const list = {
+    ...words,
+    body: { en: "🐄 Cow: Moo. 🐱 Cat: Meow.", bn: "🐄 গরু: হাম্বা। 🐱 বিড়াল: মিউ।" },
+  };
+
+  it("prefers a drawn picture, then the first emoji", () => {
+    expect(readLessonPicture([words, list, diagramCard])?.kind).toBe("diagram");
+    expect(readLessonPicture([words, list])).toEqual({
+      kind: "emoji",
+      emoji: "🐄",
+    });
+    expect(readLessonPicture([{ ...words, emoji: "🗼" }, list])).toEqual({
+      kind: "emoji",
+      emoji: "🗼",
+    });
+  });
+
+  it("finds nothing in a lesson of words", () => {
+    expect(readLessonPicture([words, words])).toBeUndefined();
   });
 });
 

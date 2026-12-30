@@ -1,4 +1,4 @@
-import { EMOJI } from "@/shared/components/kid/CardLabel";
+import { EMOJI } from "@kidlearn/types";
 
 const ANY_EMOJI = new RegExp(EMOJI, "gu");
 

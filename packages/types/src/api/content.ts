@@ -166,12 +166,19 @@ export const LessonThumbnailSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("diagram"), diagram: DiagramSpecSchema }).strict(),
 ]);
 
+/**
+ * The lesson's picture when it is an emoji, else `null`. Not a third `LessonThumbnailSchema` kind: a web app released
+ * before it would crash on a kind it does not know.
+ */
+const ThumbnailEmojiSchema = z.string().nullable();
+
 /** A lesson as the subject screen lists it. */
 export const SubjectLessonSchema = LessonListItemSchema.extend({
   /** Whether this child has ever finished it; a replay in progress does not take it back. */
   completed: z.boolean(),
   /** `null` when the lesson has no explainer card with a picture or diagram. */
   thumbnail: LessonThumbnailSchema.nullable(),
+  thumbnailEmoji: ThumbnailEmojiSchema,
 }).strict();
 
 /** One topic heading and the lessons under it. */
@@ -194,6 +201,7 @@ export const NextLessonSchema = z
     /** True only when every lesson is finished, and this one is offered again. */
     completed: z.boolean(),
     thumbnail: LessonThumbnailSchema.nullable(),
+    thumbnailEmoji: ThumbnailEmojiSchema,
   })
   .strict();
 

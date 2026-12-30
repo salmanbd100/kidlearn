@@ -1,10 +1,11 @@
 # Illustration guide
 
-For every new picture a child sees: lesson cards, activities, quiz questions, stories and subject cards. The owner's
-words for it: less colour, comfortable for the eye, clean, simple, intelligent and meaningful.
+For every new picture a child sees. Lesson cards, activities, quiz questions and subject cards follow the calm look, in the
+owner's words: less colour, comfortable for the eye, clean, simple, intelligent and meaningful. **Stories are different:**
+colourful and gently animated, see [Story pictures](#story-pictures).
 
-`document/design.md` §9 is the rule; this is how to follow it. Pictures already in lessons and stories stay as they are
-unless the owner asks.
+`document/design.md` §9 is the rule; this is how to follow it. Pictures already in lessons stay as they are unless
+the owner asks.
 
 ## Before drawing or choosing a picture
 
@@ -53,10 +54,47 @@ the pictures differ by what they show, not by how they are drawn.
 - Wrong options are real alternatives, each clearly drawn; no trick details.
 - The alt text describes the picture without giving the answer.
 
-**Stories.** One moment per page, the one the words tell. Pages may have a simple setting, but still a pale background,
-one accent for the main character and the same character drawn the same way on every page.
+**Stories.** Not the calm look above: full colour and gently moving. Follow [Story pictures](#story-pictures).
 
 **Subject cards.** Also follow [`subject-cards.md`](subject-cards.md).
+
+## Story pictures
+
+The owner's rule: colourful, animated pictures, because they help the child understand the story. **Never a video.** Every
+story page gets one, and the cover is a still in the same colours. Draw them with [`story-art/`](story-art/); its
+characters, places and movement are ready-made.
+
+**Colour**
+- A whole scene, edge to edge: sky, hills and grass, the sea, a beach, a room, night. Flat colours, no gradients.
+- Every character has its own bright colour and wears it on every page of every story. The kit holds them; do not change one.
+- The characters stand out from the place: different colour, dark outline (`#3D3A50`), larger than anything behind them.
+- Skin, hair and clothes are natural and Bangladeshi. Give each child a different colour of clothes, so a reader can tell them apart.
+
+**Movement**
+- Move what the words say: the swing swings, the butterfly flies, the one who speaks moves their mouth. Then a little life:
+  a blink, a breath, a cloud, a wave. The kit does the second part by itself.
+- Slow and small. One loop is about 3 seconds and ends where it began. No flashing, no shaking, no scene change.
+- What the child must count or compare keeps still: ten shells do not move.
+- The first frame must tell the page alone. A child with reduced motion, and the admin panel's small pictures, may show only that.
+
+**Meaning**
+- One moment per page, the one the words tell. The faces show the feeling in the words.
+- **The place gives nothing away.** No extra thing the story counts, looks for or hides: no shells on the beach of "Ten
+  shells", no sea grass before Tuki finds it. No extra animals or people who are not in the words.
+
+**How to make them**
+1. Write `content/drafts/pictures/story-art/<story>.py`: `from kit import *`, then one `page("page-1", place, …things)` for
+   each page and `page("cover", …, w=1600, h=1000)`. Copy the shape of one that is there.
+   - Places: `meadow`, `sea`, `beach`, `room` with `window`, `clouds`, `sun`, `tree`.
+   - Characters: `biped` (`moni`, `tutu`, `bholu`), `crab`, `turtle`, `dolphin`, `person`, `robot`. A `mood` sets the face:
+     `smile`, `laugh`, `talk`, `sad`, `worry`, `wow`, `flat`, `sleep`, `stubborn`. A hand that holds something needs `grip=True`.
+   - Movement for anything else: `turn` (rotate), `drift` (move), `lean` (sway), with a whole number of waves, `n`.
+2. Compose with stills, which take seconds, and look at `sheet.png`:
+   `node .claude/skills/create-content/story-art/render.mjs content/drafts/pictures/story-art/<story>.py content/drafts/pictures/story-art/<story> --still`
+3. Run it again without `--still`. Each page becomes `page-N.webp`. If it says a page is too heavy, move fewer things on it.
+4. In the story file: `"cover": "pictures/story-art/<story>/cover.png"`, `"picture": "pictures/story-art/<story>/page-1.webp"`.
+
+A new character goes in the kit as one function, so the next story can use it.
 
 ## When a picture has to be made
 
@@ -73,6 +111,8 @@ can hand to an illustrator or an image tool:
 > *Alt text:* English and Bangla.
 
 ## Check
+
+For a story, use the rules in [Story pictures](#story-pictures) in place of the colour count and the last line.
 
 - Cover the text: does the picture still say the idea?
 - Count the colours besides ink and white: one, or a reason for two.

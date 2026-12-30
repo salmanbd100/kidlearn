@@ -73,6 +73,8 @@ What the first lesson taught us:
   "A question about a thing shows that thing, large" and "A sum told as a story shows its groups".
 - **No card without its picture.** One bare "Carrom board" beside a door and an egg reached children. The rule is in
   `SKILL.md`: every card in a set has a picture, or none has.
+- **A card that shows things is a list, not a sentence.** "A: 🍎 Apple. B: ⚽ Ball." was once drawn at the size of a
+  letter; the app now makes each a big tile, but only in the forms in `SKILL.md`, "A lesson card that shows things".
 - Use the book's own spelling in Bangla: বড়ো, ভারি.
 
 ## 5. Load and play

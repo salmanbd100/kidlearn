@@ -11,6 +11,7 @@ const LESSON: NextLessonResponse = {
   subjectId: "subject_maths",
   completed: false,
   thumbnail: null,
+  thumbnailEmoji: null,
 };
 
 function renderCard(lesson: NextLessonResponse) {

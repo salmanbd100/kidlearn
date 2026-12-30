@@ -206,7 +206,8 @@ describe("lesson pictures on the subject screen", () => {
       lesson: { explainer },
     });
     const { topics } = await listSubjectLessonsForChild(child, subject.id);
-    return topics[0].lessons[0].thumbnail;
+    const { thumbnail, thumbnailEmoji } = topics[0].lessons[0];
+    return thumbnail ?? thumbnailEmoji;
   }
 
   function deck(card: Record<string, unknown>) {
@@ -230,6 +231,11 @@ describe("lesson pictures on the subject screen", () => {
     expect(
       await thumbnailOf(deck({ layout: "diagram", diagram: labelled })),
     ).toEqual({ kind: "image", image });
+  });
+
+  it("sends the emoji of a lesson whose cards list things", async () => {
+    const body = text("🐄 Cow: Moo. 🐱 Cat: Meow.");
+    expect(await thumbnailOf(deck({ body }))).toBe("🐄");
   });
 
   it("lists a lesson with no picture, no explainer or an unreadable one", async () => {

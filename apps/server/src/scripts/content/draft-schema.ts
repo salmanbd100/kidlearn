@@ -21,7 +21,12 @@ import {
 import { z } from "zod";
 import { LessonCreateSchema } from "../../modules/admin/admin-content.schema.js";
 import { CLASS_RULES } from "./class-rules.js";
-import { findPictureProblems } from "./picture-rules.js";
+import {
+  findCardPictureProblems,
+  findMarkProblems,
+  findPictureProblems,
+  findThumbnailProblems,
+} from "./picture-rules.js";
 
 const ReferenceSlugSchema = LessonCreateSchema.shape.slug;
 
@@ -138,9 +143,12 @@ export function checkDraft(value: unknown): DraftCheck {
   if (kind.data?.kind === "lesson") {
     const parsed = LessonDraftSchema.safeParse(value);
     if (!parsed.success) return { ok: false, problems: describe(parsed.error) };
-    const { activity, quiz } = parsed.data;
+    const { activity, explainer, quiz } = parsed.data;
     return toCheck(parsed.data, [
       ...findClassRuleProblems(parsed.data),
+      ...findMarkProblems(parsed.data),
+      ...findCardPictureProblems(explainer.cards),
+      ...findThumbnailProblems(explainer.cards),
       ...findPictureProblems(activity, "activity"),
       ...findQuizPictureProblems(quiz),
     ]);
@@ -148,10 +156,10 @@ export function checkDraft(value: unknown): DraftCheck {
   if (kind.data?.kind === "story") {
     const parsed = StoryDraftSchema.safeParse(value);
     if (!parsed.success) return { ok: false, problems: describe(parsed.error) };
-    return toCheck(
-      parsed.data,
-      findQuizPictureProblems(parsed.data.quiz ?? []),
-    );
+    return toCheck(parsed.data, [
+      ...findMarkProblems(parsed.data),
+      ...findQuizPictureProblems(parsed.data.quiz ?? []),
+    ]);
   }
   return { ok: false, problems: ['kind: must be "lesson" or "story"'] };
 }

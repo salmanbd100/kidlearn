@@ -94,6 +94,7 @@ const TOPICS: SubjectTopicLessonsResponse[] = [
         progress: null,
         completed: true,
         thumbnail: null,
+        thumbnailEmoji: null,
       },
     ],
   },

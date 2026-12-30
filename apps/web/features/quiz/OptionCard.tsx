@@ -12,7 +12,8 @@ const optionCardVariants = cva(
   {
     variants: {
       shape: {
-        text: "min-h-24 short:min-h-16 short:flex-row short:p-1",
+        // A phone's card is as wide as the screen, so the picture sits beside its word and both can be big.
+        text: "min-h-24 flex-row gap-4 landscape:flex-col landscape:gap-2 roomy:min-h-44 roomy:flex-col roomy:gap-3 roomy:p-5 short:min-h-16 short:flex-row short:p-1",
         picture: "aspect-square min-h-24",
       },
       state: {
@@ -31,6 +32,8 @@ const IMAGE_PX = 256;
 export interface OptionCardProps {
   optionId: string;
   shape: "text" | "picture";
+  /** Every answer beside this one is a letter or a number too, so all are drawn extra large. */
+  isShortSet?: boolean;
   state: "idle" | "correct" | "tried";
   label: string | undefined;
   image: ImageAssetRef | undefined;
@@ -44,6 +47,7 @@ export interface OptionCardProps {
 export function OptionCard({
   optionId,
   shape,
+  isShortSet = false,
   state,
   label,
   image,
@@ -75,7 +79,9 @@ export function OptionCard({
           height={IMAGE_PX}
           className={cn(
             "object-contain",
-            shape === "picture" ? "min-h-0 flex-1" : "size-16 short:size-12",
+            shape === "picture"
+              ? "min-h-0 flex-1"
+              : "size-16 roomy:size-24 short:size-12",
           )}
         />
       )}
@@ -87,8 +93,13 @@ export function OptionCard({
           label={label}
           size="option"
           className={cn(
-            "font-display leading-tight",
-            shape === "picture" ? "text-lg" : "text-2xl",
+            "min-w-0 font-display",
+            shape === "picture"
+              ? "text-lg roomy:text-2xl"
+              : isShortSet
+                ? "text-4xl roomy:text-6xl short:text-3xl"
+                : "text-3xl roomy:text-4xl short:text-2xl",
+            "leading-tight",
           )}
         />
       )}

@@ -15,6 +15,7 @@ import {
   type QuizQuestionDefinition,
   readActivityDefinition,
   readExplainer,
+  readLessonPicture,
   readQuizQuestion,
   readSubjectIcon,
   type SubjectIcon,
@@ -77,6 +78,7 @@ export type LessonListItem = {
 export type SubjectLesson = LessonListItem & {
   completed: boolean;
   thumbnail: LessonThumbnail | null;
+  thumbnailEmoji: string | null;
 };
 
 export type SubjectTopicLessons = TopicSummary & { lessons: SubjectLesson[] };
@@ -289,22 +291,19 @@ function toLessonListItem(
 }
 
 // An unreadable explainer is logged when the lesson itself is opened; the list only goes without the picture.
-export function toLessonThumbnail(
-  storedExplainer: Prisma.JsonValue,
-): LessonThumbnail | null {
-  if (storedExplainer === null) return null;
-  const parsed = readExplainer(storedExplainer);
-  if (!parsed.success) return null;
-
-  for (const { diagram, image } of parsed.data.cards) {
-    // Callouts and their label list are unreadable at tile size, so only the picture beneath them is sent.
-    if (diagram?.kind === "labelled-image") {
-      return { kind: "image", image: diagram.image };
-    }
-    if (diagram) return { kind: "diagram", diagram };
-    if (image) return { kind: "image", image };
-  }
-  return null;
+export function toLessonThumbnail(storedExplainer: Prisma.JsonValue): {
+  thumbnail: LessonThumbnail | null;
+  thumbnailEmoji: string | null;
+} {
+  const parsed =
+    storedExplainer === null ? undefined : readExplainer(storedExplainer);
+  const picture = parsed?.success
+    ? readLessonPicture(parsed.data.cards)
+    : undefined;
+  if (picture === undefined) return { thumbnail: null, thumbnailEmoji: null };
+  return picture.kind === "emoji"
+    ? { thumbnail: null, thumbnailEmoji: picture.emoji }
+    : { thumbnail: picture, thumbnailEmoji: null };
 }
 
 export async function listLessonsForChild(
@@ -386,7 +385,7 @@ export async function listSubjectLessonsForChild(
     group.lessons.push({
       ...toLessonListItem(lesson, child.preferredLanguage),
       completed: lesson.progress.length > 0,
-      thumbnail: toLessonThumbnail(lesson.explainer),
+      ...toLessonThumbnail(lesson.explainer),
     });
   }
 

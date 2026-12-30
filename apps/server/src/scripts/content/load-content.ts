@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import type { ContentStatus, GradeLevel, Prisma } from "@kidlearn/db";
 import {
   LOCALES,
@@ -24,6 +25,7 @@ import {
   uploadImages,
   uploadToCloudinary,
 } from "./local-images.js";
+import { addWaiting } from "./waiting-list.js";
 
 /** Everything wrong with a file, at once: fixing one problem per run would take as many runs as problems. */
 export class DraftProblems extends Error {
@@ -38,6 +40,8 @@ export interface LoadResult {
   id: string;
   slug: string;
   isCreated: boolean;
+  /** Children could see it until this load took it back to draft. */
+  wasPublished: boolean;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -46,12 +50,21 @@ export interface LoadOptions {
   upload?: UploadImage;
   /** Without it an existing draft is refused: it may hold edits made in the admin panel, or be somebody else's. */
   isReplacing?: boolean;
+  /** Takes published content back to draft in the same write, so a load that fails leaves it published. */
+  isUnpublishing?: boolean;
 }
+
+type ResolvedOptions = Required<Omit<LoadOptions, "upload">>;
 
 export async function loadContent(
   file: string,
-  { upload = uploadToCloudinary, isReplacing = false }: LoadOptions = {},
+  {
+    upload = uploadToCloudinary,
+    isReplacing = false,
+    isUnpublishing = false,
+  }: LoadOptions = {},
 ): Promise<LoadResult> {
+  const options = { isReplacing, isUnpublishing };
   const located = locateImages(readJson(file), dirname(file));
   const checked = checkDraft(located.value);
   const problems = [
@@ -63,8 +76,8 @@ export async function loadContent(
   const { draft } = checked;
   // The same read runs again inside the write. This one is so that a doomed load uploads nothing.
   await (draft.kind === "lesson"
-    ? resolveLesson(draft, prisma, isReplacing)
-    : resolveStory(draft, prisma, isReplacing));
+    ? resolveLesson(draft, prisma, options)
+    : resolveStory(draft, prisma, options));
   await assertPicturesKnown(draft, new Set(located.images.keys()));
 
   const ready = replaceStrings(
@@ -73,8 +86,8 @@ export async function loadContent(
   );
   return prisma.$transaction((tx) =>
     ready.kind === "lesson"
-      ? saveLesson(ready, tx, isReplacing)
-      : saveStory(ready, tx, isReplacing),
+      ? saveLesson(ready, tx, options)
+      : saveStory(ready, tx, options),
   );
 }
 
@@ -119,12 +132,13 @@ async function assertPicturesKnown(
 
 function findStatusProblems(
   rows: readonly { label: string; status: ContentStatus | undefined }[],
+  isUnpublishing: boolean,
 ): string[] {
   return rows.flatMap(({ label, status }) =>
-    status === undefined || status === "draft"
+    status === undefined || status === "draft" || isUnpublishing
       ? []
       : [
-          `${label} is ${status}, not a draft — move it back to draft in the admin panel, then load again`,
+          `${label} is ${status}, not a draft — add --to-draft to take it back to draft and load this file`,
         ],
   );
 }
@@ -157,7 +171,7 @@ function findGradeProblems(
 async function resolveLesson(
   draft: LessonDraft,
   tx: Pick<Tx, "topic" | "lesson">,
-  isReplacing: boolean,
+  options: ResolvedOptions,
 ) {
   const topic = await tx.topic.findFirst({
     where: { slug: draft.topic, subject: { slug: draft.subject } },
@@ -173,11 +187,16 @@ async function resolveLesson(
     where: { topicId_slug: { topicId: topic.id, slug: draft.slug } },
     include: {
       activity: {
-        select: { status: true, _count: { select: { lessons: true } } },
+        select: {
+          status: true,
+          definition: true,
+          _count: { select: { lessons: true } },
+        },
       },
       quiz: {
         select: {
           status: true,
+          title: true,
           questions: {
             orderBy: { sortOrder: "asc" },
             select: {
@@ -192,6 +211,18 @@ async function resolveLesson(
   });
   // An activity other lessons share is left alone, so its status does not matter here.
   const isActivityOwn = existing?.activity?._count.lessons === 1;
+  // Published and the same as the file: nothing to write, so there is no reason to take it from children first.
+  const isActivityKept =
+    isActivityOwn &&
+    existing?.activity?.status === "published" &&
+    isDeepStrictEqual(existing.activity.definition, draft.activity);
+  const isQuizKept =
+    existing?.quiz?.status === "published" &&
+    existing.quiz.title === draft.title &&
+    isDeepStrictEqual(
+      existing.quiz.questions.map(({ definition }) => definition),
+      draft.quiz,
+    );
 
   const problems = [
     ...findGradeProblems(
@@ -204,52 +235,74 @@ async function resolveLesson(
       draft.gradeLevels,
       topic.subject.gradeLevels,
     ),
-    ...findStatusProblems([
-      { label: "the lesson", status: existing?.status },
-      {
-        label: "its activity",
-        status: isActivityOwn ? existing?.activity?.status : undefined,
-      },
-      { label: "its quiz", status: existing?.quiz?.status },
-    ]),
-    ...findReplaceProblems(draft.slug, existing?.status, isReplacing),
+    ...findStatusProblems(
+      [
+        { label: "the lesson", status: existing?.status },
+        {
+          label: "its activity",
+          status:
+            isActivityOwn && !isActivityKept
+              ? existing?.activity?.status
+              : undefined,
+        },
+        {
+          label: "its quiz",
+          status: isQuizKept ? undefined : existing?.quiz?.status,
+        },
+      ],
+      options.isUnpublishing,
+    ),
+    ...findReplaceProblems(draft.slug, existing?.status, options.isReplacing),
   ];
   if (problems.length > 0) throw new DraftProblems(problems);
 
-  return { topic, existing, isActivityOwn };
+  return { topic, existing, isActivityOwn, isActivityKept, isQuizKept };
 }
 
 async function saveLesson(
   draft: LessonDraft,
   tx: Tx,
-  isReplacing: boolean,
+  options: ResolvedOptions,
 ): Promise<LoadResult> {
-  const { topic, existing, isActivityOwn } = await resolveLesson(
-    draft,
-    tx,
-    isReplacing,
-  );
+  const { topic, existing, isActivityOwn, isActivityKept, isQuizKept } =
+    await resolveLesson(draft, tx, options);
 
   const activityData = {
     type: draft.activity.type,
     definition: draft.activity,
     schemaVersion: draft.activity.schemaVersion,
+    status: "draft" as const,
   };
-  const activity =
-    isActivityOwn && existing?.activityId
-      ? await tx.activity.update({
-          where: { id: existing.activityId },
-          data: activityData,
-        })
-      : await tx.activity.create({ data: activityData });
+  const saveActivity = async () => {
+    const { id } =
+      isActivityOwn && existing?.activityId
+        ? await tx.activity.update({
+            where: { id: existing.activityId },
+            data: activityData,
+          })
+        : await tx.activity.create({ data: activityData });
+    return id;
+  };
+  const activityId = isActivityKept
+    ? existing?.activityId
+    : await saveActivity();
 
-  const quiz = existing?.quizId
-    ? await tx.quiz.update({
-        where: { id: existing.quizId },
-        data: { title: draft.title },
-      })
-    : await tx.quiz.create({ data: { title: draft.title } });
-  await saveQuestions(quiz.id, draft.quiz, existing?.quiz?.questions ?? [], tx);
+  const saveQuiz = async () => {
+    const quiz = existing?.quizId
+      ? await tx.quiz.update({
+          where: { id: existing.quizId },
+          data: { title: draft.title, status: "draft" },
+        })
+      : await tx.quiz.create({ data: { title: draft.title } });
+    await saveQuestions(
+      quiz.id,
+      draft.quiz,
+      existing?.quiz?.questions ?? [],
+      tx,
+    );
+    return quiz.id;
+  };
+  const quizId = isQuizKept ? existing?.quizId : await saveQuiz();
 
   const data = {
     title: draft.title,
@@ -257,8 +310,9 @@ async function saveLesson(
     conceptsIntroduced: draft.conceptsIntroduced ?? [],
     explainer: draft.explainer,
     explainerSchemaVersion: draft.explainer.schemaVersion,
-    activityId: activity.id,
-    quizId: quiz.id,
+    activityId,
+    quizId,
+    status: "draft" as const,
     // Null reads as "a script" in the admin panel: nobody edited this by hand.
     updatedBy: null,
   };
@@ -287,6 +341,7 @@ async function saveLesson(
     id: lesson.id,
     slug: lesson.slug,
     isCreated: existing === null,
+    wasPublished: existing?.status === "published",
   };
 }
 
@@ -373,12 +428,15 @@ function questionKey(definition: unknown): string | null {
 async function resolveStory(
   draft: StoryDraft,
   tx: Pick<Tx, "story">,
-  isReplacing: boolean,
+  options: ResolvedOptions,
 ) {
   const existing = await tx.story.findUnique({ where: { slug: draft.slug } });
   const problems = [
-    ...findStatusProblems([{ label: "the story", status: existing?.status }]),
-    ...findReplaceProblems(draft.slug, existing?.status, isReplacing),
+    ...findStatusProblems(
+      [{ label: "the story", status: existing?.status }],
+      options.isUnpublishing,
+    ),
+    ...findReplaceProblems(draft.slug, existing?.status, options.isReplacing),
   ];
   if (problems.length > 0) throw new DraftProblems(problems);
   return existing;
@@ -387,9 +445,9 @@ async function resolveStory(
 async function saveStory(
   draft: StoryDraft,
   tx: Tx,
-  isReplacing: boolean,
+  options: ResolvedOptions,
 ): Promise<LoadResult> {
-  const existing = await resolveStory(draft, tx, isReplacing);
+  const existing = await resolveStory(draft, tx, options);
   const urls = [draft.cover, ...draft.pages.map((page) => page.picture)].filter(
     (url): url is string => url !== undefined,
   );
@@ -406,6 +464,7 @@ async function saveStory(
     gradeLevels: draft.gradeLevels,
     coverAssetId: assetIdOf(draft.cover),
     quiz: draft.quiz ?? [],
+    status: "draft" as const,
   };
   const story = existing
     ? await tx.story.update({ where: { id: existing.id }, data })
@@ -446,6 +505,7 @@ async function saveStory(
     id: story.id,
     slug: story.slug,
     isCreated: existing === null,
+    wasPublished: existing?.status === "published",
   };
 }
 
@@ -462,11 +522,14 @@ const isDirectRun =
 if (isDirectRun) {
   const args = process.argv.slice(2).filter((argument) => argument !== "--");
   const isReplacing = args.includes("--replace");
-  const files = args.filter((argument) => argument !== "--replace");
+  const isUnpublishing = args.includes("--to-draft");
+  const files = args.filter(
+    (argument) => argument !== "--replace" && argument !== "--to-draft",
+  );
   try {
     if (files.length === 0) {
       throw new Error(
-        "Usage: pnpm content:load [--replace] <file.json> [more files]",
+        "Usage: pnpm content:load [--replace] [--to-draft] <file.json> [more files]",
       );
     }
     assertLocalDatabase(env.DATABASE_URL);
@@ -474,10 +537,11 @@ if (isDirectRun) {
       // pnpm runs this from apps/server; `INIT_CWD` is where the command was typed.
       const result = await loadContent(
         resolve(process.env.INIT_CWD ?? process.cwd(), file),
-        { isReplacing },
+        { isReplacing, isUnpublishing },
       );
+      if (result.wasPublished) addWaiting(result);
       console.log(
-        `${result.isCreated ? "Created" : "Updated"} ${result.kind} "${result.slug}" as a draft. ${describeNextStep(result)}`,
+        `${result.isCreated ? "Created" : "Updated"} ${result.kind} "${result.slug}" as a draft. ${describeNextStep(result)}${result.wasPublished ? " It was published before: once you have checked it, run pnpm content:publish." : ""}`,
       );
     }
   } catch (error) {

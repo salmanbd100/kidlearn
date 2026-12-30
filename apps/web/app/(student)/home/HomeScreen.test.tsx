@@ -62,6 +62,7 @@ const HOME: StudentHomeResponse = {
     subjectId: "mathematics",
     completed: false,
     thumbnail: null,
+    thumbnailEmoji: null,
   },
   hasStories: true,
 };

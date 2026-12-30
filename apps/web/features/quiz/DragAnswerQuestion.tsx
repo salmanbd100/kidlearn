@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { useActivitySensors } from "@/shared/hooks/use-activity-sensors";
 import { useTapToPlace } from "@/shared/hooks/use-tap-to-place";
+import { labelSizeOf } from "./label-size";
 import type { QuestionProps } from "./types";
 import {
   BLANK_DROPPABLE_ID,
@@ -31,7 +32,7 @@ import {
 const optionCardVariants = cva(
   // `touch-action: manipulation`, not `none`: the touch sensor activates on a 100ms hold, so scroll
   // gestures stay with the browser.
-  "flex min-h-24 min-w-24 cursor-grab short:min-h-16 flex-col items-center justify-center gap-1 rounded-lg border-4 bg-card p-3 text-card-foreground transition-opacity touch-manipulation focus-ring",
+  "flex min-h-24 min-w-24 cursor-grab roomy:min-h-44 roomy:min-w-44 short:min-h-16 flex-col items-center justify-center gap-1 rounded-lg border-4 bg-card p-3 text-card-foreground transition-opacity touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -82,6 +83,9 @@ export function DragAnswerQuestion({
   const { selectedId, toggle, placeOn, dragHandlers } = useTapToPlace(place);
 
   const { before, after } = splitAtBlank(definition.sentence[locale]);
+  const isShortSet =
+    labelSizeOf(definition.options.map(({ text }) => text?.[locale])) ===
+    "short";
   const lockedOption = definition.options.find(
     (option) => option.id === lockedId,
   );
@@ -151,7 +155,7 @@ export function DragAnswerQuestion({
           The sentence is the question itself with a drop target in it, so one paragraph; `text-3xl`
           for children starting to read.
         */}
-        <p className="max-w-2xl text-center font-display text-3xl leading-relaxed text-foreground">
+        <p className="max-w-2xl text-center font-display text-3xl leading-relaxed text-foreground roomy:text-5xl">
           {before}
           <BlankSlot
             option={lockedOption}
@@ -173,6 +177,7 @@ export function DragAnswerQuestion({
               <DraggableOption
                 option={option}
                 locale={locale}
+                isShortSet={isShortSet}
                 isDimmed={dimmedIds.has(option.id)}
                 isPlaced={option.id === lockedId}
                 isSelected={option.id === selectedId}
@@ -224,7 +229,7 @@ function BlankSlot({
         // fragments.
         <span className="sr-only">{emptyLabel}</span>
       ) : (
-        <span className="font-display text-3xl leading-none">
+        <span className="font-display text-3xl leading-none roomy:text-5xl">
           {option.text?.[locale]}
         </span>
       )}
@@ -235,6 +240,7 @@ function BlankSlot({
 function DraggableOption({
   option,
   locale,
+  isShortSet,
   isDimmed,
   isPlaced,
   isSelected,
@@ -245,6 +251,7 @@ function DraggableOption({
 }: {
   option: QuizOption;
   locale: Locale;
+  isShortSet: boolean;
   isDimmed: boolean;
   isPlaced: boolean;
   isSelected: boolean;
@@ -309,7 +316,13 @@ function DraggableOption({
         <CardLabel
           label={label}
           size="option"
-          className="font-display text-2xl leading-tight"
+          className={cn(
+            "font-display",
+            isShortSet
+              ? "text-4xl roomy:text-6xl short:text-3xl"
+              : "text-2xl roomy:text-4xl",
+            "leading-tight",
+          )}
         />
       )}
       {isDimmed ? <span className="sr-only">{triedLabel}</span> : null}
@@ -348,7 +361,7 @@ function OptionArt({
       title={hasLabel ? image.alt?.[locale] : undefined}
       width={IMAGE_PX}
       height={IMAGE_PX}
-      className="size-12 w-auto object-contain"
+      className="size-12 w-auto object-contain roomy:size-24"
     />
   );
 }

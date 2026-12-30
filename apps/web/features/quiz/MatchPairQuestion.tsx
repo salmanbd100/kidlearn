@@ -19,13 +19,14 @@ import { pairCardClass } from "@/shared/components/kid/pair-colours";
 import { StatusMark } from "@/shared/components/kid/StatusMark";
 import { type PairSide, usePairing } from "@/shared/hooks/use-pairing";
 import { isWiggling, useWiggle } from "@/shared/hooks/use-wiggle";
+import { type LabelSize, labelSizeOf } from "./label-size";
 import type { QuestionProps, QuizAnswerValue } from "./types";
 
 const matchCardVariants = cva(
   // 96px square, as in the match activity: half again the 64px of a child's primary action, as two are tapped in
   // sequence.
   // Wider than tall on a phone: a long word ("Independence") must fit inside.
-  "relative flex h-24 w-[min(8rem,34vw)] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 short:w-24 roomy:size-36 text-card-foreground transition-transform touch-manipulation focus-ring",
+  "relative flex h-24 w-[min(8rem,34vw)] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-4 p-1 short:w-24 roomy:size-36 roomy:landscape:size-44 text-card-foreground transition-transform touch-manipulation focus-ring",
   {
     variants: {
       state: {
@@ -39,6 +40,21 @@ const matchCardVariants = cva(
 );
 
 const IMAGE_PX = 96;
+
+const LABEL_TEXT: Record<LabelSize, string> = {
+  short: "text-4xl roomy:text-6xl short:text-3xl",
+  word: "text-2xl roomy:text-3xl roomy:landscape:text-4xl short:text-lg",
+  long: "text-lg roomy:text-xl roomy:landscape:text-2xl",
+};
+
+function columnLabelSize(
+  options: readonly QuizOption[],
+  locale: Locale,
+): LabelSize {
+  return options.some(({ image }) => image !== undefined)
+    ? "long"
+    : labelSizeOf(options.map(({ text }) => text?.[locale]));
+}
 
 export function MatchPairQuestion({
   definition,
@@ -190,6 +206,7 @@ export function MatchPairQuestion({
                 <MatchCard
                   option={option}
                   locale={locale}
+                  labelSize={columnLabelSize(column.options, locale)}
                   isSelected={selected?.id === option.id}
                   isMatched={isLocked(option.id)}
                   pairIndex={pairIndexOf(option.id)}
@@ -213,6 +230,7 @@ export function MatchPairQuestion({
 function MatchCard({
   option,
   locale,
+  labelSize,
   isSelected,
   isMatched,
   pairIndex,
@@ -224,6 +242,7 @@ function MatchCard({
 }: {
   option: QuizOption;
   locale: Locale;
+  labelSize: LabelSize;
   isSelected: boolean;
   isMatched: boolean;
   pairIndex: number | undefined;
@@ -269,8 +288,12 @@ function MatchCard({
         {label === undefined ? null : (
           <CardLabel
             label={label}
-            size="tile"
-            className="font-display text-lg leading-tight roomy:text-xl"
+            size="match"
+            className={cn(
+              "font-display",
+              LABEL_TEXT[labelSize],
+              "leading-tight",
+            )}
           />
         )}
       </span>
@@ -314,7 +337,7 @@ function CardArt({
       title={hasLabel ? image.alt?.[locale] : undefined}
       width={IMAGE_PX}
       height={IMAGE_PX}
-      className="size-8 w-auto object-contain roomy:size-14"
+      className="size-8 w-auto object-contain roomy:size-14 roomy:landscape:size-20"
     />
   );
 }

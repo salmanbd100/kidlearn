@@ -523,7 +523,8 @@ export async function transitionContent(
   resource: ContentResource,
   id: string,
   to: ContentStatus,
-  adminId: string,
+  /** Null for a script: nobody did it in the panel. */
+  adminId: string | null,
 ): Promise<AdminContentDto> {
   await withSerializationRetry(() =>
     prisma.$transaction(
@@ -596,7 +597,7 @@ async function writeStatus(
   resource: ContentResource,
   id: string,
   status: ContentStatus,
-  adminId: string,
+  adminId: string | null,
 ): Promise<void> {
   const args = { where: { id }, data: { status, updatedBy: adminId } };
   if (resource === "subjects") await tx.subject.update(args);
