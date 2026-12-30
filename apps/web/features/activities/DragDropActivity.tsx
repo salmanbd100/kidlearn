@@ -149,9 +149,9 @@ export function DragDropActivity({
     >
       <div
         data-testid="activity-drag-drop"
-        // Portrait stacks targets above the tray; landscape goes side by side to save vertical
-        // space (design.md §6).
-        className="flex flex-1 flex-col items-center justify-center gap-6 landscape:flex-row landscape:items-center"
+        // Targets right above the tray, so a drag is short; side by side only on a sideways phone, which
+        // has no height to stack them (design.md §6).
+        className="flex flex-1 flex-col items-center gap-6 roomy:gap-8 short:flex-initial short:flex-row"
       >
         <span role="status" className="sr-only">
           {selectedLabel === undefined
@@ -162,7 +162,7 @@ export function DragDropActivity({
         {/* Labelled lists so screen readers announce how many of each remain. */}
         <ul
           aria-label={t("activity.targets")}
-          className="flex flex-wrap items-center justify-center gap-4 landscape:flex-1"
+          className="flex flex-wrap items-center justify-center gap-4"
         >
           {definition.targets.map((target) => (
             <li key={target.id} className="flex">
@@ -178,11 +178,14 @@ export function DragDropActivity({
         </ul>
 
         {/*
-          Two cards wide in landscape: six items in one column is taller than a sideways phone.
+          Two or three cards wide on a sideways phone: one column is taller than the screen.
         */}
         <ul
           aria-label={t("activity.tray")}
-          className="flex flex-wrap items-center justify-center gap-4 landscape:max-w-56 roomy:max-w-80"
+          className={cn(
+            "flex flex-wrap items-center justify-center gap-4 short:shrink-0",
+            trayItems.length > 4 ? "short:max-w-80" : "short:max-w-56",
+          )}
         >
           {trayItems.map((item) => (
             <li key={item.id} className="flex">

@@ -8,7 +8,8 @@
     "backToKidMode": "Back to kid mode",
     "settings": "Settings",
     "signOut": "Sign out",
-    "signOutFailed": "We could not sign you out. Please try again."
+    "signOutFailed": "We could not sign you out. Please try again.",
+    "languageFailed": "We could not change your children's language. Please try again."
   },
   "login": {
     "title": "Parent sign-in",

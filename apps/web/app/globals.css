@@ -87,11 +87,17 @@
   }
 }
 
-/* Bangla typography: Fredoka, Nunito and Inter have no Bengali glyphs. Not a bare `:lang(bn)`, which
+/* Display type is bold unless a component says otherwise (design.md §3.2). In `components`, so any `font-*` weight wins. */
+@layer components {
+  .font-display {
+    font-weight: 700;
+  }
+}
+
+/* Bangla typography: Nunito and Inter have no Bengali glyphs; the display family, Baloo Da 2, has its own. Not a bare `:lang(bn)`, which
    would match every descendant and outrank the `.dyslexia-font` block below. */
 :root:lang(bn),
 [lang="bn"] {
-  --family-display: var(--font-noto-bengali), var(--font-fredoka);
   --family-body: var(--font-noto-bengali), var(--font-nunito);
   --family-ui: var(--font-noto-bengali), var(--font-inter);
 }
@@ -147,9 +153,7 @@
 /* Noto Bengali stays in the chain: OpenDyslexic has no Bengali glyphs. `:root.dyslexia-font` ties
    `:root:lang(bn)` on specificity and is declared after it, so the setting wins. */
 :root.dyslexia-font {
-  --family-display:
-    "OpenDyslexic", "Comic Sans MS", var(--font-noto-bengali),
-    var(--font-fredoka);
+  --family-display: "OpenDyslexic", "Comic Sans MS", var(--font-baloo-da);
   --family-body:
     "OpenDyslexic", "Comic Sans MS", var(--font-noto-bengali),
     var(--font-nunito);

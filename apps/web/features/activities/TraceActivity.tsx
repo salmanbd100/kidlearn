@@ -105,7 +105,8 @@ export function TraceActivity({
       data-testid="activity-trace"
       data-stroke-index={strokeIndex}
       data-stroke-count={strokes.length}
-      className="flex min-h-0 flex-1 items-center justify-center"
+      // The start dot overflows the drawing, so it needs room below the instruction.
+      className="flex min-h-0 flex-1 items-center justify-center pt-14 short:pt-0"
     >
       {/*
         `role="status"` rather than `aria-live` on the board, so only the change is spoken

@@ -7,8 +7,10 @@ import { type Locale, writeLocaleCookie } from "@/shared/lib/locale";
 
 export function LanguageSwitch({
   size = "kid",
+  onSwitch,
 }: {
   size?: ButtonProps["size"];
+  onSwitch?: (locale: Locale) => void;
 }) {
   const { t, i18n } = useTranslation();
 
@@ -26,6 +28,7 @@ export function LanguageSwitch({
       onClick={() => {
         void i18n.changeLanguage(next);
         writeLocaleCookie(next);
+        onSwitch?.(next);
       }}
     >
       {nextLabel}

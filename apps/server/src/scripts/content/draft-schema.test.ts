@@ -41,6 +41,83 @@ describe("checkDraft", () => {
     ]);
   });
 
+  describe("pictures", () => {
+    const lesson = exampleLesson();
+    const text = (en: string, bn = en) => ({ en, bn });
+    const options = [
+      { id: "a", text: text("🚪 Door", "🚪 দরজা") },
+      { id: "b", text: text("🥚 Egg", "🥚 ডিম") },
+      { id: "c", text: text("Carrom board", "ক্যারম বোর্ড") },
+    ];
+    const withQuestion = (change: object) => ({
+      ...lesson,
+      quiz: [
+        {
+          schemaVersion: 1,
+          type: "mcq",
+          difficulty: "easy",
+          prompt: text("Which one is a square?"),
+          options,
+          correctOptionId: "c",
+          hints: [text("Count the sides.")],
+          ...change,
+        },
+        ...lesson.quiz.slice(1),
+      ],
+    });
+
+    it("refuses one card with no picture among cards that have one", () => {
+      expect(problemsOf(withQuestion({}))).toEqual([
+        expect.stringContaining(
+          'quiz.0.options: no picture on "Carrom board" (en)',
+        ),
+        expect.stringContaining("(bn)"),
+      ]);
+    });
+
+    it("takes a drawn picture beside emoji, and a set of words alone", () => {
+      const [door, egg, carrom] = options;
+      const image = {
+        kind: "image",
+        url: "https://example.com/carrom.png",
+        alt: text("A square board"),
+      };
+      expect(
+        problemsOf(
+          withQuestion({ options: [door, egg, { ...carrom, image }] }),
+        ),
+      ).toEqual([]);
+      expect(
+        problemsOf(
+          withQuestion({
+            options: ["Oval", "Star", "Square"].map((name, index) => ({
+              id: "abc".charAt(index),
+              text: text(name),
+            })),
+          }),
+        ),
+      ).toEqual([]);
+    });
+
+    it("refuses a sum drawn differently in the two languages", () => {
+      const words = ["4", "3", "5"].map((name, index) => ({
+        id: "abc".charAt(index),
+        text: text(name),
+      }));
+      expect(
+        problemsOf(
+          withQuestion({
+            options: words,
+            prompt: text(
+              "How many now: 🐦🐦 + 🐦🐦🐦?",
+              "এখন কয়টি: 🐦🐦 + 🐦🐦?",
+            ),
+          }),
+        ),
+      ).toEqual(["quiz.0.prompt: the emoji differ between English and Bangla"]);
+    });
+  });
+
   it("holds card length to the class, not to the stored limit", () => {
     const lesson = exampleLesson();
     const [first, ...rest] = lesson.explainer.cards;

@@ -21,6 +21,7 @@ import {
 import { z } from "zod";
 import { LessonCreateSchema } from "../../modules/admin/admin-content.schema.js";
 import { CLASS_RULES } from "./class-rules.js";
+import { findPictureProblems } from "./picture-rules.js";
 
 const ReferenceSlugSchema = LessonCreateSchema.shape.slug;
 
@@ -137,18 +138,34 @@ export function checkDraft(value: unknown): DraftCheck {
   if (kind.data?.kind === "lesson") {
     const parsed = LessonDraftSchema.safeParse(value);
     if (!parsed.success) return { ok: false, problems: describe(parsed.error) };
-    const problems = findClassRuleProblems(parsed.data);
-    return problems.length > 0
-      ? { ok: false, problems }
-      : { ok: true, draft: parsed.data };
+    const { activity, quiz } = parsed.data;
+    return toCheck(parsed.data, [
+      ...findClassRuleProblems(parsed.data),
+      ...findPictureProblems(activity, "activity"),
+      ...findQuizPictureProblems(quiz),
+    ]);
   }
   if (kind.data?.kind === "story") {
     const parsed = StoryDraftSchema.safeParse(value);
-    return parsed.success
-      ? { ok: true, draft: parsed.data }
-      : { ok: false, problems: describe(parsed.error) };
+    if (!parsed.success) return { ok: false, problems: describe(parsed.error) };
+    return toCheck(
+      parsed.data,
+      findQuizPictureProblems(parsed.data.quiz ?? []),
+    );
   }
   return { ok: false, problems: ['kind: must be "lesson" or "story"'] };
+}
+
+function toCheck(draft: ContentDraft, problems: string[]): DraftCheck {
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, draft };
+}
+
+function findQuizPictureProblems(
+  quiz: readonly QuizQuestionDefinition[],
+): string[] {
+  return quiz.flatMap((question, index) =>
+    findPictureProblems(question, `quiz.${index}`),
+  );
 }
 
 function describe(error: z.ZodError): string[] {

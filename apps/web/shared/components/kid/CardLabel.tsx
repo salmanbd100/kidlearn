@@ -2,7 +2,8 @@ import { cn } from "@kidlearn/ui";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const PICTOGRAPH = String.raw`\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*`;
-const EMOJI = String.raw`(?:\p{Regional_Indicator}{2}|${PICTOGRAPH}(?:\u200D${PICTOGRAPH})*)`;
+/** One whole emoji: a flag, or a pictograph with its skin tone and joined parts. Use with the `u` flag. */
+export const EMOJI = String.raw`(?:\p{Regional_Indicator}{2}|${PICTOGRAPH}(?:\u200D${PICTOGRAPH})*)`;
 
 /** One leading emoji, then the words. A row of them ("🍎🍎🍎") is a count to read, so it stays text. */
 const LEADING_EMOJI = new RegExp(`^(${EMOJI})(?!\\s*${EMOJI})\\s*(.*)$`, "su");
@@ -18,7 +19,7 @@ export function splitLeadingEmoji(label: string): {
 }
 
 // Laid out by the emoji font's own metrics: on a text font's baseline an emoji this big sits high in its card.
-const EMOJI_BASE =
+export const EMOJI_BASE =
   "leading-none font-[family-name:'Apple_Color_Emoji','Segoe_UI_Emoji','Noto_Color_Emoji',sans-serif]";
 
 const emojiVariants = cva(EMOJI_BASE, {

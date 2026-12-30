@@ -40,12 +40,13 @@ It should still be friendly. Calm does not mean sad or grown-up: round corners, 
 **Lesson cards.** The picture shows what that card's text says and nothing from a later card. Pictures in one lesson
 share one accent and one drawing style, so the child sees a sequence.
 
-**Activities.** Every item the same size, line and background. The card is about 100px, but in a drag activity the picture
+**Activities.** Every item has a picture, or none has. Every item the same size, line and background. The card is about 100px, but in a drag activity the picture
 on it is only 40px on a phone: one object, filling the frame, on white. In a match or a sort,
 the pictures differ by what they show, not by how they are drawn.
 
 **Quizzes.**
 - The picture is needed to answer, or it is not there.
+- What the question is about is seen large, never as a small emoji inside a sentence (`SKILL.md`, "Pictures").
 - All options of one question look alike: same size, background, accent and amount of detail. The right answer must not
   be the brightest, largest or most detailed one.
 - Never tell answers apart by colour alone, unless the question is about colour.

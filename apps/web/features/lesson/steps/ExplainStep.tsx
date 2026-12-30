@@ -18,15 +18,20 @@ import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { ExplainerCard } from "../explainer/ExplainerCard";
 import type { LessonStepProps } from "./lesson-step-props";
 
-// Ringed like the step strip's dots, so position reads as filled versus hollow, not by colour (design.md §2.3).
-const dotVariants = cva("block size-4 rounded-pill border-2", {
+// Bars, not dots: the lesson's own steps are dots at the top, and two rows of the same dots read as one thing.
+// Ringed like them, so position reads as filled versus hollow, not by colour (design.md §2.3).
+const barVariants = cva("block h-3 rounded-pill border-2", {
   variants: {
     state: {
-      seen: "border-foreground bg-primary",
-      current: "scale-125 border-foreground bg-accent",
-      ahead: "border-muted-foreground bg-background",
+      seen: "w-6 border-foreground bg-primary",
+      current: "w-10 border-foreground bg-accent",
+      ahead: "w-6 border-muted-foreground bg-background",
     },
   },
+});
+
+const sideSlotVariants = cva("flex w-16 shrink-0 justify-center", {
+  variants: { isEmpty: { true: "max-sm:hidden", false: "" } },
 });
 
 /** How far a finger travels sideways before it counts as a swipe rather than a wobbly tap. */
@@ -115,10 +120,10 @@ function CardPager({
   return (
     <section
       data-step="explain"
-      className="flex flex-1 flex-col items-center justify-between gap-4 py-2 short:gap-2 short:py-0"
+      className="flex flex-1 flex-col items-center gap-4 short:gap-2"
     >
       <div
-        className="flex w-full max-w-3xl flex-1 touch-pan-y items-center"
+        className="flex w-full max-w-3xl flex-1 touch-pan-y"
         onPointerDown={(event) => {
           swipeStart.current = event.clientX;
         }}
@@ -130,7 +135,8 @@ function CardPager({
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={card.id}
-            className="w-full"
+            // The card fills the step, so every card is one size and the buttons never move.
+            className="flex w-full"
             initial={{ opacity: 0, x: offset }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -offset }}
@@ -149,14 +155,14 @@ function CardPager({
       <p role="status" className="sr-only">
         {t("explain.cardOf", { current: index + 1, total: cards.length })}
       </p>
-      <ol aria-hidden="true" className="flex items-center gap-3">
+      <ol aria-hidden="true" className="flex items-center gap-2">
         {cards.map((one, dot) => (
           <li
             key={one.id}
             data-dot-card={one.id}
             data-current={dot === index || undefined}
             className={cn(
-              dotVariants({
+              barVariants({
                 state:
                   dot === index ? "current" : dot < index ? "seen" : "ahead",
               }),
@@ -165,35 +171,49 @@ function CardPager({
         ))}
       </ol>
 
-      <div className="flex w-full max-w-3xl items-center justify-center gap-4">
-        {index === 0 ? (
-          <span className="size-12" aria-hidden="true" />
-        ) : (
-          <IconControl
-            tone="quiet"
-            label={t("explain.back")}
-            hasOwnSound
-            onPress={() => goTo(index - 1)}
-          >
-            <ArrowLeft aria-hidden="true" className="size-8" />
-          </IconControl>
-        )}
-        <ReadAloudButton
-          key={card.id}
-          url={narrationUrl}
-          label={t("readAloud.play")}
-          isAutoPlay={isReadAloud}
-        />
+      {/* Back, on, speaker. An empty side slot keeps Next centred, except on a phone, where Next needs the width. */}
+      <div className="flex w-full max-w-xl items-center justify-center gap-3 sm:gap-5">
+        <div className={cn(sideSlotVariants({ isEmpty: index === 0 }))}>
+          {index === 0 ? null : (
+            <IconControl
+              tone="raised"
+              size="primary"
+              label={t("explain.back")}
+              hasOwnSound
+              onPress={() => goTo(index - 1)}
+            >
+              <ArrowLeft aria-hidden="true" className="size-8" />
+            </IconControl>
+          )}
+        </div>
         <BigButton
           size="lg"
           isPulsing={isLast}
           // The last card's button turns no page, so it keeps the tap sound.
           hasOwnSound={!isLast}
-          icon={<ArrowRight aria-hidden="true" />}
+          iconAfter={
+            // "Let's play!" between Back and the speaker fills a phone's button by itself.
+            <ArrowRight
+              aria-hidden="true"
+              className={cn(isLast && "max-sm:hidden")}
+            />
+          }
           onPress={handleNext}
         >
           {isLast ? t("explain.done") : t("explain.next")}
         </BigButton>
+        <div
+          className={cn(
+            sideSlotVariants({ isEmpty: narrationUrl === undefined }),
+          )}
+        >
+          <ReadAloudButton
+            key={card.id}
+            url={narrationUrl}
+            label={t("readAloud.play")}
+            isAutoPlay={isReadAloud}
+          />
+        </div>
       </div>
     </section>
   );

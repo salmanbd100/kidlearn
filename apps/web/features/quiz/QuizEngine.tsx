@@ -11,6 +11,7 @@ import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { useFocusWhenDropped } from "@/shared/hooks/use-focus-when-dropped";
 import { HintList } from "./HintList";
 import { ProgressFruit } from "./ProgressFruit";
+import { QuestionPrompt } from "./QuestionPrompt";
 import { isPlayableQuestion, renderQuestion } from "./registry";
 import type {
   PlayableQuestion,
@@ -85,7 +86,7 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
   const feedback = useQuestionFeedback(locale);
   const session = useQuizSession(playable.length, onFinish);
   const current = playable[session.currentIndex];
-  const promptRef = useFocusWhenDropped<HTMLParagraphElement>(current?.id);
+  const promptRef = useFocusWhenDropped<HTMLDivElement>(current?.id);
 
   const questionIds = useMemo(
     () => playable.map((question) => question.id),
@@ -141,14 +142,10 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         fifth of it (design.md §6). A question with no clip for this locale shows no speaker (FR-QUIZ-05).
       */}
         <div className="flex w-full max-w-2xl shrink-0 items-center short:w-auto short:shrink justify-center gap-4">
-          <p
+          <QuestionPrompt
             ref={promptRef}
-            // Where focus lands when the answered question's cards go away.
-            tabIndex={-1}
-            className="font-display text-2xl text-foreground outline-none sm:text-3xl"
-          >
-            {current.definition.prompt[locale]}
-          </p>
+            prompt={current.definition.prompt[locale]}
+          />
           <ReadAloudButton
             // Keyed on the question, not its clip: two questions may share one and must each speak on arrival.
             key={current.id}
@@ -177,12 +174,13 @@ export function QuizEngine({ questions, locale, onFinish }: QuizEngineProps) {
         ) : null}
 
         {/*
+          At the top of its space, so the answers stay beside the question on a tall screen.
           Keyed on the question id so tried options do not carry over and fade out cards on the next
           question.
         */}
         <div
           key={current.id}
-          className="flex min-h-0 w-full min-w-0 flex-1 items-center justify-center overflow-auto landscape:self-stretch"
+          className="flex min-h-0 w-full min-w-0 flex-1 items-start justify-center overflow-auto p-2 landscape:self-stretch"
         >
           {renderQuestion({
             definition: current.definition,

@@ -23,6 +23,7 @@ import { Retryable } from "@/shared/components/kid/Retryable";
 import { SoundToggle } from "@/shared/components/kid/SoundToggle";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
 import { useScreenNarration } from "@/shared/hooks/use-screen-narration";
+import { HomeScenery } from "./HomeScenery";
 
 export function HomeScreen() {
   return <Retryable>{(retry) => <HomeContent onRetry={retry} />}</Retryable>;
@@ -87,46 +88,37 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
   const hasOpenSubject = subjects.some(({ lessonsTotal }) => lessonsTotal > 0);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
-      {/* Whatever ends the top row is right-padded past the parent-corner lock, until the page is wider than its content. */}
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:pr-12 xl:pr-0">
-        {/* The child's own face is the way to say "that is not me"; the small badge hints that it changes players. */}
-        <button
-          type="button"
-          aria-label={t("home.switchProfile")}
-          className="relative shrink-0 rounded-pill touch-manipulation focus-ring"
-          onClick={() => router.push(STUDENT_ROUTES.selectProfile)}
-        >
-          <ChildAvatar child={child} avatars={avatars} size="sm" />
-          <span
-            aria-hidden="true"
-            className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-pill bg-secondary text-secondary-foreground"
-          >
-            <Users className="size-4" />
-          </span>
-        </button>
-        <h1 className="min-w-0 flex-1 pr-12 font-display text-2xl text-foreground leading-tight wrap-anywhere sm:text-4xl lg:pr-0">
-          {t("home.greeting", { name: child.firstName })}
-        </h1>
-        {/* Its own row up to a portrait tablet: beside them, a long name has too little width and breaks mid-word. */}
-        <div className="flex w-full items-center justify-between gap-4 lg:w-auto">
-          <RewardStrip stats={stats} />
-          <SoundToggle />
-        </div>
-      </header>
-
-      {status === "error" ? (
-        <StudentStatus tone="alert" onRetry={onRetry}>
-          {t("status.error")}
-        </StudentStatus>
-      ) : status === "loading" ? (
-        <StudentStatus tone="loading">
-          {isWakingUp ? t("status.waking") : t("selectProfile.loading")}
-        </StudentStatus>
-      ) : subjects.length === 0 ? (
-        <StudentStatus tone="status">{t("home.empty")}</StudentStatus>
-      ) : (
-        <>
+    <main className="flex w-full flex-1 flex-col">
+      {/* `isolate` keeps the scenery's negative z-index above the page background. */}
+      <div className="relative isolate">
+        <HomeScenery />
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-6 pb-8 sm:gap-6 sm:px-6 short:gap-3 short:pt-4">
+          {/* Whatever ends the top row is right-padded past the parent-corner lock, until the page is wider than its content. */}
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:pr-12 xl:pr-0">
+            {/* The child's own face is the way to say "that is not me"; the small badge hints that it changes players. */}
+            <button
+              type="button"
+              aria-label={t("home.switchProfile")}
+              className="relative shrink-0 rounded-pill bg-card touch-manipulation focus-ring"
+              onClick={() => router.push(STUDENT_ROUTES.selectProfile)}
+            >
+              <ChildAvatar child={child} avatars={avatars} size="sm" />
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-pill bg-secondary text-secondary-foreground"
+              >
+                <Users className="size-4" />
+              </span>
+            </button>
+            <h1 className="min-w-0 flex-1 pr-12 font-display text-3xl text-foreground leading-tight wrap-anywhere sm:text-5xl short:text-3xl lg:pr-0">
+              {t("home.greeting", { name: child.firstName })}
+            </h1>
+            {/* Its own row up to a portrait tablet: beside them, a long name has too little width and breaks mid-word. */}
+            <div className="flex w-full items-center justify-between gap-4 lg:w-auto">
+              <RewardStrip stats={stats} />
+              <SoundToggle />
+            </div>
+          </header>
           {nextLesson ? (
             <NextLessonCard
               lesson={nextLesson}
@@ -137,42 +129,62 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
               onOpen={(lessonId) => router.push(`/lesson/${lessonId}`)}
             />
           ) : null}
-          <h2 className="font-display text-2xl text-foreground">
-            {t(hasOpenSubject ? "home.pickSubject" : "home.empty")}
-          </h2>
-          {/* Two across on a phone, where a last odd subject takes the whole row rather than leaving a hole.
-              Four (Class 1 and 2) stay two by two until they fit in one row, for the same reason. A phone on its side
-              puts them in one row at once: two by two, a single card would fill its height. */}
-          <ul
-            className={cn(
-              "grid grid-cols-2 gap-4 sm:gap-6",
-              subjects.length === 4
-                ? "short:grid-cols-4 short:gap-4 lg:grid-cols-4"
-                : "sm:grid-cols-3",
-            )}
-          >
-            {subjects.map((subject) => (
-              <li key={subject.id} className="flex max-sm:last:odd:col-span-2">
-                <SubjectCard
-                  subject={subject}
-                  gradeLevel={child.gradeLevel}
-                  onPress={() => router.push(`/subject/${subject.id}`)}
-                />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        </div>
+      </div>
 
-      {/* Outside every status branch: the story library is not part of any lesson flow, so a failed
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+        {status === "error" ? (
+          <StudentStatus tone="alert" onRetry={onRetry}>
+            {t("status.error")}
+          </StudentStatus>
+        ) : status === "loading" ? (
+          <StudentStatus tone="loading">
+            {isWakingUp ? t("status.waking") : t("selectProfile.loading")}
+          </StudentStatus>
+        ) : subjects.length === 0 ? (
+          <StudentStatus tone="status">{t("home.empty")}</StudentStatus>
+        ) : (
+          <>
+            <h2 className="font-display text-3xl text-foreground leading-tight">
+              {t(hasOpenSubject ? "home.pickSubject" : "home.empty")}
+            </h2>
+            {/* Two across on a phone, where a last odd subject takes the whole row rather than leaving a hole.
+              Four (Class 1 and 2) stay two by two, for the same reason. A phone on its side
+              puts them in one row at once: two by two, a single card would fill its height. */}
+            <ul
+              className={cn(
+                "grid grid-cols-2 gap-4 sm:gap-6",
+                subjects.length === 4
+                  ? "short:grid-cols-4 short:gap-4"
+                  : "sm:grid-cols-3",
+              )}
+            >
+              {subjects.map((subject) => (
+                <li
+                  key={subject.id}
+                  className="@container flex max-sm:last:odd:col-span-2"
+                >
+                  <SubjectCard
+                    subject={subject}
+                    gradeLevel={child.gradeLevel}
+                    onPress={() => router.push(`/subject/${subject.id}`)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {/* Outside every status branch: the story library is not part of any lesson flow, so a failed
           curriculum read must not hide it. Only an answer of "no stories" closes it. */}
-      <StoryTimeCard
-        label={t("stories.title")}
-        comingSoonLabel={
-          home?.hasStories === false ? t("home.comingSoon") : undefined
-        }
-        onPress={() => router.push("/stories")}
-      />
+        <StoryTimeCard
+          label={t("stories.title")}
+          comingSoonLabel={
+            home?.hasStories === false ? t("home.comingSoon") : undefined
+          }
+          onPress={() => router.push("/stories")}
+        />
+      </div>
     </main>
   );
 }

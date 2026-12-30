@@ -66,6 +66,50 @@ story: one idea, a pale background, dark line, one soft accent, nothing decorati
 before by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
 needed and there is none, leave it out where the schema allows it and give the owner the guide's brief for it.
 
+**A question about a thing shows that thing, large.** A child who cannot make out the picture cannot answer. In a quiz
+`prompt`, write the question, a colon, **one** emoji, then its name, in both languages:
+
+`"en": "What shape is this: 🚪 Door?"`, `"bn": "এটি কোন আকৃতির: 🚪 দরজা?"`
+
+The app takes the emoji out and draws it big above the answers.
+
+- For one thing: exactly one emoji, right after the colon (or first in the prompt), with its name after it. Inside a sentence
+  ("Is a 🚪 door…") it stays as small as a letter.
+- Choose an emoji that is plainly that thing and shows what is asked. If none does, or the detail matters, turn the
+  question round: a `picture_select` with drawn pictures ("Which picture shows a door?").
+- Never use an emoji as decoration, and never one that gives the answer away.
+- Ask a real question ("What shape is this", "Where does it live"), not "Which one goes with this".
+- Keep the words of the question under about 60 characters, and a match or drag label to one or two short words.
+
+**Every card in a set has a picture, or none has.** The set is all the options of one question, one side of a match, or
+the items or targets of one activity. "🚪 Door", "🥚 Egg" and a bare "Carrom board" looks broken, and a child who cannot
+read yet cannot use the third card. `content:load` refuses it.
+
+- Choose the things **after** checking each one can be shown. Write the list, then its picture beside each.
+- No emoji for one of them (carrom board, starfish, root, Jupiter)? In this order: use another thing that has one; draw
+  it with the kit in `content/drafts/pictures/` and give the card an `image`; or take the pictures off the whole set.
+- Never fill the gap with an emoji that is only close (🎲 for a carrom board), and never leave it for later.
+- The emoji must not say the answer: ✋ beside "I want to speak" gives away "raise my hand".
+
+**A sum told as a story shows its groups.** "2 birds sit in a tree. 3 more come. How many now?" asks a child to read,
+imagine and add all at once. Draw the story, so they can see it and count. End the prompt with a colon, then one emoji
+for each thing, with ` + ` between the groups and nothing after them but the question mark:
+
+| | Prompt |
+| --- | --- |
+| Not this | `2 birds sit in a tree. 3 more come. How many now?` |
+| `en` | `2 birds sit in a tree. 3 more come. How many now: 🐦🐦 + 🐦🐦🐦?` |
+| `bn` | `গাছে ২টি পাখি। আরও ৩টি এল। এখন কয়টি: 🐦🐦 + 🐦🐦🐦?` |
+
+The app shows the words, then two birds, a plus and three birds, large, above the answers.
+
+- Do this for every counting or adding story in Class 1–2 with 10 things or fewer in all. Above that, use smaller numbers, or
+  ask the bare sum.
+- Each group has exactly the number its words say, in the same order, and the same in both languages. Count them twice.
+- Plain counting is one group: `How many apples: 🍎🍎🍎🍎?`
+- Taking away ("5 birds. 2 fly away.") shows only the group at the start, `🐦🐦🐦🐦🐦`. Never put ` + ` there.
+- Never show the total as its own group, and never write the finished sum: that is the answer.
+
 **Audio.** Leave it out. There is no narration for now.
 
 ## Writing for the child
@@ -87,5 +131,8 @@ needed and there is none, leave it out where the schema allows it and give the o
 - No hint contains the answer. Put the correct option in different positions.
 - Easy asks for the card's idea directly; hard asks the child to use it.
 - Each diagram shows what its card says: a ten-frame for 7 has 7 counters.
+- Go through every set of cards one by one: no card is bare beside cards with pictures, in both languages.
+- Every counting or adding story shows its groups after the colon, and they match the words in both languages.
+- Every question about a thing shows it with one emoji after the colon, or as a picture answer. Look at it on a phone width.
 - Every picture passes the guide's check, and no quiz picture gives its answer away.
 - English and Bangla say the same thing.

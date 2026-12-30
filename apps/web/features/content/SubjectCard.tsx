@@ -7,17 +7,20 @@ import { cva } from "class-variance-authority";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { FinishedBadge } from "@/features/content/FinishedBadge";
+import { SubjectProgress } from "@/features/content/SubjectProgress";
 import { SubjectArt } from "@/features/content/subject-art/SubjectArt";
+import { subjectTileStyle } from "@/features/content/subject-gradient";
 
 const subjectCardVariants = cva(
-  "relative flex w-full flex-col gap-1.5 rounded-xl border-2 bg-card p-1.5 text-card-foreground sm:gap-2 sm:p-2",
+  // Laid out by its own width, not the screen's: picture on top in a narrow tile, beside the words in a wide one.
+  "relative flex w-full flex-col gap-1 rounded-xl border-2 bg-(--subject-tile,var(--muted)) p-2 text-foreground in-[.high-contrast]:border-border in-[.high-contrast]:bg-card @2xs:flex-row @2xs:items-center @2xs:gap-3 @2xs:p-3",
   {
     variants: {
       state: {
-        open: "border-border shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
+        open: "border-transparent shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
         done: "border-success shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
         // Flat and not a button, but not greyed: a grey card reads as broken, and its words say why it is shut.
-        empty: "border-border",
+        empty: "border-transparent",
       },
     },
   },
@@ -45,6 +48,7 @@ export function SubjectCard({
         ? "done"
         : "open";
   const counts = { done: lessonsDone, total: lessonsTotal };
+  const tileStyle = subjectTileStyle(subject.palette);
   const className = subjectCardVariants({ state });
 
   const content = (
@@ -54,14 +58,17 @@ export function SubjectCard({
         icon={subject.icon}
         gradeLevel={gradeLevel}
         palette={subject.palette}
-        className="aspect-3/2 w-full rounded-lg"
+        className="aspect-3/2 w-full shrink-0 rounded-lg @2xs:w-2/5"
       />
 
-      <span className="flex w-full flex-1 flex-col items-center justify-center p-2 text-center">
-        <span className="font-display text-lg leading-tight sm:text-xl">
+      <span className="flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-1.5 py-2 text-center @2xs:items-start @2xs:py-0 @2xs:text-left">
+        <span className="max-w-full font-display text-lg leading-tight wrap-anywhere @[9rem]:text-xl @sm:text-3xl">
           {subject.name}
         </span>
-        <span className="font-body text-lg leading-tight">
+        {state === "empty" ? null : (
+          <SubjectProgress done={lessonsDone} total={lessonsTotal} />
+        )}
+        <span className="font-body font-semibold text-lg leading-tight">
           {state === "empty"
             ? t("home.comingSoon")
             : t("subject.progress", counts)}
@@ -71,7 +78,11 @@ export function SubjectCard({
   );
 
   if (state === "empty") {
-    return <div className={className}>{content}</div>;
+    return (
+      <div className={className} style={tileStyle}>
+        {content}
+      </div>
+    );
   }
 
   return (
@@ -79,6 +90,7 @@ export function SubjectCard({
       type="button"
       aria-label={t("home.openProgress", { name: subject.name, ...counts })}
       className={className}
+      style={tileStyle}
       whileTap={isMotionReduced ? undefined : { scale: 0.97 }}
       transition={{ type: "spring", stiffness: 400, damping: 15 }}
       onClick={onPress}

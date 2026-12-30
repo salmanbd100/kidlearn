@@ -10,6 +10,9 @@ const iconControlVariants = cva(
         primary: "bg-primary text-primary-foreground hover:bg-primary/90",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        // Beside a screen's main button: plainly a button, and plainly the second one.
+        raised:
+          "border-2 border-b-4 border-border bg-card text-foreground shadow-md hover:bg-muted",
         // For a way out rather than a way on: present, but not inviting.
         quiet: "text-muted-foreground hover:text-foreground",
       },

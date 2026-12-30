@@ -2,18 +2,19 @@
 
 import { useIsMotionReduced } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
+import { StoryBookArt } from "./StoryBookArt";
 
 // Full width rather than a lone square tile: it lines up with the subject grid above it, and is
 // shorter, so it reads as a second choice after the subjects.
 const storyTimeCardVariants = cva(
-  "flex min-h-24 w-full items-center gap-4 rounded-xl border-2 border-border p-4 text-left text-card-foreground",
+  "flex min-h-24 w-full items-center gap-4 rounded-xl border-2 bg-secondary/25 px-4 py-3 text-left text-foreground in-[.high-contrast]:border-border in-[.high-contrast]:bg-card sm:gap-6 sm:px-6",
   {
     variants: {
       isOpen: {
-        true: "bg-primary/10 shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
-        false: "border-dashed",
+        true: "border-transparent shadow-md transition-[border-color,box-shadow] touch-manipulation focus-ring",
+        false: "border-border border-dashed",
       },
     },
   },
@@ -36,10 +37,8 @@ export function StoryTimeCard({
 
   const content = (
     <>
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-card">
-        <BookOpen aria-hidden="true" className="size-9" />
-      </span>
-      <span className="flex-1 font-display text-2xl leading-tight">
+      <StoryBookArt className="w-24 shrink-0 sm:w-32" />
+      <span className="flex-1 font-display text-2xl leading-tight sm:text-3xl">
         {label}
       </span>
       {isOpen ? (

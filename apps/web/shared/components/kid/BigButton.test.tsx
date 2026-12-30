@@ -23,6 +23,18 @@ function renderWithAudio(ui: ReactNode) {
 }
 
 describe("BigButton", () => {
+  it("puts an onward arrow after the words", () => {
+    render(
+      <AudioProvider>
+        <BigButton iconAfter={<svg data-testid="arrow" />}>Next</BigButton>
+      </AudioProvider>,
+    );
+
+    expect(screen.getByText("Next").nextElementSibling).toBe(
+      screen.getByTestId("arrow"),
+    );
+  });
+
   beforeEach(() => {
     playedSrcs.length = 0;
     vi.stubGlobal("Audio", MockAudio);

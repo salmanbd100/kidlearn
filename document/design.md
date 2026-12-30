@@ -149,11 +149,11 @@ colour given in brackets.
 
 | Role | Family | Token | Notes |
 | --- | --- | --- | --- |
-| **Kid display / headings** | **Fredoka** (variable) | `--font-display` | Rounded, friendly, high personality. Headings & big numbers in the Student Portal. |
+| **Kid display / headings** | **Baloo Da 2** (variable) | `--font-display` | Rounded, sturdy, and draws Bangla and English alike, so headings have one voice in both. Student Portal and public site. *Revised 2026-12-30 — was Fredoka.* |
 | **Body (shared)** | **Nunito** (variable) | `--font-body` | Rounded humanist sans, excellent legibility, wide language coverage. Default for all reading text. |
 | **UI / dense data (parent & admin)** | **Inter** (variable) | `--font-ui` | Tight, neutral, great at small sizes and in tables/forms. |
 | **Mono** | **JetBrains Mono** | `--font-mono` | Code, IDs, debug surfaces. Loaded by the `(admin)` layout only; elsewhere `--font-mono` falls back to the system mono stack. |
-| **Bangla (all roles)** | **Noto Sans Bengali** | — | Fredoka, Nunito and Inter have no Bengali glyphs, so under `lang="bn"` every family above is prefixed with it (`globals.css`). |
+| **Bangla (body, UI)** | **Noto Sans Bengali** | — | Nunito and Inter have no Bengali glyphs, so under `lang="bn"` both are prefixed with it (`globals.css`). |
 | **Dyslexia-friendly** | **OpenDyslexic** | — | An in-app setting (NFR-A11Y-04): `.dyslexia-font` on `<html>` swaps the display, body and UI families. The font files go in `apps/web/public/fonts/`; until they are there, the chain falls through to Comic Sans MS. |
 
 Load via `next/font` (self-hosted, no layout shift) in `apps/web/app/layout.tsx`. Always declare a
@@ -188,6 +188,7 @@ utilities that exist — write them with Tailwind's scale or `clamp()` (§6), an
 
 - Max line length **~66 characters** for paragraphs; on kid surfaces aim shorter (~45–60) — an
   explainer card body is ≤60 words.
+- `font-display` is weight 700 by default (`globals.css`); a `font-*` utility overrides it.
 - Headings use `--font-display` on kid surfaces, `--font-ui` (Inter) on parent surfaces.
 - Letter-spacing: slightly tight on display (`-0.01em`), default on body.
 - Never justify; left-align (or start-align for RTL locales).
@@ -289,7 +290,7 @@ carries meaning alone.
   `lg` 1024, `xl` 1280). Kid Student Portal targets **base → lg**; parent dashboard **base → xl**
   (parents must fully manage their account on a phone).
 - **Both orientations.** Phones are usually portrait, tablets often landscape. Every kid screen
-  works in both — adapt the layout (stack in portrait, side-by-side in landscape) rather than
+  works in both — adapt the layout (stack where there is height, side by side on a sideways phone) rather than
   locking. If a game truly needs landscape, show a friendly animated "rotate" prompt, never a dead end.
 - **Real device chrome.** Use `min-h-dvh` (not `100vh`) and `env(safe-area-inset-*)` padding so
   controls clear notches and home indicators. Set the viewport meta with `viewport-fit=cover`.
@@ -312,7 +313,8 @@ carries meaning alone.
   `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
   story reader, whose own exit control occupies that corner.
 - Parent dashboard uses a **persistent top bar**: wordmark, section links, a *Back to kid mode*
-  button, language switch, and an account menu (identity, settings, sign out). The kid-mode button is the
+  button, language switch (it also sets every child's language; a profile edit can then differ), and an
+  account menu (identity, settings, sign out). The kid-mode button is the
   one kid-themed control on the surface (`ThemeScope theme="kid"`, sunshine pill) so it never blends into
   the parent controls; it always shows its label, on a full-width row of its own below `sm`. Section links
   take a full-width last row below `lg` and sit inline from `lg` up. Data tables collapse to stacked cards on small screens.
@@ -428,8 +430,9 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 
 - **Anatomy:** an optional `keyTerm` chip, a `title` (`--font-display`, `text-h3` target), a
   `body` of ≤60 words (`--font-body`, kid body size), and one visual — an `image` (a `MediaAsset`
-  ref, served from Cloudinary) or a `diagram` (below). Kid card surface: `bg-card`,
-  `--radius-lg`, `--shadow-sm`.
+  ref, served from Cloudinary) or a `diagram` (below). Kid card surface: `bg-card` with a 2px
+  `--border` edge, `--radius-xl`, `--shadow-md`. Title, body and key term are centred under or
+  beside the visual, and the card fills the step, so every card in a lesson is the same size.
 - **Layouts:** `image-left`, `image-top`, `diagram` and `example`. Mobile-first: every layout
   stacks visual-over-text in portrait below `md`; `image-left` sits side-by-side from `md` or in
   landscape. Text never overlaps the image, and the layout reserves height for +40% text (§1, principle 7).
@@ -437,24 +440,47 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   pattern — `StoryPageView` + `NarratedText` word highlighting. The read-aloud control (§7) sits
   in the card's thumb zone; the highlight is a background tint, not motion, so it survives
   reduced motion unchanged.
-- **Navigation:** one card at a time with a single primary "next" action (principle 3) and a
-  quieter "back"; progress dots follow §2.3's ringed-dot rule. The step completes when the child
+- **Navigation:** one card at a time with a single primary "next" action (principle 3), its arrow
+  after the word, and a white 64px round "back" (`IconControl tone="raised"`) to its left; the speaker
+  sits to its right. Next stays centred, except on a phone, where an empty side slot gives it the width.
+  Progress is a row of ringed bars (§2.3), so it is not mistaken for the lesson's own dots above. The step completes when the child
   reaches the last card — there is nothing to fail.
 - **Motion:** card-to-card is a short slide-and-fade (`--dur-base`, transform/opacity); under
   reduced motion it is a cross-fade. Nothing on a card loops.
 - **Focus:** a new card moves focus to its title (`useFocusWhenDropped`, §7).
 
+### Top of home
+
+- A full-width scene of sky and hills (`HomeScenery`, game art) behind the greeting, the rewards and the next lesson.
+  It is still, and high contrast removes it.
+- **The next lesson is one button:** its picture in an ink frame, its title, and a sunshine Play pill (≥64px) that
+  takes the whole width on a phone. The subjects come below, as the second choice.
+
+### Quiz questions and activities
+
+- **The question and its answers are one group.** The instruction sits right above the cards, in the same centred column,
+  and spare height goes below them, never between. Only a sideways phone (`short`) puts them side by side.
+- **What the question is about is drawn large.** "Which one goes with this: 🚪 Door" shows the words, then the door
+  (80px on a phone, 128px on a tablet) with its name on a pale panel (`QuestionPrompt`). A sum told as a
+  story shows its groups, "🐦🐦 + 🐦🐦🐦", each on its own panel in rows of five; the total is never shown or read out.
+- The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
+- Three answers sit in one row in landscape, and on any screen when they are as short as a number. Match cards are wider than tall on a phone, so a long word fits.
+
 ### Subject card (home)
 
-- A white card: a drawing made for the child's class, with the subject's name and "2 of 5 done" under it.
+- A tile in a pale wash of the subject's own colour (28% in white, `subjectTileStyle`): a drawing made for the child's
+  class, the subject's name, and its progress. *Revised 2026-12-30 — was a white card.*
+- **Progress:** one mark per lesson, ticked when finished, or a bar beyond six; always with "2 of 5 done" in words.
+- **The tile lays itself out by its own width** (container query): picture on top when narrow, beside the words when wide.
+- High contrast drops the wash for a plain card with a border.
 - **Every class has its own place, shared by all its subjects,** as a pale one-colour backdrop: Class 1 a village home,
   Class 2 a market stall, Class 3 a river, Class 4 a fair, Class 5 a city. In front of it stands one idea from the
   subject, in ink, white and the subject's own colour softened to one accent. No two cards in the app are alike. The
   drawings are SVG in `apps/web/features/content/subject-art/`.
 - **Not drawn yet:** the class's place with the subject's plain icon on a disc, so a new subject is never blank. How to
   draw one: `.claude/skills/create-content/subject-cards.md`.
-- Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two until `lg`,
-  then sit four in a row. On a phone held sideways (`short`) four also take one row, so a card never fills the screen.
+- Three across; two on a phone, where a last odd card takes the whole row. Four subjects stay two by two.
+  On a phone held sideways (`short`) four take one row, so a card never fills the screen.
 - **Finished:** the `--success` edge and tick of a finished lesson card. **Empty:** the same
   drawing, no shadow, "Coming soon" under the name, and not a button. *Revised 2026-12-29 — was drained of colour.*
 
