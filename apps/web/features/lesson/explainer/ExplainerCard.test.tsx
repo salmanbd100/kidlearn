@@ -50,6 +50,74 @@ describe("ExplainerCard", () => {
     expect(screen.getByText("7 + 3 = 10")).toBeInTheDocument();
   });
 
+  describe("a body that lists pictured things", () => {
+    const listCard = {
+      id: "learn",
+      layout: "example" as const,
+      title: { en: "Look and learn", bn: "দেখি ও শিখি" },
+      body: { en: "A: 🍎 Apple. B: ⚽ Ball.", bn: "A: 🍎 Apple। B: ⚽ Ball।" },
+    };
+
+    it("draws one tile for each thing, read as its letter and word", () => {
+      renderCard(listCard, "bn");
+
+      const tiles = screen.getAllByRole("listitem");
+      expect(tiles.map((tile) => tile.textContent)).toEqual([
+        "A🍎Apple",
+        "B⚽Ball",
+      ]);
+      expect(screen.getByText("🍎")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("draws the card's own picture for a thing with no emoji", () => {
+      const container = renderCard({
+        ...listCard,
+        body: {
+          en: "🌙 Moon: a satellite. Jupiter: a planet.",
+          bn: "🌙 চাঁদ: উপগ্রহ। বৃহস্পতি: গ্রহ।",
+        },
+        listImages: [{ kind: "image", url: "https://example.com/jupiter.png" }],
+      });
+
+      const [moon, jupiter] = screen.getAllByRole("listitem");
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(moon?.querySelector("img")).toBeNull();
+      expect(jupiter?.querySelector("img")).toHaveAttribute(
+        "src",
+        expect.stringContaining("jupiter.png"),
+      );
+    });
+
+    it("lights the tile being read", () => {
+      const audio = {
+        kind: "audio" as const,
+        url: "https://example.com/a.mp3",
+      };
+      const spans = [
+        { start: 0, end: 12, tMs: 0 },
+        { start: 13, end: 23, tMs: 1000 },
+      ];
+      render(
+        <Providers locale="en">
+          <ExplainerCard
+            card={{
+              ...listCard,
+              narration: {
+                en: { audio, timings: { unit: "sentence", spans } },
+              },
+            }}
+            locale="en"
+            elapsedMs={1200}
+          />
+        </Providers>,
+      );
+
+      const [apple, ball] = screen.getAllByRole("listitem");
+      expect(apple).not.toHaveAttribute("data-active");
+      expect(ball).toHaveAttribute("data-active");
+    });
+  });
+
   it("lights no word while nothing is being read", () => {
     const container = renderCard(imageCard);
 

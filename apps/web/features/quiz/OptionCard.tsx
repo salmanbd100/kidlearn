@@ -12,7 +12,8 @@ const optionCardVariants = cva(
   {
     variants: {
       shape: {
-        text: "min-h-24 short:min-h-16 short:flex-row short:p-1",
+        // A phone's card is as wide as the screen, so the picture sits beside its word and both can be big.
+        text: "min-h-24 flex-row gap-4 landscape:flex-col landscape:gap-2 roomy:min-h-44 roomy:flex-col roomy:gap-3 roomy:p-5 short:min-h-16 short:flex-row short:p-1",
         picture: "aspect-square min-h-24",
       },
       state: {
@@ -27,6 +28,9 @@ const optionCardVariants = cva(
 );
 
 const IMAGE_PX = 256;
+
+/** A number or a letter: up to this many characters, three answers fit side by side on the narrowest phone. */
+export const SHORT_ANSWER_CHARS = 3;
 
 export interface OptionCardProps {
   optionId: string;
@@ -75,7 +79,9 @@ export function OptionCard({
           height={IMAGE_PX}
           className={cn(
             "object-contain",
-            shape === "picture" ? "min-h-0 flex-1" : "size-16 short:size-12",
+            shape === "picture"
+              ? "min-h-0 flex-1"
+              : "size-16 roomy:size-24 short:size-12",
           )}
         />
       )}
@@ -87,8 +93,13 @@ export function OptionCard({
           label={label}
           size="option"
           className={cn(
-            "font-display leading-tight",
-            shape === "picture" ? "text-lg" : "text-2xl",
+            "min-w-0 font-display",
+            shape === "picture"
+              ? "text-lg roomy:text-2xl"
+              : label.length <= SHORT_ANSWER_CHARS
+                ? "text-4xl roomy:text-6xl short:text-3xl"
+                : "text-3xl roomy:text-4xl short:text-2xl",
+            "leading-tight",
           )}
         />
       )}

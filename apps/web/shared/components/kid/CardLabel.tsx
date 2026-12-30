@@ -1,9 +1,6 @@
+import { EMOJI } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { cva, type VariantProps } from "class-variance-authority";
-
-const PICTOGRAPH = String.raw`\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*`;
-/** One whole emoji: a flag, or a pictograph with its skin tone and joined parts. Use with the `u` flag. */
-export const EMOJI = String.raw`(?:\p{Regional_Indicator}{2}|${PICTOGRAPH}(?:\u200D${PICTOGRAPH})*)`;
 
 /** One leading emoji, then the words. A row of them ("🍎🍎🍎") is a count to read, so it stays text. */
 const LEADING_EMOJI = new RegExp(`^(${EMOJI})(?!\\s*${EMOJI})\\s*(.*)$`, "su");
@@ -24,15 +21,33 @@ export const EMOJI_BASE =
 
 const emojiVariants = cva(EMOJI_BASE, {
   variants: {
-    size: { tile: "", option: "", placed: "" },
+    size: { tile: "", match: "", option: "", placed: "" },
     isAlone: { true: "", false: "" },
   },
   // Beside words, the size a card's image has; alone, the emoji is the whole card.
   compoundVariants: [
     { size: "tile", isAlone: false, className: "text-3xl roomy:text-5xl" },
     { size: "tile", isAlone: true, className: "text-5xl roomy:text-7xl" },
-    { size: "option", isAlone: false, className: "text-4xl short:text-3xl" },
-    { size: "option", isAlone: true, className: "text-6xl short:text-4xl" },
+    {
+      size: "match",
+      isAlone: false,
+      className: "text-3xl roomy:text-5xl roomy:landscape:text-7xl",
+    },
+    {
+      size: "match",
+      isAlone: true,
+      className: "text-5xl roomy:text-7xl roomy:landscape:text-8xl",
+    },
+    {
+      size: "option",
+      isAlone: false,
+      className: "text-5xl roomy:text-8xl short:text-3xl",
+    },
+    {
+      size: "option",
+      isAlone: true,
+      className: "text-6xl roomy:text-8xl short:text-4xl",
+    },
     { size: "placed", isAlone: false, className: "text-2xl" },
     { size: "placed", isAlone: true, className: "text-4xl" },
   ],

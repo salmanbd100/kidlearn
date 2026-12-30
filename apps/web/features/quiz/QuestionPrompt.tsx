@@ -1,6 +1,7 @@
 import { cn } from "@kidlearn/ui";
 import type { Ref } from "react";
 import { EMOJI_BASE } from "@/shared/components/kid/CardLabel";
+import { KeyText } from "@/shared/components/kid/KeyText";
 import { splitPromptPicture } from "./question-picture";
 
 export interface QuestionPromptProps {
@@ -23,7 +24,9 @@ export function QuestionPrompt({ prompt, ref }: QuestionPromptProps) {
       className="flex min-w-0 flex-col items-center gap-3 text-center font-display text-foreground outline-none short:flex-row"
     >
       {question === "" ? null : (
-        <p className="text-2xl leading-tight sm:text-3xl">{question}</p>
+        <p className="text-2xl leading-tight sm:text-3xl roomy:text-4xl">
+          <KeyText text={question} isQuestion />
+        </p>
       )}
       {picture === undefined ? null : (
         <p

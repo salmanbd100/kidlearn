@@ -20,6 +20,23 @@ describe("explainer-draft", () => {
     }
   });
 
+  it("keeps a list's drawn pictures, which it has no field for", () => {
+    const [first, second, third] = validExplainer.cards;
+    if (!first || !second || !third) throw new Error("fixture card missing");
+    const listCard = {
+      ...third,
+      body: { en: "🌙 Moon. Jupiter: a planet.", bn: "🌙 চাঁদ। বৃহস্পতি: গ্রহ।" },
+      listImages: [
+        { kind: "image" as const, url: "https://example.com/jupiter.png" },
+      ],
+    };
+    const explainer = { ...validExplainer, cards: [first, second, listCard] };
+
+    expect(
+      parseExplainerDraft(draftFromExplainer(explainer)).explainer,
+    ).toEqual(explainer);
+  });
+
   it("sends null for a lesson with no cards", () => {
     expect(parseExplainerDraft([]).explainer).toBeNull();
     expect(draftFromExplainer(null)).toEqual([]);

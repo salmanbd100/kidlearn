@@ -81,6 +81,26 @@ The app takes the emoji out and draws it big above the answers.
 - Ask a real question ("What shape is this", "Where does it live"), not "Which one goes with this".
 - Keep the words of the question under about 60 characters, and a match or drag label to one or two short words.
 
+**A lesson card that shows things lists them; it never puts an emoji in a sentence.** The app turns such a list into big
+coloured tiles, one picture and its word on each. An emoji anywhere else on a card is as small as a letter, and
+`content:load` refuses it. Use `"layout": "example"` with no `image` or `diagram`, and write the `body` in one of these forms:
+
+| To teach | `en` | `bn` |
+| --- | --- | --- |
+| A letter or sound | `A: 🍎 Apple. B: ⚽ Ball. C: 🐱 Cat.` | `A: 🍎 Apple। B: ⚽ Ball। C: 🐱 Cat।` |
+| A thing and one fact | `🐦 Bird: nest. 🐝 Bee: hive.` | `🐦 পাখি: বাসা। 🐝 মৌমাছি: মৌচাক।` |
+| A group and its example | `Circle: 🪙 Coin. Triangle: 🍕 Pizza slice.` | `বৃত্ত: 🪙 পয়সা। ত্রিভুজ: 🍕 পিৎজার টুকরা।` |
+| A name alone | `Red: 🟥. Blue: 🟦.` | `লাল: 🟥। নীল: 🟦।` |
+
+- **Three things on a card is best**, six is the most. More things need another card, not smaller tiles.
+- One emoji for each thing, the same ones in the same order in both languages.
+- **A thing with no emoji** (Jupiter, a root) is written with none, `Jupiter: the largest planet.`, and its drawing goes in the
+  card's `"listImages": [{ "kind": "image", "url": "pictures/…/jupiter.png", "alt": {…} }]`: one for each such thing, in the
+  body's order. Use the same drawing the activity and quiz use.
+- One or two words for a name, and at most four for its fact, so the words stay large on a phone.
+- Nothing else in the `body`: no opening sentence. What the child should do goes in the title or the card before.
+- Never write sizes, colours or line breaks. The app chooses them.
+
 **Every card in a set has a picture, or none has.** The set is all the options of one question, one side of a match, or
 the items or targets of one activity. "🚪 Door", "🥚 Egg" and a bare "Carrom board" looks broken, and a child who cannot
 read yet cannot use the third card. `content:load` refuses it.
@@ -90,6 +110,21 @@ read yet cannot use the third card. `content:load` refuses it.
   it with the kit in `content/drafts/pictures/` and give the card an `image`; or take the pictures off the whole set.
 - Never fill the gap with an emoji that is only close (🎲 for a carrom board), and never leave it for later.
 - The emoji must not say the answer: ✋ beside "I want to speak" gives away "raise my hand".
+
+**Mark the letter or word that matters.** In "Which word starts with E?" the child must see the E first. Put stars round it,
+and the app draws it larger, on a yellow chip:
+
+| `en` | `bn` |
+| --- | --- |
+| `Which word starts with *E*?` | `*E* দিয়ে কোন শব্দ শুরু?` |
+| `What is the opposite of *big*?` | `*বড়* — এর বিপরীত শব্দ কোনটি?` |
+| `How much is *25 + 17*?` | `*২৫ + ১৭* = কত?` |
+
+- Do it in **every** quiz `prompt` and activity `instruction` that is about one letter, word, number or sum, and for a new
+  word in a card's `title` or `body`. Not in a list card, an option, a hint or a story: `content:load` refuses it there.
+- Mark one thing, two at most when the question compares them. If everything is marked, nothing stands out.
+- Mark what the question is **about**, never the answer, and the same thing in both languages.
+- A question that shows its thing as an emoji after the colon, or that marks nothing ("Match the pairs"), needs no stars.
 
 **A sum told as a story shows its groups.** "2 birds sit in a tree. 3 more come. How many now?" asks a child to read,
 imagine and add all at once. Draw the story, so they can see it and count. End the prompt with a colon, then one emoji
@@ -134,5 +169,7 @@ The app shows the words, then two birds, a plus and three birds, large, above th
 - Go through every set of cards one by one: no card is bare beside cards with pictures, in both languages.
 - Every counting or adding story shows its groups after the colon, and they match the words in both languages.
 - Every question about a thing shows it with one emoji after the colon, or as a picture answer. Look at it on a phone width.
+- Every question about one letter, word, number or sum has it marked with stars, the same in both languages.
+- Every emoji on a lesson card is in a list and shows as a big tile. Look at each at phone width: the Next button is on the screen.
 - Every picture passes the guide's check, and no quiz picture gives its answer away.
 - English and Bangla say the same thing.

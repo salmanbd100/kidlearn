@@ -99,6 +99,57 @@ describe("checkDraft", () => {
       ).toEqual([]);
     });
 
+    it("takes a marked question, and refuses marks a child would see as stars", () => {
+      const words = ["Oval", "Star", "Square"].map((name, index) => ({
+        id: "abc".charAt(index),
+        text: text(name),
+      }));
+      const ask = (prompt: object, options: object[] = words) =>
+        problemsOf(withQuestion({ prompt, options }));
+
+      expect(ask(text("Which is *square*?"))).toEqual([]);
+      expect(ask(text("Which is *square*?", "কোনটি বর্গ?"))).toEqual([
+        expect.stringContaining("mark the same words"),
+      ]);
+      expect(ask(text("Which is *square?"))).toEqual([
+        expect.stringContaining("not closed"),
+      ]);
+      expect(
+        ask(text("Which is square?"), [
+          { id: "a", text: text("*Oval*") },
+          ...words.slice(1),
+        ]),
+      ).toContain(
+        "quiz.0.options.0.text.en: *marks* are not drawn here — take the stars out",
+      );
+    });
+
+    const withBody = (en: string, bn = en) => {
+      const [first, ...rest] = lesson.explainer.cards;
+      const { diagram: _diagram, ...card } = first ?? {};
+      return {
+        ...lesson,
+        explainer: {
+          ...lesson.explainer,
+          cards: [{ ...card, layout: "example", body: text(en, bn) }, ...rest],
+        },
+      };
+    };
+
+    it("takes a card that lists one picture for each thing", () => {
+      expect(problemsOf(withBody("🐦 Bird: nest. 🐝 Bee: hive."))).toEqual([]);
+    });
+
+    it("refuses a card whose emoji would be as small as a letter", () => {
+      expect(problemsOf(withBody("The 🐦 bird sits in a tree."))).toEqual([
+        expect.stringContaining("explainer.cards.0.body.en: an emoji inside"),
+        expect.stringContaining("explainer.cards.0.body.bn: an emoji inside"),
+      ]);
+      expect(
+        problemsOf(withBody("🐦 Bird: nest. Star: Starfish.")),
+      ).toContainEqual(expect.stringContaining('no picture on "Star"'));
+    });
+
     it("refuses a sum drawn differently in the two languages", () => {
       const words = ["4", "3", "5"].map((name, index) => ({
         id: "abc".charAt(index),

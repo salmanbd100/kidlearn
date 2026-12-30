@@ -1,5 +1,10 @@
 import type { QuizQuestionDefinition } from "@kidlearn/types";
-import { LOCALES } from "@kidlearn/types";
+import {
+  LOCALES,
+  LocalizedTextSchema,
+  readPictureList,
+  splitMarkedText,
+} from "@kidlearn/types";
 import type { LessonDraft } from "./draft-schema.js";
 
 type Definition = QuizQuestionDefinition | LessonDraft["activity"];
@@ -56,6 +61,44 @@ function findMixedSets(definition: Definition, path: string): string[] {
   );
 }
 
+/**
+ * The app draws a card's emoji large only when the body is a list of pictured things. Anywhere else it is as small
+ * as a letter, and a child cannot make it out.
+ */
+export function findCardPictureProblems(
+  cards: LessonDraft["explainer"]["cards"],
+): string[] {
+  return cards.flatMap((card, index) => {
+    const path = `explainer.cards.${index}.body`;
+    const drawn = (text: string) => (text.match(EMOJI) ?? []).join("");
+    if (drawn(card.body.en) !== drawn(card.body.bn)) {
+      return [`${path}: the emoji differ between English and Bangla`];
+    }
+    if (drawn(card.body.en) === "") return [];
+    if (card.image !== undefined || card.diagram !== undefined) {
+      return [
+        `${path}: this card already has a picture, so an emoji in its words would be tiny — take it out`,
+      ];
+    }
+    return LOCALES.flatMap((locale) => {
+      const items = readPictureList(card.body[locale]);
+      if (items === undefined) {
+        return [
+          `${path}.${locale}: an emoji inside a sentence is too small to see — write a list of at most 6, one emoji each, such as "A: 🍎 Apple. B: ⚽ Ball."`,
+        ];
+      }
+      // The schema has already matched each drawing to a thing with no emoji.
+      if (card.listImages !== undefined) return [];
+      const bare = items.filter((item) => item.emoji === undefined);
+      if (bare.length === 0) return [];
+      const names = bare.map((item) => `"${item.name}"`).join(", ");
+      return [
+        `${path}.${locale}: no picture on ${names}, but other things here have one — draw it and add it to "listImages", or choose a thing that has an emoji`,
+      ];
+    });
+  });
+}
+
 /** The groups of a sum are counted by the child, so both languages must draw the same ones. */
 function findPromptMismatch(definition: Definition, path: string): string[] {
   if (!("prompt" in definition)) return [];
@@ -64,4 +107,49 @@ function findPromptMismatch(definition: Definition, path: string): string[] {
   return drawn(en) === drawn(bn)
     ? []
     : [`${path}.prompt: the emoji differ between English and Bangla`];
+}
+
+/**
+ * `*marks*` draw a key letter or word large. They mean that only in a question, an instruction and a card's own words;
+ * anywhere else the child would see the stars.
+ */
+export function findMarkProblems(value: unknown, path = ""): string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) =>
+      findMarkProblems(item, join(path, String(index))),
+    );
+  }
+  if (typeof value === "string") {
+    return value.includes("*")
+      ? [`${path}: *marks* are not drawn here — take the stars out`]
+      : [];
+  }
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([key, child]) => {
+    const at = join(path, key);
+    if (!MARKABLE.test(at)) return findMarkProblems(child, at);
+    const text = LocalizedTextSchema.safeParse(child);
+    if (!text.success) return [];
+    const { en, bn } = text.data;
+    if (at.endsWith(".body") && readPictureList(en) !== undefined) {
+      return findMarkProblems(Object.values(child ?? {}).join(""), at);
+    }
+    const counts = [en, bn].map(
+      (one) => splitMarkedText(one).filter((part) => part.isKey).length,
+    );
+    const isUnclosed = [en, bn].some((one) =>
+      splitMarkedText(one).some((part) => part.text.includes("*")),
+    );
+    if (isUnclosed) return [`${at}: a *mark* is not closed`];
+    return counts[0] === counts[1]
+      ? []
+      : [`${at}: English and Bangla must mark the same words`];
+  });
+}
+
+const MARKABLE =
+  /^(?:quiz\.\d+\.prompt|activity\.instruction|explainer\.cards\.\d+\.(?:title|body))$/;
+
+function join(path: string, key: string): string {
+  return path === "" ? key : `${path}.${key}`;
 }

@@ -32,6 +32,37 @@ describe("countWords", () => {
   });
 });
 
+describe("listImages", () => {
+  const image = { kind: "image", url: "https://example.com/jupiter.png" };
+  const list = (change: object) =>
+    withCards(imageCard, diagramCard, {
+      ...exampleCard,
+      body: {
+        en: "🌙 Moon: a satellite. Jupiter: a planet.",
+        bn: "🌙 চাঁদ: উপগ্রহ। বৃহস্পতি: গ্রহ।",
+      },
+      listImages: [image],
+      ...change,
+    });
+
+  it("takes one drawing for each thing with no emoji", () => {
+    expect(issues(list({}))).toEqual([]);
+  });
+
+  it("refuses a drawing too many, on the body", () => {
+    expect(issues(list({ listImages: [image, image] }))).toEqual([
+      "cards.2.body.en",
+      "cards.2.body.bn",
+    ]);
+  });
+
+  it("refuses things listed in another order in the other language", () => {
+    const bn = "বৃহস্পতি: গ্রহ। 🌙 চাঁদ: উপগ্রহ।";
+    const en = "🌙 Moon: a satellite. Jupiter: a planet.";
+    expect(issues(list({ body: { en, bn } }))).toEqual(["cards.2.listImages"]);
+  });
+});
+
 describe("ExplainerSchema", () => {
   it("accepts the fixture", () => {
     expect(issues(validExplainer)).toEqual([]);

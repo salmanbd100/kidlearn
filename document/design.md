@@ -436,6 +436,11 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 - **Layouts:** `image-left`, `image-top`, `diagram` and `example`. Mobile-first: every layout
   stacks visual-over-text in portrait below `md`; `image-left` sits side-by-side from `md` or in
   landscape. Text never overlaps the image, and the layout reserves height for +40% text (§1, principle 7).
+- **A list of things is drawn large.** A body such as "A: 🍎 Apple. B: ⚽ Ball." becomes one tile for each thing
+  (`PictureList`, parsed by `readPictureList` in `@kidlearn/types`): letter, picture (60px on a phone, 96px on a tablet)
+  and word, on a pale wash of the pair palette. Tiles are rows on a phone and columns when the card is wide. Where names carry
+  a fact, a phone's tiles are smaller so Next stays on the screen. High contrast drops the wash. A thing with no emoji shows the card's
+  own drawing (`listImages`) at the same size. `content:load` refuses an emoji anywhere else on a card. A card with words alone sets them larger, up to `text-6xl` and `text-4xl`.
 - **Narration:** optional per locale, with word timings, so the card reuses the story reader's
   pattern — `StoryPageView` + `NarratedText` word highlighting. The read-aloud control (§7) sits
   in the card's thumb zone; the highlight is a background tint, not motion, so it survives
@@ -459,12 +464,18 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 ### Quiz questions and activities
 
 - **The question and its answers are one group.** The instruction sits right above the cards, in the same centred column,
-  and spare height goes below them, never between. Only a sideways phone (`short`) puts them side by side.
+  and spare height never goes between them. On a phone it goes below; on a tablet or computer (`roomy`) the quiz's question
+  and answers are centred together, with the fruit strip still at the top. Only a sideways phone (`short`) puts them side by side.
 - **What the question is about is drawn large.** "Which one goes with this: 🚪 Door" shows the words, then the door
   (80px on a phone, 128px on a tablet) with its name on a pale panel (`QuestionPrompt`). A sum told as a
   story shows its groups, "🐦🐦 + 🐦🐦🐦", each on its own panel in rows of five; the total is never shown or read out.
+- **The key letter or word stands out.** The part an author marks, `*E*`, sits on an `--accent` chip with an ink edge, a
+  quarter larger than the words round it (`KeyText`). In a question or instruction with no marks, a letter standing alone or
+  the words after a colon are found by themselves (`splitKeyText`). One chip, two at most. Card titles and bodies take marks too.
 - The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
-- Three answers sit in one row in landscape, and on any screen when they are as short as a number. Match cards are wider than tall on a phone, so a long word fits.
+- **Answers are big enough to see across a table:** picture 48px and word 30px on a phone, side by side in a full-width card;
+  96px and 36px on a tablet or computer, picture above word.
+- Three answers sit in one row in landscape, and on any screen when they are as short as a number; four do on a computer. Match cards are wider than tall on a phone, so a long word fits.
 
 ### Subject card (home)
 

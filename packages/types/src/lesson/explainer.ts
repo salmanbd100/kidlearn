@@ -19,6 +19,7 @@ import {
   type PayloadMigrations,
 } from "../versioning.js";
 import { DiagramSpecSchema } from "./diagram.js";
+import { PICTURE_LIST_MAX, readPictureList } from "./picture-list.js";
 
 export const EXPLAINER_CARD_BOUNDS = { min: 3, max: 6 } as const;
 export const EXPLAINER_BODY_MAX_WORDS = 60;
@@ -54,6 +55,12 @@ const ExplainerCardBaseSchema = z
     body: LocalizedTextSchema,
     image: ImageAssetRefSchema.optional(),
     diagram: DiagramSpecSchema.optional(),
+    /** For a body that lists things (`readPictureList`): a drawing for each one with no emoji, in the body's order. */
+    listImages: z
+      .array(ImageAssetRefSchema)
+      .min(1)
+      .max(PICTURE_LIST_MAX)
+      .optional(),
     /** Per locale, so a card can be narrated in one language before the other is recorded. */
     narration: z
       .object({
@@ -105,6 +112,30 @@ function addCardIssues(card: ExplainerCardShape, ctx: z.RefinementCtx): void {
         issue(["diagram"], "an example shows an image or a diagram, not both");
       }
       break;
+  }
+
+  if (card.listImages !== undefined) {
+    const count = card.listImages.length;
+    if (card.image || card.diagram) {
+      issue(["listImages"], "a card with a list shows no other picture");
+    }
+    // On the body, which is what an author edits: the pictures follow its words.
+    const bareIn = LOCALES.map((locale) => {
+      const items = readPictureList(card.body[locale], true) ?? [];
+      const bare = items.flatMap((item, index) =>
+        item.emoji === undefined ? [index] : [],
+      );
+      if (bare.length !== count) {
+        issue(
+          ["body", locale],
+          `the card has ${count} drawn picture(s), so the body must be a list with ${count} thing(s) that have no emoji; it has ${bare.length}`,
+        );
+      }
+      return bare.join();
+    });
+    if (new Set(bareIn).size > 1) {
+      issue(["listImages"], "both languages must list the things in one order");
+    }
   }
 
   // Screen readers read it, and the illustrator works from it.

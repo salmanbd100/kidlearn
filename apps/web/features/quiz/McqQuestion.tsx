@@ -4,12 +4,9 @@ import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import type { McqQuestion as McqDefinition } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { useTranslation } from "react-i18next";
-import { OptionCard } from "./OptionCard";
+import { OptionCard, SHORT_ANSWER_CHARS } from "./OptionCard";
 import type { QuestionProps } from "./types";
 import { useOptionChoice } from "./use-option-choice";
-
-/** Up to this many characters, three answers fit side by side on the narrowest phone. */
-const SHORT_ANSWER_CHARS = 3;
 
 export function McqQuestion({
   definition,
@@ -40,8 +37,8 @@ export function McqQuestion({
         "grid w-full grid-cols-1 gap-4",
         // Three in one row: two and one leaves a hole.
         definition.options.length === 3
-          ? "max-w-3xl landscape:grid-cols-3"
-          : "max-w-2xl landscape:grid-cols-2",
+          ? "max-w-3xl landscape:grid-cols-3 roomy:max-w-4xl roomy:grid-cols-3"
+          : "max-w-2xl landscape:grid-cols-2 roomy:grid-cols-2 roomy:landscape:max-w-5xl roomy:landscape:grid-cols-4",
         // Numbers in one row leave a phone room for the picture above them.
         isShort && definition.options.length === 3 && "grid-cols-3",
       )}

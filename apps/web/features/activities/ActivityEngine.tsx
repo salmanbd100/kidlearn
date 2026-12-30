@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useReadAloud } from "@/features/children/active-child";
 import { oopsAudioUrl } from "@/shared/components/kid/feedback-audio";
+import { KeyText } from "@/shared/components/kid/KeyText";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { useSoundEffect } from "@/shared/components/SoundEffects";
 import { ActivityUnavailable } from "./ActivityUnavailable";
@@ -114,7 +115,7 @@ function PlayableActivity({
             data-testid="activity-instruction"
             className="max-w-prose text-center font-display text-2xl text-foreground leading-tight sm:text-3xl short:text-2xl"
           >
-            {definition.instruction[locale]}
+            <KeyText text={definition.instruction[locale]} isQuestion />
           </p>
         )}
         <ReadAloudButton

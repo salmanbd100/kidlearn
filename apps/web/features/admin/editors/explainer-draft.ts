@@ -4,6 +4,7 @@ import type {
   Explainer,
   ExplainerCard,
   ExplainerLayout,
+  ImageAssetRef,
   Locale,
   NarrationTimings,
 } from "@kidlearn/types";
@@ -68,6 +69,8 @@ export interface CardDraft {
   keyTerm: LocalizedDraft;
   imageUrl: string;
   imageAlt: LocalizedDraft;
+  /** A list's drawn pictures: carried through untouched, since only a content file sets them. */
+  listImages: ImageAssetRef[] | undefined;
   narrationUrl: LocalizedDraft;
   /** Carried through untouched; dropped for a locale once its body or clip changes, since the spans index the old text. */
   narrationTimings: Partial<Record<Locale, NarrationTimings>>;
@@ -143,6 +146,7 @@ export function emptyCardDraft(cards: readonly CardDraft[]): CardDraft {
     keyTerm: emptyLocalized(),
     imageUrl: "",
     imageAlt: emptyLocalized(),
+    listImages: undefined,
     narrationUrl: emptyLocalized(),
     narrationTimings: {},
     diagram: emptyDiagramDraft(),
@@ -345,6 +349,7 @@ export function compileCard(card: CardDraft): unknown {
     ...(card.visual === "diagram"
       ? { diagram: compileDiagram(card.diagram) }
       : {}),
+    ...optional("listImages", card.listImages),
     ...optional("narration", compileNarration(card)),
     ...optional("keyTerm", localizedText(card.keyTerm)),
   };
@@ -372,6 +377,7 @@ export function knownExplainerPaths(cards: readonly CardDraft[]): string[] {
       ...localized(`${at}.keyTerm`),
       `${at}.image`,
       `${at}.image.url`,
+      `${at}.listImages`,
       ...localized(`${at}.image.alt`),
       `${at}.narration`,
       ...LOCALES.flatMap((locale) => [
@@ -528,6 +534,7 @@ export function draftFromExplainer(
     keyTerm: toLocalizedDraft(card.keyTerm),
     imageUrl: card.image?.url ?? "",
     imageAlt: toLocalizedDraft(card.image?.alt),
+    listImages: card.listImages,
     narrationUrl: {
       en: card.narration?.en?.audio.url ?? "",
       bn: card.narration?.bn?.audio.url ?? "",

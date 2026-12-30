@@ -1,17 +1,20 @@
 "use client";
 
 import { LESSON_NAMESPACE } from "@kidlearn/i18n";
-import type {
-  ExplainerCard as ExplainerCardData,
-  Locale,
+import {
+  type ExplainerCard as ExplainerCardData,
+  type Locale,
+  readPictureList,
 } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { cva } from "class-variance-authority";
 import Image from "next/image";
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
+import { KeyText } from "@/shared/components/kid/KeyText";
 import { NarratedText } from "@/shared/components/kid/NarratedText";
 import { Diagram } from "./diagrams/Diagram";
+import { PictureList } from "./PictureList";
 
 const IMAGE_PX = 640;
 
@@ -39,6 +42,16 @@ const visualVariants = cva("flex w-full items-center justify-center", {
       "image-top": "short:w-2/5",
       diagram: "landscape:w-1/2",
       example: "short:w-2/5",
+    },
+  },
+});
+
+const titleVariants = cva("font-display text-foreground outline-none", {
+  variants: {
+    // With no picture to share the card with, the words are the card, and fill it.
+    isWordsOnly: {
+      true: "text-4xl leading-tight roomy:text-6xl short:text-3xl",
+      false: "text-3xl leading-tight sm:text-4xl short:text-2xl",
     },
   },
 });
@@ -96,6 +109,12 @@ export function ExplainerCard({
       />
     ) : null;
 
+  const items =
+    visual === null
+      ? readPictureList(card.body[locale], card.listImages !== undefined)
+      : undefined;
+  const isWordsOnly = visual === null && items === undefined;
+
   return (
     <article
       data-card={card.id}
@@ -108,20 +127,34 @@ export function ExplainerCard({
         </div>
       )}
 
-      <div className={cn(textVariants({ layout: card.layout }))}>
+      <div
+        className={cn(
+          textVariants({ layout: card.layout }),
+          visual === null && "gap-5 roomy:gap-8 short:gap-3",
+        )}
+      >
         <h2
           ref={titleRef}
           tabIndex={-1}
-          className="font-display text-3xl leading-tight text-foreground outline-none sm:text-4xl short:text-2xl"
+          className={cn(titleVariants({ isWordsOnly }))}
         >
-          {card.title[locale]}
+          <KeyText text={card.title[locale]} />
         </h2>
-        <NarratedText
-          size="card"
-          text={card.body[locale]}
-          timings={timings}
-          elapsedMs={elapsedMs}
-        />
+        {items === undefined ? (
+          <NarratedText
+            size={isWordsOnly ? "wordsOnly" : "card"}
+            text={card.body[locale]}
+            timings={timings}
+            elapsedMs={elapsedMs}
+          />
+        ) : (
+          <PictureList
+            items={items}
+            images={card.listImages}
+            timings={timings}
+            elapsedMs={elapsedMs}
+          />
+        )}
         {card.keyTerm === undefined ? null : (
           <p className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-body text-lg text-muted-foreground">
