@@ -19,7 +19,7 @@ import { pairCardClass } from "@/shared/components/kid/pair-colours";
 import { StatusMark } from "@/shared/components/kid/StatusMark";
 import { type PairSide, usePairing } from "@/shared/hooks/use-pairing";
 import { isWiggling, useWiggle } from "@/shared/hooks/use-wiggle";
-import { SHORT_ANSWER_CHARS } from "./OptionCard";
+import { type LabelSize, labelSizeOf } from "./label-size";
 import type { QuestionProps, QuizAnswerValue } from "./types";
 
 const matchCardVariants = cva(
@@ -40,6 +40,21 @@ const matchCardVariants = cva(
 );
 
 const IMAGE_PX = 96;
+
+const LABEL_TEXT: Record<LabelSize, string> = {
+  short: "text-4xl roomy:text-6xl short:text-3xl",
+  word: "text-2xl roomy:text-3xl roomy:landscape:text-4xl short:text-lg",
+  long: "text-lg roomy:text-xl roomy:landscape:text-2xl",
+};
+
+function columnLabelSize(
+  options: readonly QuizOption[],
+  locale: Locale,
+): LabelSize {
+  return options.some(({ image }) => image !== undefined)
+    ? "long"
+    : labelSizeOf(options.map(({ text }) => text?.[locale]));
+}
 
 export function MatchPairQuestion({
   definition,
@@ -191,6 +206,7 @@ export function MatchPairQuestion({
                 <MatchCard
                   option={option}
                   locale={locale}
+                  labelSize={columnLabelSize(column.options, locale)}
                   isSelected={selected?.id === option.id}
                   isMatched={isLocked(option.id)}
                   pairIndex={pairIndexOf(option.id)}
@@ -214,6 +230,7 @@ export function MatchPairQuestion({
 function MatchCard({
   option,
   locale,
+  labelSize,
   isSelected,
   isMatched,
   pairIndex,
@@ -225,6 +242,7 @@ function MatchCard({
 }: {
   option: QuizOption;
   locale: Locale;
+  labelSize: LabelSize;
   isSelected: boolean;
   isMatched: boolean;
   pairIndex: number | undefined;
@@ -273,9 +291,7 @@ function MatchCard({
             size="match"
             className={cn(
               "font-display",
-              label.length <= SHORT_ANSWER_CHARS
-                ? "text-4xl roomy:text-6xl short:text-3xl"
-                : "text-lg roomy:text-xl roomy:landscape:text-2xl",
+              LABEL_TEXT[labelSize],
               "leading-tight",
             )}
           />

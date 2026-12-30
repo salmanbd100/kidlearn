@@ -37,6 +37,7 @@ export function LessonTile({
       icon={
         <LessonThumbnail
           thumbnail={lesson.thumbnail}
+          emoji={lesson.thumbnailEmoji}
           mascotUrl={mascotUrl}
           locale={toLocale(i18n.resolvedLanguage)}
           replay={replay}

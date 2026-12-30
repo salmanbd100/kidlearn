@@ -28,6 +28,7 @@ function lesson(
     progress: null,
     completed: false,
     thumbnail: null,
+    thumbnailEmoji: null,
     ...overrides,
   };
 }
@@ -131,6 +132,16 @@ describe("LessonTile", () => {
 
     expect(tile.querySelectorAll("[data-filled]")).toHaveLength(5);
     expect(tile.querySelector("svg")).not.toBe(drawing);
+  });
+
+  it("draws the lesson's emoji when it has no drawn picture", () => {
+    renderTile(lesson({ thumbnailEmoji: "🐄" }), {
+      mascotUrl: "/dev/dolphin.svg",
+    });
+
+    const tile = screen.getByRole("button", { name: "Play The Letter A" });
+    expect(tile).toHaveTextContent("🐄");
+    expect(tile.querySelector("img")).toBeNull();
   });
 
   it("falls back to the subject's character, even against an API that sends no thumbnail", () => {

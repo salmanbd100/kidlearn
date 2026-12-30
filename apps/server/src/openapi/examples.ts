@@ -80,6 +80,7 @@ export const STUDENT_HOME_EXAMPLE = {
         kind: "diagram",
         diagram: { kind: "ten-frame", frames: 1, filled: 5 },
       },
+      thumbnailEmoji: null,
     },
     hasStories: true,
   },
@@ -387,6 +388,7 @@ export const SUBJECT_LESSONS_EXAMPLE = {
               kind: "diagram",
               diagram: { kind: "ten-frame", frames: 1, filled: 5 },
             },
+            thumbnailEmoji: null,
           },
           {
             id: "clx8k2p9a0018qz7f2c4e6g1h",
@@ -400,6 +402,7 @@ export const SUBJECT_LESSONS_EXAMPLE = {
             progress: null,
             completed: false,
             thumbnail: null,
+            thumbnailEmoji: "🍎",
           },
         ],
       },

@@ -43,6 +43,7 @@ export function NextLessonCard({
       <span className="aspect-4/3 w-28 shrink-0 overflow-hidden rounded-xl border-3 border-foreground bg-card sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:w-64 lg:w-72 short:w-40">
         <LessonThumbnail
           thumbnail={lesson.thumbnail}
+          emoji={lesson.thumbnailEmoji}
           mascotUrl={mascotUrl}
           locale={toLocale(i18n.resolvedLanguage)}
           replay={replay}

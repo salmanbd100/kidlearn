@@ -30,6 +30,7 @@ export type NextLesson = {
   subjectId: string;
   completed: boolean;
   thumbnail: LessonThumbnail | null;
+  thumbnailEmoji: string | null;
 };
 
 export type StudentHome = {
@@ -144,7 +145,7 @@ export async function getHomeForChild(
             ).value ?? next.title,
           subjectId: next.topic.subjectId,
           completed: isFinished(next),
-          thumbnail: toLessonThumbnail(pictured?.explainer ?? null),
+          ...toLessonThumbnail(pictured?.explainer ?? null),
         }
       : null,
     hasStories: story !== null,

@@ -29,12 +29,11 @@ const optionCardVariants = cva(
 
 const IMAGE_PX = 256;
 
-/** A number or a letter: up to this many characters, three answers fit side by side on the narrowest phone. */
-export const SHORT_ANSWER_CHARS = 3;
-
 export interface OptionCardProps {
   optionId: string;
   shape: "text" | "picture";
+  /** Every answer beside this one is a letter or a number too, so all are drawn extra large. */
+  isShortSet?: boolean;
   state: "idle" | "correct" | "tried";
   label: string | undefined;
   image: ImageAssetRef | undefined;
@@ -48,6 +47,7 @@ export interface OptionCardProps {
 export function OptionCard({
   optionId,
   shape,
+  isShortSet = false,
   state,
   label,
   image,
@@ -96,7 +96,7 @@ export function OptionCard({
             "min-w-0 font-display",
             shape === "picture"
               ? "text-lg roomy:text-2xl"
-              : label.length <= SHORT_ANSWER_CHARS
+              : isShortSet
                 ? "text-4xl roomy:text-6xl short:text-3xl"
                 : "text-3xl roomy:text-4xl short:text-2xl",
             "leading-tight",

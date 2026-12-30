@@ -440,7 +440,7 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   (`PictureList`, parsed by `readPictureList` in `@kidlearn/types`): letter, picture (60px on a phone, 96px on a tablet)
   and word, on a pale wash of the pair palette. Tiles are rows on a phone and columns when the card is wide. Where names carry
   a fact, a phone's tiles are smaller so Next stays on the screen. High contrast drops the wash. A thing with no emoji shows the card's
-  own drawing (`listImages`) at the same size. `content:load` refuses an emoji anywhere else on a card. A card with words alone sets them larger, up to `text-6xl` and `text-4xl`.
+  own drawing (`listImages`) at the same size. `content:load` refuses an emoji anywhere else on a card. A card of words may carry one `emoji`, drawn above them at up to 128px. A card with words alone sets them larger, up to `text-6xl` and `text-4xl`.
 - **Narration:** optional per locale, with word timings, so the card reuses the story reader's
   pattern — `StoryPageView` + `NarratedText` word highlighting. The read-aloud control (§7) sits
   in the card's thumb zone; the highlight is a background tint, not motion, so it survives
@@ -474,7 +474,8 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
   the words after a colon are found by themselves (`splitKeyText`). One chip, two at most. Card titles and bodies take marks too.
 - The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
 - **Answers are big enough to see across a table:** picture 48px and word 30px on a phone, side by side in a full-width card;
-  96px and 36px on a tablet or computer, picture above word.
+  96px and 36px on a tablet or computer, picture above word. Letters and numbers are larger still. The words of one set share one
+  size, taken from the longest (`labelSizeOf`): a short word drawn bigger looks like the answer.
 - Three answers sit in one row in landscape, and on any screen when they are as short as a number; four do on a computer. Match cards are wider than tall on a phone, so a long word fits.
 
 ### Subject card (home)
@@ -498,7 +499,8 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 ### Lesson card (subject screen)
 
 - 160–200px wide, two across on a phone. Picture (4:3), title, then a status row every card reserves.
-- **Picture:** the lesson's first explainer picture or diagram, else the subject's character. It is decorative
+- **Picture:** the lesson's first explainer picture or diagram, else the first emoji on its cards, drawn at half the tile's
+  width, else the subject's character. `content:load` refuses a lesson with no picture on any card. It is decorative
   and hidden from screen readers, so a diagram's numerals may fall below the 18px kid floor here: the
   title carries the meaning, and the same diagram is shown full size inside the lesson.
 - **Finished:** `--success` edge, a tick and the word "Done!". **Next:** `--primary` edge and an

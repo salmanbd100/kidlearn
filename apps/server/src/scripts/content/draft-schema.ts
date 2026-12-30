@@ -25,6 +25,7 @@ import {
   findCardPictureProblems,
   findMarkProblems,
   findPictureProblems,
+  findThumbnailProblems,
 } from "./picture-rules.js";
 
 const ReferenceSlugSchema = LessonCreateSchema.shape.slug;
@@ -147,6 +148,7 @@ export function checkDraft(value: unknown): DraftCheck {
       ...findClassRuleProblems(parsed.data),
       ...findMarkProblems(parsed.data),
       ...findCardPictureProblems(explainer.cards),
+      ...findThumbnailProblems(explainer.cards),
       ...findPictureProblems(activity, "activity"),
       ...findQuizPictureProblems(quiz),
     ]);

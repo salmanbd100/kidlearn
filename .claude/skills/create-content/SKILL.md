@@ -101,6 +101,15 @@ coloured tiles, one picture and its word on each. An emoji anywhere else on a ca
 - Nothing else in the `body`: no opening sentence. What the child should do goes in the title or the card before.
 - Never write sizes, colours or line breaks. The app chooses them.
 
+**Every lesson has a thumbnail.** The app takes it from the cards: the first image or diagram, else the first emoji. A lesson
+whose cards are only words has a blank tile on the subject page, and `content:load` refuses it. For such a lesson, give the first
+card (`"layout": "example"`, plain words, no list) one `"emoji"`; the app draws it large above the words too:
+
+`{ "id": "start", "layout": "example", "emoji": "🏙️", "title": {…}, "body": {…} }`
+
+- Choose the one thing that says what the lesson is about, and not the same as another lesson's in that subject.
+- If no emoji fits, give the first card an `image` instead.
+
 **Every card in a set has a picture, or none has.** The set is all the options of one question, one side of a match, or
 the items or targets of one activity. "🚪 Door", "🥚 Egg" and a bare "Carrom board" looks broken, and a child who cannot
 read yet cannot use the third card. `content:load` refuses it.
@@ -171,5 +180,6 @@ The app shows the words, then two birds, a plus and three birds, large, above th
 - Every question about a thing shows it with one emoji after the colon, or as a picture answer. Look at it on a phone width.
 - Every question about one letter, word, number or sum has it marked with stars, the same in both languages.
 - Every emoji on a lesson card is in a list and shows as a big tile. Look at each at phone width: the Next button is on the screen.
+- The lesson has a thumbnail that says what it is about: open its subject page and look, once the owner has published it.
 - Every picture passes the guide's check, and no quiz picture gives its answer away.
 - English and Bangla say the same thing.

@@ -66,6 +66,27 @@ describe("checkDraft", () => {
       ],
     });
 
+    it("refuses a lesson with nothing to show on its tile", () => {
+      const words = lesson.explainer.cards.map(({ id, title }) => ({
+        id,
+        title,
+        layout: "example",
+        body: text("Read this.", "এটি পড়ো।"),
+      }));
+      const withCards = (cards: object[]) => ({
+        ...lesson,
+        explainer: { schemaVersion: 1, cards },
+      });
+      const [first, ...rest] = words;
+
+      expect(problemsOf(withCards(words))).toEqual([
+        expect.stringContaining("tile would be blank"),
+      ]);
+      expect(
+        problemsOf(withCards([{ ...first, emoji: "🇧🇩" }, ...rest])),
+      ).toEqual([]);
+    });
+
     it("refuses one card with no picture among cards that have one", () => {
       expect(problemsOf(withQuestion({}))).toEqual([
         expect.stringContaining(

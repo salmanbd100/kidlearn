@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { useActivitySensors } from "@/shared/hooks/use-activity-sensors";
 import { useTapToPlace } from "@/shared/hooks/use-tap-to-place";
-import { SHORT_ANSWER_CHARS } from "./OptionCard";
+import { labelSizeOf } from "./label-size";
 import type { QuestionProps } from "./types";
 import {
   BLANK_DROPPABLE_ID,
@@ -83,6 +83,9 @@ export function DragAnswerQuestion({
   const { selectedId, toggle, placeOn, dragHandlers } = useTapToPlace(place);
 
   const { before, after } = splitAtBlank(definition.sentence[locale]);
+  const isShortSet =
+    labelSizeOf(definition.options.map(({ text }) => text?.[locale])) ===
+    "short";
   const lockedOption = definition.options.find(
     (option) => option.id === lockedId,
   );
@@ -174,6 +177,7 @@ export function DragAnswerQuestion({
               <DraggableOption
                 option={option}
                 locale={locale}
+                isShortSet={isShortSet}
                 isDimmed={dimmedIds.has(option.id)}
                 isPlaced={option.id === lockedId}
                 isSelected={option.id === selectedId}
@@ -236,6 +240,7 @@ function BlankSlot({
 function DraggableOption({
   option,
   locale,
+  isShortSet,
   isDimmed,
   isPlaced,
   isSelected,
@@ -246,6 +251,7 @@ function DraggableOption({
 }: {
   option: QuizOption;
   locale: Locale;
+  isShortSet: boolean;
   isDimmed: boolean;
   isPlaced: boolean;
   isSelected: boolean;
@@ -312,7 +318,7 @@ function DraggableOption({
           size="option"
           className={cn(
             "font-display",
-            label.length <= SHORT_ANSWER_CHARS
+            isShortSet
               ? "text-4xl roomy:text-6xl short:text-3xl"
               : "text-2xl roomy:text-4xl",
             "leading-tight",

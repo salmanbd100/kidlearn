@@ -2,6 +2,7 @@ import type { QuizQuestionDefinition } from "@kidlearn/types";
 import {
   LOCALES,
   LocalizedTextSchema,
+  readLessonPicture,
   readPictureList,
   splitMarkedText,
 } from "@kidlearn/types";
@@ -75,7 +76,11 @@ export function findCardPictureProblems(
       return [`${path}: the emoji differ between English and Bangla`];
     }
     if (drawn(card.body.en) === "") return [];
-    if (card.image !== undefined || card.diagram !== undefined) {
+    if (
+      card.image !== undefined ||
+      card.diagram !== undefined ||
+      card.emoji !== undefined
+    ) {
       return [
         `${path}: this card already has a picture, so an emoji in its words would be tiny — take it out`,
       ];
@@ -97,6 +102,17 @@ export function findCardPictureProblems(
       ];
     });
   });
+}
+
+/** The subject screen draws a lesson's first card picture on its tile; a lesson with none has a blank tile. */
+export function findThumbnailProblems(
+  cards: LessonDraft["explainer"]["cards"],
+): string[] {
+  return readLessonPicture(cards) === undefined
+    ? [
+        'explainer.cards: no card has a picture, so the lesson\'s tile would be blank — add an "emoji" to the first card, or an image or diagram to any card',
+      ]
+    : [];
 }
 
 /** The groups of a sum are counted by the child, so both languages must draw the same ones. */

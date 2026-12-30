@@ -24,6 +24,7 @@ const LESSON: SubjectLessonResponse = {
   progress: null,
   completed: false,
   thumbnail: null,
+  thumbnailEmoji: null,
 };
 
 const BANGLA = {

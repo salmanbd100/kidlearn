@@ -11,6 +11,7 @@ import { cva } from "class-variance-authority";
 import Image from "next/image";
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
+import { EMOJI_BASE } from "@/shared/components/kid/CardLabel";
 import { KeyText } from "@/shared/components/kid/KeyText";
 import { NarratedText } from "@/shared/components/kid/NarratedText";
 import { Diagram } from "./diagrams/Diagram";
@@ -107,6 +108,13 @@ export function ExplainerCard({
         sizes="(min-width: 768px) 50vw, 100vw"
         className="h-auto max-h-[32dvh] w-auto max-w-full rounded-lg sm:max-h-[42dvh] short:max-h-[50dvh] object-contain"
       />
+    ) : card.emoji !== undefined ? (
+      <span
+        aria-hidden="true"
+        className={cn(EMOJI_BASE, "text-8xl roomy:text-9xl short:text-7xl")}
+      >
+        {card.emoji}
+      </span>
     ) : null;
 
   const items =

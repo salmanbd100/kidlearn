@@ -4,7 +4,8 @@ import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import type { McqQuestion as McqDefinition } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { useTranslation } from "react-i18next";
-import { OptionCard, SHORT_ANSWER_CHARS } from "./OptionCard";
+import { labelSizeOf } from "./label-size";
+import { OptionCard } from "./OptionCard";
 import type { QuestionProps } from "./types";
 import { useOptionChoice } from "./use-option-choice";
 
@@ -23,12 +24,10 @@ export function McqQuestion({
     onCommit,
   });
 
-  const isShort = definition.options.every(
-    ({ text, image }) =>
-      image === undefined &&
-      text !== undefined &&
-      text[locale].length <= SHORT_ANSWER_CHARS,
-  );
+  const isShort =
+    definition.options.every(({ image }) => image === undefined) &&
+    labelSizeOf(definition.options.map(({ text }) => text?.[locale])) ===
+      "short";
 
   return (
     <ul
@@ -48,6 +47,7 @@ export function McqQuestion({
           <OptionCard
             optionId={option.id}
             shape="text"
+            isShortSet={isShort}
             state={
               option.id === chosenId
                 ? "correct"

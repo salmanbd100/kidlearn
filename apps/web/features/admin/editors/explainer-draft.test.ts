@@ -1,6 +1,7 @@
 import { validExplainer, validExplainerWithoutMedia } from "@kidlearn/types";
 import { describe, expect, it } from "vitest";
 import {
+  compileCard,
   compileDiagram,
   draftFromExplainer,
   emptyDiagramDraft,
@@ -35,6 +36,29 @@ describe("explainer-draft", () => {
     expect(
       parseExplainerDraft(draftFromExplainer(explainer)).explainer,
     ).toEqual(explainer);
+  });
+
+  it("keeps a card's emoji until the card is given another picture", () => {
+    const [first, second, third] = validExplainer.cards;
+    if (!first || !second || !third) throw new Error("fixture card missing");
+    const card = {
+      id: third.id,
+      layout: "example" as const,
+      title: third.title,
+      body: { en: "This is our country.", bn: "এটি আমাদের দেশ।" },
+      emoji: "🇧🇩",
+    };
+    const drafts = draftFromExplainer({
+      ...validExplainer,
+      cards: [first, second, card],
+    });
+
+    expect(parseExplainerDraft(drafts).explainer?.cards[2]).toEqual(card);
+    const [draft] = drafts.slice(2);
+    if (!draft) throw new Error("draft card missing");
+    expect(compileCard({ ...draft, visual: "image" })).not.toHaveProperty(
+      "emoji",
+    );
   });
 
   it("sends null for a lesson with no cards", () => {

@@ -71,6 +71,8 @@ export interface CardDraft {
   imageAlt: LocalizedDraft;
   /** A list's drawn pictures: carried through untouched, since only a content file sets them. */
   listImages: ImageAssetRef[] | undefined;
+  /** Carried through in the same way, until the author gives the card another picture. */
+  emoji: string | undefined;
   narrationUrl: LocalizedDraft;
   /** Carried through untouched; dropped for a locale once its body or clip changes, since the spans index the old text. */
   narrationTimings: Partial<Record<Locale, NarrationTimings>>;
@@ -147,6 +149,7 @@ export function emptyCardDraft(cards: readonly CardDraft[]): CardDraft {
     imageUrl: "",
     imageAlt: emptyLocalized(),
     listImages: undefined,
+    emoji: undefined,
     narrationUrl: emptyLocalized(),
     narrationTimings: {},
     diagram: emptyDiagramDraft(),
@@ -350,6 +353,7 @@ export function compileCard(card: CardDraft): unknown {
       ? { diagram: compileDiagram(card.diagram) }
       : {}),
     ...optional("listImages", card.listImages),
+    ...optional("emoji", card.visual === "none" ? card.emoji : undefined),
     ...optional("narration", compileNarration(card)),
     ...optional("keyTerm", localizedText(card.keyTerm)),
   };
@@ -535,6 +539,7 @@ export function draftFromExplainer(
     imageUrl: card.image?.url ?? "",
     imageAlt: toLocalizedDraft(card.image?.alt),
     listImages: card.listImages,
+    emoji: card.emoji,
     narrationUrl: {
       en: card.narration?.en?.audio.url ?? "",
       bn: card.narration?.bn?.audio.url ?? "",
