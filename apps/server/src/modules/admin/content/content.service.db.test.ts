@@ -12,7 +12,11 @@ import {
   createAdmin,
   createCurriculum,
 } from "../../../shared/testing/factories.js";
-import { transitionContent, updateLesson } from "./content.service.js";
+import {
+  createSubject,
+  transitionContent,
+  updateLesson,
+} from "./content.service.js";
 
 // Spec 44: card images and narration are URLs inside the explainer, not foreign keys, so the publish guard checks them
 // with a `url in (…)` lookup on MediaAsset that only a real database can prove.
@@ -164,5 +168,86 @@ describe("editing a lesson's explainer", () => {
     });
     expect(row.title).toBe("Counting on, again");
     expect(row.explainer).toEqual(validExplainer);
+  });
+});
+
+describe("editing a lesson's intro", () => {
+  it("drops the clip of the language whose words changed, and no other", async () => {
+    const { lesson } = await createCurriculum("published", {
+      lesson: { status: "draft" },
+    });
+    const admin = await createAdmin();
+    const text = {
+      en: { title: "Letter A", introScript: "Meet the letter A." },
+      bn: { title: "বর্ণ A", introScript: "A বর্ণটি দেখো।" },
+    };
+    await updateLesson(lesson.id, { translations: text }, admin.id);
+    const clip = await prisma.mediaAsset.create({
+      data: { kind: "audio", url: "https://res.cloudinary.com/x/intro.mp3" },
+    });
+    await prisma.lessonTranslation.updateMany({
+      where: { lessonId: lesson.id },
+      data: { introAudioAssetId: clip.id },
+    });
+    const readClips = async () => {
+      const rows = await prisma.lessonTranslation.findMany({
+        where: { lessonId: lesson.id },
+      });
+      return Object.fromEntries(
+        rows.map((row) => [row.language, row.introAudioAssetId]),
+      );
+    };
+
+    const retitled = { ...text, en: { ...text.en, title: "The letter A" } };
+    await updateLesson(lesson.id, { translations: retitled }, admin.id);
+    expect(await readClips()).toEqual({ en: clip.id, bn: clip.id });
+
+    const reworded = { ...text, en: { ...text.en, introScript: "Say A." } };
+    await updateLesson(lesson.id, { translations: reworded }, admin.id);
+    expect(await readClips()).toEqual({ en: null, bn: clip.id });
+  });
+});
+
+describe("linking a row that has been deleted", () => {
+  // The CMS form resends every link it was opened with, so one deleted in another tab comes back on save.
+  it.each([
+    ["quizId", /quiz/],
+    ["activityId", /activity/],
+  ] as const)("says the lesson's %s is gone", async (field, named) => {
+    const { lesson } = await createCurriculum("draft");
+    const admin = await createAdmin();
+
+    const error = await updateLesson(
+      lesson.id,
+      { [field]: crypto.randomUUID() },
+      admin.id,
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      statusCode: 409,
+      details: { code: "LINK_NOT_FOUND" },
+      message: expect.stringMatching(named),
+    });
+  });
+
+  it("says a subject's picture is gone", async () => {
+    const admin = await createAdmin();
+
+    const error = await createSubject(
+      {
+        slug: "plants",
+        name: "Plants",
+        gradeLevels: ["CLASS_1"],
+        mascotAssetId: crypto.randomUUID(),
+        translations: { en: "Plants", bn: "গাছ" },
+      },
+      admin.id,
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      statusCode: 409,
+      details: { code: "LINK_NOT_FOUND" },
+      message: expect.stringMatching(/picture/),
+    });
   });
 });

@@ -274,7 +274,13 @@ export function QuizEditorScreen({ quizId }: QuizEditorScreenProps) {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent size="xl" closeLabel="Close">
+        <DialogContent
+          size="xl"
+          closeLabel="Close"
+          // A stray click outside, or Escape, would throw away the whole question.
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
+        >
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">

@@ -58,6 +58,11 @@ const PROBLEMS: Problem[] = [
     fix: "Choose another — slugs are permanent.",
   },
   {
+    symptom: "LINK_NOT_FOUND",
+    meaning: "The quiz, activity or picture linked here has been deleted.",
+    fix: "Clear or replace it in the form, then save again.",
+  },
+  {
     symptom: "INVALID_TRANSITION",
     meaning: "That status move is not allowed.",
     fix: "The row has already moved, perhaps in another tab. Refresh, then use the button shown.",

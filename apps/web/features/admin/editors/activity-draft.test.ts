@@ -76,7 +76,7 @@ describe("compileActivity", () => {
 
   it("builds drag-drop mappings from the per-item choices", () => {
     const draft = emptyActivityDraft("drag_drop");
-    draft.mapping = { [draft.items[0].id]: draft.targets[1].id };
+    draft.mapping = { 0: 1 };
 
     const compiled = compileActivity(draft) as {
       correctMappings: Array<{ itemId: string; targetId: string }>;
@@ -85,5 +85,16 @@ describe("compileActivity", () => {
     expect(compiled.correctMappings).toEqual([
       { itemId: draft.items[0].id, targetId: draft.targets[1].id },
     ]);
+  });
+
+  it("leaves audio off a drop zone when a match with voiced labels becomes a sort", () => {
+    const draft = draftFromActivity(validMatch);
+    draft.targets[0].audio = { en: "https://a/en.mp3", bn: "https://a/bn.mp3" };
+
+    const compiled = compileActivity({ ...draft, type: "drag_drop" }) as {
+      targets: Array<Record<string, unknown>>;
+    };
+
+    expect(compiled.targets[0]).not.toHaveProperty("audio");
   });
 });

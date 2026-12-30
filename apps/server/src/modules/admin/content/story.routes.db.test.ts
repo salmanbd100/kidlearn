@@ -348,7 +348,7 @@ describe("writing a story", () => {
     }
   });
 
-  it("moves, adds and removes pages, and a moved page keeps its narration", async () => {
+  it("moves, adds and removes pages, and a moved page keeps the narration of unchanged text only", async () => {
     const { id, pages } = (await post(NEW_STORY)).body.data;
     const [first, second, third] = pages;
     const clip = await createAsset("audio", "three.mp3");
@@ -392,8 +392,51 @@ describe("writing a story", () => {
     );
     expect(byLanguage.en).toMatchObject(narration);
     expect(byLanguage.bn).toMatchObject({
-      narrationAudioAssetId: clip.id,
+      narrationAudioAssetId: null,
       narrationTimings: null,
+    });
+  });
+
+  it("drops the title or moral clip of the text that changed, and no other", async () => {
+    const { id } = (await post(NEW_STORY)).body.data;
+    const titleClip = await createAsset("audio", "title.mp3");
+    const moralClip = await createAsset("audio", "moral.mp3");
+    const clips = {
+      titleAudioAssetId: titleClip.id,
+      moralAudioAssetId: moralClip.id,
+    };
+    await prisma.storyTranslation.updateMany({
+      where: { storyId: id },
+      data: clips,
+    });
+    const readClips = async () => {
+      const rows = await prisma.storyTranslation.findMany({
+        where: { storyId: id },
+        select: {
+          language: true,
+          titleAudioAssetId: true,
+          moralAudioAssetId: true,
+        },
+      });
+      return Object.fromEntries(
+        rows.map(({ language, ...rest }) => [language, rest]),
+      );
+    };
+
+    // The form sends every field on every save.
+    await patch(id, { title: NEW_STORY.title, moral: NEW_STORY.moral });
+    expect(await readClips()).toEqual({ en: clips, bn: clips });
+
+    await patch(id, { title: { ...NEW_STORY.title, en: "Our shells" } });
+    expect(await readClips()).toEqual({
+      en: { ...clips, titleAudioAssetId: null },
+      bn: clips,
+    });
+
+    await patch(id, { moral: { ...NEW_STORY.moral, bn: "সবাই ভাগ করো।" } });
+    expect(await readClips()).toEqual({
+      en: { ...clips, titleAudioAssetId: null },
+      bn: { ...clips, moralAudioAssetId: null },
     });
   });
 

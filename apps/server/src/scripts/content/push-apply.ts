@@ -53,6 +53,7 @@ async function writeSubjectsAndTopics(
   }: PushPlan["subjects"][number] | PushPlan["topics"][number]) => ({
     ...PUBLISHED,
     updatedAt,
+    slug: fields.slug,
     name: fields.name,
     sortOrder: fields.sortOrder,
     gradeLevels: fields.gradeLevels,
@@ -66,8 +67,7 @@ async function writeSubjectsAndTopics(
       icon: fields.icon,
       mascotAssetId: assetId(fields.mascot),
     };
-    if (isNew)
-      await tx.subject.create({ data: { ...data, id, slug: fields.slug } });
+    if (isNew) await tx.subject.create({ data: { ...data, id } });
     else await tx.subject.update({ where: { id }, data });
 
     await tx.subjectTranslation.deleteMany({ where: { subjectId: id } });
@@ -82,18 +82,13 @@ async function writeSubjectsAndTopics(
 
   for (const topic of plan.topics) {
     const { id, isNew, fields } = topic;
-    const data = shared(topic);
-    if (isNew) {
-      const { id: subjectId } = await tx.subject.findUniqueOrThrow({
-        where: { slug: fields.subject },
-        select: { id: true },
-      });
-      await tx.topic.create({
-        data: { ...data, id, slug: fields.slug, subjectId },
-      });
-    } else {
-      await tx.topic.update({ where: { id }, data });
-    }
+    const { id: subjectId } = await tx.subject.findUniqueOrThrow({
+      where: { slug: fields.subject },
+      select: { id: true },
+    });
+    const data = { ...shared(topic), subjectId };
+    if (isNew) await tx.topic.create({ data: { ...data, id } });
+    else await tx.topic.update({ where: { id }, data });
 
     await tx.topicTranslation.deleteMany({ where: { topicId: id } });
     await tx.topicTranslation.createMany({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { prisma } from "../../../config/prisma.js";
 import { createCurriculum } from "../../../shared/testing/factories.js";
-import { getQuiz } from "./content-editors.service.js";
+import { createBadge, getQuiz } from "./content-editors.service.js";
 
 describe("getQuiz against Postgres", () => {
   it("names the classes of the lesson that uses the quiz", async () => {
@@ -20,5 +20,20 @@ describe("getQuiz against Postgres", () => {
     const quiz = await prisma.quiz.create({ data: { title: "Plants" } });
 
     expect((await getQuiz(quiz.id)).gradeLevels).toEqual([]);
+  });
+});
+
+it("says a badge's picture is gone when it was deleted before saving", async () => {
+  const error = await createBadge({
+    slug: "three-days",
+    name: "Three days",
+    ruleType: "streak_days",
+    rule: { days: 3 },
+    iconAssetId: crypto.randomUUID(),
+  }).catch((caught: unknown) => caught);
+
+  expect(error).toMatchObject({
+    statusCode: 409,
+    details: { code: "LINK_NOT_FOUND" },
   });
 });

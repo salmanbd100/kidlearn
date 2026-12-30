@@ -18,7 +18,7 @@ import {
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
-import { asSlugConflict } from "../../../shared/utils/slug-conflict.js";
+import { asContentConflict } from "../../../shared/utils/slug-conflict.js";
 import {
   assertAssetsRegistered,
   assertEditable,
@@ -181,7 +181,7 @@ export async function createSubject(
 ): Promise<AdminSubjectDto> {
   const sortOrder = await nextSortOrder("subjects", {});
 
-  const row = await asSlugConflict("subject", () =>
+  const row = await asContentConflict("subject", () =>
     prisma.subject.create({
       data: {
         slug: input.slug,
@@ -205,7 +205,7 @@ export async function updateSubject(
   adminId: string,
 ): Promise<AdminSubjectDto> {
   const data: Prisma.SubjectUncheckedUpdateInput = {
-    ...pick(input, ["slug", "name", "gradeLevels", "palette", "icon"]),
+    ...pick(input, ["name", "gradeLevels", "palette", "icon"]),
     ...optionalNullable("mascotAssetId", input.mascotAssetId),
     updatedBy: adminId,
     ...(input.translations && {
@@ -218,7 +218,7 @@ export async function updateSubject(
   };
 
   const row = await editWithinTransaction("subjects", id, (tx) =>
-    asSlugConflict("subject", () =>
+    asContentConflict("subject", () =>
       tx.subject.update({ where: { id }, data, select: subjectSelect }),
     ),
   );
@@ -266,7 +266,7 @@ export async function createTopic(
     subjectId: input.subjectId,
   });
 
-  const row = await asSlugConflict("topic", () =>
+  const row = await asContentConflict("topic", () =>
     prisma.topic.create({
       data: {
         subjectId: input.subjectId,
@@ -289,7 +289,7 @@ export async function updateTopic(
   adminId: string,
 ): Promise<AdminTopicDto> {
   const data: Prisma.TopicUncheckedUpdateInput = {
-    ...pick(input, ["slug", "name", "gradeLevels"]),
+    ...pick(input, ["name", "gradeLevels"]),
     updatedBy: adminId,
     ...(input.translations && {
       translations: {
@@ -301,7 +301,7 @@ export async function updateTopic(
   };
 
   const row = await editWithinTransaction("topics", id, (tx) =>
-    asSlugConflict("topic", () =>
+    asContentConflict("topic", () =>
       tx.topic.update({ where: { id }, data, select: topicSelect }),
     ),
   );
@@ -422,7 +422,7 @@ export async function createLesson(
   await assertParentExists("topic", input.topicId);
   const sortOrder = await nextSortOrder("lessons", { topicId: input.topicId });
 
-  const row = await asSlugConflict("lesson", () =>
+  const row = await asContentConflict("lesson", () =>
     prisma.lesson.create({
       data: {
         topicId: input.topicId,
@@ -456,17 +456,23 @@ export async function updateLesson(
 ): Promise<AdminLessonDto> {
   const translations = input.translations;
 
-  const row = await editWithinTransaction("lessons", id, (tx) =>
-    asSlugConflict("lesson", () =>
+  const row = await editWithinTransaction("lessons", id, async (tx) => {
+    const before =
+      translations === undefined
+        ? []
+        : ((
+            await tx.lesson.findUnique({
+              where: { id },
+              select: {
+                translations: { select: { language: true, introScript: true } },
+              },
+            })
+          )?.translations ?? []);
+    return asContentConflict("lesson", () =>
       tx.lesson.update({
         where: { id },
         data: {
-          ...pick(input, [
-            "slug",
-            "title",
-            "gradeLevels",
-            "conceptsIntroduced",
-          ]),
+          ...pick(input, ["title", "gradeLevels", "conceptsIntroduced"]),
           ...optionalNullable("activityId", input.activityId),
           ...optionalNullable("quizId", input.quizId),
           ...explainerWrite(input.explainer),
@@ -480,10 +486,17 @@ export async function updateLesson(
                       title: translations[language].title,
                       introScript: translations[language].introScript,
                     };
+                    const isIntroChanged =
+                      before.find((one) => one.language === language)
+                        ?.introScript !== write.introScript;
                     return {
                       where: { lessonId_language: { lessonId: id, language } },
                       create: { language, ...write },
-                      update: write,
+                      // The clip reads the old intro aloud, so it goes with it.
+                      update: {
+                        ...write,
+                        ...(isIntroChanged && { introAudioAssetId: null }),
+                      },
                     };
                   }),
                 },
@@ -491,8 +504,8 @@ export async function updateLesson(
         },
         select: lessonSelect,
       }),
-    ),
-  );
+    );
+  });
   return toAdminLesson(row);
 }
 

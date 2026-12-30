@@ -2,7 +2,12 @@ import { readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import type { ContentStatus, GradeLevel, Prisma } from "@kidlearn/db";
+import {
+  type ContentStatus,
+  type GradeLevel,
+  type Language,
+  Prisma,
+} from "@kidlearn/db";
 import {
   LOCALES,
   type QuizQuestionDefinition,
@@ -42,6 +47,8 @@ export interface LoadResult {
   isCreated: boolean;
   /** Children could see it until this load took it back to draft. */
   wasPublished: boolean;
+  /** Narration taken off because its text is no longer in the file, such as `page 2 (bn)`. */
+  silenced: string[];
 }
 
 type Tx = Prisma.TransactionClient;
@@ -186,6 +193,7 @@ async function resolveLesson(
   const existing = await tx.lesson.findUnique({
     where: { topicId_slug: { topicId: topic.id, slug: draft.slug } },
     include: {
+      translations: true,
       activity: {
         select: {
           status: true,
@@ -327,12 +335,21 @@ async function saveLesson(
         },
       });
 
+  const silenced: string[] = [];
   for (const language of LOCALES) {
     const text = draft.translations[language];
+    const before = existing?.translations.find(
+      (one) => one.language === language,
+    );
+    const isIntroStale =
+      before !== undefined && before.introScript !== text.introScript;
+    if (isIntroStale && before.introAudioAssetId !== null) {
+      silenced.push(`intro (${language})`);
+    }
     await tx.lessonTranslation.upsert({
       where: { lessonId_language: { lessonId: lesson.id, language } },
       create: { lessonId: lesson.id, language, ...text },
-      update: text,
+      update: { ...text, ...(isIntroStale && { introAudioAssetId: null }) },
     });
   }
 
@@ -342,6 +359,7 @@ async function saveLesson(
     slug: lesson.slug,
     isCreated: existing === null,
     wasPublished: existing?.status === "published",
+    silenced,
   };
 }
 
@@ -430,7 +448,16 @@ async function resolveStory(
   tx: Pick<Tx, "story">,
   options: ResolvedOptions,
 ) {
-  const existing = await tx.story.findUnique({ where: { slug: draft.slug } });
+  const existing = await tx.story.findUnique({
+    where: { slug: draft.slug },
+    include: {
+      translations: true,
+      pages: {
+        orderBy: { sortOrder: "asc" },
+        include: { translations: true },
+      },
+    },
+  });
   const problems = [
     ...findStatusProblems(
       [{ label: "the story", status: existing?.status }],
@@ -470,14 +497,32 @@ async function saveStory(
     ? await tx.story.update({ where: { id: existing.id }, data })
     : await tx.story.create({ data: { ...data, slug: draft.slug } });
 
+  const silenced: string[] = [];
   for (const language of LOCALES) {
     const text = draft.translations[language];
+    const before = existing?.translations.find(
+      (one) => one.language === language,
+    );
+    const isTitleStale = before !== undefined && before.title !== text.title;
+    const isMoralStale = before !== undefined && before.moral !== text.moral;
+    if (isTitleStale && before.titleAudioAssetId !== null) {
+      silenced.push(`title (${language})`);
+    }
+    if (isMoralStale && before.moralAudioAssetId !== null) {
+      silenced.push(`moral (${language})`);
+    }
     await tx.storyTranslation.upsert({
       where: { storyId_language: { storyId: story.id, language } },
       create: { storyId: story.id, language, ...text },
-      update: text,
+      update: {
+        ...text,
+        ...(isTitleStale && { titleAudioAssetId: null }),
+        ...(isMoralStale && { moralAudioAssetId: null }),
+      },
     });
   }
+  const storedPages = existing?.pages ?? [];
+  silenced.push(...findSilencedPages(storedPages, draft));
 
   await tx.storyPage.deleteMany({
     where: { storyId: story.id, sortOrder: { gt: draft.pages.length } },
@@ -492,10 +537,14 @@ async function saveStory(
     });
     for (const language of LOCALES) {
       const text = page.text[language];
+      const data = {
+        text,
+        ...narrationOf(text, language, storedPages, sortOrder),
+      };
       await tx.storyPageTranslation.upsert({
         where: { storyPageId_language: { storyPageId: row.id, language } },
-        create: { storyPageId: row.id, language, text },
-        update: { text },
+        create: { storyPageId: row.id, language, ...data },
+        update: data,
       });
     }
   }
@@ -506,7 +555,49 @@ async function saveStory(
     slug: story.slug,
     isCreated: existing === null,
     wasPublished: existing?.status === "published",
+    silenced,
   };
+}
+
+type StoredPage = Prisma.StoryPageGetPayload<{
+  include: { translations: true };
+}>;
+
+/** Pages are matched by position, so a clip follows its words: the same text on another page takes it along. */
+function narrationOf(
+  text: string,
+  language: Language,
+  stored: readonly StoredPage[],
+  sortOrder: number,
+) {
+  const spoken = stored.flatMap((page) =>
+    page.translations
+      .filter((one) => one.language === language && one.text === text)
+      .map((one) => ({ ...one, sortOrder: page.sortOrder })),
+  );
+  // A line repeated on several pages may have a clip for each.
+  const match =
+    spoken.find((one) => one.sortOrder === sortOrder) ??
+    spoken.find((one) => one.narrationAudioAssetId !== null);
+  return {
+    narrationAudioAssetId: match?.narrationAudioAssetId ?? null,
+    narrationTimings: match?.narrationTimings ?? Prisma.DbNull,
+  };
+}
+
+function findSilencedPages(
+  stored: readonly StoredPage[],
+  draft: StoryDraft,
+): string[] {
+  return stored.flatMap((page) =>
+    page.translations
+      .filter(
+        (one) =>
+          one.narrationAudioAssetId !== null &&
+          !draft.pages.some(({ text }) => text[one.language] === one.text),
+      )
+      .map((one) => `page ${page.sortOrder} (${one.language})`),
+  );
 }
 
 function describeNextStep({ kind, id }: LoadResult): string {
@@ -540,6 +631,11 @@ if (isDirectRun) {
         { isReplacing, isUnpublishing },
       );
       if (result.wasPublished) addWaiting(result);
+      if (result.silenced.length > 0) {
+        console.warn(
+          `Removed the narration of ${result.silenced.join(", ")} in "${result.slug}": the words changed.`,
+        );
+      }
       console.log(
         `${result.isCreated ? "Created" : "Updated"} ${result.kind} "${result.slug}" as a draft. ${describeNextStep(result)}${result.wasPublished ? " It was published before: once you have checked it, run pnpm content:publish." : ""}`,
       );

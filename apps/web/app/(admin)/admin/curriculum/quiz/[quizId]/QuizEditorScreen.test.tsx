@@ -120,3 +120,26 @@ it("goes back to the curriculum once the quiz is deleted", async () => {
     "quiz-1",
   );
 });
+
+it("keeps an open question form when Escape is pressed", async () => {
+  const quiz: AdminQuizDetail = {
+    id: "quiz-1",
+    title: "Plants",
+    status: "draft",
+    gradeLevels: [],
+    questionCount: 0,
+    questions: [],
+    createdAt: "2026-12-28T00:00:00.000Z",
+    updatedAt: "2026-12-28T00:00:00.000Z",
+  };
+  api.fetchQuiz.mockResolvedValue({ ok: true, data: quiz });
+  render(<QuizEditorScreen quizId="quiz-1" />);
+  fireEvent.click(
+    (await screen.findAllByRole("button", { name: /question/i }))[0],
+  );
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+  fireEvent.keyDown(document.body, { key: "Escape" });
+
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+});

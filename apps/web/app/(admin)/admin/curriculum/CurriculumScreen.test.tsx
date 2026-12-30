@@ -257,12 +257,7 @@ describe("the detail panel", () => {
     },
   );
 
-  it("links a lesson's parts to the lesson and previews both languages", async () => {
-    const audit = {
-      sortOrder: 0,
-      updatedBy: null,
-      updatedAt: SUBJECT.updatedAt,
-    };
+  async function openLesson(lesson: Record<string, unknown>) {
     api.fetchTopics.mockResolvedValue(
       ok([
         { ...SUBJECT, id: "topic-1", subjectId: SUBJECT.id, name: "Sounds" },
@@ -271,14 +266,17 @@ describe("the detail panel", () => {
     api.fetchLessons.mockResolvedValue(
       ok([
         {
-          ...audit,
+          sortOrder: 0,
+          updatedBy: null,
+          updatedAt: SUBJECT.updatedAt,
           id: "lesson-1",
           topicId: "topic-1",
           title: "The letter A",
           status: "draft",
           gradeLevels: ["CLASS_1"],
           activityId: null,
-          quizId: "quiz-1",
+          quizId: null,
+          ...lesson,
         },
       ]),
     );
@@ -286,6 +284,10 @@ describe("the detail panel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Letters/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Sounds/ }));
     fireEvent.click(screen.getByRole("button", { name: /^The letter A/ }));
+  }
+
+  it("links a lesson's parts to the lesson and previews both languages", async () => {
+    await openLesson({ quizId: "quiz-1" });
 
     expect(screen.getByRole("link", { name: "New activity" })).toHaveAttribute(
       "href",
@@ -295,6 +297,22 @@ describe("the detail panel", () => {
       screen.getByRole("link", { name: "Preview in Bangla" }),
     ).toHaveAttribute("href", "/lesson/lesson-1?preview=1&lang=bn");
     expect(screen.getByText(/Still needs an activity\./)).toBeInTheDocument();
+  });
+
+  it("offers to create a quiz for a draft lesson", async () => {
+    await openLesson({});
+
+    expect(screen.getByRole("button", { name: "Create quiz" })).toBeEnabled();
+  });
+
+  it("creates no part for a published lesson, which could not be linked to it", async () => {
+    await openLesson({ status: "published" });
+
+    expect(screen.getByRole("button", { name: "Create quiz" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "New activity" })).toBeDisabled();
+    expect(
+      screen.getByText(/Move the lesson back to draft to add/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -485,4 +503,21 @@ describe("filtering the tree", () => {
       expect(banner()).toHaveTextContent("It is not in Class 1"),
     );
   });
+});
+
+it("keeps a half-written form when Escape is pressed or the backdrop is clicked", async () => {
+  await renderScreen();
+  fireEvent.click(newIn("Subjects"));
+  fireEvent.change(screen.getByLabelText("Internal name"), {
+    target: { value: "Half written" },
+  });
+
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(screen.getByLabelText("Internal name")).toHaveValue("Half written");
+
+  // Radix starts listening for outside presses a tick after the dialog opens.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  fireEvent.pointerDown(document.body);
+  fireEvent.click(document.body);
+  expect(screen.getByLabelText("Internal name")).toHaveValue("Half written");
 });

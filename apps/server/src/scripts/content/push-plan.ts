@@ -44,8 +44,9 @@ export interface PushPlan {
 
 export function planPush(
   local: ContentSnapshot,
-  production: ContentSnapshot,
+  target: ContentSnapshot,
 ): PushPlan {
+  const production = followRenames(local, target);
   const skipped: PushPlan["skipped"] = [];
   const notes: string[] = [];
   const library = new Map(local.media.map((asset) => [asset.url, asset]));
@@ -90,8 +91,9 @@ export function planPush(
         keepProductionMascot(subject, production, notes),
       ),
       production.subjects,
+      { matchBy: "idThenKey" },
     ),
-    topics: diff(topics, production.topics),
+    topics: diff(topics, production.topics, { matchBy: "idThenKey" }),
     activities: diff(
       used(
         local.activities,
@@ -126,7 +128,56 @@ export function planPush(
     ],
   };
   plan.media = findNewMedia(plan, library, production);
+  for (const [kind, changes] of [
+    ["subject", plan.subjects],
+    ["topic", plan.topics],
+  ] as const) {
+    for (const { key, changed } of changes) {
+      if (!changed.includes("slug")) continue;
+      notes.push(
+        `${kind} ${key} is renamed: a badge in production whose rule names the old slug must be changed there by hand`,
+      );
+    }
+  }
   return plan;
+}
+
+/** Rewrites production's addresses as if this push's renames were done, so a renamed subject does not make everything under it look new. */
+function followRenames(
+  local: ContentSnapshot,
+  production: ContentSnapshot,
+): ContentSnapshot {
+  const newSlugOf = new Map(
+    production.subjects.map(({ id, key }) => [
+      key,
+      local.subjects.find((one) => one.id === id)?.key ?? key,
+    ]),
+  );
+  const topics = production.topics.map((topic) => {
+    const subject = newSlugOf.get(topic.fields.subject) ?? topic.fields.subject;
+    return {
+      ...topic,
+      key: `${subject}/${topic.fields.slug}`,
+      fields: { ...topic.fields, subject },
+    };
+  });
+  const newTopicOf = new Map(
+    production.topics.map(({ id, key }, index) => [
+      key,
+      local.topics.find((one) => one.id === id)?.key ??
+        topics[index]?.key ??
+        key,
+    ]),
+  );
+  const lessons = production.lessons.map((lesson) => {
+    const topic = newTopicOf.get(lesson.fields.topic) ?? lesson.fields.topic;
+    return {
+      ...lesson,
+      key: `${topic}/${lesson.fields.slug}`,
+      fields: { ...lesson.fields, topic },
+    };
+  });
+  return { ...production, topics, lessons };
 }
 
 function findLessonReasons(
@@ -139,6 +190,9 @@ function findLessonReasons(
   const topic = local.topics.find((one) => one.key === fields.topic);
   const activity = local.activities.find((one) => one.id === fields.activityId);
   const quiz = local.quizzes.find((one) => one.id === fields.quizId);
+  const subject = local.subjects.find(
+    (one) => one.key === topic?.fields.subject,
+  );
 
   return [
     ...findUnpublished(local, {
@@ -149,6 +203,8 @@ function findLessonReasons(
       { label: "its activity", status: activity?.status },
       { label: "its quiz", status: quiz?.status },
     ].flatMap(({ label, status }) => reasonUnlessPublished(label, status)),
+    ...findNameConflict("its subject", subject, local, production, "subjects"),
+    ...findNameConflict("its topic", topic, local, production, "topics"),
     ...findSlugConflict(lesson, production.lessons),
     ...findAnsweredRemovals(quiz, production),
     ...findMediaReasons(
@@ -192,6 +248,37 @@ function findSlugConflict(
   return production.some((one) => one.key === entry.key && one.id !== entry.id)
     ? [
         "production already has a different one at this address — rename or delete one of them",
+      ]
+    : [];
+}
+
+/** The id first: after a rename it still names the same row. Then the slug, as each database may have been seeded separately. */
+function findLive<TFields>(
+  entry: Entry<TFields>,
+  production: readonly Entry<TFields>[],
+): Entry<TFields> | undefined {
+  return (
+    production.find((one) => one.id === entry.id) ??
+    production.find((one) => one.key === entry.key)
+  );
+}
+
+/** A new name that another production row still holds would break its unique slug and stop the whole push. */
+function findNameConflict(
+  label: string,
+  entry: Entry<unknown> | undefined,
+  local: ContentSnapshot,
+  production: ContentSnapshot,
+  kind: "subjects" | "topics",
+): string[] {
+  if (entry === undefined) return [];
+  const holder = production[kind].find((one) => one.key === entry.key);
+  if (holder === undefined || holder.id === entry.id) return [];
+  const isRenamedOntoIt = production[kind].some((one) => one.id === entry.id);
+  const isAnotherRowHere = local[kind].some((one) => one.id === holder.id);
+  return isRenamedOntoIt || isAnotherRowHere
+    ? [
+        `${label}: production already has a different one at this address — rename or delete one of them`,
       ]
     : [];
 }
@@ -264,7 +351,7 @@ function keepProductionMascot(
 ): Entry<SubjectFields> {
   const { mascot } = subject.fields;
   if (mascot === null || isDeliveryUrl(mascot)) return subject;
-  const live = production.subjects.find((one) => one.key === subject.key);
+  const live = findLive(subject, production.subjects);
   notes.push(
     `subject ${subject.key}: its character here is not on our Cloudinary, so production ${live?.fields.mascot ? "keeps its own" : "gets none"}`,
   );
@@ -282,13 +369,16 @@ function diff<TFields extends object>(
     label = (entry) => entry.key,
     describe = describeChange,
   }: {
-    matchBy?: "key" | "id";
+    matchBy?: "key" | "id" | "idThenKey";
     label?: (entry: Entry<TFields>) => string;
     describe?: (before: TFields, after: TFields) => string[];
   } = {},
 ): Change<TFields>[] {
   return wanted.flatMap((entry): Change<TFields>[] => {
-    const live = production.find((one) => one[matchBy] === entry[matchBy]);
+    const live =
+      matchBy === "idThenKey"
+        ? findLive(entry, production)
+        : production.find((one) => one[matchBy] === entry[matchBy]);
     const shared = {
       key: entry.key,
       label: label(entry),

@@ -14,7 +14,7 @@ import {
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
-import { asSlugConflict } from "../../../shared/utils/slug-conflict.js";
+import { asContentConflict } from "../../../shared/utils/slug-conflict.js";
 import {
   assertAssetsRegistered,
   assertEditable,
@@ -156,7 +156,7 @@ type Tx = Prisma.TransactionClient;
 export async function createStory(
   input: StoryCreateBody,
 ): Promise<AdminStoryDto> {
-  const { id } = await asSlugConflict("story", () =>
+  const { id } = await asContentConflict("story", () =>
     prisma.$transaction(async (tx) => {
       await assertPictures(tx, input);
       return tx.story.create({
@@ -198,7 +198,13 @@ export async function updateStory(
       async (tx) => {
         const current = await tx.story.findUnique({
           where: { id },
-          select: { status: true, title: true },
+          select: {
+            status: true,
+            title: true,
+            translations: {
+              select: { language: true, title: true, moral: true },
+            },
+          },
         });
         if (!current) throw ApiError.notFound("No such story");
         assertEditable(current.status);
@@ -217,6 +223,9 @@ export async function updateStory(
         });
         if (title || moral) {
           for (const language of LOCALES) {
+            const before = current.translations.find(
+              (one) => one.language === language,
+            );
             await tx.storyTranslation.upsert({
               where: { storyId_language: { storyId: id, language } },
               create: {
@@ -225,7 +234,19 @@ export async function updateStory(
                 title: title?.[language] ?? current.title,
                 moral: moral?.[language],
               },
-              update: { title: title?.[language], moral: moral?.[language] },
+              // A clip reads the old words aloud, so it goes with them.
+              update: {
+                title: title?.[language],
+                moral: moral?.[language],
+                ...(title &&
+                  title[language] !== before?.title && {
+                    titleAudioAssetId: null,
+                  }),
+                ...(moral &&
+                  moral[language] !== before?.moral && {
+                    moralAudioAssetId: null,
+                  }),
+              },
             });
           }
         }
@@ -300,8 +321,12 @@ async function writePages(
       await tx.storyPageTranslation.upsert({
         where: { storyPageId_language: { storyPageId, language } },
         create: { storyPageId, language, text },
-        // The word timings are offsets into the old text.
-        update: { text, narrationTimings: Prisma.DbNull },
+        // The clip reads the old text aloud, and the word timings are offsets into it.
+        update: {
+          text,
+          narrationAudioAssetId: null,
+          narrationTimings: Prisma.DbNull,
+        },
       });
     }
   }

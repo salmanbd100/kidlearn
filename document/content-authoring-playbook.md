@@ -68,7 +68,10 @@ Better input makes a better lesson: name the chapter, and paste what the NCTB bo
 English and Bangla — if you have it to hand.
 
 **No narration for now.** Nothing generates audio, and the read-aloud button hides where there is no clip. A clip you
-upload by hand in the admin panel works and is pushed.
+upload by hand in the admin panel works and is pushed. It belongs to its words: when you load a file again, a clip follows
+its text to another page, and is removed when the text itself changed. The command names each one it removed.
+The admin panel does the same when you edit a story or a lesson's intro. A card, question or activity shows its clip beside
+the text, so replace that one yourself.
 
 ---
 
@@ -274,6 +277,7 @@ failure leaves production as it was.
 | Edited in the production admin panel | Marked `(!)`, then overwritten |
 | A question you removed that children have answered | That lesson is skipped. Reword the question instead |
 | The same address, but a different lesson or story | Skipped. Rename or delete one of them |
+| A subject or topic whose slug changed here | Renamed there too. A badge rule that names the old slug is changed by hand; the preview says so |
 | A picture that is not on our Cloudinary | That lesson or story is skipped. A subject keeps the character production has |
 | Children, parents, progress, badges, characters | Never touched |
 

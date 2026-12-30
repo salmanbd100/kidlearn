@@ -33,14 +33,16 @@ const NOT_FOUND_RESPONSE = errorResponse(
 );
 
 const SLUG_CONFLICT_RESPONSE = errorResponse(
-  "The slug is already taken (`error.details.code` is `DUPLICATE_SLUG`), or — on a lesson — the quiz is already linked to another lesson (`QUIZ_IN_USE`). Slugs are unique per model for subjects, and unique *within a parent* for topics and lessons; a quiz belongs to at most one lesson.",
+  "The slug is already taken (`error.details.code` is `DUPLICATE_SLUG`), or — on a lesson — the quiz is already linked to another lesson (`QUIZ_IN_USE`), or a linked quiz, activity or picture no longer exists (`LINK_NOT_FOUND`). Slugs are unique per model for subjects, and unique *within a parent* for topics and lessons; a quiz belongs to at most one lesson.",
   ["CONFLICT"],
 );
 
-/** An edit has two ways to conflict; `error.details.code` tells them apart on one status. */
+/** An edit has several ways to conflict; `error.details.code` tells them apart on one status. */
 const EDIT_CONFLICT_RESPONSE = errorResponse(
   [
-    'Either the slug is taken (`code: "DUPLICATE_SLUG"` — unique per model for subjects, unique *within a parent* for topics and lessons), the quiz is already linked to another lesson (`code: "QUIZ_IN_USE"`, lessons only), or the row is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
+    'Either the quiz is already linked to another lesson (`code: "QUIZ_IN_USE"`, lessons only), a linked quiz, activity or picture no longer exists (`code: "LINK_NOT_FOUND"`), or the row is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`, with `status` and `allowed`).',
+    "",
+    "**The slug is fixed once created**, so a body that sends one is a `400`.",
     "",
     "**A published row refuses an edit**, so a half-finished change never reaches a child. Move it to `draft`, edit, then publish it again. `allowed` carries that first hop so a client can offer it rather than only reporting the refusal.",
   ].join("\n"),
@@ -152,6 +154,8 @@ const RESOURCES: ResourceDoc[] = [
       "`conceptsIntroduced` are the prefixed tokens the weekly report unions across a week — `letter:A`, `word:apple`, `number:7` (file 30). The prefix is validated, because a typo produces a token no report will ever match and no error anyone will ever see.",
       "",
       "`topicId` is settable on create and absent from the edit body — see Topics.",
+      "",
+      "**Changing a locale's `introScript` removes its narration**, because the clip reads the old words; the file stays in the media library.",
       "",
       "**The list leaves `explainer` out** (`AdminLessonSummary`): the CMS fetches every lesson at once to build its tree, and the decks would be most of that payload. `GET /lessons/{id}` returns the whole lesson.",
     ].join("\n"),
@@ -434,7 +438,7 @@ const STORY_ROUTES: RouteDoc[] = [
         "",
         STORY_BODY_NOTES,
         "",
-        "Send a page's `id` to keep it, and with it any narration, wherever it moves. A page without an `id` is new, and an existing page left out is **deleted**. Changing a page's text clears that locale's word timings, which are offsets into the old text; the recording itself stays.",
+        "Send a page's `id` to keep it, and with it any narration, wherever it moves. A page without an `id` is new, and an existing page left out is **deleted**. Changing a page's text, the title or the moral removes that locale's narration of it, because the clip reads the old words; the file stays in the media library.",
         "",
         "The slug is fixed once created.",
         "",

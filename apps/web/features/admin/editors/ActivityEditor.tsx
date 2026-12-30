@@ -12,7 +12,7 @@ import {
   SelectMenuTrigger,
   ThemeScope,
 } from "@kidlearn/ui";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityEngine } from "@/features/activities/ActivityEngine";
 import { LOCALE_LABELS } from "@/features/admin/ui/admin-labels";
 import { ConfirmButton } from "@/features/admin/ui/ConfirmButton";
@@ -46,6 +46,8 @@ export interface ActivityEditorProps {
   error?: string;
   onSubmit: (payload: { type: ActivityType; definition: unknown }) => void;
   onCancel: () => void;
+  /** Told whether the form differs from `initial`. */
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
 export function ActivityEditor({
@@ -55,9 +57,15 @@ export function ActivityEditor({
   error,
   onSubmit,
   onCancel,
+  onDirtyChange,
 }: ActivityEditorProps) {
   const [draft, setDraft] = useState<ActivityDraft>(initial);
   const [previewLocale, setPreviewLocale] = useState<Locale>("en");
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const definition = useMemo(() => compileActivity(draft), [draft]);
   // Member schema, not the union: a failed union is one root-level issue, leaving messages nowhere to land.
@@ -297,28 +305,33 @@ export function ActivityEditor({
                 draft.type === "match" ? "pairs" : "correctMappings",
               ])}
             >
-              {draft.items.map((item) => (
-                <div key={item.id} className="flex flex-col gap-1.5">
-                  <Label htmlFor={`mapping-${item.id}`}>
+              {draft.items.map((item, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: position is the identity, see `ActivityDraft.mapping`.
+                <div key={index} className="flex flex-col gap-1.5">
+                  <Label htmlFor={`mapping-${index}`}>
                     {item.label.en || item.id} goes to
                   </Label>
                   <SelectMenu
-                    value={draft.mapping[item.id] ?? ""}
+                    value={String(draft.mapping[index] ?? "")}
                     disabled={isBusy}
                     onValueChange={(value) =>
                       update({
-                        mapping: withMapping(draft.mapping, item.id, value),
+                        mapping: {
+                          ...draft.mapping,
+                          [index]: Number(value),
+                        },
                       })
                     }
                   >
                     <SelectMenuTrigger
-                      id={`mapping-${item.id}`}
+                      id={`mapping-${index}`}
                       size="sm"
                       placeholder="Choose…"
                     />
                     <SelectMenuContent>
-                      {draft.targets.map((target) => (
-                        <SelectMenuItem key={target.id} value={target.id}>
+                      {draft.targets.map((target, position) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: as above.
+                        <SelectMenuItem key={position} value={String(position)}>
                           {target.label.en || target.id}
                         </SelectMenuItem>
                       ))}
@@ -409,17 +422,6 @@ export function ActivityEditor({
       </aside>
     </div>
   );
-}
-
-function withMapping(
-  mapping: Record<string, string>,
-  itemId: string,
-  targetId: string,
-): Record<string, string> {
-  const next = { ...mapping };
-  if (targetId === "") delete next[itemId];
-  else next[itemId] = targetId;
-  return next;
 }
 
 function Fieldset({
@@ -593,7 +595,9 @@ function ItemList({
     <Fieldset legend={legend} error={issues.under([field])}>
       {items.map((item, index) => (
         <div
-          key={item.id}
+          // Position is the identity: the id is edited below, and items are only added or removed at the end.
+          // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+          key={index}
           className="flex flex-col gap-3 rounded-(--radius) bg-muted/40 p-3"
         >
           <Field
@@ -647,8 +651,8 @@ function ItemList({
               ))
             : null}
 
-          {/* Both locales or neither: a label heard in one language only is worse than none. */}
-          {LOCALES.map((locale) => (
+          {/* Both locales or neither: a label heard in one language only is worse than none. A drop zone has no audio at all. */}
+          {(field === "targets" ? [] : LOCALES).map((locale) => (
             <MediaPicker
               key={locale}
               id={`${field}-${index}-audio-${locale}`}

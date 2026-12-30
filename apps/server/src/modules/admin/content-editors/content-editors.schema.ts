@@ -81,7 +81,8 @@ export const BadgeCreateSchema = z
   .strict();
 
 export const BadgeUpdateSchema = atLeastOneField(
-  BadgeCreateSchema.partial()
+  BadgeCreateSchema.omit({ slug: true })
+    .partial()
     .strict()
     .refine(
       (value) => (value.ruleType === undefined) === (value.rule === undefined),

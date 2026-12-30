@@ -39,6 +39,7 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
   );
   const [isBusy, setIsBusy] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -148,7 +149,8 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <TransitionButtons
           status={activity.status}
-          isBusy={isBusy}
+          // Publishing sends what is stored, then reloads the form over whatever was typed.
+          isBusy={isBusy || hasUnsavedEdits}
           onTransition={(to) => void handleTransition(to)}
         />
         <DeleteContentButton
@@ -159,6 +161,11 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
           isBusy={isBusy}
           onDelete={() => void handleDelete()}
         />
+        {hasUnsavedEdits ? (
+          <p className="text-muted-foreground text-xs">
+            Save your changes before you publish.
+          </p>
+        ) : null}
       </div>
 
       {notice ? (
@@ -177,7 +184,8 @@ export function ActivityEditorScreen({ activityId }: { activityId: string }) {
         isBusy={isBusy || !isEditable}
         isSaving={isSaving}
         error={error}
-        onCancel={() => void load()}
+        onCancel={() => router.push(ADMIN_ROUTES.curriculum)}
+        onDirtyChange={setHasUnsavedEdits}
         onSubmit={(payload) => void handleSubmit(payload)}
       />
     </div>
