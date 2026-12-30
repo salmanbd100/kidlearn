@@ -463,6 +463,9 @@ export function CurriculumScreen() {
               : "lg"
           }
           closeLabel="Close"
+          // A stray click outside, or Escape, would throw away everything typed.
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
         >
           {dialog.kind === "closed" ? null : (
             <>
@@ -564,7 +567,7 @@ export function CurriculumScreen() {
       quizId: created.data.id,
     });
     if (!linked.ok) {
-      // Only the pointer failed; the quiz exists in the quizzes list, so the recovery is pasting the id.
+      // The lesson changed in another tab between the check and the link.
       setError(
         `The quiz was created but could not be linked: ${linked.error.message}`,
       );
@@ -638,6 +641,8 @@ function LessonPartLinks({
   isBusy: boolean;
   onCreateQuiz: () => void;
 }) {
+  // The server refuses the link on a published lesson, which would leave the new part belonging to nothing.
+  const canAddParts = isContentEditable(lesson.status);
   const missingParts = [
     ...(lesson.activityId ? [] : ["an activity"]),
     ...(lesson.quizId ? [] : ["a quiz"]),
@@ -674,7 +679,7 @@ function LessonPartLinks({
         <Button
           type="button"
           variant="outline"
-          disabled={isBusy}
+          disabled={isBusy || !canAddParts}
           onClick={onCreateQuiz}
         >
           Create quiz
@@ -688,6 +693,10 @@ function LessonPartLinks({
           >
             Edit activity
           </Link>
+        </Button>
+      ) : !canAddParts ? (
+        <Button type="button" variant="outline" disabled>
+          New activity
         </Button>
       ) : (
         <Button asChild variant="outline">
@@ -703,6 +712,9 @@ function LessonPartLinks({
         <p className="w-full text-muted-foreground text-xs">
           Still needs {missingParts.join(" and ")}. A lesson plays without the
           step, but every lesson should have both.
+          {canAddParts
+            ? null
+            : ` Move the lesson back to draft to add ${missingParts.length === 1 ? "it" : "them"}.`}
         </p>
       ) : null}
     </div>

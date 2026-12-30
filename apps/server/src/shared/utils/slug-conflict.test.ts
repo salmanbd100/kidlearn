@@ -1,7 +1,7 @@
 import { Prisma } from "@kidlearn/db";
 import { describe, expect, it } from "vitest";
 import type { ApiError } from "../errors/errors.js";
-import { asSlugConflict } from "./slug-conflict.js";
+import { asContentConflict } from "./slug-conflict.js";
 
 function uniqueViolation(
   target: unknown,
@@ -15,14 +15,14 @@ function uniqueViolation(
 
 async function conflictFor(error: unknown): Promise<ApiError> {
   try {
-    await asSlugConflict("lesson", () => Promise.reject(error));
+    await asContentConflict("lesson", () => Promise.reject(error));
   } catch (caught) {
     return caught as ApiError;
   }
-  throw new Error("expected asSlugConflict to throw");
+  throw new Error("expected asContentConflict to throw");
 }
 
-describe("asSlugConflict", () => {
+describe("asContentConflict", () => {
   it("answers DUPLICATE_SLUG for a slug collision", async () => {
     const conflict = await conflictFor(uniqueViolation(["topicId", "slug"]));
 
@@ -41,7 +41,7 @@ describe("asSlugConflict", () => {
     const boom = new Error("connection reset");
 
     await expect(
-      asSlugConflict("lesson", () => Promise.reject(boom)),
+      asContentConflict("lesson", () => Promise.reject(boom)),
     ).rejects.toBe(boom);
   });
 });

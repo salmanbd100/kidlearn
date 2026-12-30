@@ -181,7 +181,7 @@ Delete is permanent and works in either status. It takes children's progress and
 The website runs no AI: no provider SDK, key or endpoint (spec 50, FR-AI-10). Content is written with Claude Code as JSON
 files, and `apps/server/src/scripts/content/` moves it. `content:load` validates against the `@kidlearn/types` schemas and
 `CLASS_RULES`, and only ever writes drafts to a localhost database. `content:push` compares the local database with
-production and writes the difference in one transaction. It matches subjects and topics by slug and everything
+production and writes the difference in one transaction. It matches subjects and topics by id, then by slug, and everything
 else by id, never deletes or unpublishes a lesson or story, and never touches a child's progress. A new content column or
 model must be added to `content-snapshot.ts` and `push-apply.ts`; `push-content.db.test.ts` fails on one that does not
 reach production. Nothing a child

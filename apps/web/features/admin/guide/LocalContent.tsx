@@ -142,6 +142,10 @@ export function LocalContent() {
           on the live site and on your computer, or the next push puts it back.
         </p>
         <p>
+          Changing the words of a story or a lesson&rsquo;s intro removes their
+          narration, here or in the admin panel. Loading a file says which.
+        </p>
+        <p>
           Unpublished work is only on your computer. Back up the database and
           the content/drafts folder.
         </p>

@@ -309,6 +309,34 @@ describe("useTraceState", () => {
     expect(harness.feedback.success).toHaveBeenCalledTimes(1);
   });
 
+  it("lets a child who cut corners go back and fill them in", () => {
+    // Tolerance under one sample's spacing, so each touch covers exactly one.
+    const harness = mountTrace({ ...singleStroke, tolerance: 1 });
+    const points = strokePoints(singleStroke, 0);
+    const cut = [0, 5, 10, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 34, 39];
+
+    traceStroke(
+      harness,
+      cut.map((index) => points[index]),
+    );
+    liftFinger(harness);
+    expect(harness.feedback.success).not.toHaveBeenCalled();
+
+    traceStroke(harness, points);
+
+    expect(harness.onActivityComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not send a child back for a slip small enough to be forgiven", () => {
+    const harness = mountTrace({ ...singleStroke, tolerance: 1 });
+    const points = strokePoints(singleStroke, 0);
+
+    traceStroke(harness, [...points.slice(0, 3), ...points.slice(4, 12)]);
+    liftFinger(harness);
+
+    expect(harness.result.current.frontier).toBe(11);
+  });
+
   it("says nothing discouraging when a gesture made progress but fell short", () => {
     const harness = mountTrace(singleStroke);
 

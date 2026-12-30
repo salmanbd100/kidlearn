@@ -22,6 +22,7 @@ import type { z } from "zod";
 import { prisma } from "../../../config/prisma.js";
 import { ApiError } from "../../../shared/errors/errors.js";
 import { withSerializationRetry } from "../../../shared/utils/serializable-retry.js";
+import { asContentConflict } from "../../../shared/utils/slug-conflict.js";
 import {
   assertAssetsRegistered,
   assertEditable,
@@ -522,7 +523,7 @@ export async function createBadge(
 ): Promise<AdminBadgeDto> {
   const rule = parseBadgeRule(input.ruleType, input.rule);
 
-  const row = await asSlugConflict(() =>
+  const row = await asContentConflict("badge", () =>
     prisma.badge.create({
       data: {
         slug: input.slug,
@@ -571,11 +572,10 @@ export async function updateBadge(
       async (tx) => {
         assertEditable(await readEditorStatus(tx, "badges", id));
 
-        return asSlugConflict(() =>
+        return asContentConflict("badge", () =>
           tx.badge.update({
             where: { id },
             data: {
-              ...(input.slug === undefined ? {} : { slug: input.slug }),
               ...(input.name === undefined ? {} : { name: input.name }),
               ...(input.description === undefined
                 ? {}
@@ -595,23 +595,6 @@ export async function updateBadge(
     ),
   );
   return toAdminBadge(row);
-}
-
-// An admin retyping an existing `Badge.slug` should read as "slug taken", not a server error (same `details.code` as `asSlugConflict`).
-async function asSlugConflict<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw ApiError.conflict("A badge with that slug already exists", {
-        code: "DUPLICATE_SLUG",
-      });
-    }
-    throw error;
-  }
 }
 
 export { EDITOR_CONTENT_RESOURCES as EDITOR_RESOURCES };

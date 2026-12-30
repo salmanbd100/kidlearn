@@ -71,6 +71,7 @@ type LedgerRow = {
   sourceType: string;
   sourceId: string | null;
   badgeId?: string | null;
+  createdAt?: Date;
 };
 
 type StreakRow = {
@@ -98,7 +99,11 @@ type CharacterRow = {
   asset: { url: string } | null;
 };
 
-type ChildCharacterRow = { childId: string; characterId: string };
+type ChildCharacterRow = {
+  childId: string;
+  characterId: string;
+  unlockedAt?: Date;
+};
 
 function localToday(): string {
   return localDateIn(APP_TIMEZONE, new Date());
@@ -141,6 +146,7 @@ const db = vi.hoisted(() => ({
   quizResponseCreateMany: vi.fn(),
   quizResponseFindMany: vi.fn(),
   quizResponseCount: vi.fn(),
+  ledgerFindFirst: vi.fn(),
   ledgerFindMany: vi.fn(),
   ledgerCreateMany: vi.fn(),
   ledgerGroupBy: vi.fn(),
@@ -182,6 +188,7 @@ vi.mock("../../config/prisma.js", () => ({
       count: db.quizResponseCount,
     },
     rewardLedger: {
+      findFirst: db.ledgerFindFirst,
       findMany: db.ledgerFindMany,
       createMany: db.ledgerCreateMany,
       groupBy: db.ledgerGroupBy,
@@ -476,23 +483,46 @@ beforeEach(() => {
     async ({
       where,
       orderBy,
+      take,
     }: {
-      where: { childId: string; questionId: { in: string[] } };
+      where: {
+        childId: string;
+        questionId?: { in: string[] };
+        question?: { quizId: string };
+      };
       orderBy: { answeredAt: "asc" | "desc" };
+      take?: number;
     }) => {
+      const questionIds: readonly string[] =
+        where.questionId?.in ??
+        (where.question?.quizId === QUIZ_ID ? QUESTION_IDS : []);
       const rows = (store.quizResponses as QuizResponseRow[])
         .filter(
           (row) =>
             row.childId === where.childId &&
-            where.questionId.in.includes(row.questionId),
+            questionIds.includes(row.questionId),
         )
         .sort(
           (a, b) =>
             (orderBy.answeredAt === "desc" ? -1 : 1) *
             (a.answeredAt.getTime() - b.answeredAt.getTime()),
         );
-      return rows;
+      return rows.slice(0, take);
     },
+  );
+
+  db.ledgerFindFirst.mockImplementation(
+    async ({
+      where,
+    }: {
+      where: { childId: string; sourceType: string; sourceId: string };
+    }) =>
+      (store.ledger as LedgerRow[]).find(
+        (row) =>
+          row.childId === where.childId &&
+          row.sourceType === where.sourceType &&
+          row.sourceId === where.sourceId,
+      ) ?? null,
   );
 
   // Filtered generically (by `sourceId`, `rewardType` or `sourceType`) so the stub stays a store, not a script (Rule 1).
@@ -505,6 +535,7 @@ beforeEach(() => {
         rewardType?: string;
         sourceType?: string;
         sourceId?: { in: string[] };
+        createdAt?: Date;
       };
     }) =>
       (store.ledger as LedgerRow[]).filter((row) => {
@@ -524,6 +555,11 @@ beforeEach(() => {
           if (row.sourceId === null) return false;
           if (!where.sourceId.in.includes(row.sourceId)) return false;
         }
+        if (
+          where.createdAt !== undefined &&
+          row.createdAt?.getTime() !== where.createdAt.getTime()
+        )
+          return false;
         return true;
       }),
   );
@@ -612,9 +648,12 @@ beforeEach(() => {
   );
 
   db.childCharacterFindMany.mockImplementation(
-    async ({ where }: { where: { childId: string } }) =>
+    async ({ where }: { where: { childId: string; unlockedAt?: Date } }) =>
       (store.childCharacters as ChildCharacterRow[]).filter(
-        (row) => row.childId === where.childId,
+        (row) =>
+          row.childId === where.childId &&
+          (where.unlockedAt === undefined ||
+            row.unlockedAt?.getTime() === where.unlockedAt.getTime()),
       ),
   );
 
@@ -659,6 +698,7 @@ beforeEach(() => {
         },
         lessonProgress: {
           findUnique: db.progressFindUnique,
+          findUniqueOrThrow: db.progressFindUnique,
           findMany: db.progressFindMany,
           create: db.progressCreate,
           update: db.progressUpdate,
@@ -669,6 +709,7 @@ beforeEach(() => {
         },
         quizServing: { deleteMany: db.servingDeleteMany },
         rewardLedger: {
+          findFirst: db.ledgerFindFirst,
           findMany: db.ledgerFindMany,
           createMany: db.ledgerCreateMany,
           groupBy: db.ledgerGroupBy,
@@ -1041,18 +1082,27 @@ describe("POST /api/progress/lessons/:id/complete", () => {
     expect(ledger()).toHaveLength(0);
   });
 
-  it("refuses a second completion of a finished run, so re-posting it cannot farm the day's coins and streak", async () => {
+  it("answers a second completion of a finished run with the first one's reward, writing nothing", async () => {
     signInAs(childProfile());
-    await complete();
+    const first = await complete();
     const ledgerAfterFirst = ledger().length;
+    const eventsAfterFirst = store.events.length;
 
     const res = await request(app).post(
       `/api/progress/lessons/${LESSON_ID}/complete`,
     );
 
-    expect(res.status).toBe(409);
-    expect(res.body.error.details.code).toBe("LESSON_NOT_PLAYED");
+    expect(res.status).toBe(200);
+    assertContract(
+      LessonCompletionResponseSchema,
+      res.body,
+      "repeated completion",
+    );
+    expect(res.body.data).toEqual(first.body.data);
+    expect(res.body.data.starsEarned).toBeGreaterThan(0);
+    // Re-posting it must not farm the day's coins, the streak or learning time.
     expect(ledger()).toHaveLength(ledgerAfterFirst);
+    expect(store.events).toHaveLength(eventsAfterFirst);
   });
 
   it("completes a replay once its steps have been reported again", async () => {
@@ -1182,6 +1232,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
         amount: 2,
         sourceType: "lesson_completion",
         sourceId: LESSON_ID,
+        createdAt: expect.any(Date),
       },
       {
         childId: CHILD_ID,
@@ -1189,6 +1240,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
         amount: 1,
         sourceType: "quiz_completion",
         sourceId: LESSON_ID,
+        createdAt: expect.any(Date),
       },
       {
         childId: CHILD_ID,
@@ -1196,6 +1248,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
         amount: 4,
         sourceType: "quiz_correct_answers",
         sourceId: LESSON_ID,
+        createdAt: expect.any(Date),
       },
       {
         childId: CHILD_ID,
@@ -1204,6 +1257,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
         sourceType: "daily_activity",
         // Local date, so "once a day" is the same uniqueness as "once a lesson"; matched loosely since the suite runs on any day.
         sourceId: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        createdAt: expect.any(Date),
       },
     ]);
   });
@@ -1283,10 +1337,9 @@ describe("POST /api/progress/lessons/:id/complete", () => {
 
     await complete();
 
-    // Two: the step report, then the grant. Both are read-then-write, and under READ COMMITTED two taps would both
-    // celebrate the same stars even though the index let one row through.
+    // One: the completion and its grant land together. Under READ COMMITTED two taps would both celebrate the same
+    // stars even though the index let one row through.
     expect(store.transactionOptions).toEqual([
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     ]);
   });
@@ -1303,12 +1356,11 @@ describe("POST /api/progress/lessons/:id/complete", () => {
     signInAs(childProfile());
     const grantTransaction = db.transaction.getMockImplementation();
     if (grantTransaction === undefined) throw new Error("no transaction stub");
-    // The step report commits, then the grant loses the race exactly once —
-    // which is what the isolation level does to the second of two taps.
+    // Loses the race exactly once, which is what the isolation level does to the second of two taps.
     let calls = 0;
     db.transaction.mockImplementation(async (...args: unknown[]) => {
       calls += 1;
-      if (calls === 2) {
+      if (calls === 1) {
         throw new Prisma.PrismaClientKnownRequestError("write conflict", {
           code: "P2034",
           clientVersion: "6.19.3",
@@ -1319,8 +1371,7 @@ describe("POST /api/progress/lessons/:id/complete", () => {
 
     const res = await complete();
 
-    // Three, not two: the step report, the abort, and the grant that retried.
-    expect(calls).toBe(3);
+    expect(calls).toBe(2);
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ starsEarned: 2, coinsEarned: 5 });
     expect(ledger()).toHaveLength(2);
@@ -1448,6 +1499,7 @@ describe("POST /api/progress/lessons/:id/complete — achievements", () => {
         sourceType: "badge_unlock",
         sourceId: "streak-starter",
         badgeId: "badge_streak_starter",
+        createdAt: expect.any(Date),
       });
     });
 
@@ -1554,7 +1606,11 @@ describe("POST /api/progress/lessons/:id/complete — achievements", () => {
         },
       ]);
       expect(store.childCharacters).toEqual([
-        { childId: CHILD_ID, characterId: "character_mia" },
+        {
+          childId: CHILD_ID,
+          characterId: "character_mia",
+          unlockedAt: expect.any(Date),
+        },
       ]);
     });
 
@@ -1611,9 +1667,8 @@ describe("POST /api/progress/lessons/:id/complete — achievements", () => {
 
     await complete();
 
-    // Two: the step report, then one transaction for grants, streak, badges and characters; a badge visible without its star must be unobservable.
+    // Completion, grants, streak, badges and characters: a badge visible without its star must be unobservable.
     expect(store.transactionOptions).toEqual([
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     ]);
   });

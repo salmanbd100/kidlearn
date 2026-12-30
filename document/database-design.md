@@ -548,6 +548,7 @@ erDiagram
 
 **Notes**
 - **Balances are aggregates, not counters.** Stars/coins = `SUM(RewardLedger.amount)` filtered by `rewardType`. Rows are written only by server reward logic (file 23), and removed only when an admin deletes the badge they record — no purchase path exists (FR-GAM-08 satisfied by construction).
+- **One stamp per lesson completion.** `LessonProgress.updatedAt`, `RewardLedger.createdAt` and `ChildCharacter.unlockedAt` carry the same instant for one run, so a completion sent twice is answered with exactly what the first one granted (`readLessonCompletion` in `reward.service.ts`).
 - **Learning time = event-sourced.** There is **no `LearningTime` table**; minutes (today/week/month) are aggregated from `SessionEvent` rows server-side (file 27) in `APP_TIMEZONE`, so a client refresh can't lower or inflate a minute (FR-TIME-06). This realizes spec §8's "SessionEvent / LearningTime" entity as events + aggregation. Raw events are **kept for 90 days**, then deleted by the weekly report job (`SESSION_EVENT_RETENTION_DAYS`); nothing live reads further back than a month, and each week's aggregate outlives them in `WeeklyReport`.
 - **Date-only native types** keep math timezone-stable: `Streak.lastActivityDate @db.Date`, `WeeklyReport.weekStart @db.Date`.
 - **`WeeklyReport.metrics` carries the structured payload** (active days, minutes, key terms — `{ en, bn }[]` from spec 49, replacing new letters/words/numbers, which `readWeeklyMetrics` maps on read for older rows — lessons/stories completed, quiz accuracy **and the first-attempt count it averages** — `quizFirstAttempts`, added by file 30 so `selectNote`'s "≥90% over ≥10 questions" rule stays derivable from a stored row — badges, plus `noteKey`+`noteParams` for i18n). `note String?` is only the rendered **English fallback** (file 30) — there are no separate `noteKey`/`noteParams` columns.
@@ -574,7 +575,7 @@ erDiagram
 
 `MediaAsset` is the media library: one row per picture or clip, with its delivery `url`, `kind` and `language` (field list in [§6](#6-domain-b--curriculum)). The row that uses a file points at it by a named foreign key, or by its URL inside a JSON payload. Publishing refuses a payload URL the library does not hold (`UNREGISTERED_ASSET`).
 
-**Two databases, one set of ids.** Content is written in the local database and copied to production by `content:push` (FR-AI-10). Lessons, stories, activities, quizzes and questions carry the same `id` in both, so progress stays attached. Subjects and topics are matched by slug, because each database may have been seeded separately; media is matched by URL. A push writes `updatedBy = NULL` and the local row's `updatedAt`, which is how the next one recognises an edit made in production.
+**Two databases, one set of ids.** Content is written in the local database and copied to production by `content:push` (FR-AI-10). Lessons, stories, activities, quizzes and questions carry the same `id` in both, so progress stays attached. Subjects and topics are matched by `id` first, so a renamed slug is renamed in production too, then by slug, because each database may have been seeded separately; media is matched by URL. A push writes `updatedBy = NULL` and the local row's `updatedAt`, which is how the next one recognises an edit made in production.
 
 ---
 

@@ -141,7 +141,8 @@ export const StoryCreateSchema = z
   })
   .strict();
 
-// The create shape, all optional, minus parent pointers: moving content between parents is a separate operation.
+// The create shape, all optional, minus parent pointers (moving content between parents is a separate operation) and the slug, which
+// `content:load`, `content:push` and badge rules find a row by.
 const atLeastOneField = <TSchema extends z.ZodTypeAny>(schema: TSchema) =>
   // Cast: refine's z.infer<TSchema> is unresolved while TSchema is generic; every caller passes a
   // .partial() object schema, so this asserts a constraint the generic cannot express.
@@ -150,18 +151,17 @@ const atLeastOneField = <TSchema extends z.ZodTypeAny>(schema: TSchema) =>
   });
 
 export const SubjectUpdateSchema = atLeastOneField(
-  SubjectCreateSchema.partial().strict(),
+  SubjectCreateSchema.omit({ slug: true }).partial().strict(),
 );
 
 export const TopicUpdateSchema = atLeastOneField(
-  TopicCreateSchema.omit({ subjectId: true }).partial().strict(),
+  TopicCreateSchema.omit({ slug: true, subjectId: true }).partial().strict(),
 );
 
 export const LessonUpdateSchema = atLeastOneField(
-  LessonCreateSchema.omit({ topicId: true }).partial().strict(),
+  LessonCreateSchema.omit({ slug: true, topicId: true }).partial().strict(),
 );
 
-/** `content:load` finds a story by its slug, so the slug is fixed once created. */
 const StoryUpdateFieldsSchema = StoryCreateSchema.omit({ slug: true })
   .extend({
     pages: z.array(StoryPageUpdateSchema).min(1).max(STORY_PAGE_BOUNDS.max),

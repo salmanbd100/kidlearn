@@ -83,15 +83,15 @@ const MIA = {
   imageUrl: null,
 };
 
-function renderStep(pendingWrites?: PendingWrites) {
+function renderStep(pendingWrites?: PendingWrites, locale: "en" | "bn" = "en") {
   const onComplete = vi.fn();
   render(
-    <Providers locale="en">
+    <Providers locale={locale}>
       <RewardStep
         lesson={LESSON}
         onComplete={onComplete}
         pendingWrites={pendingWrites}
-        locale="en"
+        locale={locale}
       />
     </Providers>,
   );
@@ -186,6 +186,16 @@ describe("RewardStep", () => {
     const totals = screen.getByTestId("reward-totals");
     expect(totals).toHaveTextContent("12");
     expect(totals).toHaveTextContent("47");
+  });
+
+  it("writes the totals in Bangla digits for a Bangla child", async () => {
+    renderStep(undefined, "bn");
+    await settle();
+
+    const totals = screen.getByTestId("reward-totals");
+    expect(totals).toHaveTextContent("১২");
+    expect(totals).toHaveTextContent("৪৭");
+    expect(totals).not.toHaveTextContent(/[0-9]/);
   });
 
   it("cheers, clinks and then plays the mascot's line", async () => {

@@ -931,6 +931,16 @@ describe("badges", () => {
     });
   });
 
+  it("refuses to change the slug, which the reward ledger names the badge by", async () => {
+    seedBadge();
+
+    const res = await request(app)
+      .patch(`${BASE}/badges/${BADGE_ID}`)
+      .send({ slug: "another-slug" });
+
+    expect(res.status).toBe(400);
+  });
+
   it("accepts the pair together", async () => {
     seedBadge();
 

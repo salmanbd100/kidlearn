@@ -689,6 +689,31 @@ describe("stories that cannot be read", () => {
     expect(await screen.findByText(/no pages yet/i)).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      "is gone",
+      { ok: false, error: { code: "NOT_FOUND", message: "Story not found" } },
+    ],
+    [
+      "fails to load",
+      { ok: false, error: { code: "NETWORK_ERROR", message: "offline" } },
+    ],
+    ["has no pages", { ok: true, data: { story: story({ pages: [] }) } }],
+  ])("gives the child a way back when the story %s", async (_, result) => {
+    content.getStory.mockResolvedValue(result);
+    render(
+      <Providers locale="en">
+        <StoryReader storyId={STORY_ID} />
+      </Providers>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Back to the stories" }),
+    );
+
+    expect(router.push).toHaveBeenCalledWith("/stories");
+  });
+
   it("reads a page that has no recording without waiting for one", async () => {
     content.getStory.mockResolvedValue({
       ok: true,

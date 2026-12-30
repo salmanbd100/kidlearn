@@ -491,7 +491,7 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
         ),
         ...GUARD_RESPONSES,
         "409": errorResponse(
-          "The slug is already taken. `error.details.code` is `DUPLICATE_SLUG`. `Badge.slug` is unique across the whole table — it is what the engine and the reward ledger name a badge by.",
+          "The slug is already taken (`error.details.code` is `DUPLICATE_SLUG`), or the chosen icon is no longer in the media library (`LINK_NOT_FOUND`). `Badge.slug` is unique across the whole table — it is what the engine and the reward ledger name a badge by.",
           ["CONFLICT"],
         ),
       },
@@ -553,13 +553,13 @@ export const ADMIN_EDITOR_ROUTES: RouteDoc[] = [
       responses: {
         "200": jsonResponse("The updated badge.", "AdminBadgeResponse"),
         "400": errorResponse(
-          "The body failed validation, `ruleType` and `rule` were not sent together, **or** `rule` is not a valid payload for the `ruleType` given.",
+          "The body failed validation, it sent a `slug` (fixed once created), `ruleType` and `rule` were not sent together, **or** `rule` is not a valid payload for the `ruleType` given.",
           ["VALIDATION_FAILED"],
         ),
         ...GUARD_RESPONSES,
         "404": NOT_FOUND_RESPONSE,
         "409": errorResponse(
-          'Either the slug is taken (`code: "DUPLICATE_SLUG"`), or the badge is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`). Changing a live badge\'s rule would change what a child has to do to earn it.',
+          'Either the chosen icon is no longer in the media library (`code: "LINK_NOT_FOUND"`), or the badge is `published` (`code: "EDIT_REQUIRES_UNPUBLISH"`). Changing a live badge\'s rule would change what a child has to do to earn it.',
           ["CONFLICT"],
         ),
       },

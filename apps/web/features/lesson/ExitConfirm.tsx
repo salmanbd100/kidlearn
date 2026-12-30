@@ -1,6 +1,6 @@
 "use client";
 
-import { LESSON_NAMESPACE, toLocale } from "@kidlearn/i18n";
+import { LESSON_NAMESPACE } from "@kidlearn/i18n";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +11,10 @@ import {
 import { DoorOpen, Play } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useReadAloud } from "@/features/children/active-child";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { BigButton } from "@/shared/components/kid/BigButton";
+import { useScreenNarration } from "@/shared/hooks/use-screen-narration";
 
 export function ExitConfirm({
   isOpen,
@@ -23,14 +25,15 @@ export function ExitConfirm({
   onStay: () => void;
   onLeave: () => void;
 }) {
-  const { t, i18n } = useTranslation(LESSON_NAMESPACE);
-  const { play } = useAudio();
-  const locale = toLocale(i18n.resolvedLanguage);
+  const { t } = useTranslation(LESSON_NAMESPACE);
+  const isReadAloud = useReadAloud();
+  const { stop } = useAudio();
+  useScreenNarration("exitConfirm", isOpen && isReadAloud);
 
+  // With nothing spoken here to interrupt it, a clip the child started would talk over the question.
   useEffect(() => {
-    if (!isOpen) return;
-    void play(`/audio/ui/exit-confirm.${locale}.mp3`, { interrupt: true });
-  }, [isOpen, play, locale]);
+    if (isOpen && !isReadAloud) stop();
+  }, [isOpen, isReadAloud, stop]);
 
   return (
     <Dialog

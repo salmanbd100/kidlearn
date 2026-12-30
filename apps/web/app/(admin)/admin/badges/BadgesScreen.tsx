@@ -265,7 +265,13 @@ export function BadgesScreen() {
           if (!open) setDialog({ kind: "closed" });
         }}
       >
-        <DialogContent size="lg" closeLabel="Close">
+        <DialogContent
+          size="lg"
+          closeLabel="Close"
+          // A stray click outside, or Escape, would throw away everything typed.
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
+        >
           {dialog.kind === "closed" ? null : (
             <>
               <DialogHeader gutter="inset">

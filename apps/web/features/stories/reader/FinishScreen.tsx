@@ -1,6 +1,6 @@
 "use client";
 
-import { LESSON_NAMESPACE, STUDENT_NAMESPACE } from "@kidlearn/i18n";
+import { LESSON_NAMESPACE, STUDENT_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { StoryCompletionResponse } from "@kidlearn/types";
 import { BookOpen, CircleHelp, Coins, RotateCcw, Star } from "lucide-react";
 import { useEffect } from "react";
@@ -10,6 +10,7 @@ import { BadgeReveal } from "@/shared/components/kid/BadgeReveal";
 import { BigButton } from "@/shared/components/kid/BigButton";
 import { ReadAloudButton } from "@/shared/components/kid/ReadAloudButton";
 import { useSoundEffect } from "@/shared/components/SoundEffects";
+import { formatNumber } from "@/shared/lib/format-number";
 import { unlockNames } from "@/shared/lib/unlock-names";
 
 /** Narrower than `StoryCompletionResponse`: `streak` and `totals` are server running figures the reader has no honest value for on an unposted replay (`REPLAY_COMPLETION`). */
@@ -36,7 +37,8 @@ export function FinishScreen({
   onReadAgain,
   onMoreStories,
 }: FinishScreenProps) {
-  const { t } = useTranslation(STUDENT_NAMESPACE);
+  const { t, i18n } = useTranslation(STUDENT_NAMESPACE);
+  const locale = toLocale(i18n.resolvedLanguage);
   // The unlock copy is the lesson celebration's, reused: a badge from reading and one from a lesson are the same event to a child.
   const { t: tLesson } = useTranslation(LESSON_NAMESPACE);
   const isReadAloud = useReadAloud();
@@ -125,11 +127,11 @@ export function FinishScreen({
             <>
               <span className="inline-flex items-center gap-2">
                 <Star className="size-8 fill-accent text-accent" />
-                {granted.stars}
+                {formatNumber(granted.stars, locale)}
               </span>
               <span className="inline-flex items-center gap-2">
                 <Coins className="size-8 fill-accent text-accent" />
-                {granted.coins}
+                {formatNumber(granted.coins, locale)}
               </span>
             </>
           )}

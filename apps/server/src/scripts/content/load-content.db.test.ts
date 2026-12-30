@@ -373,6 +373,159 @@ describe("loading a story", () => {
   });
 });
 
+describe("narration recorded for text the file then changes", () => {
+  const TIMINGS = [{ start: 0, end: 4 }];
+
+  async function addClip(name: string) {
+    const { id } = await prisma.mediaAsset.create({
+      data: {
+        kind: "audio",
+        url: `https://res.cloudinary.com/test-cloud/video/upload/v1/${name}.mp3`,
+      },
+    });
+    return id;
+  }
+
+  /** A loaded story whose every English line has been narrated by hand. */
+  async function narratedStory() {
+    const draft = exampleStory();
+    const { id } = await load(draft);
+    const clips = await Promise.all(
+      draft.pages.map((_, index) => addClip(`page-${index + 1}`)),
+    );
+    for (const [index, narrationAudioAssetId] of clips.entries()) {
+      await prisma.storyPageTranslation.updateMany({
+        where: {
+          language: "en",
+          storyPage: { storyId: id, sortOrder: index + 1 },
+        },
+        data: { narrationAudioAssetId, narrationTimings: TIMINGS },
+      });
+    }
+    const titleAudioAssetId = await addClip("title");
+    const moralAudioAssetId = await addClip("moral");
+    await prisma.storyTranslation.updateMany({
+      where: { storyId: id, language: "en" },
+      data: { titleAudioAssetId, moralAudioAssetId },
+    });
+    return { draft, id, clips, titleAudioAssetId, moralAudioAssetId };
+  }
+
+  function englishPages(storyId: string) {
+    return prisma.storyPageTranslation.findMany({
+      where: { language: "en", storyPage: { storyId } },
+      orderBy: { storyPage: { sortOrder: "asc" } },
+      select: { narrationAudioAssetId: true, narrationTimings: true },
+    });
+  }
+
+  const narrated = (narrationAudioAssetId: string | undefined) => ({
+    narrationAudioAssetId,
+    narrationTimings: TIMINGS,
+  });
+  const SILENT = { narrationAudioAssetId: null, narrationTimings: null };
+
+  it("keeps every clip when the text is the same", async () => {
+    const { draft, id, clips, ...story } = await narratedStory();
+
+    const { silenced } = await load({ ...draft, theme: "Another theme" });
+
+    expect(silenced).toEqual([]);
+    expect(await englishPages(id)).toEqual(clips.map(narrated));
+    expect(
+      await prisma.storyTranslation.findFirst({
+        where: { storyId: id, language: "en" },
+      }),
+    ).toMatchObject(story);
+  });
+
+  it("drops the clip and timings of a reworded page only, and says which", async () => {
+    const { draft, id, clips } = await narratedStory();
+    const [first, ...others] = draft.pages;
+    if (first === undefined) throw new Error("the example has pages");
+
+    const { silenced } = await load({
+      ...draft,
+      pages: [
+        { ...first, text: { ...first.text, en: "New words." } },
+        ...others,
+      ],
+    });
+
+    expect(silenced).toEqual(["page 1 (en)"]);
+    expect(await englishPages(id)).toEqual([
+      SILENT,
+      ...clips.slice(1).map(narrated),
+    ]);
+  });
+
+  it("moves a clip with its text when pages are reordered or added", async () => {
+    const { draft, id, clips } = await narratedStory();
+    const [first, second, ...others] = draft.pages;
+    if (!first || !second) throw new Error("the example has pages");
+    const added = { text: { en: "A new start.", bn: "নতুন শুরু।" } };
+
+    const { silenced } = await load({
+      ...draft,
+      pages: [added, second, first, ...others],
+    });
+
+    expect(silenced).toEqual([]);
+    expect(await englishPages(id)).toEqual([
+      SILENT,
+      narrated(clips[1]),
+      narrated(clips[0]),
+      ...clips.slice(2).map(narrated),
+    ]);
+  });
+
+  it("drops the title's clip without touching the moral's", async () => {
+    const { draft, id, moralAudioAssetId } = await narratedStory();
+
+    const { silenced } = await load({
+      ...draft,
+      translations: {
+        ...draft.translations,
+        en: { ...draft.translations.en, title: "Another title" },
+      },
+    });
+
+    expect(silenced).toEqual(["title (en)"]);
+    expect(
+      await prisma.storyTranslation.findFirst({
+        where: { storyId: id, language: "en" },
+      }),
+    ).toMatchObject({ titleAudioAssetId: null, moralAudioAssetId });
+  });
+
+  it("drops a lesson's intro clip once the intro is reworded", async () => {
+    const draft = exampleLesson();
+    const { id } = await load(draft);
+    const introAudioAssetId = await addClip("intro");
+    await prisma.lessonTranslation.updateMany({
+      where: { lessonId: id },
+      data: { introAudioAssetId },
+    });
+
+    expect((await load(draft)).silenced).toEqual([]);
+    const { silenced } = await load({
+      ...draft,
+      translations: {
+        ...draft.translations,
+        en: { ...draft.translations.en, introScript: "Let us count again!" },
+      },
+    });
+
+    expect(silenced).toEqual(["intro (en)"]);
+    const { translations } = await readLesson(id);
+    expect(
+      Object.fromEntries(
+        translations.map((one) => [one.language, one.introAudioAssetId]),
+      ),
+    ).toEqual({ en: null, bn: introAudioAssetId });
+  });
+});
+
 describe("taking published content back to draft", () => {
   const loadToDraft = (draft: unknown) =>
     loadContent(writeDraft(draft), { upload, isUnpublishing: true });

@@ -17,6 +17,7 @@ import {
   createCoverage,
   DEFAULT_TOLERANCE,
   isStrokeComplete,
+  resumeAfterLift,
   updateCoverage,
 } from "./coverage";
 import {
@@ -287,6 +288,8 @@ export function useTraceState(
       // already ink.
       trailRef.current = [];
       setTrail([]);
+      coverageRef.current = resumeAfterLift(coverageRef.current);
+      setFrontier(coverageRef.current.frontier);
 
       // Nothing covered means the finger never found the guide: the only moment for a gentle nudge,
       // never a failure (FR-ACT-05).

@@ -322,6 +322,80 @@ describe("a later push", () => {
   });
 });
 
+describe("a subject or topic renamed after it was pushed", () => {
+  beforeEach(async () => {
+    await push();
+  });
+
+  it("renames the same rows in production and sends nothing else", async () => {
+    const before = await production.topic.findFirstOrThrow();
+    await prisma.subject.updateMany({ data: { slug: "maths" } });
+    await prisma.topic.updateMany({ data: { slug: "numbers" } });
+
+    const { outcome, output } = await push();
+
+    expect(outcome).toBe("applied");
+    expect(output).toContain("2 changes to send");
+    expect(output).toContain("badge");
+    expect(
+      await production.topic.findMany({ include: { subject: true } }),
+    ).toMatchObject([
+      {
+        id: before.id,
+        slug: "numbers",
+        subject: { id: before.subjectId, slug: "maths" },
+      },
+    ]);
+    expect((await push()).outcome).toBe("nothing");
+  });
+
+  it("follows a topic moved to another subject", async () => {
+    const { id: subjectId } = await prisma.subject.create({
+      data: {
+        slug: "science",
+        name: "Science",
+        gradeLevels: ["CLASS_1"],
+        ...published,
+      },
+    });
+    await prisma.topic.updateMany({ data: { subjectId } });
+
+    await push();
+
+    expect(
+      await production.topic.findMany({ include: { subject: true } }),
+    ).toMatchObject([{ subject: { slug: "science" } }]);
+    expect((await push()).outcome).toBe("nothing");
+  });
+
+  it("sends new lessons to a topic production made itself, under the new name", async () => {
+    const topic = await production.topic.findFirstOrThrow();
+    // The same topic, made separately in each database.
+    await prisma.topic.updateMany({ data: { id: randomUUID() } });
+    await prisma.subject.updateMany({ data: { slug: "maths" } });
+
+    expect((await push()).outcome).toBe("applied");
+
+    expect(await production.topic.findMany()).toMatchObject([{ id: topic.id }]);
+  });
+
+  it("skips the lessons, not the push, when another subject already has the new name", async () => {
+    await prisma.subject.updateMany({ data: { slug: "maths" } });
+    await production.subject.create({
+      data: { slug: "maths", name: "Maths", gradeLevels: ["CLASS_1"] },
+    });
+    await prisma.story.updateMany({ data: { title: "A kinder crow" } });
+
+    const { outcome, output } = await push();
+
+    expect(outcome).toBe("applied");
+    expect(output).toContain("its subject");
+    expect(output).toContain("already has a different one at this address");
+    expect((await production.story.findFirst())?.title).toBe("A kinder crow");
+    expect(await production.subject.count()).toBe(2);
+  });
+});
+
 describe("content that cannot be sent", () => {
   it("skips a lesson when a different one holds its address", async () => {
     await seedCurriculum(production);

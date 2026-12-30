@@ -692,6 +692,26 @@ describe("a published row refuses an edit", () => {
     }
   });
 
+  it.each([
+    [`subjects/${SUBJECT_ID}`],
+    [`topics/${TOPIC_ID}`],
+    [`lessons/${LESSON_ID}`],
+  ])(
+    "refuses to change the slug of %s, which is fixed once created",
+    async (path) => {
+      store.subjects[0].status = "draft";
+      store.topics[0].status = "draft";
+      seedLesson("draft");
+
+      const res = await request(app)
+        .patch(`${BASE}/${path}`)
+        .send({ slug: "another-slug" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_FAILED");
+    },
+  );
+
   it("allows the edit of a draft", async () => {
     seedLesson("draft");
 

@@ -3,10 +3,13 @@
   "agentGuidance": false,
   "tasks": {
     "dev": { "cache": false, "persistent": true },
-    "build": { "dependsOn": ["^build"], "outputs": [".next/**", "dist/**"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/dev/**", "!.next/cache/**", "dist/**"]
+    },
     "web#build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**"],
+      "outputs": [".next/**", "!.next/dev/**", "!.next/cache/**"],
       "env": [
         "NEXT_PUBLIC_API_URL",
         "NEXT_PUBLIC_SITE_URL",

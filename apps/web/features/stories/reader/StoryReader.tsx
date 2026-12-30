@@ -75,6 +75,7 @@ function StoryLoader({
   onRetry: () => void;
 }) {
   const { t } = useTranslation(STUDENT_NAMESPACE);
+  const router = useRouter();
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [isWakingUp, setIsWakingUp] = useState(false);
 
@@ -111,12 +112,20 @@ function StoryLoader({
       </StudentStatus>
     );
   }
+  const back = {
+    label: t("reader.exit"),
+    onPress: () => router.push("/stories"),
+  };
   if (load.status === "gone") {
-    return <StudentStatus tone="status">{t("reader.notFound")}</StudentStatus>;
+    return (
+      <StudentStatus tone="status" back={back}>
+        {t("reader.notFound")}
+      </StudentStatus>
+    );
   }
   if (load.status === "error") {
     return (
-      <StudentStatus tone="alert" onRetry={onRetry}>
+      <StudentStatus tone="alert" onRetry={onRetry} back={back}>
         {t("status.error")}
       </StudentStatus>
     );
@@ -124,7 +133,11 @@ function StoryLoader({
   if (load.story.pages.length === 0) {
     // A published story whose pages were all removed. Not an error screen —
     // there is nothing wrong, and nothing for a child to fix.
-    return <StudentStatus tone="status">{t("reader.empty")}</StudentStatus>;
+    return (
+      <StudentStatus tone="status" back={back}>
+        {t("reader.empty")}
+      </StudentStatus>
+    );
   }
 
   return <ReadingSurface story={load.story} />;

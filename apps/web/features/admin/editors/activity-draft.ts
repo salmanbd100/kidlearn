@@ -26,8 +26,8 @@ export interface ActivityDraft {
   items: ItemDraft[];
   /** `drag_drop` targets / `match` right-hand set. */
   targets: ItemDraft[];
-  /** Item id → target id. `drag_drop` maps every item; `match` pairs them. */
-  mapping: Record<string, string>;
+  /** Item position → target position, not ids: an id can be mid-edit and briefly equal another. `drag_drop` maps every item; `match` pairs them. */
+  mapping: Record<number, number>;
   glyph: string;
   pathData: string;
   guideDots: Array<{ x: number; y: number }>;
@@ -182,27 +182,29 @@ export function compileActivity(draft: ActivityDraft): unknown {
       ...shared,
       leftSet: draft.items.map(compileItem),
       rightSet: draft.targets.map(compileItem),
-      pairs: pairsFrom(draft),
+      pairs: mappedIds(draft).map(([leftId, rightId]) => ({ leftId, rightId })),
     };
   }
 
   return {
     ...shared,
     items: draft.items.map(compileItem),
-    targets: draft.targets.map(compileItem),
-    correctMappings: draft.items
-      .filter((item) => draft.mapping[item.id] !== undefined)
-      .map((item) => ({
-        itemId: item.id,
-        targetId: draft.mapping[item.id],
-      })),
+    // `DropTargetSchema` has no audio; a draft switched over from `match` may still hold some.
+    targets: draft.targets.map((target) =>
+      compileItem({ ...target, audio: emptyLocalized() }),
+    ),
+    correctMappings: mappedIds(draft).map(([itemId, targetId]) => ({
+      itemId,
+      targetId,
+    })),
   };
 }
 
-function pairsFrom(draft: ActivityDraft) {
-  return draft.items
-    .filter((item) => draft.mapping[item.id] !== undefined)
-    .map((item) => ({ leftId: item.id, rightId: draft.mapping[item.id] }));
+function mappedIds(draft: ActivityDraft): Array<[string, string]> {
+  return draft.items.flatMap((item, index): Array<[string, string]> => {
+    const target = draft.targets[draft.mapping[index]];
+    return target === undefined ? [] : [[item.id, target.id]];
+  });
 }
 
 /** Every path the form renders an input for — see `toIssueMap`'s `knownPaths`. */
@@ -317,7 +319,9 @@ export function draftFromActivity(
       ...base,
       items: definition.leftSet.map(toItemDraft),
       targets: definition.rightSet.map(toItemDraft),
-      mapping: Object.fromEntries(
+      mapping: mappingFrom(
+        definition.leftSet,
+        definition.rightSet,
         definition.pairs.map((pair) => [pair.leftId, pair.rightId]),
       ),
     };
@@ -327,10 +331,25 @@ export function draftFromActivity(
     ...base,
     items: definition.items.map(toItemDraft),
     targets: definition.targets.map(toItemDraft),
-    mapping: Object.fromEntries(
+    mapping: mappingFrom(
+      definition.items,
+      definition.targets,
       definition.correctMappings.map((one) => [one.itemId, one.targetId]),
     ),
   };
+}
+
+function mappingFrom(
+  items: readonly { id: string }[],
+  targets: readonly { id: string }[],
+  pairs: ReadonlyArray<readonly [itemId: string, targetId: string]>,
+): Record<number, number> {
+  return Object.fromEntries(
+    pairs.map(([itemId, targetId]) => [
+      items.findIndex(({ id }) => id === itemId),
+      targets.findIndex(({ id }) => id === targetId),
+    ]),
+  );
 }
 
 function toItemDraft(item: {

@@ -62,7 +62,7 @@ export function liveStreakLength(
 }
 
 /** `3` or `7` exactly, never "past three". */
-function milestoneAt(current: number): StreakMilestone {
+export function milestoneAt(current: number): StreakMilestone {
   return STREAK_MILESTONE_DAYS.find((day) => day === current) ?? null;
 }
 
