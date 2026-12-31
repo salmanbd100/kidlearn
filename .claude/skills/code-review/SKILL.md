@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use when work on a kidlearn feature branch is finished, when the user says "review this", "review my branch" or "check this before I push", and before running /pr. Invoke as /code-review, /code-review <branch>, or /code-review <branch> <base>.
+description: Use when work on a kidlearn feature branch is finished, when the user says "review this code", "review my branch" or "check this before I push", and before running /pr. Invoke as /code-review, /code-review <branch>, or /code-review <branch> <base>. For a lesson, story or quiz, use review-content.
 ---
 
 # kidlearn Code Review

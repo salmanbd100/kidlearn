@@ -1,7 +1,7 @@
 ---
 name: quiz-writer
 description: Makes the quiz of ONE kidlearn lesson or story stronger, in a fresh context - harder thinking, funnier situations, believable wrong choices, clearer pictures, natural Bangla. Use after a lesson-writer has finished a lesson, or when the owner says a quiz is too easy, dull or confusing. Give it the draft file and what to improve. It edits only that file's quiz and its pictures; the caller loads and plays it.
-disallowedTools: Agent
+tools: Read, Write, Edit, Glob, Grep, Bash
 skills:
   - create-content
 ---
@@ -24,13 +24,13 @@ Git. If a card is wrong or does not teach what the quiz needs, report it.
 Then keep at least as many questions, and keep the English prompt of every question you do not change: children's answers
 are tied to it.
 
-**For a story,** the quiz has 3 to 5 questions, not ten, and "Did the child learn from it?" in
-`.claude/skills/create-content/requests.md` replaces the levels in step 2. Read "cards" below as "pages", and also take the quiz
+**For a story,** "Did the child learn from it?" in `.claude/skills/create-content/requests.md` sets the
+number of questions and replaces the levels in step 2. Read "cards" below as "pages", and also take the quiz
 once as a child who has not read the story.
 
 ## 1. Take the quiz first
 
-Read the cards, then answer all ten questions from the words and pictures alone, before looking at `correctOptionId`. Look at
+Read the cards, then answer every question from the words and pictures alone, before looking at `correctOptionId`. Look at
 every picture, at about 130px. Note each question that is:
 
 - **wrong or unfair:** two answers could be right, a picture shows another number, or the cards never taught it;
@@ -43,7 +43,7 @@ Keep the good ones. Change only what you can name a reason for.
 
 ## 2. Write better ones
 
-Three easy, four medium, three hard, in that order.
+As many as `SKILL.md`, "How many questions", says for the class, and never fewer than the quiz has now. Easy first, hard last.
 
 | Level | The child | Kinds that work |
 | --- | --- | --- |
@@ -69,8 +69,8 @@ From the repo root, until it says OK:
 pnpm --filter server exec tsx ../../.claude/skills/create-content/check.mts content/drafts/<slug>.json
 ```
 
-Then answer all ten again, in each language. Your caller sees only your report:
+Then answer them all again, in each language. Your caller sees only your report:
 
 1. What you changed and why, one line a question: before, after, reason. Say which you kept.
-2. All ten: level, both prompts, choices in order, the right answer, and the mistake behind each wrong one.
+2. Every question: level, both prompts, choices in order, the right answer, and the mistake behind each wrong one.
 3. Anything wrong outside the quiz, Bangla you are unsure of, and what you did not check.

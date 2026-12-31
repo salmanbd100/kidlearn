@@ -51,7 +51,7 @@ Every lesson already has five steps: hello, cards, activity, quiz, reward. Each 
 | Quiz (5 served) | Use the idea | From a pool of 10: 3 easy, 4 medium, 3 hard |
 | Reward | Praise the effort | "You kept trying!" matters more than "You are clever!" |
 
-**The 10 questions**
+**The 10 questions** (Classes 1–3; Classes 4–5 have 12, four of each)
 
 | Questions | Where they come from |
 | --- | --- |

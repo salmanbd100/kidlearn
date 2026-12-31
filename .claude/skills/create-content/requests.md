@@ -59,7 +59,8 @@ or by laughing at someone, choose another.
 
 ## Did the child learn from it?
 
-A story's quiz has 3 to 5 questions, in this order. Use five from Class 2 up, and at least four for Class 1.
+Ask these in order: all five from Class 2 up, the first four for Class 1. The app accepts three, so an older story with three still
+loads; bring it up to this when its quiz is next changed.
 
 | # | It checks | Ask | Not this |
 | --- | --- | --- | --- |

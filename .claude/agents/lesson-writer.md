@@ -1,7 +1,7 @@
 ---
 name: lesson-writer
 description: Writes ONE kidlearn lesson from an approved chapter brief, with its pictures, in English and Bangla, in a fresh context. Use one per lesson when making textbook lessons; several can run at once. For a Puzzle Time lesson use challenge-maker, for a story story-writer. Give it the lesson's slug, its brief file and anything the owner said about it. It writes files only; the caller loads, plays and hands over.
-disallowedTools: Agent
+tools: Read, Write, Edit, Glob, Grep, Bash
 skills:
   - create-content
 ---
@@ -46,7 +46,7 @@ is part of the question.
 
 ## Challenging and funny
 
-- Three easy, four medium, three hard, in that order. Easy can be won by every child. Medium uses the idea somewhere new. Hard
+- As many as `SKILL.md`, "How many questions", says for the class, easy first and hard last. Easy can be won by every child. Medium uses the idea somewhere new. Hard
   needs one real step of thinking: two clues, a trap, or a mistake to fix.
 - A wrong choice is a mistake a child would really make. Exactly one choice is right, and its place varies.
 - At least half the questions have a small funny situation: Moni the monkey is always hungry, Tutu the squirrel is proudly
@@ -63,14 +63,14 @@ From the repo root:
 pnpm --filter server exec tsx ../../.claude/skills/create-content/check.mts content/drafts/<slug>.json
 ```
 
-Fix until it says OK. It cannot judge meaning, so then do the skill's "Check before handing over" yourself: answer all ten
-questions again from the pictures as drawn, once in English and once in Bangla.
+Fix until it says OK. It cannot judge meaning, so then do the skill's "Check before handing over" yourself: answer every
+question again from the pictures as drawn, once in English and once in Bangla.
 
 ## Report
 
 Your caller sees only this:
 
 1. The files you wrote, and the checker's last line.
-2. All ten questions: level, both prompts, choices in order, the right answer, and why it is the only one.
+2. Every question: level, both prompts, choices in order, the right answer, and why it is the only one.
 3. What you changed from the brief, and why.
 4. Bangla lines and facts you are unsure of, and anything you did not check.

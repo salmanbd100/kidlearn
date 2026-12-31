@@ -45,6 +45,8 @@ pnpm content:load content/drafts/<slug>.json
 ```
 
 - Every problem is listed with its place in the file, and nothing is saved until there are none.
+- Every text needs English and Bangla. One that is missing, blank or copied from the other language is refused; only an English or
+  Bangla lesson may show the words it teaches unchanged in both.
 - What is saved is always a **draft**.
 - A file whose slug is already here is refused. Add `--replace` to overwrite that draft, **including edits you made to
   it in the admin panel**. To see those edits first, run `pnpm content:diff content/drafts/<slug>.json`: it lists what differs

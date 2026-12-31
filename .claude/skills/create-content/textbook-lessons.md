@@ -29,7 +29,7 @@ session that stops early leaves nothing half made.
 
 `content/drafts/` is not in git, so work in the main checkout: a worktree has neither the briefs nor the drawing kit.
 
-`content-doc/` is not in git either. It has the books (Class 1 maths: PDF page = book page + 7), the story and picture plan
+`content-doc/` is not in git either. When a book is finished delete only its PDFs; the rest is still needed. It has the books (Class 1 maths: PDF page = book page + 7), the story and picture plan
 (`visual-plan.md`), the sheets of new drawings, and `PROGRESS.md` for the owner. Never edit that page: run the command again with
 `--save` after loading a lesson or getting a yes to a brief.
 
@@ -49,7 +49,7 @@ Copy the shape of `brief-c1-math-ch03.md`. Its status line says `waiting for app
 | Changes | What we change from the book, page by page, and why |
 | Each lesson | One idea, what it builds on, where it comes back, a mission, 3–4 cards in both languages, the activity |
 | **Picture plan** | For every card and choice, what the picture shows and what it teaches that the words do not |
-| Quiz | All ten questions with choices and answer, and the real mistake behind each wrong choice |
+| Quiz | Every question with choices and answer, and the real mistake behind each wrong choice |
 | End | New drawings against the kit, the size a child sees, and the lines you are unsure of |
 
 ## 3. The pictures
@@ -80,7 +80,7 @@ neighbours use. Then review each result yourself. All the agents, and when to us
 - **Hello:** a small mission in `introScript`, with the characters. Never "Today we will learn".
 - **Cards:** one step each, building to a surprise ("Do not be tricked!").
 - **Activity:** the idea done by hand. It cannot be failed.
-- **Quiz, 10 questions:** 3 easy (as the card showed it), 4 medium (a new situation), 3 hard (competition thinking that uses
+- **Quiz** (`SKILL.md`, "How many questions"; 10 for Class 1): easy (as the card showed it), medium (a new situation), hard (competition thinking that uses
   only what was taught). Every question tests this lesson's idea, never reading or luck. **Challenging and funny:** at least half have
   a small funny situation, and the joke never hides the maths.
 

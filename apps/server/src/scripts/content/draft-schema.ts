@@ -21,6 +21,7 @@ import {
 import { z } from "zod";
 import { LessonCreateSchema } from "../../modules/admin/admin-content.schema.js";
 import { CLASS_RULES } from "./class-rules.js";
+import { findLanguageProblems } from "./language-rules.js";
 import {
   findCardPictureProblems,
   findMarkProblems,
@@ -145,6 +146,7 @@ export function checkDraft(value: unknown): DraftCheck {
     if (!parsed.success) return { ok: false, problems: describe(parsed.error) };
     const { activity, explainer, quiz } = parsed.data;
     return toCheck(parsed.data, [
+      ...findLanguageProblems(parsed.data),
       ...findClassRuleProblems(parsed.data),
       ...findMarkProblems(parsed.data),
       ...findCardPictureProblems(explainer.cards),
@@ -157,6 +159,7 @@ export function checkDraft(value: unknown): DraftCheck {
     const parsed = StoryDraftSchema.safeParse(value);
     if (!parsed.success) return { ok: false, problems: describe(parsed.error) };
     return toCheck(parsed.data, [
+      ...findLanguageProblems(parsed.data),
       ...findMarkProblems(parsed.data),
       ...findQuizPictureProblems(parsed.data.quiz ?? []),
     ]);

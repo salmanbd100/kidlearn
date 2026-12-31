@@ -20,7 +20,7 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Claude writes it and loads a draft",
-    body: "Every card, question and picture is checked first, and nothing is saved until all of it is right. Before changing existing content, Claude compares its file with your database, so your own edits are not lost.",
+    body: "Every card, question and picture is checked first, in English and in Bangla, and nothing is saved until all of it is right. Before changing existing content, Claude compares its file with your database, so your own edits are not lost.",
   },
   {
     title: "Check it yourself",

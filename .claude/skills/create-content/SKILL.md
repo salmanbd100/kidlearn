@@ -66,11 +66,24 @@ The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": 
 | `conceptsIntroduced` | `letter:…`, `word:…` or `number:…` | same |
 | `explainer.cards` | count and words per card from the class rules; ids unique | `lesson/explainer.ts`, `lesson/diagram.ts` |
 | `activity` | one of `drag_drop`, `trace`, `match`, `puzzle`, with an `instruction` | `activity/schemas.ts` |
-| `quiz` | 8–12 questions (the class sets the minimum), enough in each difficulty, each with 1–2 hints of 140 characters at most | `quiz/schemas.ts`, `quiz/pool.ts` |
+| `quiz` | see "How many questions" below; each with 1–2 hints of 140 characters at most | `quiz/schemas.ts`, `quiz/pool.ts` |
 
 **Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, a `cover` and a moving `picture` on every page, and a
-`quiz` of 3–5 questions that show what the child learned ([`requests.md`](requests.md), "Did the child learn from it?"). Hints follow the
+`quiz` of 4 questions for Class 1 or 5 from Class 2 up, that show what the child learned ([`requests.md`](requests.md), "Did the child learn from it?"). Hints follow the
 lesson rules, and the right answer moves about.
+
+**How many questions.** A lesson for several classes follows its youngest. Easy ones come first and hard ones last.
+
+| Youngest class | Questions | Easy, medium, hard |
+| --- | --- | --- |
+| 1, 2 or 3 | 10 | 3, 4, 3 |
+| 4 or 5 | 12 | 4, 4, 4 |
+
+An older lesson with more keeps them all: children's answers belong to them.
+
+**Both languages, always.** `content:load` refuses a text that is missing or blank in one language, and one language copied into
+the other. Only an English or Bangla lesson may show the words it teaches unchanged in both; its title and `introScript` are still
+written in each language.
 
 **Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or
 story: one idea, a pale background, dark line, one soft accent, nothing decorative. **A story is the exception: its pages are

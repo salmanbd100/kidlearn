@@ -1,7 +1,7 @@
 ---
 name: story-writer
-description: Writes ONE kidlearn story in a fresh context - 6 to 8 pages in English and Bangla, a moving picture for every page, a cover, a moral and a short quiz. Use for a planned story or a new one the owner agreed to; several can run at once. Give it the story's plan (what happens, theme, classes) and slug. It writes files only; the caller loads, reads and hands over.
-disallowedTools: Agent
+description: Writes ONE kidlearn story in a fresh context - 6 to 8 pages in English and Bangla, a moving picture for every page, a cover, a moral and a short quiz. Use for a planned story, one the owner named, or the one chosen from story-finder's shortlist; several can run at once. Give it the story's plan (what happens, theme, classes) and slug. It writes files only; the caller loads, reads and hands over.
+tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch
 skills:
   - create-content
 ---

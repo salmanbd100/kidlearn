@@ -260,7 +260,7 @@ Four commands are always denied:
 
 These rules match the start of a command, so they are not perfect. `git push origin my-branch --force` begins differently. For `main` and `dev`, a GitHub ruleset also forbids force pushes.
 
-I use auto mode, where an automated check reviews actions instead of asking me each time. To help it, I describe the project in plain English under `autoMode.environment`: what is routine, what needs my confirmation (pushes, migrations, deployments) and which data is sensitive.
+I use auto mode, where an automated check reviews actions instead of asking me each time. To help it, I describe the project in plain English under `autoMode.environment` in my user settings (Claude Code ignores that block in a project's own file): what is routine, what needs my confirmation (pushes, migrations, deployments) and which data is sensitive.
 
 ## 6. Plugins and small comforts
 

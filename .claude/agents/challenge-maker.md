@@ -1,7 +1,7 @@
 ---
 name: challenge-maker
 description: Makes ONE kidlearn challenge in a fresh context - a whole Puzzle Time lesson from an approved brief, or a better hands-on activity (drag, match, trace, puzzle) for a lesson that has a weak one. Use for clue riddles, odd one out, working backwards, balance, find every way, hidden shapes and two-rule patterns. Give it the slug, the brief or draft file, and what the child has been taught so far. It writes files only; the caller loads and plays it.
-disallowedTools: Agent
+tools: Read, Write, Edit, Glob, Grep, Bash
 skills:
   - create-content
 ---
