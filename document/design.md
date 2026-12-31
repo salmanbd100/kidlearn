@@ -477,12 +477,15 @@ holds `ExplainerCard` and the diagram renderers, and the CMS edits and previews 
 - **The key letter or word stands out.** The part an author marks, `*E*`, sits on an `--accent` chip with an ink edge, a
   quarter larger than the words round it (`KeyText`). In a question or instruction with no marks, a letter standing alone or
   the words after a colon are found by themselves (`splitKeyText`). One chip, two at most. Card titles and bodies take marks too.
-  The chip leaves room above or below for Bangla signs, so the word sits in its middle.
+  The chip leaves room above or below for Bangla signs, so the word sits in its middle. Punctuation after it stays on its line.
 - The cards of one set all have a picture, or none does; `content:load` refuses a mix (`picture-rules.ts`).
 - **Answers are big enough to see across a table:** picture 48px and word 30px on a phone, side by side in a full-width card;
   96px and 36px on a tablet or computer, picture above word. Letters and numbers are larger still. The words of one set share one
   size, taken from the longest (`labelSizeOf`): a short word drawn bigger looks like the answer.
 - Three answers sit in one row in landscape, and on any screen when they are as short as a number; four do on a computer. Match cards are wider than tall on a phone, so a long word fits.
+- **A match board with pictures uses the whole phone.** Its cards take the width of the board, and are 112px tall where the
+  screen is at least 800px, so four pairs still fit without scrolling. The picture fills what the label leaves: a row of ten
+  things is counted from it (`match-picture.ts`).
 
 ### Subject card (home)
 

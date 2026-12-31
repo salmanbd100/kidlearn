@@ -15,6 +15,13 @@ import { useTranslation } from "react-i18next";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { CardLabel } from "@/shared/components/kid/CardLabel";
 import { randomCheerAudioUrl } from "@/shared/components/kid/feedback-audio";
+import {
+  PICTURE,
+  PICTURE_BOARD,
+  PICTURE_CARD,
+  PICTURE_PX,
+  PICTURE_STACK,
+} from "@/shared/components/kid/match-picture";
 import { pairCardClass } from "@/shared/components/kid/pair-colours";
 import { StatusMark } from "@/shared/components/kid/StatusMark";
 import { type PairSide, usePairing } from "@/shared/hooks/use-pairing";
@@ -39,7 +46,8 @@ const matchCardVariants = cva(
   },
 );
 
-const IMAGE_PX = 96;
+// The page's margins, the board's padding and the gap, shared by two cards.
+const PICTURE_CARD_WIDTH = "portrait:max-md:w-[min(11rem,50vw-2.25rem)]";
 
 const LABEL_TEXT: Record<LabelSize, string> = {
   short: "text-4xl roomy:text-6xl short:text-3xl",
@@ -165,10 +173,19 @@ export function MatchPairQuestion({
     },
   ];
 
+  const hasPictures = [
+    ...definition.leftColumn,
+    ...definition.rightColumn,
+  ].some(({ image }) => image !== undefined);
+
   return (
     <div
       data-testid="quiz-match-pair"
-      className="flex min-h-0 flex-1 items-center justify-center overflow-auto"
+      className={cn(
+        "flex min-h-0 flex-1 items-center justify-center overflow-auto",
+        // Takes back the engine's side padding, which only makes room for a card's edge.
+        hasPictures && "portrait:max-md:-mx-2",
+      )}
     >
       {/*
         One line of narration rather than a live region: re-reading every card label after each tap
@@ -193,7 +210,12 @@ export function MatchPairQuestion({
         Two columns upright, two rows sideways, so a pair is always adjacent across the short axis
         (design.md §6).
       */}
-      <div className="flex gap-8 p-2 landscape:flex-col landscape:gap-6 short:gap-3">
+      <div
+        className={cn(
+          "flex gap-8 p-2 landscape:flex-col landscape:gap-6 short:gap-3",
+          hasPictures && cn(PICTURE_BOARD, "portrait:max-md:px-1"),
+        )}
+      >
         {columns.map((column) => (
           <ul
             key={column.side}
@@ -206,6 +228,7 @@ export function MatchPairQuestion({
                 <MatchCard
                   option={option}
                   locale={locale}
+                  isOnPictureBoard={hasPictures}
                   labelSize={columnLabelSize(column.options, locale)}
                   isSelected={selected?.id === option.id}
                   isMatched={isLocked(option.id)}
@@ -230,6 +253,7 @@ export function MatchPairQuestion({
 function MatchCard({
   option,
   locale,
+  isOnPictureBoard,
   labelSize,
   isSelected,
   isMatched,
@@ -242,6 +266,7 @@ function MatchCard({
 }: {
   option: QuizOption;
   locale: Locale;
+  isOnPictureBoard: boolean;
   labelSize: LabelSize;
   isSelected: boolean;
   isMatched: boolean;
@@ -265,6 +290,7 @@ function MatchCard({
       aria-pressed={isSelected}
       className={cn(
         matchCardVariants({ state }),
+        isOnPictureBoard && cn(PICTURE_CARD, PICTURE_CARD_WIDTH),
         isMatched && pairIndex !== undefined && pairCardClass(pairIndex),
       )}
       onClick={onTap}
@@ -276,6 +302,7 @@ function MatchCard({
         key={shakeKey}
         className={cn(
           "flex flex-col items-center justify-center gap-1",
+          option.image !== undefined && PICTURE_STACK,
           isShaking && "motion-safe:animate-wiggle",
         )}
       >
@@ -289,6 +316,7 @@ function MatchCard({
           <CardLabel
             label={label}
             size="match"
+            isBesidePictures={isOnPictureBoard}
             className={cn(
               "font-display",
               LABEL_TEXT[labelSize],
@@ -335,9 +363,9 @@ function CardArt({
       src={image.url}
       alt={hasLabel ? "" : (image.alt?.[locale] ?? fallbackLabel)}
       title={hasLabel ? image.alt?.[locale] : undefined}
-      width={IMAGE_PX}
-      height={IMAGE_PX}
-      className="size-8 w-auto object-contain roomy:size-14 roomy:landscape:size-20"
+      width={PICTURE_PX}
+      height={PICTURE_PX}
+      className={cn(PICTURE, "roomy:landscape:size-20 roomy:landscape:w-auto")}
     />
   );
 }

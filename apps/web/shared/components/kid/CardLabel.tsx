@@ -1,6 +1,7 @@
 import { EMOJI } from "@kidlearn/types";
 import { cn } from "@kidlearn/ui";
 import { cva, type VariantProps } from "class-variance-authority";
+import { PICTURE_EMOJI } from "./match-picture";
 
 /** One leading emoji, then the words. A row of them ("🍎🍎🍎") is a count to read, so it stays text. */
 const LEADING_EMOJI = new RegExp(`^(${EMOJI})(?!\\s*${EMOJI})\\s*(.*)$`, "su");
@@ -56,12 +57,19 @@ const emojiVariants = cva(EMOJI_BASE, {
 interface CardLabelProps {
   label: string;
   size: NonNullable<VariantProps<typeof emojiVariants>["size"]>;
+  /** On a board where other cards have pictures, so the emoji keeps up with their size. */
+  isBesidePictures?: boolean;
   /** Styles the words; the emoji's size comes from `size`. */
   className: string;
 }
 
 /** A card's text, with a leading emoji drawn as its picture. Lays out in the card's own flex container. */
-export function CardLabel({ label, size, className }: CardLabelProps) {
+export function CardLabel({
+  label,
+  size,
+  isBesidePictures = false,
+  className,
+}: CardLabelProps) {
   const { emoji, words } = splitLeadingEmoji(label);
   if (emoji === undefined) return <span className={className}>{label}</span>;
 
@@ -71,7 +79,10 @@ export function CardLabel({ label, size, className }: CardLabelProps) {
       {/* Hidden beside words, which already say it; alone, it is the card's only name. */}
       <span
         aria-hidden={isAlone ? undefined : true}
-        className={cn(emojiVariants({ size, isAlone }))}
+        className={cn(
+          emojiVariants({ size, isAlone }),
+          isBesidePictures && PICTURE_EMOJI,
+        )}
       >
         {emoji}
       </span>

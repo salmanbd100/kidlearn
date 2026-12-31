@@ -2,6 +2,7 @@ import type { MatchPairQuestion as MatchPairDefinition } from "@kidlearn/types";
 import { validMatchPair } from "@kidlearn/types";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PICTURE_CARD } from "@/shared/components/kid/match-picture";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import { MatchPairQuestion } from "./MatchPairQuestion";
@@ -272,5 +273,41 @@ describe("MatchPairQuestion", () => {
     expect(screen.getByTestId("quiz-match-pair").textContent).not.toMatch(
       /wrong|try again/i,
     );
+  });
+
+  const picture = {
+    kind: "image" as const,
+    url: "https://res.cloudinary.com/kidlearn/hens.png",
+  };
+  const withoutPictures: MatchPairDefinition = {
+    ...validMatchPair,
+    leftColumn: validMatchPair.leftColumn.map(({ image: _, ...rest }) => rest),
+    rightColumn: validMatchPair.rightColumn.map(
+      ({ image: _, ...rest }) => rest,
+    ),
+  };
+
+  it("gives a picture all the room its label leaves, on a card made larger for it", () => {
+    renderQuestion({
+      ...withoutPictures,
+      leftColumn: withoutPictures.leftColumn.map((option) => ({
+        ...option,
+        image: picture,
+      })),
+    });
+
+    const drawn = card("dog").querySelector("img");
+    expect(drawn).toHaveClass("min-h-0", "flex-1", "w-full");
+    expect(drawn).not.toHaveClass("size-8");
+    // Both columns: a pair reads as a pair when its cards are one size.
+    for (const id of ["dog", "woof"]) {
+      expect(card(id)).toHaveClass(...PICTURE_CARD.split(" "));
+    }
+  });
+
+  it("leaves cards with no picture their size", () => {
+    renderQuestion(withoutPictures);
+
+    expect(card("dog")).not.toHaveClass(...PICTURE_CARD.split(" "));
   });
 });

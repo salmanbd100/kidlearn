@@ -36,4 +36,29 @@ describe("KeyText", () => {
 
     expect(container.querySelector("mark")).toHaveClass(top, bottom);
   });
+
+  it.each([
+    ["This ball is *small*. That ball is *big*!", [".", "!"]],
+    ["এই বলটি *ছোট*। ওই বলটি *বড়*?", ["।", "?"]],
+    ["Is it *big*?! Yes, *big*, look.", ["?!", ","]],
+    ["He said “it is *big*.” Then he left.", [".”"]],
+  ])("keeps the punctuation after a chip on its line in %s", (text, marks) => {
+    const { container } = render(<KeyText text={text} />);
+    const chips = [...container.querySelectorAll("mark")];
+
+    expect(chips.map((chip) => chip.nextSibling?.textContent)).toEqual(marks);
+    for (const chip of chips) {
+      expect(chip.parentElement).toHaveClass("whitespace-nowrap");
+      // A long key part still wraps inside its own chip.
+      expect(chip).toHaveClass("whitespace-normal");
+    }
+    expect(container.textContent).toBe(text.replaceAll("*", ""));
+  });
+
+  it("holds back only the punctuation, so the words after it still wrap", () => {
+    const { container } = render(<KeyText text="The *big* ball." />);
+
+    expect(container.querySelector("mark")?.parentElement).toBe(container);
+    expect(container.textContent).toBe("The big ball.");
+  });
 });
