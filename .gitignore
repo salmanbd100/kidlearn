@@ -49,3 +49,6 @@ docker-compose.override.yml
 
 # Lessons and stories on their way into the local database (`pnpm content:load`); the database is the source.
 content/drafts/
+
+# The class textbooks being turned into lessons: copyrighted, and this repository is public. Deleted when the book is finished.
+content-doc/

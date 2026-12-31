@@ -29,7 +29,7 @@ is the only full copy of unpublished work: back it up ([§7](#7-back-up-the-loca
 
 A book takes many sessions. Claude first runs `node .claude/skills/create-content/status.mjs`, which compares
 [`content-plan.md`](./content-plan.md) with your local database, tells you what is done, and makes what comes next. You can
-run it too. You approve each chapter's brief and any new drawings, and create each chapter's topic in the admin panel.
+run it too; with `--save` it also writes the page `content-doc/PROGRESS.md`. You approve each chapter's brief and any new drawings, and create each chapter's topic in the admin panel.
 
 **Anything else:**
 
@@ -63,6 +63,23 @@ pnpm content:load content/drafts/<slug>.json
 **Edit**. It has the text in both languages, the cover, a picture for each page, buttons to add, remove and move pages,
 and the quiz asked after the last page. Every picture is uploaded in the form where it is used and shown there at once. A draft can be saved with fewer than 6 pages or 3 questions, but not published; a story with no quiz can be. An edit made there is not
 copied back to the story's file.
+
+**Only a topic is enough.** For example:
+
+> Use the create-content skill. Make an Aesop story for Class 2.
+
+Claude decides what kind of content it is and which agents make it ([`requests.md`](../.claude/skills/create-content/requests.md)).
+For a story it searches for the best one for that class, tells you which it chose and why, and writes it as a draft. The agents are
+in `.claude/agents/`, each with a fresh start and one job: `story-finder`, `story-writer`, `lesson-writer`, `challenge-maker`,
+`quiz-writer` and `content-reviewer`. They only write files, search or report. Claude loads and checks the result, and you still publish it.
+
+**To have content reviewed,** send its link, or the name of a lesson, story or topic:
+
+> Review this lesson: http://localhost:3000/lesson/…
+
+The [`review-content` skill](../.claude/skills/review-content/SKILL.md) plays it, gets a second opinion from a fresh agent, and lists what
+to fix or improve, with a recommendation for each. Nothing changes until you say which ones to fix. Claude then fixes them in the
+same session, and you publish again. It reviews the copy on this computer, not the live site.
 
 Better input makes a better lesson: name the chapter, and paste what the NCTB book says — its method, its terms in
 English and Bangla — if you have it to hand.
@@ -297,8 +314,8 @@ Then do the same here, or the next push publishes it again.
 docker exec kidlearn-postgres pg_dump -U postgres -Fc kidlearn > ~/kidlearn-local-$(date +%F).dump
 ```
 
-Keep the file outside the repository. Copy `content/drafts/` there too: the chapter briefs, the lesson files and the drawing kit are
-not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
+Keep the file outside the repository. Copy `content/drafts/` (the chapter briefs, the lesson files and the drawing kit) and `content-doc/`
+(the books and the picture plan) there too: they are not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
 
 ---
 

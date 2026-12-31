@@ -17,7 +17,8 @@ book's section.
 | --- | --- |
 | The book is not listed | "Add a book" in the plan. Get the owner's yes to the map first |
 | Next lesson has no brief | Write the chapter brief (step 2) and stop for approval |
-| Next lesson has a brief | Make the lesson (steps 3–6) |
+| Its brief is waiting for approval | Ask for the owner's yes. Make none of its lessons |
+| Its brief is approved | Make the lesson (steps 3–6) |
 | Topic is missing | Make everything else first, then ask the owner to create it. Give the English name, Bangla name, slug and class |
 | File only | It was written but not loaded. Check it again, then load it |
 | Lessons still in draft | Finished work waiting for the owner. Mention them once; do not remake or replace them |
@@ -28,14 +29,28 @@ session that stops early leaves nothing half made.
 
 `content/drafts/` is not in git, so work in the main checkout: a worktree has neither the briefs nor the drawing kit.
 
+`content-doc/` is not in git either. It has the books (Class 1 maths: PDF page = book page + 7), the story and picture plan
+(`visual-plan.md`), the sheets of new drawings, and `PROGRESS.md` for the owner. Never edit that page: run the command again with
+`--save` after loading a lesson or getting a yes to a brief.
+
 ## 2. The chapter brief
 
 One file, `content/drafts/brief-<class>-<subject>-ch<NN>-<NN>.md`, for example `brief-c1-math-ch01-02.md`. The command finds it by that
 name. Read the chapter's pages in **both** editions; the PDFs may have no text layer, so render the pages and look at them.
 If you no longer have the book, ask for it: never write from memory. If you cannot read something, say so.
 
-It holds: the key terms exactly as each edition uses them, what we change from the book and why, each lesson (mission,
-cards in both languages, activity, what each quiz level asks with an example), and the pictures needed.
+Copy the shape of `brief-c1-math-ch03.md`. Its status line says `waiting for approval`; when the owner says yes, change it to
+`approved <year-month-day>`.
+
+| Part | What it holds |
+| --- | --- |
+| Top | The chapter's job in the story, where it leads, what the owner must decide |
+| Words | The key terms exactly as each edition prints them, and the one we use |
+| Changes | What we change from the book, page by page, and why |
+| Each lesson | One idea, what it builds on, where it comes back, a mission, 3–4 cards in both languages, the activity |
+| **Picture plan** | For every card and choice, what the picture shows and what it teaches that the words do not |
+| Quiz | All ten questions with choices and answer, and the real mistake behind each wrong choice |
+| End | New drawings against the kit, the size a child sees, and the lines you are unsure of |
 
 ## 3. The pictures
 
@@ -45,6 +60,8 @@ The book shows **what** to teach. Never trace, crop or copy its pictures, senten
 
 - `kit.py`: the characters (Moni, Tutu, Bholu, Kuti and others), trees, books. `things.py`: food, animals, everyday things,
   and `group(mango, 7)`. **Look there before drawing anything.**
+- `number_models.py`: the number pictures of Class 1 (egg tray, two parts, bead string, blocks, bundle of ten). Use these before
+  inventing a new way to show a number. The plan's "The eight number pictures" says what each one makes clear.
 - Add a missing object to `things.py` in the same style. Show the owner new objects on **one** sheet and wait for their
   yes; objects already in the kit are approved.
 - One script per lesson, like `more_less.py`, writing to its own folder. In that folder: `python3 more_less.py`, then
@@ -54,13 +71,18 @@ The book shows **what** to teach. Never trace, crop or copy its pictures, senten
 
 ## 4. The lesson
 
+Once the brief is approved and its new drawings are in the kit, start one `lesson-writer` for each lesson, and `challenge-maker` for
+the Puzzle Time lesson. Several can run at once, never two on one file. Give each the slug, the brief, the books and what its
+neighbours use. Then review each result yourself. All the agents, and when to use each, are in [`requests.md`](requests.md).
+
 **Copy the approved model:** `content/drafts/c1-more-and-less.json`. Follow its length, tone, structure and kinds of question.
 
 - **Hello:** a small mission in `introScript`, with the characters. Never "Today we will learn".
 - **Cards:** one step each, building to a surprise ("Do not be tricked!").
 - **Activity:** the idea done by hand. It cannot be failed.
 - **Quiz, 10 questions:** 3 easy (as the card showed it), 4 medium (a new situation), 3 hard (competition thinking that uses
-  only what was taught). Every question tests this lesson's idea, never reading or luck.
+  only what was taught). Every question tests this lesson's idea, never reading or luck. **Challenging and funny:** at least half have
+  a small funny situation, and the joke never hides the maths.
 
 What the first lesson taught us:
 
@@ -78,6 +100,9 @@ What the first lesson taught us:
 - Use the book's own spelling in Bangla: বড়ো, ভারি.
 
 ## 5. Load and play
+
+Writers may work at the same time, but load a topic's lessons **one after another, in the plan's order**, because a new lesson goes
+last. Play in a **front** browser tab: animations stop in a background one.
 
 Load it (`SKILL.md` step 5), then open the printed preview link in the browser and play the **whole** lesson in English and in
 Bangla (`&lang=bn`), with one wrong answer on purpose. The checks cannot see a cropped picture or a sentence that makes no

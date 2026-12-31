@@ -1,6 +1,6 @@
 ---
 name: create-content
-description: Use when writing or changing kidlearn learning content — lessons from a textbook the owner gives, continuing a book in a later session, a lesson, its explainer cards, activity and quiz, or a story — for the local database, or when adding a new subject or drawing a subject's home-page card. Trigger on "create the content for this book", "continue the content", "make the next lesson", "what is done and what is next", "write a lesson", "create content", "make a quiz", "new story", "update the story", "change this lesson", "fix this question", "redraw the pictures", "add a Class 2 maths lesson", "new subject", "add a subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
+description: Use when making or changing any kidlearn learning content, even when the owner gives only a topic or a name — lessons from a textbook, continuing a book, a lesson with its cards, activity and quiz, a puzzle, or a story — for the local database, or when adding a subject or its home-page card. It chooses which content agents to use. Trigger on "create the content for this book", "continue the content", "make the next lesson", "what is done and what is next", "write a lesson", "make a quiz", "make it more fun", "new story", "Aesop's stories", "a story about honesty", "update the story", "change this lesson", "fix this question", "redraw the pictures", "new subject", "subject card", or when fixing a file that `pnpm content:load` refused. Never publishes and never sends anything to production.
 ---
 
 # Create kidlearn content
@@ -8,6 +8,9 @@ description: Use when writing or changing kidlearn learning content — lessons 
 You write one JSON file, load it into the **local** database as a draft, check it, and hand it to the owner. The whole
 journey, and what happens after you, is in
 [`document/content-authoring-playbook.md`](../../../document/content-authoring-playbook.md).
+
+**Given a request, start with [`requests.md`](requests.md).** It says what kind of content a few words mean, which agent makes it,
+and how to go from a topic such as "Aesop's stories" to a finished draft.
 
 **Making content from a textbook, or asked to "continue" or "make the next lesson"? Follow
 [`textbook-lessons.md`](textbook-lessons.md) first.** It finds what is already done and what comes next, across sessions.
@@ -66,7 +69,7 @@ The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": 
 | `quiz` | 8–12 questions (the class sets the minimum), enough in each difficulty, each with 1–2 hints of 140 characters at most | `quiz/schemas.ts`, `quiz/pool.ts` |
 
 **Story** (`"kind": "story"`): 6–8 `pages`, a `moral` in each language, a `cover` and a moving `picture` on every page, and a
-`quiz` of 3–5 questions. Ask what the story said, then what it teaches, answerable from the pages alone. Hints follow the
+`quiz` of 3–5 questions that show what the child learned ([`requests.md`](requests.md), "Did the child learn from it?"). Hints follow the
 lesson rules, and the right answer moves about.
 
 **Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or

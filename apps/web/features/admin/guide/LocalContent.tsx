@@ -12,10 +12,10 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Tell Claude Code what you want",
-    body: "For a textbook, attach the book: Claude finds what is done and makes what comes next. To change something, name the lesson or story and say only what should change. A new topic is the one thing you create yourself, in Curriculum.",
+    body: "A few words are enough. For a textbook, attach the book: Claude finds what is done and makes what comes next. For a story, give a topic and a class: Claude looks for the best one, tells you why it chose it, and writes it with pictures and a quiz. To change something, name the lesson or story and say only what should change. A new topic is the one thing you create yourself, in Curriculum.",
     copy: {
       label: "Examples, use one",
-      text: "Use the create-content skill. Continue the Class 1 maths book.\nUse the create-content skill. Write a Class 2 lesson on adding with carrying.\nUse the create-content skill. Update the story “The lost little crab”: make page 3 shorter.",
+      text: "Use the create-content skill. Continue the Class 1 maths book.\nUse the create-content skill. Write a Class 2 lesson on adding with carrying.\nUse the create-content skill. Make an Aesop story for Class 2.\nUse the create-content skill. Update the story “The lost little crab”: make page 3 shorter.",
     },
   },
   {
@@ -24,7 +24,11 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Check it yourself",
-    body: "Preview it at phone size, in English and in Bangla. Work out every answer again, and look at every picture. If something is wrong, tell Claude and check again.",
+    body: "Preview it at phone size, in English and in Bangla. Work out every answer again, and look at every picture. If something is wrong, tell Claude and check again. For a second opinion at any time, send Claude a link or a name: it lists mistakes and improvements, and changes only the ones you choose.",
+    copy: {
+      label: "Example",
+      text: "Review this lesson and tell me what to improve: http://localhost:3000/lesson/…",
+    },
   },
   {
     title: "Publish it on your computer",
@@ -49,7 +53,7 @@ const STEPS: GuideStep[] = [
 const COMMANDS: { command: string; does: string; who: string }[] = [
   {
     command: "node .claude/skills/create-content/status.mjs",
-    does: "Shows which textbook lessons are done and what is next.",
+    does: "Shows which textbook lessons are done and what is next. Add --save to write it to content-doc/PROGRESS.md.",
     who: "Either",
   },
   {
