@@ -34,6 +34,7 @@ Do not ask the owner about these again.
 | Class 1 Maths, Chapter 2 shows no written numerals; they begin in Chapter 3, as in the book | 2026-12-30 |
 | Pictures come from the shared drawing kit. The first sheet of 38 objects is approved | 2026-12-30 |
 | **"More and less" (`c1-more-and-less`) is the approved model** for length, tone, pictures and quiz | 2026-12-30 |
+| Every quiz is challenging and funny: a child should enjoy playing while they learn. The joke never hides the maths | 2026-12-31 |
 
 ---
 
