@@ -1,6 +1,10 @@
-import { validMatch } from "@kidlearn/types";
+import {
+  type MatchActivity as MatchDefinition,
+  validMatch,
+} from "@kidlearn/types";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   renderHook,
@@ -8,6 +12,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PICTURE_CARD } from "@/shared/components/kid/match-picture";
 import { Providers } from "@/shared/components/Providers";
 import { usePairing } from "@/shared/hooks/use-pairing";
 import { NOT_QUITE_MS } from "@/shared/hooks/use-wiggle";
@@ -206,13 +211,16 @@ describe("MatchActivity", () => {
     vi.useRealTimers();
   });
 
-  function renderActivity(locale: "en" | "bn" = "en") {
+  function renderActivity(
+    locale: "en" | "bn" = "en",
+    definition: MatchDefinition = validMatch,
+  ) {
     const feedback = feedbackSpy();
     const onActivityComplete = vi.fn();
     render(
       <Providers locale={locale}>
         <MatchActivity
-          definition={validMatch}
+          definition={definition}
           locale={locale}
           feedback={feedback}
           onActivityComplete={onActivityComplete}
@@ -386,5 +394,63 @@ describe("MatchActivity", () => {
     const card = screen.getByTestId("match-card-sun");
     expect(card.innerHTML).not.toMatch(/animate-wiggle/);
     expect(within(card).queryByTestId("status-mark-retry")).toBeNull();
+  });
+
+  const picture = {
+    kind: "image" as const,
+    url: "https://res.cloudinary.com/kidlearn/hens.png",
+  };
+  const withoutPictures: MatchDefinition = {
+    ...validMatch,
+    leftSet: validMatch.leftSet.map(({ image: _, ...item }) => item),
+    rightSet: validMatch.rightSet.map(({ image: _, ...item }) => item),
+  };
+
+  it("gives a picture all the room its label leaves, on a card made larger for it", () => {
+    renderActivity("en", {
+      ...withoutPictures,
+      leftSet: withoutPictures.leftSet.map((item) => ({
+        ...item,
+        image: picture,
+      })),
+    });
+
+    const drawn = screen.getByTestId("match-card-sun").querySelector("img");
+    expect(drawn).toHaveClass("min-h-0", "flex-1", "w-full");
+    expect(drawn).not.toHaveClass("size-8");
+    // Both sets: a pair reads as a pair when its cards are one size.
+    for (const id of ["sun", "day"]) {
+      expect(screen.getByTestId(`match-card-${id}`)).toHaveClass(
+        ...PICTURE_CARD.split(" "),
+      );
+    }
+  });
+
+  it("leaves cards with no picture their size", () => {
+    renderActivity("en", withoutPictures);
+
+    expect(screen.getByTestId("match-card-sun")).not.toHaveClass(
+      ...PICTURE_CARD.split(" "),
+    );
+  });
+
+  it("draws an emoji larger on a board where other cards have pictures", () => {
+    const [first, second] = withoutPictures.leftSet;
+    const label = { en: "🌙 Moon", bn: "🌙 চাঁদ" };
+    const mixed = (image?: typeof picture): MatchDefinition => ({
+      ...withoutPictures,
+      leftSet: [
+        { ...first, ...(image && { image }) },
+        { ...second, label },
+      ],
+    });
+    const LARGER = "portrait:max-md:text-5xl";
+
+    renderActivity("en", mixed(picture));
+    expect(screen.getByText("🌙")).toHaveClass(LARGER);
+
+    cleanup();
+    renderActivity("en", mixed());
+    expect(screen.getByText("🌙")).not.toHaveClass(LARGER);
   });
 });

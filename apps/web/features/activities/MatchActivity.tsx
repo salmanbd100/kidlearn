@@ -22,6 +22,13 @@ import { useTranslation } from "react-i18next";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { CardLabel } from "@/shared/components/kid/CardLabel";
 import {
+  PICTURE,
+  PICTURE_BOARD,
+  PICTURE_CARD,
+  PICTURE_PX,
+  PICTURE_STACK,
+} from "@/shared/components/kid/match-picture";
+import {
   pairCardClass,
   pairLineClass,
 } from "@/shared/components/kid/pair-colours";
@@ -47,7 +54,8 @@ const matchCardVariants = cva(
   },
 );
 
-const IMAGE_PX = 96;
+// The page's margins, less the 16px a side the board takes back below, its padding and the gap, shared by two cards.
+const PICTURE_CARD_WIDTH = "portrait:max-md:w-[min(11rem,50vw-1.5rem)]";
 
 const LINE_EDGE_WIDTH = 8;
 const LINE_WIDTH = 4;
@@ -194,10 +202,17 @@ export function MatchActivity({
     },
   ];
 
+  const hasPictures = [...definition.leftSet, ...definition.rightSet].some(
+    ({ image }) => image !== undefined,
+  );
+
   return (
     <div
       data-testid="activity-match"
-      className="flex min-h-0 flex-1 items-start justify-center overflow-auto short:flex-initial short:items-center"
+      className={cn(
+        "flex min-h-0 flex-1 items-start justify-center overflow-auto short:flex-initial short:items-center",
+        hasPictures && "portrait:max-md:-mx-4",
+      )}
     >
       {/*
         One line of narration rather than a live region: re-reading every card label after each tap
@@ -224,7 +239,10 @@ export function MatchActivity({
       */}
       <div
         ref={boardRef}
-        className="relative flex gap-8 p-2 landscape:flex-col landscape:gap-6 short:gap-3"
+        className={cn(
+          "relative flex gap-8 p-2 landscape:flex-col landscape:gap-6 short:gap-3",
+          hasPictures && PICTURE_BOARD,
+        )}
       >
         {/*
           Two labelled lists, no wrapper landmark; counts are announced per list. The keyboard hint
@@ -242,6 +260,7 @@ export function MatchActivity({
                 <MatchCard
                   item={item}
                   locale={locale}
+                  isOnPictureBoard={hasPictures}
                   isSelected={selected?.id === item.id}
                   pairIndex={pairIndexOf(item.id)}
                   isMatched={isLocked(item.id)}
@@ -298,6 +317,7 @@ export function MatchActivity({
 function MatchCard({
   item,
   locale,
+  isOnPictureBoard,
   isSelected,
   isMatched,
   matchedLabel,
@@ -309,6 +329,7 @@ function MatchCard({
 }: {
   item: ActivityItem;
   locale: Locale;
+  isOnPictureBoard: boolean;
   isSelected: boolean;
   isMatched: boolean;
   matchedLabel: string;
@@ -331,6 +352,7 @@ function MatchCard({
       aria-pressed={isSelected}
       className={cn(
         matchCardVariants({ state }),
+        isOnPictureBoard && cn(PICTURE_CARD, PICTURE_CARD_WIDTH),
         isMatched && pairIndex !== undefined && pairCardClass(pairIndex),
       )}
       onClick={onTap}
@@ -342,6 +364,7 @@ function MatchCard({
         key={shakeKey}
         className={cn(
           "flex flex-col items-center justify-center gap-1",
+          item.image !== undefined && PICTURE_STACK,
           isShaking && "motion-safe:animate-wiggle",
         )}
       >
@@ -349,6 +372,7 @@ function MatchCard({
         <CardLabel
           label={item.label[locale]}
           size="tile"
+          isBesidePictures={isOnPictureBoard}
           className="font-display text-lg leading-tight roomy:text-xl"
         />
       </span>
@@ -377,9 +401,9 @@ function CardArt({
       src={image.url}
       alt=""
       title={image.alt?.[locale]}
-      width={IMAGE_PX}
-      height={IMAGE_PX}
-      className="size-8 w-auto object-contain roomy:size-14"
+      width={PICTURE_PX}
+      height={PICTURE_PX}
+      className={PICTURE}
     />
   );
 }
