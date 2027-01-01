@@ -133,7 +133,7 @@ topic you have approved, as a draft in your local CMS → Curriculum, with its B
 needs a home-page card drawn for each of its classes: `.claude/skills/create-content/subject-cards.md`.
 
 **A class and subject with a planned book (a folder in `content-doc/`) uses that plan's topics instead**, one per
-chapter, and not the wide topics below. Class 1 Mathematics, Class 1 Bangla and Class 1 English have one.
+chapter, and not the wide topics below. Class 1 Mathematics, Class 1 Bangla, Class 1 English and Class 1 General Knowledge have one.
 
 **Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that
@@ -248,6 +248,8 @@ you build the image library once, early.
 
 ## 5. Stories — 15, three per class
 
+**Class 1 has its own plan of 24 stories,** `content-doc/class-1-stories/plan.md`: follow that, and use the table below for the other classes.
+
 Stories carry the morals that used to be Social Skills. A story belongs to no subject. Most are shared with the class
 above, so Class 1 sees three stories and every other class six. Reuse the familiar jungle, ocean and space characters
 across stories.
@@ -326,8 +328,8 @@ Then do the same here, or the next push publishes it again.
 docker exec kidlearn-postgres pg_dump -U postgres -Fc kidlearn > ~/kidlearn-local-$(date +%F).dump
 ```
 
-Keep the file outside the repository. Copy `content/drafts/` (the chapter briefs, the lesson files and the drawing kit) and `content-doc/`
-(the book plans, the books and the picture plan) there too: they are not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
+Keep the file outside the repository. Copy `content/drafts/` (the chapter briefs, the lesson files and the drawing kit) the textbook PDFs in
+`content-doc/` there too: they are not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
 
 ---
 

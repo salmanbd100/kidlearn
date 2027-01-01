@@ -23,9 +23,7 @@ const plans = (existsSync(bookDocs) ? readdirSync(bookDocs).sort() : [])
     return { file, folder, isApproved: Boolean(readApproval(file)) };
   });
 if (!plans.length) {
-  console.error(
-    "No book plan in content-doc/. It is not in git: work in the main checkout, or restore it from the backup.",
-  );
+  console.error("No book plan in content-doc/. Restore it from git.");
   process.exit(1);
 }
 
@@ -100,6 +98,15 @@ const made = new Map(
     'select t.slug, l.slug, l.status from "Lesson" l join "Topic" t on t.id = l."topicId"',
   ).map(([topic, slug, status]) => [`${topic}/${slug}`, status]),
 );
+const madeStories = new Map(query('select slug, status from "Story"'));
+
+/** A story belongs to no topic and needs no brief: its plan's `stories.md` says what happens in it. */
+const isStoryPlan = (folder) => folder.endsWith("-stories");
+
+/** `c1-st-giant-radish` is written in `story-giant-radish.json`. */
+const draftFile = (slug) =>
+  join(drafts, `${slug.replace(/^c\d-st-/, "story-")}.json`);
+
 const briefs = existsSync(drafts)
   ? readdirSync(drafts).filter((name) => /^brief-.*\.md$/.test(name))
   : [];
@@ -132,6 +139,19 @@ const STATES = [
 ];
 
 function describeChapter({ number, name, topic, lessons }, folder) {
+  const isMade = ({ status }) => status === "published" || status === "draft";
+  const table = [
+    `### Ch ${number}. ${name}: ${lessons.filter(isMade).length} of ${lessons.length} made`,
+    "",
+    "| Lesson | State |",
+    "| --- | --- |",
+    ...lessons.map(
+      ({ title, status }) =>
+        `| ${title} | ${STATES.find(([key]) => key === status)?.[1] ?? status} |`,
+    ),
+    "",
+  ];
+  if (isStoryPlan(folder)) return table;
   const brief = findBrief({ number, topic });
   const approved = brief && readApproval(join(drafts, brief));
   const link = `[brief](${relative(folder, drafts)}/${brief})`;
@@ -143,19 +163,11 @@ function describeChapter({ number, name, topic, lessons }, folder) {
   const topicState = topics.has(topic)
     ? `topic \`${topic}\` ${topics.get(topic)}`
     : `topic \`${topic}\` not created yet`;
-  const isMade = ({ status }) => status === "published" || status === "draft";
   return [
-    `### Ch ${number}. ${name}: ${lessons.filter(isMade).length} of ${lessons.length} made`,
-    "",
+    ...table.slice(0, 2),
     `${briefState} · ${topicState}`,
     "",
-    "| Lesson | State |",
-    "| --- | --- |",
-    ...lessons.map(
-      ({ title, status }) =>
-        `| ${title} | ${STATES.find(([key]) => key === status)?.[1] ?? status} |`,
-    ),
-    "",
+    ...table.slice(2),
   ];
 }
 
@@ -182,10 +194,10 @@ for (const book of books) {
       ...lesson,
       chapter,
       status:
-        made.get(`${chapter.topic}/${lesson.slug}`) ??
-        (existsSync(join(drafts, `${lesson.slug}.json`))
-          ? "file only"
-          : "to do"),
+        (isStoryPlan(book.folder)
+          ? madeStories.get(lesson.slug)
+          : made.get(`${chapter.topic}/${lesson.slug}`)) ??
+        (existsSync(draftFile(lesson.slug)) ? "file only" : "to do"),
     })),
   );
   const of = (status) => lessons.filter((lesson) => lesson.status === status);
@@ -227,6 +239,15 @@ for (const book of books) {
     console.log(
       "  PLAN       waiting for the owner's yes. Write no brief and no lesson yet.",
     );
+  if (isStoryPlan(book.folder)) {
+    console.log(
+      `  NEXT       Shelf ${next.chapter.number}  ${next.title} (${next.slug})`,
+    );
+    console.log(
+      `             ${next.status === "file only" ? "Written but not loaded: run content:load on" : "Write it from stories.md as"} ${relative(root, draftFile(next.slug))}. A story needs no brief and no topic.`,
+    );
+    continue;
+  }
   const brief = findBrief(next.chapter);
   const approved = brief && readApproval(join(drafts, brief));
   const approval = approved

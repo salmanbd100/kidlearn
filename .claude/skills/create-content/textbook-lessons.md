@@ -30,7 +30,7 @@ session that stops early leaves nothing half made.
 
 `content/drafts/` is not in git, so work in the main checkout: a worktree has neither the briefs nor the drawing kit.
 
-`content-doc/` is not in git either. When a book is finished delete only its PDFs; the rest is still needed. Each book has a folder there, such as
+`content-doc/` is in git, except its PDFs: they are copyrighted and the repository is public, so never commit one. When a book is finished delete only its PDFs; the rest is still needed. Each book has a folder there, such as
 `content-doc/class-1-bangla/`, with its `plan.md`, its PDFs, the sheets of new drawings, and `PROGRESS.md` for the owner. Never edit a progress page: run the command again with
 `--save` after loading a lesson or getting a yes to a brief.
 

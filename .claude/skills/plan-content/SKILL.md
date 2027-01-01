@@ -21,7 +21,7 @@ content-doc/class-1-bangla/        class-<1-5>-<subject>
 
 1. **Look first.** Run `node .claude/skills/create-content/status.mjs`. If the book is listed it has a plan: change that one.
    Read `document/content-plan.md` down to "Order of work": its decisions hold for every book.
-2. **Make the folder** in the main checkout and copy every edition of the book into it. `content-doc/` is not in git. If the
+2. **Make the folder** in the main checkout and copy every edition of the book into it. Git ignores the PDFs: they are copyrighted and the repository is public. If the
    owner gave one edition and another exists, plan from the one you have and ask for the other under "To decide".
 3. **Read every page,** in each edition, by looking at it: these PDFs have no useful text layer, so use Read with
    page ranges, 20 pages at most at a time. Find the page offset. Note what
@@ -60,7 +60,9 @@ and run steps 5 and 6 again. Then `create-content` takes over with the first cha
   or three letters for the subject in every class (`bn` Bangla, `en` English, `ma` maths, `sc` science, `bgs`, `gk`); puzzles `c1-bangla-puzzle-2`. Never change a slug once its lesson exists.
 - **No book?** Say so on the "Book" line, build the map from three to five things the child will know, from home and Bangladesh outwards.
   Check each fact in two reliable sources, and leave out facts that change often. Write
-  `—` in every pages cell and after "Pages to cover:".
+  `—` in every pages cell and after "Pages to cover:". Put what each lesson teaches in `lessons.md` beside the plan, as in `content-doc/class-1-general-knowledge/`.
+- **Stories** are planned in `class-<1-5>-stories/`, with slugs `c1-st-…`. A "topic" there is only a shelf, never made in the admin panel, and
+  `stories.md` beside the plan says what happens in each, so a story needs no brief.
 
 ## Look for these in every book
 

@@ -46,6 +46,10 @@ Only the owner publishes.
 
 ## 3. A story from a topic
 
+**"Make the next story" for a class with a story plan** (`content-doc/class-1-stories/`): the status command names it, and `stories.md` there says what
+happens. Once the plan is approved, skip steps 1, 2 and 5: check an old tale in a second source, then give its entry and the rules in `plan.md` to
+`story-writer`, with the slug from the plan and the file name the command prints.
+
 1. **Find.** Run `story-finder`. If the owner named one exact story, still run it, for that story's sources and versions.
 2. **Choose** the best one yourself and go on. Tell the owner which and why, in two lines, and name the next two. They review
    the draft, so do not stop to ask. Stop only if nothing fits the class, or the best one needs a fact nobody could check.

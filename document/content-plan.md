@@ -124,7 +124,8 @@ Phases 1 to 5 are Class 1 maths. Its plan is `content-doc/class-1-maths/plan.md`
 | 5. To a hundred, money | Chapters 14–18: 11 lessons, P7, P8 | Class 1 maths complete |
 | 6. Class 1 Bangla | Its plan is `content-doc/class-1-bangla/plan.md`: 63 lessons and 7 Puzzle Times. Chapters 1–3 first, as its pilot | 3–5 children have played Chapters 1–3, then all of it is live |
 | 6b. Class 1 English | Its plan is `content-doc/class-1-english/plan.md`: 40 lessons and 5 Puzzle Times. Chapters 1 and 2 first, as its pilot | 3–5 children have played Chapters 1 and 2, then all of it is live |
-| 7. Class 1 General Knowledge | No book; see §11 | |
+| 7. Class 1 General Knowledge | No book. Its plan is `content-doc/class-1-general-knowledge/plan.md`: 56 lessons and 6 Puzzle Times. Chapters 1 and 2 first, as its pilot | 3–5 children have played Chapters 1 and 2, then all of it is live |
+| 7b. Class 1 Stories | No book. Its plan is `content-doc/class-1-stories/plan.md`: 24 stories on 6 shelves. Shelf 1 first, as its pilot | 3–5 children have read Shelf 1, then all of it is live |
 | 8. Classes 2–5 | One class at a time; Science and Bangladesh studies start in Class 3 | |
 
 Let real children play the pilot before phase 2. It is the cheapest time to change the style.
@@ -137,7 +138,7 @@ Every book has its own folder, `content-doc/<class>-<subject>/`, with its plan, 
 The [`plan-content` skill](../.claude/skills/plan-content/SKILL.md) makes it, always in the same shape. The rules on this page hold for every book;
 a book's `plan.md` adds its own decisions.
 
-`content-doc/` is not in git, so those plans are only on the owner's computer: back them up with the drafts
+`content-doc/` is in git, except the PDFs: they are copyrighted and the repository is public. Back those up with the drafts
 ([playbook §7](./content-authoring-playbook.md#7-back-up-the-local-database)).
 
 ---
