@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { CREATOR_URL, REPO_URL } from "./site-routes";
+import { CREATOR_URL, REPO_URL, SITE_ROUTES } from "./site-routes";
 import { useSiteTranslation } from "./use-site-translation";
 
 /** lucide-react deprecated its brand icons, so the GitHub mark is inlined. */
@@ -54,7 +55,13 @@ export function SiteFooter() {
         <p className="max-w-[52ch] text-muted-foreground">
           {t("footer.about")}
         </p>
-        <div className="flex shrink-0 gap-3">
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href={SITE_ROUTES.privacy}
+            className="focus-ring mr-2 inline-flex min-h-11 items-center rounded-sm underline underline-offset-4"
+          >
+            {t("footer.privacy")}
+          </Link>
           <FooterIconLink href={CREATOR_URL} label={t("footer.madeBy")}>
             <span
               aria-hidden="true"

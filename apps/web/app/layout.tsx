@@ -1,12 +1,15 @@
-import { toLocale } from "@kidlearn/i18n";
+import { isLocale } from "@kidlearn/i18n";
 import { A11Y_BOOTSTRAP_SCRIPT } from "@kidlearn/ui";
 import type { Metadata, Viewport } from "next";
 import { Baloo_Da_2, Inter, Noto_Sans_Bengali, Nunito } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/shared/components/Providers";
 import { WebAnalytics } from "@/shared/components/WebAnalytics";
-import { LOCALE_COOKIE_NAME } from "@/shared/lib/locale";
+import {
+  LOCALE_COOKIE_NAME,
+  localeFromAcceptLanguage,
+} from "@/shared/lib/locale";
 import "./globals.css";
 
 // It draws Bengali as well; that file is not preloaded, for the reason given at `notoSansBengali`.
@@ -64,7 +67,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Every route is dynamic by decision: this layout reads the locale cookie.
+// Every route is dynamic by decision: this layout reads the locale cookie and the browser's language.
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -72,7 +75,10 @@ export default async function RootLayout({
 }>) {
   // Read on the server: detecting in the browser gives a Bangla visitor a flash of English and a hydration mismatch.
   const cookieStore = await cookies();
-  const locale = toLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
+  const chosen = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+  const locale = isLocale(chosen)
+    ? chosen
+    : localeFromAcceptLanguage((await headers()).get("accept-language"));
 
   return (
     <html

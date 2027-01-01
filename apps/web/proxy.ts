@@ -1,5 +1,13 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import {
+  isLocale,
+  LOCALE_COOKIE_MAX_AGE_SECONDS,
+  LOCALE_COOKIE_NAME,
+} from "@/shared/lib/locale";
+
+/** `?lang=bn`, for links in Bangla posts: most phones here are set to English, so the browser's language cannot tell. */
+const LANGUAGE_PARAM = "lang";
 
 /**
  * Basic-auth gate for the dev deployment. Caddy fronts only the API hostnames and Vercel Password
@@ -14,11 +22,32 @@ const EXPECTED_AUTHORIZATION = CREDENTIAL
   ? `Basic ${Buffer.from(CREDENTIAL, "utf8").toString("base64")}`
   : undefined;
 
-export function proxy(request: NextRequest): NextResponse {
-  if (!EXPECTED_AUTHORIZATION) return NextResponse.next();
-
-  if (request.headers.get("authorization") === EXPECTED_AUTHORIZATION) {
+/** Turns `?lang=` into the language cookie and drops it from the address. A language the visitor already chose wins. */
+function applyLinkLanguage(request: NextRequest): NextResponse {
+  const language = request.nextUrl.searchParams.get(LANGUAGE_PARAM);
+  if (request.method !== "GET" || !isLocale(language)) {
     return NextResponse.next();
+  }
+
+  const url = request.nextUrl.clone();
+  url.searchParams.delete(LANGUAGE_PARAM);
+  const response = NextResponse.redirect(url);
+  if (!isLocale(request.cookies.get(LOCALE_COOKIE_NAME)?.value)) {
+    response.cookies.set(LOCALE_COOKIE_NAME, language, {
+      maxAge: LOCALE_COOKIE_MAX_AGE_SECONDS,
+      path: "/",
+      sameSite: "lax",
+    });
+  }
+  return response;
+}
+
+export function proxy(request: NextRequest): NextResponse {
+  if (
+    !EXPECTED_AUTHORIZATION ||
+    request.headers.get("authorization") === EXPECTED_AUTHORIZATION
+  ) {
+    return applyLinkLanguage(request);
   }
 
   return new NextResponse("Authentication required", {
