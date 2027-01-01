@@ -15,8 +15,7 @@ content-doc/class-1-bangla/        class-<1-5>-<subject>
   class-1-bangla-2026.pdf          each edition of the book
 ```
 
-Class 1 Mathematics came first and is the one exception: its plan is in `document/content-plan.md`. Do not copy its place, and do not
-put another book there.
+`document/content-plan.md` holds the rules for every book and the order of the books. Never put a book's own lessons there.
 
 ## Steps
 
@@ -40,8 +39,7 @@ put another book there.
 6. **Make the progress page:** `node .claude/skills/create-content/status.mjs --save`.
 7. **Update "Order of work"** in `document/content-plan.md`: its rows are phases, so find the one that names this class and subject (split
    it if it names two) and add the folder's path and the totals.
-8. **Hand over and stop.** Show the topics with their lesson counts, the "To decide" questions each with your recommendation, and the
-   first topic to create. Ask for the owner's yes.
+8. **Hand over and stop.** Show the topics with their lesson counts, the "To decide" questions each with your recommendation. Ask for the owner's yes.
 
 **When the owner says yes:** set the status line to `approved <date>`, move each answer from "To decide" to "Decisions already made",
 and run steps 5 and 6 again. Then `create-content` takes over with the first chapter's brief.
@@ -53,6 +51,10 @@ and run steps 5 and 6 again. Then `create-content` takes over with the first cha
   numerals, three new ones at most.
 - **Every page belongs to a lesson.** A page that teaches nothing new joins its neighbour's lesson, and lessons may share
   a page. Covers, contents and forewords do not count.
+- **A Bangla or English book is planned in one language.** Its lessons have no translation (`create-content`'s `SKILL.md`, "Bangla and English
+  books: one language"). A topic has one name, in the book's language, for both name boxes in the admin panel. In a Bangla plan
+  the English names of topics and lessons are only labels for the owner. Say in "The shape of a lesson" how a
+  child who cannot read yet will follow it without their other language.
 - **Puzzle Time after every two or three chapters,** and after about ten lessons at most, last in its topic, using only what was taught before it.
 - **Slugs:** topics `c1-bangla-03-vowels` (class, subject, two-digit chapter, name); lessons `c1-bn-…`, with the same two
   or three letters for the subject in every class (`bn` Bangla, `en` English, `ma` maths, `sc` science, `bgs`, `gk`); puzzles `c1-bangla-puzzle-2`. Never change a slug once its lesson exists.

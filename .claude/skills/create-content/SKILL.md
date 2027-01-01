@@ -35,10 +35,9 @@ admin panel edits from being overwritten.
 
 ## Steps
 
-1. **Find the place.** For a textbook lesson it is in its book's plan, `content-doc/<book>/plan.md` (Class 1 maths: [`document/content-plan.md`](../../../document/content-plan.md)). For
+1. **Find the place.** For a textbook lesson it is in its book's plan, `content-doc/<book>/plan.md`. For
    anything else, the playbook's §3 lists every subject and topic slug, §4 the planned lessons, §5 the
-   planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel. (A planned textbook topic that is only missing from the
-   database is not a reason to stop; see `textbook-lessons.md`.)
+   planned stories. If the request fits no topic, say so, suggest one, and wait for the owner's yes to it. Then create it yourself ("Create a topic", below). A textbook topic in an approved plan needs no second yes.
    If it needs a new subject, do [`subject-cards.md`](subject-cards.md) before any lesson.
 2. **Read the class rules** in `apps/server/src/scripts/content/class-rules.ts`. A lesson for several classes is held to
    the youngest one's.
@@ -53,9 +52,22 @@ admin panel edits from being overwritten.
    are unsure of: a fact, a Bangla word, a method you could not check against the textbook. Say that nothing is
    published.
 
+## Create a topic
+
+You do this, not the owner (their rule, 2027-01-01), in the built-in browser, on the **local** site only:
+
+1. Open `http://localhost:3000/admin/curriculum`, choose the class, then the subject, then **New** under Topics.
+2. Fill in the slug from the plan, the internal name, the English name, the Bangla name and the classes. For a Bangla or English textbook, its one name
+   goes in both name boxes.
+3. Press **Create draft**, and check that the topic is in the list as a draft. It stays a draft: the owner publishes it.
+
+If the site is not running, start it. If the admin sign-in is missing, ask the owner to sign in there; never type a password. Never create a topic
+on the live site: `content:push` takes it there.
+
 ## The files
 
-The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": "…", "bn": "…" }`, both required.
+The Zod schemas in `packages/types/src/` are the format. Every text is `{ "en": "…", "bn": "…" }`, both required. In a Bangla or English
+textbook lesson both hold the same text: see "Bangla and English books: one language".
 
 **Lesson** (`"kind": "lesson"`)
 
@@ -81,9 +93,24 @@ lesson rules, and the right answer moves about.
 
 An older lesson with more keeps them all: children's answers belong to them.
 
-**Both languages, always.** `content:load` refuses a text that is missing or blank in one language, and one language copied into
-the other. Only an English or Bangla lesson may show the words it teaches unchanged in both; its title and `introScript` are still
-written in each language.
+**Both languages** for every other subject, and for stories. `content:load` refuses a text that is missing or blank in one language, and one
+language copied into the other.
+
+### Bangla and English books: one language
+
+**A Bangla textbook lesson is only in Bangla, and an English one only in English,** for every class. This wins over anything in
+these skills and agents that says "both languages".
+
+- It is every text: title, `introScript`, cards, activity, questions, choices, hints, and the `alt` of a picture. No translation or
+  meaning in the other language, not even in brackets. The picture gives the meaning.
+- The file's format does not change. Write the text once and put **the same text** in `en` and `bn`, so a child sees it whichever language
+  their screens use: `"title": { "en": "A and B", "bn": "A and B" }`. Only the top-level `title`, the owner's own label, may be in English in a Bangla lesson.
+- Numerals follow the book: ১, ২, ৩ in Bangla, 1, 2, 3 in English. Do not use an app diagram that prints digits: it follows the child's screens.
+- `content:load` and `check.mts` refuse a difference in any lesson of subject `bangla` or `english` whose topic starts with `c1-` to `c5-`.
+  Older lessons in the wide topics, such as `english-words`, stay as they are.
+- An English lesson has no Bangla to lean on. Keep its sentences very short, repeat the same few instructions, and let the picture say the rest.
+- Play it, check it and hand it over once, in its own language. Then open it once with the other screen language (`&lang=bn` or `&lang=en`):
+  the lesson must read the same.
 
 **Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or
 story: one idea, a pale background, dark line, one soft accent, nothing decorative. **A story is the exception: its pages are
@@ -209,4 +236,4 @@ The app shows the words, then two birds, a plus and three birds, large, above th
 - The lesson has a thumbnail that says what it is about: open its subject page and look, once the owner has published it.
 - Every picture passes the guide's check, and no quiz picture gives its answer away.
 - Every story page has a colourful moving picture that shows what its words say, and gives nothing away early.
-- English and Bangla say the same thing.
+- English and Bangla say the same thing; in a Bangla or English textbook lesson, no word of the other language is anywhere.

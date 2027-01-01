@@ -58,7 +58,7 @@ const NODES: Record<NodeId, TreeNode> = {
     points: [
       "What a child actually plays: a mascot intro, 3–6 explainer cards, one activity, a quiz and a reward.",
       "Usually one grade — the writing is pitched at a reading age.",
-      "Every child-facing field is written in English and Bangla.",
+      "Every child-facing field is written in English and Bangla. A Bangla or English textbook lesson has the same text in both.",
     ],
   },
   activity: {

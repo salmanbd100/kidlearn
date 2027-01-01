@@ -15,21 +15,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const drafts = join(root, "content/drafts");
 const bookDocs = join(root, "content-doc");
 
-/** Class 1 Mathematics came before the book folders, so its plan is in git and its progress is at the top. */
-const plans = [
-  {
-    file: join(root, "document/content-plan.md"),
-    folder: bookDocs,
-    isApproved: true,
-  },
-  ...(existsSync(bookDocs) ? readdirSync(bookDocs).sort() : [])
-    .map((name) => join(bookDocs, name))
-    .filter((folder) => existsSync(join(folder, "plan.md")))
-    .map((folder) => {
-      const file = join(folder, "plan.md");
-      return { file, folder, isApproved: Boolean(readApproval(file)) };
-    }),
-];
+const plans = (existsSync(bookDocs) ? readdirSync(bookDocs).sort() : [])
+  .map((name) => join(bookDocs, name))
+  .filter((folder) => existsSync(join(folder, "plan.md")))
+  .map((folder) => {
+    const file = join(folder, "plan.md");
+    return { file, folder, isApproved: Boolean(readApproval(file)) };
+  });
+if (!plans.length) {
+  console.error(
+    "No book plan in content-doc/. It is not in git: work in the main checkout, or restore it from the backup.",
+  );
+  process.exit(1);
+}
 
 const options = process.argv.slice(2);
 if (options.some((one) => one !== "--save")) {
@@ -245,7 +243,7 @@ for (const book of books) {
     `             Brief: ${brief ? `content/drafts/${brief}, ${approval}` : "none yet. Write it and get the owner's yes first."}`,
   );
   console.log(
-    `             Topic: ${next.chapter.topic} ${topics.has(next.chapter.topic) ? `(${topics.get(next.chapter.topic)})` : "is missing. The owner creates it in the local admin panel."}`,
+    `             Topic: ${next.chapter.topic} ${topics.has(next.chapter.topic) ? `(${topics.get(next.chapter.topic)})` : "is missing. Once its brief is approved, create it as a draft in the local admin panel."}`,
   );
 }
 console.log(

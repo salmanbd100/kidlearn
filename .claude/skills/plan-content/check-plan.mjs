@@ -75,7 +75,10 @@ if (present.some((place, index) => index > 0 && place < present[index - 1]))
   problems.push(`The sections must be in this order: ${SECTIONS.join(", ")}.`);
 
 const book = text.split(/^## Book: .+$/m)[1] ?? "";
-const prefix = folder.replace(/^class-(\d)-/, "c$1-");
+// The maths slugs were made as `c1-math-…` before the folders, and a slug never changes.
+const prefix = folder
+  .replace(/^class-(\d)-/, "c$1-")
+  .replace(/-maths$/, "-math");
 const chapters = [];
 for (const line of book.split("\n")) {
   const chapter = line.match(/^### Ch (\d+)\. (.+?) · (.*)`([a-z0-9-]+)`\s*$/);
@@ -123,12 +126,9 @@ lessons.filter(isPuzzle).forEach(({ slug }, index) => {
 
 const taken = new Map();
 const docs = join(root, "content-doc");
-const others = [
-  join(root, "document/content-plan.md"),
-  ...(existsSync(docs) ? readdirSync(docs) : []).map((name) =>
-    join(docs, name, "plan.md"),
-  ),
-].filter((other) => existsSync(other) && resolve(other) !== resolve(file));
+const others = (existsSync(docs) ? readdirSync(docs) : [])
+  .map((name) => join(docs, name, "plan.md"))
+  .filter((other) => existsSync(other) && resolve(other) !== resolve(file));
 for (const other of others)
   for (const [, slug] of readFileSync(other, "utf8").matchAll(
     /^\| .+? \| `([a-z0-9-]+)` \|/gm,

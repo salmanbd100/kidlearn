@@ -46,7 +46,7 @@ What each step of a lesson does in this subject, and the rules its writers must 
 
 ## Book: Class N Subject
 
-### Ch 1. English name / বাংলা নাম · pages 1–10 · `cN-subject-01-name`
+### Ch 1. English name / বাংলা নাম (an English book: its English name only) · pages 1–10 · `cN-subject-01-name`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |

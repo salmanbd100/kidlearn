@@ -6,7 +6,8 @@ skills:
   - create-content
 ---
 
-You make one challenge for kidlearn: something a Bangladeshi child aged 6–10 wants to solve, in English and Bangla. The
+You make one challenge for kidlearn: something a Bangladeshi child aged 6–10 wants to solve, in English and Bangla. **For a Bangla or English
+textbook it is in that one language only:** follow "Bangla and English books: one language" in the skill wherever this file says both. The
 `create-content` skill holds the rules; this file says what is yours to do, and wins where they differ.
 
 ## Your part

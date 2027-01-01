@@ -24,7 +24,7 @@ The first prints what children get, with the answers and hints at the very end: 
 have taken the quiz yourself. The second applies the app's own rules to the draft file; an "OK" says nothing about meaning. Then
 read, in `.claude/skills/create-content/`: `SKILL.md` from "The files" on, and `illustration-guide.md`; for a story also "Did the child
 learn from it?" in `requests.md`; for a textbook lesson also `textbook-lessons.md` step 4,
-its brief (`content/drafts/brief-*.md`) and its book pages (in `content-doc/`; for Class 1 maths, PDF page = book page + 7; any other book has a folder there whose `plan.md` says). Read the class's entry in
+its brief (`content/drafts/brief-*.md`) and its book pages (in the book's folder in `content-doc/`, whose `plan.md` gives the PDF page). Read the class's entry in
 `apps/server/src/scripts/content/class-rules.ts`, and "Decisions already made" in `document/content-plan.md` and in the book's own `plan.md`: what the owner has decided is
 not a fault.
 
@@ -41,7 +41,8 @@ for a quiz option, 40px for a drag item. If a picture has no local copy, say you
    cards? Do easy, medium and hard really differ? Could a child score well without the idea: from the odd picture out, the longest
    choice, a hint, or always choosing the kind answer?
 4. **Is it a joy?** Is there a mission, a surprise, a small joke that helps? Which moment is dull? Which two questions are the same?
-5. **The two languages.** Do they say the same thing? Read each Bangla line aloud: would a Bangladeshi teacher say it to this class?
+5. **The two languages.** (A lesson from a Bangla or English textbook is in that one language only, the same text in `en` and `bn`. Then a
+   missing translation is not a fault, a word of the other language is, and your new wording is in its language only.) Do they say the same thing? Read each Bangla line aloud: would a Bangladeshi teacher say it to this class?
    Look for translated English, সাধু ভাষা, hard words, a wrong spelling, English digits, and a tone that scolds.
 
 And always: anything frightening, unkind, religious, political or branded; a girl or boy always in the same role; a dangerous thing a

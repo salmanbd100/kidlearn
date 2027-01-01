@@ -35,6 +35,10 @@ picture, a button out of reach, or a moment where nothing tells the child what t
 the place it goes.) If the preview asks for the admin sign-in, ask the
 owner to sign in. A story has no preview: read it in the local admin panel, under Stories, and look at its pictures there. If you cannot open it, say the review was from the files only.
 
+**A lesson from a Bangla or English textbook is in that one language** (`create-content`'s `SKILL.md`, "Bangla and English books: one language").
+Go through it once, and open it in the other screen language only to see that it reads the same. A missing translation is not a fault; a
+word of the other language is. Recommend new words in its own language only.
+
 **For a whole topic,** also look across the lessons yourself: the same joke, picture or question twice, a word used before it is taught,
 a jump that is too big, an order that should change.
 

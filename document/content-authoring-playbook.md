@@ -37,8 +37,7 @@ no lesson is written before that.
 
 A book takes many sessions. Claude first runs `node .claude/skills/create-content/status.mjs`, which compares
 the plans with your local database, tells you what is done, and makes what comes next. You can
-run it too; with `--save` it also writes each book's `PROGRESS.md` (Class 1 maths, the first book, has its plan in
-[`content-plan.md`](./content-plan.md) and its progress in `content-doc/PROGRESS.md`). You approve each chapter's brief and any new drawings, and create each chapter's topic in the admin panel.
+run it too; with `--save` it also writes each book's `PROGRESS.md`. You approve each chapter's brief and any new drawings. Claude then creates the chapter's topic as a draft in your local admin panel, and you publish it with the lessons.
 
 **Anything else:**
 
@@ -54,8 +53,10 @@ pnpm content:load content/drafts/<slug>.json
 ```
 
 - Every problem is listed with its place in the file, and nothing is saved until there are none.
-- Every text needs English and Bangla. One that is missing, blank or copied from the other language is refused; only an English or
-  Bangla lesson may show the words it teaches unchanged in both.
+- Every text needs English and Bangla. One that is missing, blank or copied from the other language is refused.
+- **A lesson from a Bangla or English textbook is in that language only,** whatever language the child's screens use. Its file holds the same text
+  for both, and a translation is refused. Older lessons in the wide topics of §3 keep theirs, and may show the words they teach
+  unchanged in both.
 - What is saved is always a **draft**.
 - A file whose slug is already here is refused. Add `--replace` to overwrite that draft, **including edits you made to
   it in the admin panel**. To see those edits first, run `pnpm content:diff content/drafts/<slug>.json`: it lists what differs
@@ -116,7 +117,7 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
    exception: colourful, gently animated pictures (WebP, never video).
 6. **Hints and difficulty.** No hint gives the answer away. Easy is easy; hard asks for more.
 7. **Safety.** Nothing scary, dangerous, religious, political or branded.
-8. **Play it** at phone size, in both languages: **Curriculum** → the lesson → **Preview**.
+8. **Play it** at phone size, in both languages (a Bangla or English textbook lesson: in its own): **Curriculum** → the lesson → **Preview**.
 
 Then move the lesson, its activity and its quiz to **Published** (a story: **Stories** → open it → move it on). Its
 subject and topic must be published too. Children see `published` content only, locally and in production.
@@ -127,12 +128,12 @@ subject and topic must be published too. Children see `published` content only, 
 
 A lesson file names its subject and topic by slug; `content:load` never creates them. The seed (spec 42)
 creates the five NCTB subjects, KidLearn's own General Knowledge, and every topic below, published, from
-`packages/db/prisma/curriculum.ts` — change a row here and there together. Create any further
-topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes. A new **subject** also
+`packages/db/prisma/curriculum.ts` — change a row here and there together. Claude creates any further
+topic you have approved, as a draft in your local CMS → Curriculum, with its Bangla name and its classes. For a Bangla or English textbook, type the book's one name in both name boxes. A new **subject** also
 needs a home-page card drawn for each of its classes: `.claude/skills/create-content/subject-cards.md`.
 
-**A class and subject with a planned book ([`content-plan.md`](./content-plan.md), or a folder in `content-doc/`) uses that plan's topics instead**, one per
-chapter, and not the wide topics below. Class 1 Mathematics and Class 1 Bangla have one.
+**A class and subject with a planned book (a folder in `content-doc/`) uses that plan's topics instead**, one per
+chapter, and not the wide topics below. Class 1 Mathematics, Class 1 Bangla and Class 1 English have one.
 
 **Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that

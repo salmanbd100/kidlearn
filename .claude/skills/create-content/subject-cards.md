@@ -4,7 +4,7 @@ Every subject has one illustrated card **for each class it is taught in**, and n
 subject taught in Class 1–5 needs five drawings. It is not finished until all of them are drawn.
 
 The drawings are SVG components in `apps/web/features/content/subject-art/`. This is a code change: work on a branch from
-`dev`. The subject's row, topics and status stay the owner's, in the admin panel; you never publish it.
+`dev`. The subject's row and status stay the owner's, in the admin panel; you never publish it. Its topics: `SKILL.md`, "Create a topic".
 
 ## The idea
 

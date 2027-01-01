@@ -9,9 +9,9 @@ sessions, so **find out what is done before you make anything**. Never ask the o
 node .claude/skills/create-content/status.mjs
 ```
 
-It compares [`document/content-plan.md`](../../../document/content-plan.md) and every `content-doc/<book>/plan.md` with the local database and prints
+It compares every `content-doc/<book>/plan.md` with the local database and prints
 each book's next lesson, whether its chapter has a brief, and whether its topic exists. Then read "Decisions already made" in
-`content-plan.md`, which holds for every book, and the whole `plan.md` of the book you are making.
+[`document/content-plan.md`](../../../document/content-plan.md), which holds for every book, and the whole `plan.md` of the book you are making.
 
 | What it shows | Do this |
 | --- | --- |
@@ -20,7 +20,7 @@ each book's next lesson, whether its chapter has a brief, and whether its topic 
 | Next lesson has no brief | Write the chapter brief (step 2) and stop for approval |
 | Its brief is waiting for approval | Ask for the owner's yes. Make none of its lessons |
 | Its brief is approved | Make the lesson (steps 3–6) |
-| Topic is missing | Make everything else first, then ask the owner to create it. Give the English name, Bangla name, slug and class |
+| Topic is missing | Once the brief is approved, create it yourself: [`SKILL.md`](SKILL.md), "Create a topic" |
 | File only | It was written but not loaded. Check it again, then load it |
 | Lessons still in draft | Finished work waiting for the owner. Mention them once; do not remake or replace them |
 
@@ -31,9 +31,10 @@ session that stops early leaves nothing half made.
 `content/drafts/` is not in git, so work in the main checkout: a worktree has neither the briefs nor the drawing kit.
 
 `content-doc/` is not in git either. When a book is finished delete only its PDFs; the rest is still needed. Each book has a folder there, such as
-`content-doc/class-1-bangla/`, with its `plan.md`, its PDFs, the sheets of new drawings, and `PROGRESS.md` for the owner. Class 1 maths, the
-first, has the same things at the top of `content-doc/` (PDF page = book page + 7), and its plan in `content-plan.md`. Never edit a progress page: run the command again with
+`content-doc/class-1-bangla/`, with its `plan.md`, its PDFs, the sheets of new drawings, and `PROGRESS.md` for the owner. Never edit a progress page: run the command again with
 `--save` after loading a lesson or getting a yes to a brief.
+
+**A Bangla or English book is made in its own language only.** Wherever this page says both languages, read [`SKILL.md`](SKILL.md), "Bangla and English books: one language".
 
 ## 2. The chapter brief
 
@@ -49,7 +50,7 @@ Copy the shape of `brief-c1-math-ch03.md`. Its status line says `waiting for app
 | Top | The chapter's job in the story, where it leads, what the owner must decide |
 | Words | The key terms exactly as each edition prints them, and the one we use |
 | Changes | What we change from the book, page by page, and why |
-| Each lesson | One idea, what it builds on, where it comes back, a mission, 3–4 cards in both languages, the activity |
+| Each lesson | One idea, what it builds on, where it comes back, a mission, 3–4 cards in both languages (one, for a Bangla or English book), the activity |
 | **Picture plan** | For every card and choice, what the picture shows and what it teaches that the words do not |
 | Quiz | Every question with choices and answer, and the real mistake behind each wrong choice |
 | End | New drawings against the kit, the size a child sees, and the lines you are unsure of |
@@ -63,7 +64,7 @@ The book shows **what** to teach. Never trace, crop or copy its pictures, senten
 - `kit.py`: the characters (Moni, Tutu, Bholu, Kuti and others), trees, books. `things.py`: food, animals, everyday things,
   and `group(mango, 7)`. **Look there before drawing anything.**
 - `number_models.py`: the number pictures of Class 1 (egg tray, two parts, bead string, blocks, bundle of ten). Use these before
-  inventing a new way to show a number. The plan's "The eight number pictures" says what each one makes clear.
+  inventing a new way to show a number. "The eight number pictures" in `content-doc/class-1-maths/plan.md` says what each one makes clear.
 - Add a missing object to `things.py` in the same style. Show the owner new objects on **one** sheet and wait for their
   yes; objects already in the kit are approved.
 - One script per lesson, like `more_less.py`, writing to its own folder. In that folder: `python3 more_less.py`, then
@@ -107,7 +108,7 @@ Writers may work at the same time, but load a topic's lessons **one after anothe
 last. Play in a **front** browser tab: animations stop in a background one.
 
 Load it (`SKILL.md` step 5), then open the printed preview link in the browser and play the **whole** lesson in English and in
-Bangla (`&lang=bn`), with one wrong answer on purpose. The checks cannot see a cropped picture or a sentence that makes no
+Bangla (`&lang=bn`), with one wrong answer on purpose. A Bangla or English book's lesson is played in full once, then opened in the other screen language to see that it reads the same. The checks cannot see a cropped picture or a sentence that makes no
 sense; playing does. The preview shows all the questions, a child gets five. It needs the owner's admin sign-in: if it is
 missing, ask them to sign in.
 
@@ -115,7 +116,7 @@ Fix what you find and reload with `--replace`, but only a draft you made in this
 
 ## 6. Hand over
 
-- The English and Bangla preview links, and every question with its answer.
+- The English and Bangla preview links (one link for a Bangla or English book), and every question with its answer.
 - What to check by eye: phone size, and the Bangla lines you are least sure of.
 - That it is a draft and nothing is published.
 - What comes next, from running the command again.

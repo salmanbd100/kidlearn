@@ -28,7 +28,7 @@ A full-stack task loads all three. A task that is purely schema or API work does
 | [`user-journey-manual.md`](./user-journey-manual.md) | End-to-end user flows across both portals. |
 | [`admin-account-guide.md`](./admin-account-guide.md) | How to create an administrator locally and on a deployed server, and what an admin does in the CMS. |
 | [`implementation/`](./implementation/) | Per-feature implementation specs; [`00-progress-tracker.md`](./implementation/00-progress-tracker.md) is the source of truth for status. "File 31" in the standards means `implementation/31-*.md`. |
-| [`content-plan.md`](./content-plan.md) | The style and decisions every textbook lesson follows, and the Class 1 maths lessons in order. Later books are planned in `content-doc/`, outside git. |
+| [`content-plan.md`](./content-plan.md) | The style and decisions every textbook lesson follows, and the order of the books. Each book's own plan is in `content-doc/`, outside git. |
 | [`content-authoring-playbook.md`](./content-authoring-playbook.md) | How content is written locally, reviewed, and sent to production. |
 | [`mobile-app-plan.md`](./mobile-app-plan.md) | What is and is not shared between the web app and the planned mobile app. |
 

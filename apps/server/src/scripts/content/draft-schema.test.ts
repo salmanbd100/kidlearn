@@ -95,6 +95,77 @@ describe("checkDraft", () => {
       ).toEqual([expect.stringMatching(/^translations\.bn\.title: /)]);
     });
 
+    describe("a Bangla or English textbook lesson", () => {
+      type Words = { en: string; bn: string };
+      const same = (word: string): Words => ({ en: word, bn: word });
+      /** Every text of the example in one language: `word`, with its class rules still met. */
+      const inOneLanguage = (subject: string, topic: string, word: string) => {
+        const rewrite = (value: unknown): unknown => {
+          if (Array.isArray(value)) return value.map(rewrite);
+          if (typeof value !== "object" || value === null) return value;
+          if ("en" in value && "bn" in value && typeof value.en === "string") {
+            return same(value.en.replace(/\p{Script=Latin}+/gu, word));
+          }
+          return Object.fromEntries(
+            Object.entries(value).map(([key, child]) => [key, rewrite(child)]),
+          );
+        };
+        const text = { title: word, introScript: word };
+        return {
+          ...lesson,
+          subject,
+          topic,
+          translations: { en: text, bn: text },
+          explainer: rewrite(lesson.explainer),
+        };
+      };
+      const languageProblemsOf = (value: object) =>
+        problemsOf(value).filter((one) =>
+          /^(translations|explainer)\./.test(one),
+        );
+
+      it("takes one language everywhere, its title included", () => {
+        for (const draft of [
+          inOneLanguage("english", "c1-english-01-hello", "ball"),
+          inOneLanguage("bangla", "c5-bangla-01-start", "বল"),
+        ])
+          expect(languageProblemsOf(draft)).toEqual([]);
+      });
+
+      it("refuses a translation", () => {
+        const draft = inOneLanguage("english", "c1-english-01-hello", "ball");
+        expect(
+          languageProblemsOf({
+            ...draft,
+            translations: {
+              ...draft.translations,
+              bn: { ...draft.translations.bn, title: "বল" },
+            },
+          }),
+        ).toEqual([
+          expect.stringMatching(/^translations\.bn\.title: .*English only/),
+        ]);
+        expect(
+          problemsOf({
+            ...withPrompt({ en: "Ball", bn: "বল" }, "english"),
+            topic: "c1-english-01-hello",
+          }),
+        ).toContainEqual(
+          expect.stringMatching(/^quiz\.0\.prompt\.bn: .*English only/),
+        );
+      });
+
+      it("refuses the wrong language, even when both are the same", () => {
+        expect(
+          languageProblemsOf(
+            inOneLanguage("english", "c1-english-01-hello", "বল"),
+          ),
+        ).toContainEqual(
+          expect.stringMatching(/^translations\.en\.title: .*not English/),
+        );
+      });
+    });
+
     it("checks a story's pages and moral too", () => {
       const story = exampleStory();
       const [page, ...pages] = story.pages;

@@ -29,7 +29,7 @@ If the picture must be exact (a count, a fraction, a position, an amount), use a
 | Faces | People and animals have them. Letters, numbers, fruit and tools do not |
 | People | Children aged 6–10 or familiar adults, simply drawn, girls and boys equally, doing something |
 | Setting | What a child in Bangladesh knows. Nothing scary, religious, political or branded |
-| Words | None in an uploaded picture. Labels go in a `labelled-image` diagram, so they can be translated |
+| Words | None in an uploaded picture. Labels go in a `labelled-image` diagram, so they can be translated. One exception: a lesson from a Bangla or English book may draw the letter it teaches |
 
 The accent is the subject's own colour, softened: green for Bangla, blue for English, burnt orange for Mathematics,
 purple for Primary Science, brick red for Bangladesh & Global Studies, ochre for General Knowledge.

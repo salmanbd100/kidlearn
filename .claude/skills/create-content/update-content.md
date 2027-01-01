@@ -27,7 +27,8 @@ before you edit the file:** afterwards you cannot tell your change from the owne
 - Leave every other word, question, picture and order as it is. Tell the owner about anything else you find wrong; do not fix it
   unasked.
 - Keep the `slug`, `subject` and `topic`. A new slug makes a second copy.
-- Change both languages together.
+- Change both languages together. In a Bangla or English textbook lesson, put the same text in `en` and `bn` ([`SKILL.md`](SKILL.md), "Bangla and English books: one language"). One made before
+  that rule still has a translation: `content:load` refuses it until all of it is in one language, so tell the owner before you start.
 - Keep at least as many quiz questions as before: children's answers belong to them. Keep the English prompt of a question
   that does not change, because that is how its answers stay with it.
 - A picture: follow [`illustration-guide.md`](illustration-guide.md). For a story, edit its script in

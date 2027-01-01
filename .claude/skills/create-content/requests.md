@@ -41,7 +41,7 @@ there, say so and offer to improve it or make a different one.
 - An agent's report is not proof. Read the file, look at the pictures and answer the questions yourself.
 
 You do the rest, in the main session: load pieces one after another in their order, open the preview in a **front** browser tab
-(animations stop in a background one), go through all of it in English and Bangla (a story has no preview link: read it in the admin panel, under Stories), fix, and hand over as `SKILL.md` step 7.
+(animations stop in a background one), go through all of it in English and Bangla, or in its one language for a Bangla or English textbook lesson (a story has no preview link: read it in the admin panel, under Stories), fix, and hand over as `SKILL.md` step 7.
 Only the owner publishes.
 
 ## 3. A story from a topic

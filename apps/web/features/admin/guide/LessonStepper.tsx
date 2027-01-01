@@ -53,7 +53,7 @@ const STEPS: Step[] = [
     title: "Lesson",
     where: "Select the topic → Lessons → New",
     summary:
-      "The thing a child plays. Every child-facing field comes in both languages.",
+      "The thing a child plays. Every child-facing field comes in both languages; for a Bangla or English textbook, put the same text in both.",
     fields: [
       { name: "Slug", isRequired: true, hint: "letter-a" },
       { name: "Internal title", isRequired: true, hint: "The letter A" },
