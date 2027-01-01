@@ -28,7 +28,9 @@ function createI18n(locale: Locale): I18nInstance {
   const instance = i18next.createInstance();
 
   void instance.use(initReactI18next).init({
-    resources,
+    // i18next keeps and adds to this object. Shared, it would hold `useSiteTranslation`'s strings across requests, and a
+    // dev server would serve the old ones after an edit while the browser has the new: a hydration mismatch.
+    resources: { en: { ...resources.en }, bn: { ...resources.bn } },
     lng: locale,
     fallbackLng: DEFAULT_LOCALE,
     supportedLngs: [...SUPPORTED_LOCALES],
