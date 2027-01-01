@@ -1,5 +1,5 @@
 // node .claude/skills/create-content/status.mjs: what is made, and what to make next. Changes nothing.
-// With --save it also writes the same thing for the owner to read, content-doc/PROGRESS.md.
+// With --save it also writes the same thing for the owner to read: PROGRESS.md in the book's folder in content-doc/.
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -8,12 +8,28 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const drafts = join(root, "content/drafts");
-const progressFile = "content-doc/PROGRESS.md";
+const bookDocs = join(root, "content-doc");
+
+/** Class 1 Mathematics came before the book folders, so its plan is in git and its progress is at the top. */
+const plans = [
+  {
+    file: join(root, "document/content-plan.md"),
+    folder: bookDocs,
+    isApproved: true,
+  },
+  ...(existsSync(bookDocs) ? readdirSync(bookDocs).sort() : [])
+    .map((name) => join(bookDocs, name))
+    .filter((folder) => existsSync(join(folder, "plan.md")))
+    .map((folder) => {
+      const file = join(folder, "plan.md");
+      return { file, folder, isApproved: Boolean(readApproval(file)) };
+    }),
+];
 
 const options = process.argv.slice(2);
 if (options.some((one) => one !== "--save")) {
@@ -53,30 +69,32 @@ function query(sql) {
   }
 }
 
-const books = [];
-for (const line of readFileSync(
-  join(root, "document/content-plan.md"),
-  "utf8",
-).split("\n")) {
-  const book = line.match(/^## Book: (.+)/);
-  const chapter = line.match(/^### Ch (\d+)\. (.+?) · .*`([a-z0-9-]+)`\s*$/);
-  const lesson = line.match(/^\| (.+?) \| `([a-z0-9-]+)` \|/);
-  if (book) books.push({ name: book[1], chapters: [] });
-  else if (/^## /.test(line)) books.push(null);
-  else if (chapter)
-    books.at(-1)?.chapters.push({
-      number: +chapter[1],
-      name: chapter[2],
-      topic: chapter[3],
-      lessons: [],
-    });
-  else if (/^### /.test(line)) books.at(-1)?.chapters.push({ lessons: [] });
-  else if (lesson)
-    books
-      .at(-1)
-      ?.chapters.at(-1)
-      ?.lessons.push({ title: lesson[1], slug: lesson[2] });
+function readBooks({ file, folder, isApproved }) {
+  const books = [];
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const book = line.match(/^## Book: (.+)/);
+    const chapter = line.match(/^### Ch (\d+)\. (.+?) · .*`([a-z0-9-]+)`\s*$/);
+    const lesson = line.match(/^\| (.+?) \| `([a-z0-9-]+)` \|/);
+    if (book) books.push({ name: book[1], folder, isApproved, chapters: [] });
+    else if (/^## /.test(line)) books.push(null);
+    else if (chapter)
+      books.at(-1)?.chapters.push({
+        number: +chapter[1],
+        name: chapter[2],
+        topic: chapter[3],
+        lessons: [],
+      });
+    else if (/^### /.test(line)) books.at(-1)?.chapters.push({ lessons: [] });
+    else if (lesson)
+      books
+        .at(-1)
+        ?.chapters.at(-1)
+        ?.lessons.push({ title: lesson[1], slug: lesson[2] });
+  }
+  return books.filter(Boolean);
 }
+
+const books = plans.flatMap(readBooks);
 
 const topics = new Map(query('select slug, status from "Topic"'));
 const made = new Map(
@@ -101,9 +119,9 @@ function findBrief({ number, topic }) {
   });
 }
 
-/** Only a dated yes counts, so a brief that says anything else is still waiting. */
-function readApproval(brief) {
-  return readFileSync(join(drafts, brief), "utf8").match(
+/** Only a dated yes counts, so a brief or plan that says anything else is still waiting. */
+function readApproval(file) {
+  return readFileSync(file, "utf8").match(
     /^\*\*Status:\*\* approved (\d{4}-\d{2}-\d{2})/m,
   )?.[1];
 }
@@ -115,10 +133,10 @@ const STATES = [
   ["to do", "To make"],
 ];
 
-function describeChapter({ number, name, topic, lessons }) {
+function describeChapter({ number, name, topic, lessons }, folder) {
   const brief = findBrief({ number, topic });
-  const approved = brief && readApproval(brief);
-  const link = `[brief](../content/drafts/${brief})`;
+  const approved = brief && readApproval(join(drafts, brief));
+  const link = `[brief](${relative(folder, drafts)}/${brief})`;
   const briefState = !brief
     ? "no brief yet"
     : approved
@@ -143,7 +161,7 @@ function describeChapter({ number, name, topic, lessons }) {
   ];
 }
 
-const progress = [
+const progressHeader = [
   "# Progress",
   "",
   `Made by a command on ${new Date().toLocaleDateString("en-CA")}. Do not edit it: your change would be lost. To make it again:`,
@@ -156,7 +174,10 @@ const progress = [
   "",
 ];
 
-for (const book of books.filter(Boolean)) {
+const progressPages = new Map();
+for (const book of books) {
+  const progress = progressPages.get(book.folder) ?? [...progressHeader];
+  progressPages.set(book.folder, progress);
   const chapters = book.chapters.filter((one) => one.topic);
   const lessons = chapters.flatMap((chapter) =>
     chapter.lessons.map((lesson) => ({
@@ -176,15 +197,19 @@ for (const book of books.filter(Boolean)) {
   progress.push(
     `## ${book.name}`,
     "",
+    ...(book.isApproved ? [] : ["The plan is **waiting for your yes**.", ""]),
     `| ${STATES.map(([, label]) => label).join(" | ")} | All lessons |`,
     `|${" --- |".repeat(STATES.length + 1)}`,
     `| ${STATES.map(([key]) => of(key).length).join(" | ")} | ${lessons.length} |`,
     "",
     ...chapters.flatMap((chapter) =>
-      describeChapter({
-        ...chapter,
-        lessons: lessons.filter((lesson) => lesson.chapter === chapter),
-      }),
+      describeChapter(
+        {
+          ...chapter,
+          lessons: lessons.filter((lesson) => lesson.chapter === chapter),
+        },
+        book.folder,
+      ),
     ),
   );
   for (const lesson of lessons.filter((one) => one.status !== "to do")) {
@@ -200,8 +225,12 @@ for (const book of books.filter(Boolean)) {
     console.log("  Every lesson of this book is made.");
     continue;
   }
+  if (!book.isApproved)
+    console.log(
+      "  PLAN       waiting for the owner's yes. Write no brief and no lesson yet.",
+    );
   const brief = findBrief(next.chapter);
-  const approved = brief && readApproval(brief);
+  const approved = brief && readApproval(join(drafts, brief));
   const approval = approved
     ? `approved ${approved}`
     : "waiting for the owner's yes. Make none of its lessons yet.";
@@ -224,7 +253,10 @@ console.log(
 );
 
 if (options.includes("--save")) {
-  mkdirSync(join(root, dirname(progressFile)), { recursive: true });
-  writeFileSync(join(root, progressFile), progress.join("\n"));
-  console.log(`Saved ${progressFile}.`);
+  for (const [folder, progress] of progressPages) {
+    const file = join(folder, "PROGRESS.md");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(file, progress.join("\n"));
+    console.log(`Saved ${relative(root, file)}.`);
+  }
 }

@@ -27,7 +27,7 @@ needs is not in the kit, stop and say so.
 
 1. Your lesson's section in the brief your caller names. It is the approved spec: keep its idea, mission, cards and activity.
 2. In `.claude/skills/create-content/`: `textbook-lessons.md` (the pictures and the lesson) and `illustration-guide.md`.
-3. "Decisions already made" in `document/content-plan.md`, and `apps/server/src/scripts/content/class-rules.ts`.
+3. "Decisions already made" in `document/content-plan.md`, the book's own `content-doc/<book>/plan.md` if it has one, and `apps/server/src/scripts/content/class-rules.ts`.
 4. The approved model, `content/drafts/c1-more-and-less.json`, and the lesson just before yours: do not repeat its jokes,
    things or kinds of question.
 5. The book's pages for this lesson, in both editions, if your caller says where they are. Look at them; never copy or trace.

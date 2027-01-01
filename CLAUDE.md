@@ -39,10 +39,11 @@ ADMIN_EMAIL=… ADMIN_PASSWORD='…' ADMIN_NAME='…' pnpm --filter server seed:
 ```
 
 Learning content is written locally, then sent to production (`document/content-authoring-playbook.md`; use the
-`create-content` skill to write it, `review-content` to check what exists):
+`plan-content` skill to plan a new textbook, `create-content` to write lessons and stories, `review-content` to check what exists):
 
 ```bash
-node .claude/skills/create-content/status.mjs   # what is made and what is next (document/content-plan.md)
+node .claude/skills/create-content/status.mjs   # what is made and what is next, for every planned book
+node .claude/skills/plan-content/check-plan.mjs <plan.md>   # is a book's plan in the shape every book uses
 pnpm content:load content/drafts/<slug>.json   # check a lesson or story file, save it as a local draft
 pnpm content:diff content/drafts/<slug>.json   # what differs between a file and the local database; changes nothing
 pnpm content:publish                           # publish again what `content:load --to-draft` took back — the owner runs it

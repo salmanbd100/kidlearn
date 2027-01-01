@@ -9,13 +9,14 @@ sessions, so **find out what is done before you make anything**. Never ask the o
 node .claude/skills/create-content/status.mjs
 ```
 
-It compares [`document/content-plan.md`](../../../document/content-plan.md) with the local database and prints the next lesson,
-whether its chapter has a brief, and whether its topic exists. Then read that plan's "Decisions already made" and the
-book's section.
+It compares [`document/content-plan.md`](../../../document/content-plan.md) and every `content-doc/<book>/plan.md` with the local database and prints
+each book's next lesson, whether its chapter has a brief, and whether its topic exists. Then read "Decisions already made" in
+`content-plan.md`, which holds for every book, and the whole `plan.md` of the book you are making.
 
 | What it shows | Do this |
 | --- | --- |
-| The book is not listed | "Add a book" in the plan. Get the owner's yes to the map first |
+| The book is not listed | Use the [`plan-content`](../plan-content/SKILL.md) skill. Get the owner's yes to the map first |
+| Its plan is waiting for approval | Ask for the owner's yes. Write no brief and no lesson |
 | Next lesson has no brief | Write the chapter brief (step 2) and stop for approval |
 | Its brief is waiting for approval | Ask for the owner's yes. Make none of its lessons |
 | Its brief is approved | Make the lesson (steps 3–6) |
@@ -29,8 +30,9 @@ session that stops early leaves nothing half made.
 
 `content/drafts/` is not in git, so work in the main checkout: a worktree has neither the briefs nor the drawing kit.
 
-`content-doc/` is not in git either. When a book is finished delete only its PDFs; the rest is still needed. It has the books (Class 1 maths: PDF page = book page + 7), the story and picture plan
-(`visual-plan.md`), the sheets of new drawings, and `PROGRESS.md` for the owner. Never edit that page: run the command again with
+`content-doc/` is not in git either. When a book is finished delete only its PDFs; the rest is still needed. Each book has a folder there, such as
+`content-doc/class-1-bangla/`, with its `plan.md`, its PDFs, the sheets of new drawings, and `PROGRESS.md` for the owner. Class 1 maths, the
+first, has the same things at the top of `content-doc/` (PDF page = book page + 7), and its plan in `content-plan.md`. Never edit a progress page: run the command again with
 `--save` after loading a lesson or getting a yes to a brief.
 
 ## 2. The chapter brief

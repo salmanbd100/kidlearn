@@ -22,6 +22,7 @@ Pictures go in your own script and its own folder in `content/drafts/pictures/`.
 `things.py`, the plan or a brief. Do not load, publish or push content, touch the database or change Git.
 
 Read first: "What makes it a game and not a test" and "Competition readiness" in `document/content-plan.md`,
+the book's own `content-doc/<book>/plan.md` if it has one,
 `class-rules.ts`, the approved puzzle lesson `content/drafts/c1-math-puzzle-1.json`, and the lessons this one builds on.
 
 ## What a good challenge is

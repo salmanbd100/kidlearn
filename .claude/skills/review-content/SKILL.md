@@ -41,7 +41,7 @@ a jump that is too big, an order that should change.
 ## 3. Check every finding yourself
 
 The reviewer can be wrong. Before a finding reaches the owner, look at the words or the picture it names. Drop it if it is not true, if
-it is only taste, or if "Decisions already made" in `document/content-plan.md` settles it. Do not make faults up to look thorough:
+it is only taste, or if "Decisions already made" in `document/content-plan.md` or the book's own `content-doc/<book>/plan.md` settles it. Do not make faults up to look thorough:
 "this is good, leave it" is a useful review.
 
 ## 4. Tell the owner
