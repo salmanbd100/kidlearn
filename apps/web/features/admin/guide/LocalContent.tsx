@@ -12,10 +12,10 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Tell Claude Code what you want",
-    body: "A few words are enough. For a textbook, attach the book: Claude finds what is done and makes what comes next. For a story, give a topic and a class: Claude looks for the best one, tells you why it chose it, and writes it with pictures and a quiz. To change something, name the lesson or story and say only what should change. A new topic is the one thing you create yourself, in Curriculum.",
+    body: "A few words are enough. For a new textbook, attach the book and ask for a plan: Claude reads every page and lists the topics and lessons in the book’s folder in content-doc, and you approve it first. After that, ask it to continue the book: it finds what is done and makes what comes next. For a story, give a topic and a class: Claude looks for the best one, tells you why it chose it, and writes it with pictures and a quiz. To change something, name the lesson or story and say only what should change. A new topic is the one thing you create yourself, in Curriculum.",
     copy: {
       label: "Examples, use one",
-      text: "Use the create-content skill. Continue the Class 1 maths book.\nUse the create-content skill. Write a Class 2 lesson on adding with carrying.\nUse the create-content skill. Make an Aesop story for Class 2.\nUse the create-content skill. Update the story “The lost little crab”: make page 3 shorter.",
+      text: "Use the plan-content skill. Make a plan for this Class 2 English book.\nUse the create-content skill. Continue the Class 1 maths book.\nUse the create-content skill. Write a Class 2 lesson on adding with carrying.\nUse the create-content skill. Make an Aesop story for Class 2.\nUse the create-content skill. Update the story “The lost little crab”: make page 3 shorter.",
     },
   },
   {
@@ -53,8 +53,13 @@ const STEPS: GuideStep[] = [
 const COMMANDS: { command: string; does: string; who: string }[] = [
   {
     command: "node .claude/skills/create-content/status.mjs",
-    does: "Shows which textbook lessons are done and what is next. Add --save to write it to content-doc/PROGRESS.md.",
+    does: "Shows which textbook lessons are done and what is next. Add --save to write it to each book’s PROGRESS.md in content-doc.",
     who: "Either",
+  },
+  {
+    command: "node .claude/skills/plan-content/check-plan.mjs <plan.md>",
+    does: "Checks that a book’s plan has the usual shape and covers every page. Changes nothing.",
+    who: "Claude",
   },
   {
     command: "pnpm content:diff <file>",

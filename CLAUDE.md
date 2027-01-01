@@ -39,10 +39,11 @@ ADMIN_EMAIL=… ADMIN_PASSWORD='…' ADMIN_NAME='…' pnpm --filter server seed:
 ```
 
 Learning content is written locally, then sent to production (`document/content-authoring-playbook.md`; use the
-`create-content` skill to write it, `review-content` to check what exists):
+`plan-content` skill to plan a new textbook, `create-content` to write lessons and stories, `review-content` to check what exists):
 
 ```bash
-node .claude/skills/create-content/status.mjs   # what is made and what is next (document/content-plan.md)
+node .claude/skills/create-content/status.mjs   # what is made and what is next, for every planned book
+node .claude/skills/plan-content/check-plan.mjs <plan.md>   # is a book's plan in the shape every book uses
 pnpm content:load content/drafts/<slug>.json   # check a lesson or story file, save it as a local draft
 pnpm content:diff content/drafts/<slug>.json   # what differs between a file and the local database; changes nothing
 pnpm content:publish                           # publish again what `content:load --to-draft` took back — the owner runs it
@@ -143,7 +144,7 @@ document/     requirements, design, standards, implementation specs, deploy guid
 ### Dual-portal & theming
 
 The app has three product surfaces and one public site, sharing one component library:
-- **Public site** `(site)` — the homepage at `/` and the parent, admin and engineering guides at `/guide/*` (FR-SITE-01..03). Unauthenticated, `<ThemeScope theme="kid">`, every string in the `site` i18n namespace. It is **not** part of the Student Portal: it links out to GitHub, which NFR-SAFE-07 forbids on the child's surface, so no `(student)` screen may link to a `(site)` route — `app/(student)/no-external-links.test.tsx` fails if one does.
+- **Public site** `(site)` — the homepage at `/`, the parent, admin and engineering guides at `/guide/*` and `/privacy` (FR-SITE-01..05). Unauthenticated, `<ThemeScope theme="kid">`, every string in the `site` i18n namespace. It is **not** part of the Student Portal: it links out to GitHub, which NFR-SAFE-07 forbids on the child's surface, so no `(student)` screen may link to a `(site)` route — `app/(student)/no-external-links.test.tsx` fails if one does.
 - **Student Portal** `(student)` — Class 1–5, "read first, hear on demand": short illustrated text, any text read aloud on request, gamified. Kid text is ≥18px (`text-lg`) and touch targets ≥48px (`size="kid"`, `IconControl`), with a child's primary action ≥64px (`size="kidPrimary"`, `BigButton`). Narration plays by itself only when the child's `readAloud` is on (`useReadAloud`); every text a child reads gets a `ReadAloudButton`, hidden when there is no clip. Wrap the layout boundary in `<ThemeScope theme="kid">` from `@kidlearn/ui`.
 - **Parent Dashboard** `(parent)` — dense, professional, reached from the signed-in Google session. `<ThemeScope theme="parent">`. A bare `data-theme` div is not enough: Radix dialogs and menus portal into `<body>`, outside it, and only `ThemeScope` carries the theme to them.
 - **Admin CMS** `(admin)` — curriculum, stories, badges and analytics, behind a grouped sidebar. Pictures and audio are uploaded in the form that uses them (`features/admin/media/MediaPicker`); there is no media section. Shared CMS pieces (`AdminPageHeader`, `AdminEmptyState`, `AdminFilterChip`, `StatusChip`, …) live in `features/admin/ui/`.
@@ -189,6 +190,10 @@ sees is generated live (FR-AI-16).
 
 The agents in `.claude/agents/` each write or review one piece of content in a fresh context;
 `.claude/skills/create-content/requests.md` says which to use. They write files only; the main session loads the result.
+
+**Social media** (Facebook, Instagram, YouTube) goes through the `social-media` skill and its two agents, `social-writer` and
+`social-reviewer`. Drafts are in `content/social/`, which is gitignored. Nothing is published, scheduled, sent or changed on a public
+page without the owner's yes to that exact piece. Plan: `document/social-media-plan.md`.
 
 **The guide at `/admin/guide` always describes the current process.** Any change to how content is created, updated,
 published or pushed (a command, an option, a step in the `create-content` skill, who does what) updates

@@ -16,7 +16,7 @@ node .claude/skills/create-content/status.mjs
 It compares this plan with the local database and says what is published, what is a draft, what is missing and **what to
 make next**. Progress is never written in this file: the database already knows it, and a second list would go stale.
 
-The command reads the headings and tables under each `## Book:`. Keep their shape: a chapter heading ends with the
+The command reads the headings and tables under each `## Book:`, here and in every `content-doc/<book>/plan.md`. Keep their shape: a chapter heading ends with the
 topic slug in backticks, and each row has the lesson slug in backticks in its second column. **Never change a slug once
 its lesson exists.**
 
@@ -139,7 +139,8 @@ real thing (eggs in a tray), to the picture (the ten box), to the numbers. Later
 | 3. To twenty | Chapters 6–8: 9 lessons, P4 | Live |
 | 4. To forty, shapes, patterns | Chapters 9–13: 10 lessons, P5, P6 | Live |
 | 5. To a hundred, money | Chapters 14–18: 11 lessons, P7, P8 | Class 1 maths complete |
-| 6. Class 1 Bangla and English | Same method, from the books you send | |
+| 6. Class 1 Bangla | Its plan is `content-doc/class-1-bangla/plan.md`: 63 lessons and 7 Puzzle Times. Chapters 1–3 first, as its pilot | 3–5 children have played Chapters 1–3, then all of it is live |
+| 6b. Class 1 English | Same method, from the book you send | |
 | 7. Class 1 General Knowledge | No book; see §11 | |
 | 8. Classes 2–5 | One class at a time; Science and Bangladesh studies start in Class 3 | |
 
@@ -326,14 +327,12 @@ ones above. Ask the owner to move each back to draft when its replacement is rea
 
 ## Add a book
 
-1. Read the contents and every chapter in both editions, and note mistakes and differences between them.
-2. Add a `## Book:` section in the same shape: chapters in the book's order, one idea per lesson, Puzzle Time after every
-   two or three chapters. Slugs start with the class: `c2-…` for lessons, `c2-math-01-…` for topics.
-3. Show the owner the map and wait for their yes before writing a lesson.
+Every book after Class 1 Mathematics has its own folder, `content-doc/<class>-<subject>/`, with its plan, its progress page and its PDFs.
+The [`plan-content` skill](../.claude/skills/plan-content/SKILL.md) makes it, always in the same shape. The rules on this page hold for every book;
+a book's `plan.md` adds its own decisions.
 
-**A subject with no book** gets the same section from the owner's topic: what the child will know (three to five
-things), then the lessons from home and Bangladesh outwards. Check each fact in two reliable sources, and leave out facts
-that change often.
+`content-doc/` is not in git, so those plans are only on the owner's computer: back them up with the drafts
+([playbook §7](./content-authoring-playbook.md#7-back-up-the-local-database)).
 
 ---
 

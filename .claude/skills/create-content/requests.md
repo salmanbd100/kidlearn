@@ -7,6 +7,7 @@ Work out the rest yourself. They should not have to name a skill, an agent or a 
 
 | The request | It is | Follow |
 | --- | --- | --- |
+| A book with no plan yet, "make a plan", "plan this book" | A content plan, no lessons | The [`plan-content`](../plan-content/SKILL.md) skill |
 | A book, "continue", "next lesson" | Textbook lessons | [`textbook-lessons.md`](textbook-lessons.md) |
 | A tale, a fable, a value ("honesty"), a person's life, "a story about…" | A story | "A story from a topic", below |
 | A fact, a skill or a school topic | One lesson | `SKILL.md`, from step 1 |

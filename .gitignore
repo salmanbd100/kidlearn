@@ -53,3 +53,6 @@ content/drafts/
 # The class textbooks being turned into lessons: copyrighted, and this repository is public. Also the picture plan and progress
 # page made from them, so delete only the PDFs when a book is finished.
 content-doc/
+
+# Social media posts being made (`social-media` skill): drafts, voice recordings and results, not for a public repository.
+content/social/

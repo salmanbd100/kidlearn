@@ -23,13 +23,22 @@ is the only full copy of unpublished work: back it up ([§7](#7-back-up-the-loca
 
 ## 1. Write a lesson or story
 
-**From a textbook:** attach the book (both editions if you have them) and say:
+**A new textbook** needs a plan first. Attach the book (both editions if you have them) and say:
+
+> Use the plan-content skill. Make a plan for this Class 2 English book.
+
+Claude reads every page and makes the book's folder, such as `content-doc/class-1-bangla/`: `plan.md` with every topic and lesson,
+`PROGRESS.md`, and the book itself. Every plan has the same shape, and a command checks it. You answer its questions and approve it;
+no lesson is written before that.
+
+**From a planned textbook,** say:
 
 > Use the create-content skill. Continue the Class 1 maths book.
 
 A book takes many sessions. Claude first runs `node .claude/skills/create-content/status.mjs`, which compares
-[`content-plan.md`](./content-plan.md) with your local database, tells you what is done, and makes what comes next. You can
-run it too; with `--save` it also writes the page `content-doc/PROGRESS.md`. You approve each chapter's brief and any new drawings, and create each chapter's topic in the admin panel.
+the plans with your local database, tells you what is done, and makes what comes next. You can
+run it too; with `--save` it also writes each book's `PROGRESS.md` (Class 1 maths, the first book, has its plan in
+[`content-plan.md`](./content-plan.md) and its progress in `content-doc/PROGRESS.md`). You approve each chapter's brief and any new drawings, and create each chapter's topic in the admin panel.
 
 **Anything else:**
 
@@ -122,8 +131,8 @@ creates the five NCTB subjects, KidLearn's own General Knowledge, and every topi
 topic in CMS → Curriculum before writing content for it, with its Bangla name and its classes. A new **subject** also
 needs a home-page card drawn for each of its classes: `.claude/skills/create-content/subject-cards.md`.
 
-**A class and subject with a book in [`content-plan.md`](./content-plan.md) uses that plan's topics instead**, one per
-chapter, and not the wide topics below. Class 1 Mathematics is the first.
+**A class and subject with a planned book ([`content-plan.md`](./content-plan.md), or a folder in `content-doc/`) uses that plan's topics instead**, one per
+chapter, and not the wide topics below. Class 1 Mathematics and Class 1 Bangla have one.
 
 **Topics are NCTB chapters**, except in General Knowledge, which is not an NCTB subject. The table is the phase 1 plan and groups chapters; before you
 publish lessons under a topic, check its name and class against the current edition of that
@@ -159,7 +168,7 @@ sharing, respect, hygiene and safety live in Bangladesh & Global Studies and in 
 
 ## 4. The lesson plan — 35 lessons, phase 1
 
-**Where [`content-plan.md`](./content-plan.md) has a book for the class and subject, follow that and skip the row here.**
+**Where the class and subject have a planned book (§3), follow that and skip the row here.**
 
 One lesson per topic per class. Each row is a ready **lesson focus** — give it to Claude Code as the focus.
 The "then" column is how the topic continues once phase 1 is live and tested.
@@ -317,7 +326,7 @@ docker exec kidlearn-postgres pg_dump -U postgres -Fc kidlearn > ~/kidlearn-loca
 ```
 
 Keep the file outside the repository. Copy `content/drafts/` (the chapter briefs, the lesson files and the drawing kit) and `content-doc/`
-(the books and the picture plan) there too: they are not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
+(the book plans, the books and the picture plan) there too: they are not in git, and the next session needs them. Everything already pushed is also in production, and in its nightly backup.
 
 ---
 

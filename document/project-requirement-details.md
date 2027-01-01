@@ -314,6 +314,8 @@ AI may help write content on the author's own computer; a person gates everythin
 | FR-SITE-01 | A public homepage at `/` says what KidLearn is and offers one-tap entry to the Student Portal (profile picker) and to parent sign-in. It is not part of the Student Portal. | [MVP] |
 | FR-SITE-02 | Public guides for parents and for admins explain, in plain language, how to use their portal, and link to the full manuals.                                                  | [MVP] |
 | FR-SITE-03 | A public engineering guide explains the architecture and system design for developers and recruiters, and links to the full design documents.                                | [MVP] |
+| FR-SITE-04 | A public privacy page at `/privacy`, linked from the site footer, says what is kept, who sees it, which services are used, how long backups last and how to delete it. Added 2027-01-01. | [MVP] |
+| FR-SITE-05 | A first visit opens in the browser's language. A `?lang=bn` or `?lang=en` link sets it instead, and a language the visitor chose always wins. Added 2027-01-01. | [MVP] |
 
 ---
 

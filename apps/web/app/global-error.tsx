@@ -1,12 +1,12 @@
 "use client";
 
-import { DEFAULT_NAMESPACE, toLocale } from "@kidlearn/i18n";
+import { DEFAULT_NAMESPACE } from "@kidlearn/i18n";
 import { useEffect } from "react";
 import { getI18n } from "@/shared/lib/i18n";
-import { readLocaleCookie } from "@/shared/lib/locale";
+import { readDeviceLocale } from "@/shared/lib/locale";
 import "./globals.css";
 
-/** Replaces the root layout, so there is no provider tree or i18n context; copy is read from the instance in the cookie's locale. */
+/** Replaces the root layout, so there is no provider tree or i18n context; copy is read from the instance in the device's locale. */
 export default function GlobalError({
   error,
   reset,
@@ -18,7 +18,7 @@ export default function GlobalError({
     console.error("[kidlearn] root layout render failed", error);
   }, [error]);
 
-  const locale = toLocale(readLocaleCookie());
+  const locale = readDeviceLocale();
   const i18n = getI18n(locale);
 
   return (

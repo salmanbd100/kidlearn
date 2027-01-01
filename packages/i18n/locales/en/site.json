@@ -11,7 +11,8 @@
   "footer": {
     "about": "KidLearn is an open-source learning app for young children, built in English and Bangla.",
     "source": "Source on GitHub",
-    "madeBy": "Made by Salman Rahman"
+    "madeBy": "Made by Salman Rahman",
+    "privacy": "Privacy"
   },
   "guide": {
     "onThisPage": "On this page",
@@ -224,7 +225,7 @@
     },
     "delete": {
       "title": "Deleting your account and data",
-      "p1": "Deleting your account erases everything: every child, all their progress and rewards, your parent record and your sign-in. It happens in one step on our server, with no grace period and no copy kept, and it cannot be undone.",
+      "p1": "Deleting your account erases everything: every child, all their progress and rewards, your parent record and your sign-in. It happens in one step on our server, with no grace period, and it cannot be undone. Our automatic backups are deleted within about 60 days.",
       "p2": "To make sure it is really you, it takes two steps: a request, then a confirmation within 15 minutes. Open your account menu in the parent area and choose <strong>Settings</strong>. To remove just one child, use <strong>Children</strong> instead, which removes all of that child's data straight away."
     },
     "questions": {
@@ -518,6 +519,76 @@
       "unpublish": "back to draft",
       "published": "published",
       "publishedCaption": "seen by children"
+    }
+  },
+  "privacy": {
+    "updated": "Updated 1 January 2027",
+    "title": "Privacy",
+    "lead": "KidLearn is made for children, so we keep as little as we can. This page says what we keep, who can see it and how to delete it.",
+    "keep": {
+      "title": "What we keep",
+      "child": {
+        "term": "About your child",
+        "detail": "A first name, age, class, language and chosen avatar. Never a surname, photo, address or school."
+      },
+      "learning": {
+        "term": "About their learning",
+        "detail": "The lessons and stories they finish, their quiz answers, learning time, stars, coins, badges and a weekly summary."
+      },
+      "parent": {
+        "term": "About you",
+        "detail": "Your name, email address and profile picture from Google, and the date you gave your permission."
+      },
+      "signIn": {
+        "term": "About your sign-in",
+        "detail": "The IP address and type of browser you signed in with, and the sign-in details Google sends us. Our server also keeps technical logs so we can find faults and stop misuse."
+      }
+    },
+    "why": {
+      "title": "Why we keep it",
+      "p1": "We use it to sign you in, save your child's progress, choose the next questions and show you how your child is getting on.",
+      "p2": "We never use it for advertising, never sell it and never send it to an AI service. We ask for your permission, as the parent or guardian, before anything about your child is stored."
+    },
+    "who": {
+      "title": "Who can see it",
+      "p1": "Your child's progress is shown only to you. No other parent or child can see any of it.",
+      "p2": "The KidLearn team can see your name and email, and each child's first name and class. The team's screens show progress only as totals for a whole class."
+    },
+    "services": {
+      "title": "Services we use",
+      "intro": "We run KidLearn on services from other companies. Their servers may be outside your country. They work for us and do not get your child's details to use for advertising.",
+      "google": {
+        "term": "Google",
+        "detail": "Signs you in. Google knows you use KidLearn, but we do not tell it about your child."
+      },
+      "hosting": {
+        "term": "Vercel, Amazon Web Services and Supabase",
+        "detail": "Run the website, the server, the database and its backups."
+      },
+      "media": {
+        "term": "Cloudinary",
+        "detail": "Delivers lesson pictures and sounds. Like any website, it sees the IP address that asks for them."
+      },
+      "visits": {
+        "term": "Vercel Web Analytics",
+        "detail": "Counts visits to pages. We remove your child's identifier from the address before it is sent, and it sets no cookies."
+      }
+    },
+    "cookies": {
+      "title": "Cookies",
+      "p1": "We use one cookie to keep you signed in and one to remember your language. Your browser also remembers your sound and reading settings on that device.",
+      "p2": "There are no advertising or tracking cookies."
+    },
+    "delete": {
+      "title": "Seeing, changing and deleting it",
+      "p1": "You can see and change each child's details under <strong>Children</strong>, and delete a child there. To delete everything, open your account menu and choose <strong>Settings</strong>. It goes from our live database straight away and cannot be undone.",
+      "p2": "We also keep a nightly backup in case something breaks. A deleted account can stay in those backups for <strong>up to about 60 days</strong>, until they are deleted automatically."
+    },
+    "contact": {
+      "title": "Changes and questions",
+      "p1": "If we change what we keep or how we use it, we update this page. If the permission you gave changes, we ask you again inside KidLearn.",
+      "p2": "KidLearn is made and run by Salman Rahman. To ask a question, or to ask us to show, correct or delete your data, get in touch. Please do not send your child's details in the first message.",
+      "link": "Contact Salman Rahman"
     }
   }
 }

@@ -76,7 +76,7 @@ flowchart TD
     Parent -.creates profiles<br/>sets class & language.-> Student
 ```
 
-A fourth surface, the **public site** — the homepage at `/` and the guides at `/guide/*` — is where parents and admins sign in. It is not part of the Student Portal and no student screen links to it, because it carries external links (NFR-SAFE-07).
+A fourth surface, the **public site** — the homepage at `/`, the guides at `/guide/*` and the privacy page at `/privacy` — is where parents and admins sign in. It is not part of the Student Portal and no student screen links to it, because it carries external links (NFR-SAFE-07).
 
 > **Key relationship:** the parent *enables and shapes* the child's experience; the admin *fills it with content*; the child *lives in it*. The child never sees the machinery — only the adventure.
 

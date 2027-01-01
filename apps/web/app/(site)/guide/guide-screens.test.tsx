@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { GuideSection } from "@/features/site/guide/GuideLayout";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
+import { PRIVACY_SECTIONS, PrivacyScreen } from "../privacy/PrivacyScreen";
 import {
   ADMIN_GUIDE_SECTIONS,
   AdminGuideScreen,
@@ -55,6 +56,12 @@ const GUIDES: readonly {
     sections: ENGINEERING_GUIDE_SECTIONS,
     bnTitle: "কিডলার্ন কীভাবে তৈরি",
   },
+  {
+    name: "privacy",
+    Screen: PrivacyScreen,
+    sections: PRIVACY_SECTIONS,
+    bnTitle: "গোপনীয়তা",
+  },
 ];
 
 describe.each(GUIDES)("$name guide", ({ Screen, sections, bnTitle }) => {
@@ -100,7 +107,7 @@ describe.each(GUIDES)("$name guide", ({ Screen, sections, bnTitle }) => {
     );
 
     expect(container.textContent).not.toMatch(
-      /\b(parents|admins|engineering|diagrams|guide)\.[a-zA-Z]+\.[a-zA-Z]/,
+      /\b(parents|admins|engineering|diagrams|guide|privacy)\.[a-zA-Z]+\.[a-zA-Z]/,
     );
   });
 });

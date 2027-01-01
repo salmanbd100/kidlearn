@@ -1,6 +1,5 @@
 "use client";
 
-import { DEFAULT_LOCALE } from "@kidlearn/i18n";
 import type {
   AvatarCharacterResponse,
   ChildProfileResponse,
@@ -29,7 +28,7 @@ import {
   onConsentRequired,
   onUnauthorized,
 } from "@/shared/api/api-client";
-import { readLocaleCookie } from "@/shared/lib/locale";
+import { readDeviceLocale } from "@/shared/lib/locale";
 
 export type ActiveChildStatus = "loading" | "ready" | "signedOut" | "error";
 
@@ -229,7 +228,7 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
   i18nRef.current = i18n;
   useEffect(
     () => () => {
-      void i18nRef.current.changeLanguage(readLocaleCookie() ?? DEFAULT_LOCALE);
+      void i18nRef.current.changeLanguage(readDeviceLocale());
     },
     [],
   );

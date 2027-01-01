@@ -35,7 +35,7 @@ admin panel edits from being overwritten.
 
 ## Steps
 
-1. **Find the place.** For a textbook lesson it is in [`document/content-plan.md`](../../../document/content-plan.md). For
+1. **Find the place.** For a textbook lesson it is in its book's plan, `content-doc/<book>/plan.md` (Class 1 maths: [`document/content-plan.md`](../../../document/content-plan.md)). For
    anything else, the playbook's §3 lists every subject and topic slug, §4 the planned lessons, §5 the
    planned stories. If the request fits no topic, say so and stop: topics are created by hand in the admin panel. (A planned textbook topic that is only missing from the
    database is not a reason to stop; see `textbook-lessons.md`.)

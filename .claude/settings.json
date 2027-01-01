@@ -99,7 +99,8 @@
       "Bash(pnpm *content:publish*)",
       "Bash(pnpm *publish-content*)",
       "Bash(pnpm *content:push*--apply*)",
-      "Bash(pnpm *push-content*--apply*)"
+      "Bash(pnpm *push-content*--apply*)",
+      "Bash(node *social.mjs approve*)"
     ],
     "deny": [
       "Bash(git push --force:*)",

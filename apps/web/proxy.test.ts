@@ -66,6 +66,46 @@ describe("dev site basic auth", () => {
   });
 });
 
+describe("?lang= in a link", () => {
+  async function visit(url: string, headers: HeadersInit = {}) {
+    vi.resetModules();
+    vi.stubEnv("DEV_SITE_BASIC_AUTH", undefined);
+    const { proxy } = await import("./proxy");
+    return proxy(new NextRequest(url, { headers }));
+  }
+
+  it("remembers the language and drops only that parameter", async () => {
+    const res = await visit("https://kidlearn.net/?signin=parent&lang=bn");
+
+    expect(res.headers.get("location")).toBe(
+      "https://kidlearn.net/?signin=parent",
+    );
+    expect(res.cookies.get("kidlearn_locale")?.value).toBe("bn");
+  });
+
+  it("keeps a language the visitor already chose", async () => {
+    const res = await visit("https://kidlearn.net/?lang=bn", {
+      cookie: "kidlearn_locale=en",
+    });
+
+    expect(res.headers.get("location")).toBe("https://kidlearn.net/");
+    expect(res.cookies.get("kidlearn_locale")).toBeUndefined();
+  });
+
+  it("leaves an admin preview's language for the page to read", async () => {
+    const res = await visit("https://kidlearn.net/lesson/1?preview=1&lang=bn");
+
+    expect(res.status).toBe(200);
+    expect(res.cookies.get("kidlearn_locale")).toBeUndefined();
+  });
+
+  it("ignores a language we do not have", async () => {
+    const res = await visit("https://kidlearn.net/?lang=fr");
+
+    expect(res.status).toBe(200);
+  });
+});
+
 /** The cases above call `proxy()` directly and would pass if the matcher stopped matching, silently un-gating the dev site; these use Next's own matching. */
 describe("the paths the gate covers", () => {
   async function matches(url: string) {

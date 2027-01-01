@@ -24,8 +24,8 @@ The first prints what children get, with the answers and hints at the very end: 
 have taken the quiz yourself. The second applies the app's own rules to the draft file; an "OK" says nothing about meaning. Then
 read, in `.claude/skills/create-content/`: `SKILL.md` from "The files" on, and `illustration-guide.md`; for a story also "Did the child
 learn from it?" in `requests.md`; for a textbook lesson also `textbook-lessons.md` step 4,
-its brief (`content/drafts/brief-*.md`) and its book pages (`content-doc/`; for Class 1 maths, PDF page = book page + 7). Read the class's entry in
-`apps/server/src/scripts/content/class-rules.ts`, and "Decisions already made" in `document/content-plan.md`: what the owner has decided is
+its brief (`content/drafts/brief-*.md`) and its book pages (in `content-doc/`; for Class 1 maths, PDF page = book page + 7; any other book has a folder there whose `plan.md` says). Read the class's entry in
+`apps/server/src/scripts/content/class-rules.ts`, and "Decisions already made" in `document/content-plan.md` and in the book's own `plan.md`: what the owner has decided is
 not a fault.
 
 Each picture is printed with its `file` on this computer. **Open every one,** large, and judge it again at its real size: about 130px
