@@ -190,6 +190,10 @@ sees is generated live (FR-AI-16).
 The agents in `.claude/agents/` each write or review one piece of content in a fresh context;
 `.claude/skills/create-content/requests.md` says which to use. They write files only; the main session loads the result.
 
+**Social media** (Facebook, Instagram, YouTube) goes through the `social-media` skill and its two agents, `social-writer` and
+`social-reviewer`. Drafts are in `content/social/`, which is gitignored. Nothing is published, scheduled, sent or changed on a public
+page without the owner's yes to that exact piece. Plan: `document/social-media-plan.md`.
+
 **The guide at `/admin/guide` always describes the current process.** Any change to how content is created, updated,
 published or pushed (a command, an option, a step in the `create-content` skill, who does what) updates
 `apps/web/features/admin/guide/LocalContent.tsx` and `document/content-authoring-playbook.md` in the same change, without

@@ -1,0 +1,70 @@
+{
+  "pieces": [
+    {
+      "id": "puzzle-puffed-rice",
+      "kind": "puzzle",
+      "source": "c1-more-and-less",
+      "audience": "parents",
+      "madeForKids": false,
+      "channels": ["facebook-post", "instagram-post"],
+      "publishAt": "2027-01-10T20:30:00+06:00",
+      "title": "কোন বাটিতে সবচেয়ে বেশি মুড়ি?",
+      "caption": {
+        "bn": "কোন বাটিতে সবচেয়ে বেশি মুড়ি? আগে সন্তানকে ভাবতে দিন, তারপর কমেন্টে উত্তর লিখুন। কাল উত্তর দেব!",
+        "en": "Which bowl has the most puffed rice? Let your child think first, then write the answer in a comment. We will answer tomorrow!"
+      },
+      "hashtags": ["#১মশ্রেণি", "#গণিত", "#KidLearn"],
+      "hasLink": false,
+      "answer": {
+        "bn": "খ বাটিতে! মুড়ির স্তূপ সেখানে সবচেয়ে উঁচু।",
+        "en": "Bowl B! Its heap is the highest."
+      },
+      "pictures": [
+        {
+          "file": "puzzle-puffed-rice",
+          "template": "puzzle",
+          "size": "post",
+          "heading": "কোন বাটিতে সবচেয়ে বেশি মুড়ি?",
+          "art": [
+            "pictures/c1-more-less/q-bowl-half.png",
+            "pictures/c1-more-less/q-bowl-full.png",
+            "pictures/c1-more-less/q-bowl-low.png"
+          ],
+          "alt": "Three bowls of puffed rice: one a little above the rim, one heaped, one nearly empty"
+        }
+      ],
+      "status": "draft"
+    },
+    {
+      "id": "reel-pairing",
+      "kind": "lesson-in-a-minute",
+      "source": "c1-more-and-less",
+      "audience": "parents",
+      "madeForKids": false,
+      "channels": ["facebook-reel", "instagram-reel", "youtube-short"],
+      "publishAt": "2027-01-11T20:30:00+06:00",
+      "title": "কোন সারিতে বেশি মার্বেল?",
+      "caption": {
+        "bn": "আপনার সন্তান কী উত্তর দিল? কমেন্টে জানান।",
+        "en": "What did your child answer? Tell us in a comment."
+      },
+      "hashtags": ["#১মশ্রেণি", "#গণিত", "#KidLearn"],
+      "hasLink": false,
+      "script": [
+        {
+          "seconds": 3,
+          "picture": "pictures/c1-more-less/card-trick.png, without the lines",
+          "words": "কোন সারিতে বেশি?",
+          "voice": "কোন সারিতে বেশি মার্বেল?"
+        },
+        {
+          "seconds": 5,
+          "picture": "the same, counting down",
+          "words": "৫ ৪ ৩ ২ ১",
+          "voice": ""
+        }
+      ],
+      "status": "draft"
+    }
+  ]
+}

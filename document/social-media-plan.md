@@ -29,8 +29,8 @@ It helps them even if they never sign up, and it shows them exactly what KidLear
 | What is the source? | The lessons and stories that already exist. One lesson gives one week of posts |
 | How often? | 5 pieces a week, made in one sitting |
 | How much is about the app? | 1 post in 5. The other 4 are useful on their own |
-| What does Claude Code do? | Picks the lesson, writes the scripts and captions, makes the pictures and videos, checks them, reports results |
-| What do you do? | Record the voice, approve every piece, press publish, answer people |
+| What does Claude Code do? | Picks the lesson, writes the scripts and captions, makes the pictures and videos, checks them, schedules what you approved, reports results |
+| What do you do? | Record the voice, say yes or no to every piece, decide how to answer people |
 | When? | Fix §2 first, then start Sunday 10 January. The school year has just begun, so parents are thinking about it now |
 
 ---
@@ -223,7 +223,7 @@ Example: **More and less / কম–বেশি**, Class 1 Maths, Chapter 1.
 | Day | Where | Piece | Comes from |
 | --- | --- | --- | --- |
 | **Sunday** | Facebook + Instagram, and an Instagram Story | **Picture puzzle:** which row has more marbles? | Card "Do not be tricked!" |
-| **Monday** | YouTube Short + Reel on Facebook and Instagram | **Lesson in a minute:** the trick, explained by pairing | The same card, and "Pair them up" |
+| **Monday** | YouTube Short + Reel on Facebook and Instagram | **Lesson in a minute:** the trick, explained by pairing | "Pair them up". Use another example than Sunday's, or the Reel gives the puzzle away |
 | **Wednesday** | Reel on Facebook and Instagram + Short | **Teach it at home:** pair spoons with plates | The idea behind the activity |
 | **Thursday** | Facebook, with the link; Instagram as a swipe post | **Why KidLearn** or behind the scenes | [§8](#8-ready-to-use-posts) |
 | **Friday** | YouTube, then Facebook; a 30-second piece as an Instagram Story | **The full lesson or a story,** 3–5 minutes | All the cards, then three quiz questions |
@@ -298,14 +298,14 @@ The Bangla is a draft. Read each one aloud and change anything you would not say
 > KidLearn-এ আপনার সন্তান বইয়ের পড়া শেখে ছোট ছোট খেলায়। ছবি দেখে, মেলায়, সাজায়, ধাঁধার উত্তর দেয়।
 >
 > ✅ বাংলা ও ইংরেজি, দুই ভাষাতেই
-> ✅ ১ম শ্রেণির গণিত পাঠ্যবইয়ের অধ্যায় ধরে সাজানো
+> ✅ ১ম শ্রেণির গণিতের কয়েকটি অধ্যায়, পাঠ্যবইয়ের সঙ্গে মিলিয়ে সাজানো
 > ✅ কোনো বিজ্ঞাপন নেই, চ্যাট নেই, কেনার কিছু নেই
 >
 > আজ রাতে পাঁচ মিনিট একসঙ্গে খেলে দেখুন। কেমন লাগল, আমাদের জানান।
 > 👉 kidlearn.net/?lang=bn
 
 *EN: New class, new book, new games! On KidLearn your child learns schoolbook lessons through short games: looking, matching,
-sorting and solving puzzles. In Bangla and English. Class 1 Maths follows the textbook's chapters. No ads, no chat, nothing to buy. Try five minutes
+sorting and solving puzzles. In Bangla and English. A selection of Class 1 Maths chapters, following the textbook. No ads, no chat, nothing to buy. Try five minutes
 together tonight, and tell us how it went.*
 
 ### Why 1 — It matches the schoolbook
@@ -325,12 +325,12 @@ textbook's chapters, so it adds nothing extra: it is the school lesson once more
 
 > ভুল উত্তর দিলে কী হয়?
 >
-> KidLearn-এ কোনো লাল দাগ নেই, বকুনি নেই, ফেল নেই। একটা ছোট ইঙ্গিত আসে: "ছবিটা আরেকবার দেখো।" তারপর আবার চেষ্টা।
+> KidLearn-এ কোনো লাল দাগ নেই, বকুনি নেই, ফেল নেই। চাইলে শিশু একটা ছোট সূত্র খুলে দেখতে পারে: "ছবিটা আরেকবার দেখো।" তারপর আবার চেষ্টা।
 >
 > আমরা চাই শিশু ভুলকে ভয় না পাক। কারণ যে ভুল করতে ভয় পায় না, সে চেষ্টা করতেও ভয় পায় না।
 
-*EN: What happens after a wrong answer? No red cross, no scolding, no failing. A small hint says "look at the picture again", and
-they try once more. We want children not to fear mistakes, because a child who is not afraid of mistakes is not afraid to try.*
+*EN: What happens after a wrong answer? No red cross, no scolding, no failing. They can open a small hint, "look at the picture again", and
+try once more. We want children not to fear mistakes, because a child who is not afraid of mistakes is not afraid to try.*
 
 ### Why 3 — You can see what your child did
 
@@ -447,11 +447,11 @@ is one of our strongest messages.
 | Write scripts, captions, titles and hashtags in both languages | Read the Bangla aloud |
 | Make pictures, subtitles and videos from the lesson drawings | Record the voice |
 | Check every claim, answer and audience setting | Approve each piece |
-| Upload approved pieces as *scheduled* | Run the command that sends them |
+| Schedule approved pieces in your Chrome | Sign in, and say yes to each piece |
 | Collect the numbers and suggest what to change | Decide |
-| Draft replies to comments | Send them. **Never automatic**: these are worried parents, not tickets |
+| Draft replies to comments | Say which to send. **Never automatic**: these are worried parents, not tickets |
 
-This is the same rule as for lessons: Claude prepares, a person publishes. It also keeps you on the right side of YouTube's rule
+This is the same rule as for lessons: nothing goes out until a person has said yes to it. It also keeps you on the right side of YouTube's rule
 against mass-produced videos.
 
 ### How it fits together
@@ -460,77 +460,57 @@ against mass-produced videos.
  content/drafts/<lesson>.json + pictures        this plan (§7) + last week's numbers
                  └──────────────┬──────────────────────┘
                                 ▼
-   1. /create-social       writes content/social/2027-w02/   (scripts, captions, pictures)
+   1. YOU say it           "make next week's posts"
                                 ▼
-   2. YOU record           voice/*.m4a
+   2. social-writer        captions, pictures and scripts in content/social/2027-01-10/
                                 ▼
-   3. render               video + subtitles, 9:16 and 16:9
+   3. social-reviewer      a fresh agent checks claims, answers, Bangla, audience setting
                                 ▼
-   4. social-reviewer      a fresh agent checks claims, answers, Bangla, audience setting
+   4. YOU approve          piece by piece; you record the voice for a video
                                 ▼
-   5. YOU approve          each piece: draft → approved
+   5. Claude schedules     in your Chrome: Meta Business Suite and YouTube Studio
                                 ▼
-   6. pnpm social:push     shows what would be sent;  --apply sends it, scheduled (you run it)
-                                ▼
-   7. /social-report       Sunday: what worked, what to make more of
+   6. YOU ask              "how did the posts do?"  what worked, what to make more of
 ```
+
+### What you say
+
+| You say | What happens |
+| --- | --- |
+| "Make next week's posts" | Five drafts with finished pictures, checked by a second agent, shown to you |
+| "Make one post about the light and heavy lesson" | One draft |
+| "Make the caption of the puzzle shorter" | Only that changes. An approved piece needs your yes again |
+| "Yes, schedule the puzzle and the why post" | Claude checks that the lesson is live, then schedules those two in your Chrome |
+| "Reply to the new comments" | Drafts to read. Only the ones you say yes to are sent |
+| "Change our Facebook bio to …" | Old and new text side by side, then the change |
+| "How did the posts do?" | The numbers of §11 and one change for next week |
+
+Nothing public happens without your yes to that exact piece. Sign-ins and codes stay with you, and so does anything that costs money.
 
 ### Files
 
 ```
 content/social/                     gitignored, like content/drafts/ (this repository is public)
-  2027-w02/
+  2027-01-10/                       one folder a week, named by its Sunday
     week.json                       every piece of the week
-    img/  voice/  video/
-  results/2027-w02.json
-.claude/skills/create-social/SKILL.md
-.claude/skills/social-report/SKILL.md
-.claude/agents/social-reviewer.md
+    sheet.jpg                       all its pictures together
+    img/  art/  voice/  video/
+  results/2027-01-10.md
+.claude/skills/social-media/        the process, the picture templates and the script
+.claude/agents/social-writer.md     makes the drafts
+.claude/agents/social-reviewer.md   checks them; changes nothing
 ```
 
-One piece in `week.json`:
+The format of a week is in [`example-week.json`](../.claude/skills/social-media/example-week.json). The script refuses banned
+phrases, a ninth Facebook link in a month, a puzzle without an answer, a lesson nobody has opened on the live site, and any
+piece that changed after you approved it.
 
-```json
-{
-  "id": "w02-reel-marbles",
-  "kind": "lesson-in-a-minute",
-  "source": "c1-more-and-less",
-  "audience": "parents",
-  "madeForKids": false,
-  "channels": ["facebook-reel", "instagram-reel", "youtube-short"],
-  "publishAt": "2027-01-11T20:30:00+06:00",
-  "title": "কোন সারিতে বেশি মার্বেল?",
-  "caption": { "bn": "…", "en": "…" },
-  "script": [{ "seconds": 2, "picture": "card-trick", "voice": "কোন সারিতে বেশি মার্বেল?" }],
-  "hasLink": false,
-  "status": "draft"
-}
-```
+**Pictures** come from five templates (puzzle, answer, tip, why, video cover) in the brand colours, at **1080 × 1350** (4:5) as JPEG,
+which Facebook and Instagram both accept.
 
-### The parts
-
-**`create-social` skill.** Reads the lesson file, the brand brief and this plan, then writes the week. It never invents a fact or
-a question: each one must come from the lesson. It reuses the lesson's own drawings.
-
-**Pictures.** HTML or SVG templates with the brand colours and fonts, turned into PNG. `content/drafts/pictures/render.mjs`
-already does this for lessons. Five templates are enough: puzzle, answer, tip, why, video cover. Make each at **1080 × 1350** (4:5), which fits
-both Facebook and Instagram, and save a JPEG as well: Instagram's API refuses PNG.
-
-**Videos.** The HyperFrames plugin in your Claude Code turns HTML into video, and `ffmpeg` is installed on this Mac. Two templates to begin
-with: *Reel* (9:16) and *Lesson* (16:9). Vary the scenes each week, so that no two videos feel like the same template. For app recordings, use a made-up child
-profile on the local site.
-
-**`social-reviewer` agent.** A fresh context that did not write the text. It refuses a piece when:
-
-- a claim is in the brand brief's "must not make" list, or the lesson is not live
-- a quiz answer is wrong, or the Bangla and English differ
-- a cartoon video that speaks to children is not marked made for kids
-- a child is asked to click, subscribe or comment
-- the month's Facebook links go above 8
-
-**`pnpm social:push`.** Modelled on `content:push`: it shows the plan by default, `--apply` sends it, only `approved` pieces go, and
-only you run it. Add a `PreToolUse` hook that blocks Claude from running `--apply`, as `pr-base-guard.sh` does for pull
-requests.
+**Videos** are the part not yet tried. The HyperFrames plugin in your Claude Code turns HTML into video, and `ffmpeg` is installed on this
+Mac. Vary the scenes each week, so that no two videos feel like the same template. For app recordings, use a made-up child profile on the
+local site.
 
 ### What the platforms allow
 
@@ -556,41 +536,23 @@ Keep the tokens in an ignored `.env` file that Claude never reads. Add only the 
 | Cloud routine | Only work that needs no local file | Gets a fresh copy from GitHub, so it **cannot see** `content/drafts/` or the local database |
 | `claude -p` with `launchd` | The same as the first, without the app | You look after it yourself |
 
-Saturday's task, once the skill exists:
+Saturday's task:
 
 ```
-Run /create-social for the week starting tomorrow plus 7 days. Follow document/social-media-plan.md §7.
-Then run the social-reviewer agent and fix what it finds. Leave every piece as draft.
-Do not publish, upload or approve anything. End with a list of what I must record and check.
+Use the social-media skill to make the posts for the week that starts 8 days from now. Leave every piece as draft.
+Do not approve, upload, schedule or publish anything. End with a list of what I must record and check.
 ```
 
-### Use it today, before anything is built
-
-Paste this into Claude Code, then upload by hand. YouTube Studio and Meta Business Suite (Facebook and
-Instagram together) can both schedule posts for free.
-
-```
-Read document/social-media-plan.md and document/assets/branding/kidlearn-brand-brief.md.
-Make the posts for week 1 from content/drafts/c1-more-and-less.json, in the pattern of §6.
-For each piece give me: channel, audience setting, Bangla text, English text, the voice script by second,
-and which drawing to use. Use only facts and questions from the lesson.
-Check every line against "Lines we do not cross". Save to content/social/2027-w01/ and do not publish anything.
-```
-
-Add `content/social/` to `.gitignore` first.
-
-### Order to build it
+### What to build next
 
 | Step | Build | Move on when |
 | --- | --- | --- |
-| **A** | Nothing. Use the prompt above for weeks 1–2 | You know which steps are slow |
-| **B** | `create-social` skill, `social-reviewer` agent, picture templates | A week's drafts need only small corrections |
-| **C** | Video templates with your voice and subtitles | You would watch the video yourself |
-| **D** | Saturday and Sunday scheduled tasks | They have run twice without help |
-| **E** | `social:push`, the hook, and reading numbers by API | Only if uploading by hand is still the slow part |
+| **A, done** | `social-media` skill, `social-writer` and `social-reviewer` agents, picture templates | A week's drafts need only small corrections |
+| **B** | The first video, with your voice and subtitles | You would watch it yourself |
+| **C** | Saturday's scheduled task | It has run twice without help |
+| **D** | Uploading and reading numbers through the platforms' APIs | Only if doing it in Chrome is the slow part |
 
-Step E comes last on purpose. It needs two developer apps and tokens that expire, and it saves only a few uploads a week.
-Leave Instagram in Meta Business Suite even then, because its API cannot schedule.
+Step D comes last on purpose. It needs two developer apps and tokens that expire, and Instagram's API cannot schedule.
 
 ---
 
@@ -633,7 +595,7 @@ adverts around our lessons would weaken the "no ads" promise.
 
 ## 12. Sources
 
-Checked 2027-01-01. Rules change: look again before you build §10 step E.
+Checked 2027-01-01. Rules change: look again before you build §10 step D.
 
 - **Made for kids:** [setting the audience](https://support.google.com/youtube/answer/9527654?hl=en) ·
   [what counts](https://support.google.com/youtube/answer/9528076?hl=en) ·
