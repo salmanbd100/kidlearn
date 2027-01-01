@@ -25,7 +25,9 @@ const EXPECTED_AUTHORIZATION = CREDENTIAL
 /** Turns `?lang=` into the language cookie and drops it from the address. A language the visitor already chose wins. */
 function applyLinkLanguage(request: NextRequest): NextResponse {
   const language = request.nextUrl.searchParams.get(LANGUAGE_PARAM);
-  if (request.method !== "GET" || !isLocale(language)) {
+  // An admin preview plays in the language its link names, whatever the admin's own, so the page needs it kept.
+  const isPreview = request.nextUrl.searchParams.get("preview") === "1";
+  if (request.method !== "GET" || isPreview || !isLocale(language)) {
     return NextResponse.next();
   }
 

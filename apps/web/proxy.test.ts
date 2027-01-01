@@ -92,6 +92,13 @@ describe("?lang= in a link", () => {
     expect(res.cookies.get("kidlearn_locale")).toBeUndefined();
   });
 
+  it("leaves an admin preview's language for the page to read", async () => {
+    const res = await visit("https://kidlearn.net/lesson/1?preview=1&lang=bn");
+
+    expect(res.status).toBe(200);
+    expect(res.cookies.get("kidlearn_locale")).toBeUndefined();
+  });
+
   it("ignores a language we do not have", async () => {
     const res = await visit("https://kidlearn.net/?lang=fr");
 
