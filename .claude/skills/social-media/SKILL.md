@@ -112,7 +112,9 @@ until there are four weeks.
 `node .claude/skills/social-media/social.mjs <command>` from the repo root: `status` · `render <week> [picture...]` · `check <week>` ·
 `live <week> <slug|site>` · `approve <week> <id...>` · `posted <week> <id> <channel> <address|scheduled>`.
 
-`check` knows lengths, banned phrases, links and missing parts. It cannot tell a wrong answer or bad Bangla. If it refuses something that
+`check` knows lengths, dates outside the week, banned phrases, links and missing parts. `approve` also refuses a Reel, Short or video
+whose file is not there, a time that has passed, and a `live` check more than 7 days old. Neither can tell a wrong
+answer or bad Bangla. If one refuses something that
 is right, fix the rule and tell the owner; never reword around it.
 
 The format of `week.json` is in [`example-week.json`](example-week.json). `content/social/` is not in Git: this repository is public.

@@ -502,8 +502,8 @@ content/social/                     gitignored, like content/drafts/ (this repos
 ```
 
 The format of a week is in [`example-week.json`](../.claude/skills/social-media/example-week.json). The script refuses banned
-phrases, a ninth Facebook link in a month, a puzzle without an answer, a lesson nobody has opened on the live site, and any
-piece that changed after you approved it.
+phrases, a ninth Facebook link in a month, a puzzle without an answer, a date outside the week, a lesson nobody has opened on the live
+site in the last 7 days, a yes to a video that is not made yet, and any piece that changed after you approved it.
 
 **Pictures** come from five templates (puzzle, answer, tip, why, video cover) in the brand colours, at **1080 × 1350** (4:5) as JPEG,
 which Facebook and Instagram both accept.

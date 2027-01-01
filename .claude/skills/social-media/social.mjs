@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { picturePage, SIZES, TEMPLATES } from "./templates.mjs";
 
@@ -47,6 +47,9 @@ const CHANNELS = [
 const MONTHLY_FACEBOOK_LINKS = 8;
 /** One file has to work as a Reel and a Short. */
 const SHORT_VIDEO_SECONDS = 60;
+const DAY_MS = 86_400_000;
+/** A lesson can be taken down after it was seen, so an old look does not count. */
+const LIVE_CHECK_DAYS = 7;
 
 const BANNED = [
   [/NCTB[- ]?(approved|official)/i, "no endorsement exists"],
@@ -156,6 +159,35 @@ function facebookLinksIn(month) {
     ).length;
 }
 
+const isVideoPiece = (piece) =>
+  piece.channels?.some((channel) => /reel|short|video/.test(channel));
+
+/** The folder is named by its Sunday; the week runs to Saturday midnight in Bangladesh. */
+function isInWeek(folder, publishAt) {
+  const sinceSunday =
+    Date.parse(publishAt) - Date.parse(`${basename(folder)}T00:00:00+06:00`);
+  return sinceSunday >= 0 && sinceSunday < 7 * DAY_MS;
+}
+
+/** What a draft may still lack, but a piece the owner says yes to may not. */
+function approvalProblems(folder, piece) {
+  const problems = [];
+  if (
+    isVideoPiece(piece) &&
+    !(piece.video && existsSync(join(folder, piece.video)))
+  )
+    problems.push(
+      `the video is not made yet: save it as video/${piece.id}.mp4 and put that path in "video"`,
+    );
+  if (!(Date.parse(piece.publishAt) > Date.now()))
+    problems.push(`publishAt ${piece.publishAt} has passed`);
+  return problems;
+}
+
+function isSeenLately(date) {
+  return Date.now() - Date.parse(date) < (LIVE_CHECK_DAYS + 1) * DAY_MS;
+}
+
 /** Any other source is a section of the plan, such as "plan §8 Why 2". */
 const isLesson = (source) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(source ?? "");
 
@@ -174,6 +206,10 @@ function checkPiece(folder, piece) {
   need(
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+06:00$/.test(piece.publishAt ?? ""),
     "publishAt needs Bangladesh time, like 2027-01-10T20:30:00+06:00",
+  );
+  need(
+    isInWeek(folder, piece.publishAt),
+    `publishAt is not a real date in the week of ${basename(folder)}`,
   );
   need(
     piece.source,
@@ -203,9 +239,7 @@ function checkPiece(folder, piece) {
     "a piece that speaks to children must be madeForKids: true",
   );
 
-  const isVideo = piece.channels?.some((channel) =>
-    /reel|short|video/.test(channel),
-  );
+  const isVideo = isVideoPiece(piece);
   const isShort = piece.channels?.some((channel) => /reel|short/.test(channel));
   const seconds = (piece.script ?? []).reduce(
     (sum, line) => sum + (line.seconds ?? 0),
@@ -444,12 +478,15 @@ function approve(name, ids) {
     const piece = week.pieces.find((one) => one.id === id);
     if (!piece) fail(`No piece ${id}`);
     const seen = isLesson(piece.source) ? piece.source : "site";
-    if (!week.liveChecked?.[seen])
+    if (!isSeenLately(week.liveChecked?.[seen]))
       fail(
-        `${id}: first see on kidlearn.net, as a parent would, that what it promises is there. Then run "live ${name} ${seen}".`,
+        `${id}: not seen on the live site in the last ${LIVE_CHECK_DAYS} days. See on kidlearn.net, as a parent would, that what it promises is there. Then run "live ${name} ${seen}".`,
       );
     const { approvedHash, ...fresh } = piece;
-    const problems = checkPiece(folder, fresh);
+    const problems = [
+      ...checkPiece(folder, fresh),
+      ...approvalProblems(folder, fresh),
+    ];
     if (problems.length)
       fail(`${id} cannot be approved:\n- ${problems.join("\n- ")}`);
     piece.status = "approved";
