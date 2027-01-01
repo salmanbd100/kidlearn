@@ -41,9 +41,82 @@ describe("checkDraft", () => {
     ]);
   });
 
+  describe("both languages", () => {
+    const lesson = exampleLesson();
+    const [question, ...others] = lesson.quiz;
+    const withPrompt = (prompt: object, subject = lesson.subject) => ({
+      ...lesson,
+      subject,
+      quiz: [{ ...question, prompt }, ...others],
+    });
+
+    it("refuses text that is only spaces, in either language", () => {
+      expect(
+        problemsOf({
+          ...lesson,
+          translations: {
+            ...lesson.translations,
+            bn: { ...lesson.translations.bn, title: "   " },
+          },
+        }),
+      ).toEqual(["translations.bn.title: this is blank"]);
+      expect(problemsOf(withPrompt({ en: " ", bn: "কয়টি?" }))).toEqual([
+        "quiz.0.prompt.en: this is blank",
+      ]);
+    });
+
+    it("refuses one language copied into the other", () => {
+      expect(
+        problemsOf(withPrompt({ en: "How many?", bn: "How many?" })),
+      ).toEqual([expect.stringMatching(/^quiz\.0\.prompt\.bn: .*not Bangla/)]);
+      expect(problemsOf(withPrompt({ en: "কয়টি?", bn: "কয়টি?" }))).toEqual([
+        expect.stringMatching(/^quiz\.0\.prompt\.en: .*not English/),
+      ]);
+    });
+
+    it("takes text with no words, which reads the same in both", () => {
+      expect(problemsOf(withPrompt({ en: "🥭🥭?", bn: "🥭🥭?" }))).toEqual([]);
+    });
+
+    it("lets a language lesson keep the words it teaches, but not its title", () => {
+      const copied = withPrompt({ en: "Ball", bn: "Ball" }, "english");
+      expect(problemsOf(copied)).toEqual([]);
+      expect(problemsOf(withPrompt({ en: "বল", bn: "বল" }, "bangla"))).toEqual(
+        [],
+      );
+      expect(
+        problemsOf({
+          ...copied,
+          translations: {
+            ...lesson.translations,
+            bn: { ...lesson.translations.bn, title: "Colours" },
+          },
+        }),
+      ).toEqual([expect.stringMatching(/^translations\.bn\.title: /)]);
+    });
+
+    it("checks a story's pages and moral too", () => {
+      const story = exampleStory();
+      const [page, ...pages] = story.pages;
+      expect(
+        problemsOf({
+          ...story,
+          translations: {
+            ...story.translations,
+            bn: { ...story.translations.bn, moral: "Share." },
+          },
+          pages: [{ ...page, text: { en: "Hello.", bn: "Hello." } }, ...pages],
+        }),
+      ).toEqual([
+        expect.stringMatching(/^translations\.bn\.moral: /),
+        expect.stringMatching(/^pages\.0\.text\.bn: /),
+      ]);
+    });
+  });
+
   describe("pictures", () => {
     const lesson = exampleLesson();
-    const text = (en: string, bn = en) => ({ en, bn });
+    const text = (en: string, bn = `বাংলা ${en}`) => ({ en, bn });
     const options = [
       { id: "a", text: text("🚪 Door", "🚪 দরজা") },
       { id: "b", text: text("🥚 Egg", "🥚 ডিম") },
@@ -145,7 +218,7 @@ describe("checkDraft", () => {
       );
     });
 
-    const withBody = (en: string, bn = en) => {
+    const withBody = (en: string, bn: string) => {
       const [first, ...rest] = lesson.explainer.cards;
       const { diagram: _diagram, ...card } = first ?? {};
       return {
@@ -158,16 +231,29 @@ describe("checkDraft", () => {
     };
 
     it("takes a card that lists one picture for each thing", () => {
-      expect(problemsOf(withBody("🐦 Bird: nest. 🐝 Bee: hive."))).toEqual([]);
+      expect(
+        problemsOf(
+          withBody(
+            "🐦 Bird: nest. 🐝 Bee: hive.",
+            "🐦 পাখি: বাসা। 🐝 মৌমাছি: মৌচাক।",
+          ),
+        ),
+      ).toEqual([]);
     });
 
     it("refuses a card whose emoji would be as small as a letter", () => {
-      expect(problemsOf(withBody("The 🐦 bird sits in a tree."))).toEqual([
+      expect(
+        problemsOf(
+          withBody("The 🐦 bird sits in a tree.", "গাছে একটি 🐦 পাখি বসে আছে।"),
+        ),
+      ).toEqual([
         expect.stringContaining("explainer.cards.0.body.en: an emoji inside"),
         expect.stringContaining("explainer.cards.0.body.bn: an emoji inside"),
       ]);
       expect(
-        problemsOf(withBody("🐦 Bird: nest. Star: Starfish.")),
+        problemsOf(
+          withBody("🐦 Bird: nest. Star: Starfish.", "🐦 পাখি: বাসা। তারা: তারামাছ।"),
+        ),
       ).toContainEqual(expect.stringContaining('no picture on "Star"'));
     });
 

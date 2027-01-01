@@ -35,6 +35,7 @@ Do not ask the owner about these again.
 | Pictures come from the shared drawing kit. The first sheet of 38 objects is approved | 2026-12-30 |
 | **"More and less" (`c1-more-and-less`) is the approved model** for length, tone, pictures and quiz | 2026-12-30 |
 | Every quiz is challenging and funny: a child should enjoy playing while they learn. The joke never hides the maths | 2026-12-31 |
+| Pictures teach and words help: every card and every picture answer is planned as a picture first | 2026-12-31 |
 
 ---
 
@@ -50,7 +51,7 @@ Every lesson already has five steps: hello, cards, activity, quiz, reward. Each 
 | Quiz (5 served) | Use the idea | From a pool of 10: 3 easy, 4 medium, 3 hard |
 | Reward | Praise the effort | "You kept trying!" matters more than "You are clever!" |
 
-**The 10 questions**
+**The 10 questions** (Classes 1–3; Classes 4–5 have 12, four of each)
 
 | Questions | Where they come from |
 | --- | --- |
@@ -104,6 +105,30 @@ Never copy past competition questions. Write new ones that use the same thinking
 
 ---
 
+## The eight number pictures
+
+Class 1 maths uses the same few pictures all year, so a child who knows one can use it on a new idea. Each lesson goes from a
+real thing (eggs in a tray), to the picture (the ten box), to the numbers. Later classes should build on these too.
+
+| Picture | What it makes clear | First used | Drawn by |
+| --- | --- | --- | --- |
+| Pairing rows | More, less, how many more | Ch 1 | Kit |
+| Ten box: an egg tray, then the ten-frame | Five and some more; how many to ten | Ch 2, 3 | Kit; the app |
+| Whole and two parts | Breaking, adding, the missing number | Ch 3 | Kit |
+| Number road: houses, then the number line | Order, and jumps to add or take away | Ch 3 | Kit; the app |
+| Block train and tower | Greater, smaller, the difference | Ch 3 | Kit; the app's bar chart |
+| Bundle of ten sticks | Tens and ones | Ch 3 | Kit |
+| Balance (Bholu's seesaw) | Both sides are the same | Ch 1, 7 | Kit |
+| A hundred lights | Ten tens | Ch 14 | Kit |
+
+- **No digits or words inside a picture.** One picture serves both languages.
+- **Never the `labelled-image` diagram in maths:** it puts its own 1, 2, 3 on the picture.
+- **More than five things stand as five and the rest,** so a child sees "five and two" and not a crowd.
+- **At 40px (a thing to drag), five things at most.** For more, use a match, or write the number.
+- **Two groups differ by shape or by thing,** never only by colour.
+
+---
+
 ## Order of work
 
 | Phase | What | Finished when |
@@ -125,8 +150,8 @@ Let real children play the pilot before phase 2. It is the cheapest time to chan
 ## Book: Class 1 Mathematics
 
 *Elementary Mathematics, Class One* and *প্রাথমিক গণিত, প্রথম শ্রেণি*, 2026 editions: 18 chapters and 114 pages each, in the
-same order. **51 book lessons and 8 Puzzle Time lessons.** The whole English edition has been read. In the Bangla edition,
-pages 1–8 have been read and 55, 74, 84 and 102 compared; read the rest chapter by chapter.
+same order. **51 book lessons and 8 Puzzle Time lessons.** The whole English edition has been read. The Bangla edition
+has been read with it for the chapter briefs.
 
 A Puzzle Time lesson sits last in its topic and uses only what has been taught so far.
 
@@ -151,135 +176,138 @@ A Puzzle Time lesson sits last in its topic and uses only what has been taught s
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Numbers 1 to 5 | `c1-numbers-1-to-5` | — |
-| Numbers 6 to 10 | `c1-numbers-6-to-10` | — |
-| Zero | `c1-zero` | — |
-| Break a number into two parts | `c1-break-a-number` | — |
-| Ways to make 10 | `c1-ways-to-make-10` | — |
-| Which number is greater? | `c1-which-is-greater` | — |
-| Numbers in order: before, after, between | `c1-before-after-between` | — |
+| Numbers 1 to 5 | `c1-numbers-1-to-5` | 9–14 |
+| Numbers 6 to 10 | `c1-numbers-6-to-10` | 15–19, 21 |
+| Zero | `c1-zero` | 20 |
+| Break a number into two parts | `c1-break-a-number` | 22 |
+| Ways to make 10 | `c1-ways-to-make-10` | 23 |
+| Which number is greater? | `c1-which-is-greater` | 24 |
+| Numbers in order: before, after, between | `c1-before-after-between` | 25–28 |
 | Puzzle Time 2: Who am I? | `c1-math-puzzle-2` | — |
 
 ### Ch 4. Concept of Addition / যোগের ধারণা · pages 29–42 · `c1-math-04-addition-concept`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Put together | `c1-put-together` | — |
-| Some more come | `c1-some-more-come` | — |
-| Adding zero | `c1-adding-zero` | — |
-| Find the 10 | `c1-find-the-10` | — |
+| Put together | `c1-put-together` | 29–32 |
+| Some more come | `c1-some-more-come` | 33–36 |
+| Adding zero | `c1-adding-zero` | 37 |
+| Find the 10 | `c1-find-the-10` | 38–42 |
 
 ### Ch 5. Concept of Subtraction / বিয়োগের ধারণা · pages 43–53 · `c1-math-05-subtraction-concept`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Take away | `c1-take-away` | — |
-| How many more? | `c1-how-many-more` | — |
-| Subtracting zero | `c1-subtracting-zero` | — |
-| The missing number | `c1-missing-number` | — |
+| Take away | `c1-take-away` | 43–45, 49 |
+| How many more? | `c1-how-many-more` | 46–48 |
+| Subtracting zero | `c1-subtracting-zero` | 50 |
+| The missing number | `c1-missing-number` | 51–53 |
 | Puzzle Time 3: Working backwards | `c1-math-puzzle-3` | — |
 
 ### Ch 6. Numbers 11 to 20 / সংখ্যা : ১১ থেকে ২০ · pages 54–57 · `c1-math-06-numbers-11-to-20`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Ten and some more: 11 to 15 | `c1-numbers-11-to-15` | — |
-| 16 to 20, in order | `c1-numbers-16-to-20` | — |
+| Ten and some more: 11 to 15 | `c1-numbers-11-to-15` | 54 |
+| 16 to 20, in order | `c1-numbers-16-to-20` | 55–57 |
 
 ### Ch 7. Addition 11 to 20 / যোগ (১১ থেকে ২০) · pages 58–65 · `c1-math-07-addition-11-to-20`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Adding to a teen number | `c1-add-to-a-teen` | — |
+| Adding to a teen number | `c1-add-to-a-teen` | 58 |
 | Make ten first: 9 + 4 | `c1-make-ten-first` | 59–61 |
-| Start with the bigger number | `c1-start-with-the-bigger` | — |
-| Same total, number pyramids | `c1-number-pyramids` | — |
+| Start with the bigger number | `c1-start-with-the-bigger` | 62–63 |
+| Same total, number pyramids | `c1-number-pyramids` | 64–65 |
 
 ### Ch 8. Subtraction 11 to 20 / বিয়োগ (১১ থেকে ২০) · pages 66–68 · `c1-math-08-subtraction-11-to-20`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Take away and reach 10 | `c1-take-away-to-ten` | — |
-| Take away past 10: 13 − 9 | `c1-take-away-past-ten` | — |
-| How many more, and missing numbers | `c1-how-many-more-teens` | — |
+| Take away and reach 10 | `c1-take-away-to-ten` | 66 |
+| Take away past 10: 13 − 9 | `c1-take-away-past-ten` | 67 |
+| How many more, and missing numbers | `c1-how-many-more-teens` | 68 |
 | Puzzle Time 4: Balance the two sides | `c1-math-puzzle-4` | — |
 
 ### Ch 9. Numbers 21 to 40 / সংখ্যা (২১ থেকে ৪০) · pages 69–73 · `c1-math-09-numbers-21-to-40`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| 21 to 30 | `c1-numbers-21-to-30` | — |
-| 31 to 40 | `c1-numbers-31-to-40` | — |
-| Number words: one to ten | `c1-number-words-1-to-10` | — |
+| 21 to 30 | `c1-numbers-21-to-30` | 69, 71 |
+| 31 to 40 | `c1-numbers-31-to-40` | 70–71 |
+| Number words: one to ten | `c1-number-words-1-to-10` | 72–73 |
 
 ### Ch 10. Place Value / স্থানীয় মান · pages 74–78 · `c1-math-10-place-value`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Tens and ones | `c1-tens-and-ones` | — |
-| Compare and order | `c1-compare-and-order` | — |
+| Tens and ones | `c1-tens-and-ones` | 74–76 |
+| Compare and order | `c1-compare-and-order` | 77–78 |
 
 ### Ch 11. Let us do (1) / নিজে করি (১) · pages 79–81 · `c1-math-11-review-1`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Jump on the number line (review) | `c1-jump-on-the-line` | — |
+| Jump on the number line (review) | `c1-jump-on-the-line` | 79–81 |
 | Puzzle Time 5: Number detective | `c1-math-puzzle-5` | — |
 
 ### Ch 12. Geometry / জ্যামিতি · pages 82–85 · `c1-math-12-geometry`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Shapes around us | `c1-shapes-around-us` | — |
-| Sort shapes, build with shapes | `c1-sort-and-build-shapes` | — |
+| Shapes around us | `c1-shapes-around-us` | 82–83 |
+| Sort shapes, build with shapes | `c1-sort-and-build-shapes` | 84–85 |
 
 ### Ch 13. Pattern / প্যাটার্ন · pages 86–91 · `c1-math-13-pattern`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| What comes next? | `c1-what-comes-next` | — |
-| Longer patterns, number patterns | `c1-longer-patterns` | — |
+| What comes next? | `c1-what-comes-next` | 86–87 |
+| Longer patterns, number patterns | `c1-longer-patterns` | 88–91 |
 | Puzzle Time 6: Hidden shapes, two-rule patterns | `c1-math-puzzle-6` | — |
 
 ### Ch 14. Numbers 41 to 100 / সংখ্যা (৪১ থেকে ১০০) · pages 92–96 · `c1-math-14-numbers-41-to-100`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| 41 to 70 | `c1-numbers-41-to-70` | — |
-| 71 to 100 | `c1-numbers-71-to-100` | — |
-| Number words: eleven to twenty | `c1-number-words-11-to-20` | — |
+| 41 to 70 | `c1-numbers-41-to-70` | 92–94 |
+| 71 to 100 | `c1-numbers-71-to-100` | 92–94 |
+| Number words: eleven to twenty | `c1-number-words-11-to-20` | 95–96 |
 
 ### Ch 15. Addition / যোগ · pages 97–100 · `c1-math-15-addition`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Tens and tens | `c1-add-tens` | — |
-| Two-digit and two-digit | `c1-add-two-digit` | — |
-| Two-digit and one-digit, with stories | `c1-add-two-and-one-digit` | — |
+| Tens and tens | `c1-add-tens` | 97 |
+| Two-digit and two-digit | `c1-add-two-digit` | 98, 100 |
+| Two-digit and one-digit, with stories | `c1-add-two-and-one-digit` | 99–100 |
 
 ### Ch 16. Subtraction / বিয়োগ · pages 101–104 · `c1-math-16-subtraction`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Tens and ones apart | `c1-subtract-tens-and-ones` | — |
-| How many more? Stories | `c1-how-many-more-stories` | — |
+| Tens and ones apart | `c1-subtract-tens-and-ones` | 101–102, 104 |
+| How many more? Stories | `c1-how-many-more-stories` | 101, 103–104 |
 | Puzzle Time 7: Big-number puzzles | `c1-math-puzzle-7` | — |
 
 ### Ch 17. Bangladeshi Currency / বাংলাদেশি মুদ্রা · pages 105–108 · `c1-math-17-currency`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| Know our coins and notes | `c1-coins-and-notes` | — |
-| Pay the right amount | `c1-pay-the-right-amount` | — |
+| Know our coins and notes | `c1-coins-and-notes` | 105–107 |
+| Pay the right amount | `c1-pay-the-right-amount` | 108 |
 | Puzzle Time 8: The little shop | `c1-math-puzzle-8` | — |
 
 ### Ch 18. Let us do (2) / নিজে করি (২) · pages 109–114 · `c1-math-18-review-2`
 
 | Lesson | Slug | Pages |
 | --- | --- | --- |
-| The big review | `c1-the-big-review` | — |
+| The big review | `c1-the-big-review` | 109–114 |
 
 ### Notes for this book
+
+**Working files** are in `content-doc/` on the owner's computer, not in git because the books are copyrighted: both PDFs (PDF page =
+book page + 7), the story and picture plan, and the sheets of new drawings. The chapter briefs are in `content/drafts/`.
 
 The old local lessons `count-1-to-5`, `count-6-to-10` and `add-up-to-5` sit under the wide topics and are replaced by the
 ones above. Ask the owner to move each back to draft when its replacement is ready.
@@ -316,6 +344,9 @@ None has been made. Each is its own piece of work, and only when the owner asks 
 | Change | Why | When |
 | --- | --- | --- |
 | A picture in the quiz question | "How many?", "What comes next?" and "How many triangles?" need it. Until then only the answers can be pictures | Before Chapter 3 |
+| A whole-and-two-parts diagram | Used from Chapter 3 to 10, with new numbers each time. The kit draws it, one picture at a time | Before Chapter 4 |
+| `labelled-image` without its numbers | It could then be used in maths | Later |
+| A hundred square | The kit's hundred lights cannot show which number a light is | Before Chapter 14 |
 | A tens-and-ones block diagram | Chapters 9, 10 and 14–16 depend on it; ten-frames stop at 20 | Before Chapter 9 |
 | Class 1 number range from 20 to 100 | The class rules say "up to 20"; the book goes to 100. Guidance only: it blocks nothing | Before Chapter 9 |
 | A different tracing shape per language | A tracing activity holds one shape, so it cannot show 3 to one child and ৩ to another | Later; use match and drag |

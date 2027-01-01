@@ -39,7 +39,7 @@ ADMIN_EMAIL=… ADMIN_PASSWORD='…' ADMIN_NAME='…' pnpm --filter server seed:
 ```
 
 Learning content is written locally, then sent to production (`document/content-authoring-playbook.md`; use the
-`create-content` skill to write it):
+`create-content` skill to write it, `review-content` to check what exists):
 
 ```bash
 node .claude/skills/create-content/status.mjs   # what is made and what is next (document/content-plan.md)
@@ -180,12 +180,15 @@ Delete is permanent and works in either status. It takes children's progress and
 
 The website runs no AI: no provider SDK, key or endpoint (spec 50, FR-AI-10). Content is written with Claude Code as JSON
 files, and `apps/server/src/scripts/content/` moves it. `content:load` validates against the `@kidlearn/types` schemas and
-`CLASS_RULES`, and only ever writes drafts to a localhost database. `content:push` compares the local database with
+`CLASS_RULES`, refuses a text that is not in both English and Bangla, and only ever writes drafts to a localhost database. `content:push` compares the local database with
 production and writes the difference in one transaction. It matches subjects and topics by id, then by slug, and everything
 else by id, never deletes or unpublishes a lesson or story, and never touches a child's progress. A new content column or
 model must be added to `content-snapshot.ts` and `push-apply.ts`; `push-content.db.test.ts` fails on one that does not
 reach production. Nothing a child
 sees is generated live (FR-AI-16).
+
+The agents in `.claude/agents/` each write or review one piece of content in a fresh context;
+`.claude/skills/create-content/requests.md` says which to use. They write files only; the main session loads the result.
 
 **The guide at `/admin/guide` always describes the current process.** Any change to how content is created, updated,
 published or pushed (a command, an option, a step in the `create-content` skill, who does what) updates
