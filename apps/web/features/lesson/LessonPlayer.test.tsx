@@ -9,7 +9,10 @@ const LESSON_ID = "33333333-3333-4333-8333-333333333333";
 const SUBJECT_ID = "subject_bangla";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-const content = vi.hoisted(() => ({ getLesson: vi.fn() }));
+const content = vi.hoisted(() => ({
+  getLesson: vi.fn(),
+  getOpenLesson: vi.fn(),
+}));
 const progress = vi.hoisted(() => ({
   getLessonProgress: vi.fn(),
   reportStep: vi.fn(),
@@ -548,6 +551,145 @@ describe("leaving (FR-LSN-06, Pillar A)", () => {
   });
 });
 
+describe("a lesson played without an account (FR-SITE-06)", () => {
+  const EXIT = "/?class=1#lessons";
+
+  beforeEach(() => {
+    resetI18nForTests();
+    router.push.mockReset();
+    content.getLesson.mockReset();
+    heartbeat.useHeartbeat.mockReset();
+    for (const fn of Object.values(progress)) fn.mockReset();
+    content.getOpenLesson.mockReset().mockResolvedValue({
+      ok: true,
+      data: {
+        lesson: {
+          ...lessonDetail(),
+          quiz: {
+            id: "44444444-4444-4444-8444-444444444444",
+            title: "Colours",
+            questions: [
+              {
+                id: "q_1",
+                format: "mcq",
+                schemaVersion: 1,
+                sortOrder: 0,
+                definition: validMcq,
+              },
+            ],
+          },
+        },
+      },
+    });
+  });
+
+  async function openSample(locale: "en" | "bn" = "en") {
+    render(
+      <Providers locale={locale}>
+        <LessonPlayer lessonId={LESSON_ID} mode="sample" exitHref={EXIT} />
+      </Providers>,
+    );
+    await waitFor(() => expect(currentStep()).toBe("intro"));
+  }
+
+  it("plays to the end without reading or writing anything about the visitor", async () => {
+    await openSample();
+    for (const step of ["intro", "explain", "activity"] as const) {
+      completeStep();
+      await waitFor(() => expect(currentStep()).not.toBe(step));
+    }
+    for (const name of [/Apple/i, "Yay!", "Done!"]) {
+      fireEvent.click(
+        await screen.findByRole("button", { name }, { timeout: 4000 }),
+      );
+    }
+
+    expect(
+      await screen.findByRole("heading", { name: "Well done!" }),
+    ).toBeInTheDocument();
+    for (const call of Object.values(progress)) {
+      expect(call).not.toHaveBeenCalled();
+    }
+    expect(content.getLesson).not.toHaveBeenCalled();
+    expect(heartbeat.useHeartbeat).not.toHaveBeenCalledWith({ enabled: true });
+
+    expect(
+      screen.getByRole("link", { name: "Parents: sign in" }),
+    ).toHaveAttribute("href", "/?signin=parent");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Play another lesson" }),
+    );
+    expect(router.push).toHaveBeenCalledWith(EXIT);
+  }, 15_000);
+
+  it("asks for the lesson in the language on screen", async () => {
+    await openSample("bn");
+
+    expect(content.getOpenLesson).toHaveBeenCalledWith(
+      LESSON_ID,
+      expect.objectContaining({ language: "bn" }),
+    );
+  });
+
+  it("changes language in the middle of the lesson without losing the place", async () => {
+    await openSample();
+    completeStep();
+    await waitFor(() => expect(currentStep()).toBe("explain"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to বাংলা" }));
+
+    await waitFor(() =>
+      expect(content.getOpenLesson).toHaveBeenLastCalledWith(
+        LESSON_ID,
+        expect.objectContaining({ language: "bn" }),
+      ),
+    );
+    expect(
+      await screen.findByRole("button", { name: /English/ }),
+    ).toBeInTheDocument();
+    expect(currentStep()).toBe("explain");
+  });
+
+  it("keeps the lesson open when it cannot be fetched in the other language", async () => {
+    await openSample();
+    content.getOpenLesson.mockResolvedValue({
+      ok: false,
+      error: { kind: "network", code: "NETWORK", message: "x" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to বাংলা" }));
+
+    await waitFor(() => expect(content.getOpenLesson).toHaveBeenCalledTimes(2));
+    await screen.findByRole("button", { name: /English/ });
+    expect(currentStep()).toBe("intro");
+  });
+
+  it("leaves for the homepage, and does not say a place was saved", async () => {
+    await openSample();
+    fireEvent.click(screen.getByRole("button", { name: "Leave the lesson" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).not.toHaveTextContent("We saved your place");
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(router.push).toHaveBeenCalledWith(EXIT);
+  });
+
+  it("offers the homepage when the lesson is not an open one", async () => {
+    content.getOpenLesson.mockResolvedValue({
+      ok: false,
+      error: { kind: "http", status: 404, code: "NOT_FOUND", message: "x" },
+    });
+    render(
+      <Providers locale="en">
+        <LessonPlayer lessonId={LESSON_ID} mode="sample" exitHref={EXIT} />
+      </Providers>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: /home/i }));
+    expect(router.push).toHaveBeenCalledWith(EXIT);
+  });
+});
+
 describe("a lesson that is not there", () => {
   beforeEach(() => {
     resetI18nForTests();
@@ -624,7 +766,11 @@ describe("a lesson that is not there", () => {
     });
     render(
       <Providers locale="en">
-        <LessonPlayer lessonId={LESSON_ID} isPreview previewLanguage="bn" />
+        <LessonPlayer
+          lessonId={LESSON_ID}
+          mode="preview"
+          previewLanguage="bn"
+        />
       </Providers>,
     );
     await waitFor(() => expect(currentStep()).toBe("intro"));

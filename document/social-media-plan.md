@@ -41,13 +41,13 @@ I checked the live site and the code on 2027-01-01. These problems would waste t
 
 | # | Problem | Why it matters | Status |
 | --- | --- | --- | --- |
-| 1 | **A visitor cannot try a lesson.** "Start learning" asks for a Google sign-in | A parent from Facebook must trust you before seeing anything | **To do.** One sample lesson, open to all, saving nothing about the child. Then "Sign in to keep the stars" |
+| 1 | **A visitor cannot try a lesson.** "Start learning" asks for a Google sign-in | A parent from Facebook must trust you before seeing anything | **Built.** The first two published lessons of every class and subject are open to all at `kidlearn.net/#lessons`. Nothing about the child is saved, and the end asks a parent to sign in. Link a post to one class with `kidlearn.net/?class=3#lessons` |
 | 2 | The homepage opened in English, even for a browser set to Bangla | Your posts are in Bangla | **Built.** Uses the browser's language. In Bangla posts, always use the link `kidlearn.net/?lang=bn`, because many phones are set to English |
 | 3 | Shared links showed no picture | A link on Facebook looked empty | **Built** |
 | 4 | No privacy page | Parents look for one, and a Facebook developer app is likely to need its address | **Built:** `kidlearn.net/privacy` |
 | 5 | **Campaign links cannot be measured.** `redactAnalyticsUrl` removes everything after `?`, including `utm_source` | You cannot see which post brought a family | **To do.** Let only `utm_*` through, and save the source when a parent signs up. Keep removing everything else: it protects child ids |
 
-"Built" means it goes live with the next release. Check all three on `kidlearn.net` before week 1.
+"Built" means it goes live with the next release. Check them on `kidlearn.net` before week 1.
 
 **Biggest effect on sign-ups:** 1. Until it exists, show the lesson itself in the video so that people know what they are signing up for.
 Number 5 can follow in the first month.
@@ -565,7 +565,7 @@ Follow the path a family takes. Look at the **weakest step** and fix only that o
 | They stop scrolling | Viewers still there after 3 seconds | Reels and Shorts statistics | Change the opening |
 | They care | Shares and saves, then comments | All three | Choose a more surprising idea |
 | They visit | Visits from Facebook, YouTube and Instagram | Vercel Analytics, referrers | Make the address clearer |
-| They join | New parents per week | Admin panel | Fix §2, first of all the sample lesson |
+| They join | New parents per week | Admin panel | Check that the post links to an open lesson, then §2 row 5 |
 | **They learn** | **New children who finish a first lesson** | Admin panel or a database count | Fix the first lesson, not the posts |
 
 **Every Sunday** write down those five numbers, the best and worst post, and one change for next week.

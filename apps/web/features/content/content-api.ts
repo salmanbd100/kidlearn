@@ -1,6 +1,7 @@
 import type {
   LessonDetailResponse,
   Locale,
+  OpenLessonClassResponse,
   StoryDetailResponse,
   StorySummaryResponse,
   StudentHomeResponse,
@@ -54,6 +55,26 @@ export function getLesson(
 
   return apiFetch<{ lesson: LessonDetailResponse }>(
     `/api/content/lessons/${lessonId}${query}`,
+    { onColdStart: options.onColdStart },
+  );
+}
+
+/** The lessons anyone may play (FR-SITE-06). Needs no session. */
+export function listOpenLessons(
+  options: ContentFetchOptions & { language: Locale },
+): Promise<ApiResult<{ classes: OpenLessonClassResponse[] }>> {
+  return apiFetch<{ classes: OpenLessonClassResponse[] }>(
+    `/api/open-lessons?lang=${options.language}`,
+    { onColdStart: options.onColdStart },
+  );
+}
+
+export function getOpenLesson(
+  lessonId: string,
+  options: ContentFetchOptions & { language: Locale },
+): Promise<ApiResult<{ lesson: LessonDetailResponse }>> {
+  return apiFetch<{ lesson: LessonDetailResponse }>(
+    `/api/open-lessons/${encodeURIComponent(lessonId)}?lang=${options.language}`,
     { onColdStart: options.onColdStart },
   );
 }

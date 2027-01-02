@@ -315,8 +315,9 @@ carries meaning alone.
   standing exception is the **parent corner**: a small adult-only control pinned to a top corner,
   deliberately outside the thumb zone. It is the parent's round photo (initials when there is none),
   with their name beside it on `/select-profile` only — see
-  `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
-  story reader, whose own exit control occupies that corner.
+  `user-journey-manual.md §4.2` for the reasoning. To its left is the language switch, a 48px
+  kid control: the other language's name, or its first letter below `sm`. Both are absent from the lesson player and the
+  story reader, whose own exit control occupies that corner; an open lesson (`/try`) has the switch in its own header.
 - Parent dashboard uses a **persistent top bar**: wordmark, section links, a *Back to kid mode*
   button, language switch (it also sets every child's language; a profile edit can then differ), and an
   account menu (identity, settings, sign out). The kid-mode button is the

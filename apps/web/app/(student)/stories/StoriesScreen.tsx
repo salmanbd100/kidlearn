@@ -54,7 +54,7 @@ function StoriesContent({ onRetry }: { onRetry: () => void }) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
       {/* Back at top-left, opposite the parent-corner lock, so the two exits can't be mis-tapped. */}
-      <div className="pr-14">
+      <div className="pr-24 sm:pr-36">
         <BigButton
           variant="secondary"
           icon={<ArrowLeft aria-hidden="true" />}

@@ -438,8 +438,8 @@ export async function getLessonForPreview(
   return toLessonDetail(lesson, language, log, { isPreview: true });
 }
 
-// The one lesson read both callers share, so they cannot drift on which relations are built; only the `where` differs.
-function findLessonRow(where: Prisma.LessonWhereInput) {
+// The one lesson read every caller shares, so they cannot drift on which relations are built; only the `where` differs.
+export function findLessonRow(where: Prisma.LessonWhereInput) {
   return prisma.lesson.findFirst({
     where,
     include: {
@@ -460,7 +460,7 @@ function findLessonRow(where: Prisma.LessonWhereInput) {
 
 type LessonRow = NonNullable<Awaited<ReturnType<typeof findLessonRow>>>;
 
-function toLessonDetail(
+export function toLessonDetail(
   lesson: LessonRow,
   language: Locale,
   log: ContentLogger,

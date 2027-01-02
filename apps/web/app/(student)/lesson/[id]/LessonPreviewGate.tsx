@@ -46,7 +46,7 @@ export function LessonPreviewGate({
       <ReadAloudPreview>
         <LessonPlayer
           lessonId={lessonId}
-          isPreview
+          mode="preview"
           previewLanguage={previewLanguage}
         />
       </ReadAloudPreview>

@@ -14,7 +14,7 @@ import type { LessonStepProps } from "./lesson-step-props";
 export function QuizStep({
   lesson,
   onComplete,
-  isPreview,
+  mode = "child",
   pendingWrites,
   locale,
 }: LessonStepProps) {
@@ -36,9 +36,8 @@ export function QuizStep({
 
       setFinishedRecords(records);
 
-      // Admin preview scores on screen and records nothing: no child owns a `QuizResponse`, and the
-      // endpoint refuses an admin session.
-      if (isPreview) return;
+      // A preview or a sample scores on screen and records nothing: no child owns a `QuizResponse`.
+      if (mode !== "child") return;
 
       // `isFirstAttemptCorrect` is dropped: the server derives it from `attempts` (`backend.md
       // §8`). The two derivations must agree, via the shared `evaluateAnswer`.
@@ -63,7 +62,7 @@ export function QuizStep({
       if (pendingWrites === undefined) void submit();
       else pendingWrites.add(submit);
     },
-    [quizId, onComplete, isPreview, pendingWrites],
+    [quizId, onComplete, mode, pendingWrites],
   );
 
   return (

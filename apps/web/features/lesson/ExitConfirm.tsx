@@ -18,17 +18,20 @@ import { useScreenNarration } from "@/shared/hooks/use-screen-narration";
 
 export function ExitConfirm({
   isOpen,
+  isPlaceSaved = true,
   onStay,
   onLeave,
 }: {
   isOpen: boolean;
+  /** False for a visitor, who has no place to come back to. */
+  isPlaceSaved?: boolean;
   onStay: () => void;
   onLeave: () => void;
 }) {
   const { t } = useTranslation(LESSON_NAMESPACE);
   const isReadAloud = useReadAloud();
   const { stop } = useAudio();
-  useScreenNarration("exitConfirm", isOpen && isReadAloud);
+  useScreenNarration("exitConfirm", isOpen && isReadAloud && isPlaceSaved);
 
   // With nothing spoken here to interrupt it, a clip the child started would talk over the question.
   useEffect(() => {
@@ -56,7 +59,7 @@ export function ExitConfirm({
             primitive's `text-sm`.
           */}
           <DialogDescription className="text-foreground text-lg">
-            {t("exit.intro")}
+            {t(isPlaceSaved ? "exit.intro" : "exit.sampleIntro")}
           </DialogDescription>
         </DialogHeader>
 

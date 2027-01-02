@@ -1,6 +1,6 @@
 # kidlearn — Frontend Standards
 
-> **What this is:** where frontend code goes and the rules it follows — the `packages/ui` primitive layer, the `apps/web` feature layout, Server vs. Client Components, the four route groups, strings and assets, and what to test.
+> **What this is:** where frontend code goes and the rules it follows — the `packages/ui` primitive layer, the `apps/web` feature layout, Server vs. Client Components, the route groups, strings and assets, and what to test.
 >
 > **Load this document when the task touches `packages/ui`, `apps/web`, React, Next.js, styling, or anything a user looks at.**
 >
@@ -149,7 +149,7 @@ Rules:
   `hooks/` or `utils/` inside a feature, which would rebuild the scatter this
   layout exists to prevent. `api/` is the one exception, mirroring
   `shared/api/`. Code two sub-folders share stays at the feature root
-  (`site/Doodle.tsx`). A screen under `app/` with many private parts keeps
+  (`site/SiteBand.tsx`). A screen under `app/` with many private parts keeps
   them in a `_components/` private folder beside it, which Next.js excludes
   from routing. **[REVIEW]**
 - **No barrel files.** Imports name the file: `@/features/quiz/QuizEngine`. See
@@ -210,11 +210,12 @@ Next.js App Router reserves specific filenames: `page.tsx`, `layout.tsx`, `loadi
 
 ### Route organisation
 
-The app has three product surfaces and one public site. Each lives in its own App Router route group with its own layout:
+The app has three product surfaces and one public site. Each lives in its own App Router route group with its own layout; `(try)` is a fifth group, for a lesson played without an account:
 
 ```
 app/
 ├── (site)/         # Public homepage and guides — kid theme, unauthenticated
+├── (try)/          # /try/<lesson> — an open lesson, full-bleed, kid theme, no session and no site header
 ├── (student)/      # Student Portal — kid theme, full-bleed, gamified
 ├── (parent)/       # Parent Dashboard — parent theme, Google session only (sign-in: homepage dialog, or the Student Portal's gate)
 └── (admin)/        # Admin CMS — internal, content management
@@ -222,9 +223,13 @@ app/
 
 A layout file in `(student)` must never import components from `(parent)` or `(admin)`, and vice versa. What two groups share lives in `features/` or `shared/` — see §1 for when it goes further, into `packages/ui`. **[REVIEW]**
 
-`(site)` owns `/`, `/guide/*` and `/privacy` (FR-SITE-01..04). It is public, needs no session, and is scoped `<ThemeScope theme="kid">` so it reads as the same product — but it is **not part of the Student Portal**. It carries external links (GitHub), which NFR-SAFE-07 forbids on the child's surface, so the rule runs one way: no `(student)` screen links to a `(site)` route, and `app/(student)/no-external-links.test.tsx` fails if one does. The root `not-found.tsx` is shared by every surface and still links to `/`; the homepage's primary action leads a child straight back to `/select-profile`.
+`(site)` owns `/`, `/guide/*` and `/privacy` (FR-SITE-01..06). It is public, needs no session, and is scoped `<ThemeScope theme="kid">` so it reads as the same product — but it is **not part of the Student Portal**. It carries external links (GitHub), which NFR-SAFE-07 forbids on the child's surface, so the rule runs one way: no `(student)` screen links to a `(site)` route, and `app/(student)/no-external-links.test.tsx` fails if one does. The root `not-found.tsx` is shared by every surface and still links to `/`; the homepage's primary action leads a child straight back to `/select-profile`.
 
-Parent and admin sign-in are dialogs on the homepage, opened by `?signin=parent` (`PARENT_ROUTES.login`) and `?signin=admin` (`ADMIN_ROUTES.login`); `/admin/login` only redirects there. The Student Portal never uses either: a signed-out session on the student surface — `StudentGuard` and the profile picker — renders `ParentSignInGate` (`features/parent/ParentSignInDialog.tsx`) in place: the same sign-in as a dialog with `isDismissable={false}`, because a child who dismissed the homepage dialog would be one tap from GitHub. There is no bare sign-in page. On the homepage, **Start learning** opens the homepage dialog for a signed-out visitor rather than routing into the portal. `no-external-links.test.tsx` sweeps `(student)` and `features/student` for `PARENT_ROUTES.login`, `ADMIN_ROUTES.login` and a bare `/` as a navigation target. Its pieces live in `features/site/` — a web-only domain with no server module, so the "feature names track the server" rule in §2 does not bind it. **[REVIEW]**
+Parent and admin sign-in are dialogs on the homepage, opened by `?signin=parent` (`PARENT_ROUTES.login`) and `?signin=admin` (`ADMIN_ROUTES.login`); `/admin/login` only redirects there. The Student Portal never uses either: a signed-out session on the student surface — `StudentGuard` and the profile picker — renders `ParentSignInGate` (`features/parent/ParentSignInDialog.tsx`) in place: the same sign-in as a dialog with `isDismissable={false}`, because a child who dismissed the homepage dialog would be one tap from GitHub. There is no bare sign-in page. On the homepage a signed-out visitor is offered the open lessons and the sign-in dialog, never a route into the portal.
+
+`(try)` renders the same `LessonPlayer` as the Student Portal in `sample` mode: it reads `/api/open-lessons/:id`, which answers only for the first two published lessons of a class and subject, and it sends no progress, event or heartbeat. It may link to the homepage, because the visitor came from there and there is no child session to protect.
+
+ `no-external-links.test.tsx` sweeps `(student)` and `features/student` for `PARENT_ROUTES.login`, `ADMIN_ROUTES.login` and a bare `/` as a navigation target. Its pieces live in `features/site/` — a web-only domain with no server module, so the "feature names track the server" rule in §2 does not bind it. **[REVIEW]**
 
 ### Component files
 

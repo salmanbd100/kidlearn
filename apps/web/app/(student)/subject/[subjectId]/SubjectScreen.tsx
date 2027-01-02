@@ -73,7 +73,7 @@ function SubjectContent({
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
       {/* Back at top-left, opposite the parent lock, so the two exits can't be mis-tapped. The lock is pinned to the
           screen's corner, which this row reaches until the page is wider than its content. */}
-      <div className="flex min-h-16 items-center gap-3 pr-12 sm:gap-4 xl:pr-0">
+      <div className="flex min-h-16 items-center gap-3 max-sm:pt-10 sm:gap-4 sm:pr-36 2xl:pr-0">
         <IconControl
           label={t("subject.back")}
           size="primary"

@@ -7,9 +7,8 @@ import Link from "next/link";
 import { SITE_ROUTES } from "../site-routes";
 import { useIsMotionReducedAfterHydration } from "../use-is-motion-reduced-after-hydration";
 import { useSiteTranslation } from "../use-site-translation";
-import { Reveal } from "./Reveal";
 
-const POINTS = ["progress", "activity"] as const;
+const POINTS = ["progress", "subjects", "activity"] as const;
 
 /** Minutes per day for the sample week, Monday first; heights only, so no axis to translate. */
 const SAMPLE_WEEK = [18, 25, 12, 30, 22, 27, 8] as const;
@@ -21,26 +20,24 @@ export function ParentPreview() {
   return (
     <div className="grid items-center gap-10 md:grid-cols-2 md:gap-12">
       <div className="flex flex-col gap-6">
-        <Reveal>
-          <p className="max-w-[36rem] text-xl leading-relaxed sm:text-2xl">
-            {t("home.parentsLead")}
-          </p>
-        </Reveal>
-        <ul className="flex flex-col gap-4">
-          {POINTS.map((key, index) => (
-            <li key={key}>
-              <Reveal delay={0.08 * index} className="flex gap-3">
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
-                  <Check
-                    aria-hidden="true"
-                    className="size-4"
-                    strokeWidth={3}
-                  />
-                </span>
-                <span className="text-lg leading-relaxed">
-                  {t(`home.parentsPoints.${key}`)}
-                </span>
-              </Reveal>
+        <h2
+          id="parents-title"
+          className="font-display text-3xl font-semibold leading-tight sm:text-4xl"
+        >
+          {t("home.parentsTitle")}
+        </h2>
+        <p className="max-w-[36rem] text-xl leading-relaxed">
+          {t("home.parentsLead")}
+        </p>
+        <ul className="flex flex-col gap-3">
+          {POINTS.map((key) => (
+            <li key={key} className="flex gap-3">
+              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
+                <Check aria-hidden="true" className="size-4" strokeWidth={3} />
+              </span>
+              <span className="text-lg leading-relaxed">
+                {t(`home.parentsPoints.${key}`)}
+              </span>
             </li>
           ))}
         </ul>
@@ -62,7 +59,7 @@ function DashboardSketch() {
   const isMotionReduced = useIsMotionReducedAfterHydration();
 
   return (
-    <Reveal className="relative mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-md">
       <ThemeScope
         theme="parent"
         aria-hidden="true"
@@ -119,6 +116,6 @@ function DashboardSketch() {
           </span>
         </div>
       </ThemeScope>
-    </Reveal>
+    </div>
   );
 }

@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ADMIN_ROUTES } from "@/features/admin/shell/admin-routes";
+import { SignInLink } from "./SignInLink";
+import { useSiteSession } from "./SiteSession";
 import { CREATOR_URL, REPO_URL, SITE_ROUTES } from "./site-routes";
 import { useSiteTranslation } from "./use-site-translation";
 
@@ -46,22 +49,49 @@ function FooterIconLink({
   );
 }
 
+const LINK =
+  "focus-ring inline-flex min-h-11 items-center rounded-sm underline-offset-4 hover:underline";
+
+const PAGES = [
+  { href: SITE_ROUTES.parentGuide, labelKey: "footer.parents" },
+  { href: SITE_ROUTES.adminGuide, labelKey: "footer.admins" },
+  { href: SITE_ROUTES.engineeringGuide, labelKey: "footer.engineering" },
+  { href: SITE_ROUTES.privacy, labelKey: "footer.privacy" },
+] as const;
+
 export function SiteFooter() {
   const { t } = useSiteTranslation();
+  const { admin } = useSiteSession();
 
   return (
-    <footer className="mx-auto w-full max-w-6xl px-4 pt-16 pb-10 sm:px-8">
-      <div className="flex flex-col gap-6 border-t border-foreground/15 pt-8 text-lg md:flex-row md:items-center md:justify-between">
+    <footer className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 text-lg sm:px-8">
+      <nav aria-label={t("footer.label")}>
+        <ul className="flex flex-wrap gap-x-8 gap-y-1">
+          {PAGES.map(({ href, labelKey }) => (
+            <li key={href}>
+              <Link href={href} className={LINK}>
+                {t(labelKey)}
+              </Link>
+            </li>
+          ))}
+          <li className="sm:ml-auto">
+            {admin === "signedIn" ? (
+              <Link href={ADMIN_ROUTES.analytics} className={LINK}>
+                {t("footer.adminDashboard")}
+              </Link>
+            ) : (
+              <SignInLink href={ADMIN_ROUTES.login} className={LINK}>
+                {t("footer.adminSignIn")}
+              </SignInLink>
+            )}
+          </li>
+        </ul>
+      </nav>
+      <div className="flex flex-col gap-4 border-foreground/15 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-[52ch] text-muted-foreground">
           {t("footer.about")}
         </p>
         <div className="flex shrink-0 items-center gap-3">
-          <Link
-            href={SITE_ROUTES.privacy}
-            className="focus-ring mr-2 inline-flex min-h-11 items-center rounded-sm underline underline-offset-4"
-          >
-            {t("footer.privacy")}
-          </Link>
           <FooterIconLink href={CREATOR_URL} label={t("footer.madeBy")}>
             <span
               aria-hidden="true"

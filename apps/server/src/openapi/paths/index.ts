@@ -13,6 +13,7 @@ import { EVENTS_ROUTES } from "./events.js";
 import { HEALTH_ROUTES } from "./health.js";
 import { JOBS_ROUTES } from "./jobs.js";
 import { ME_ROUTES } from "./me.js";
+import { OPEN_LESSONS_ROUTES } from "./open-lessons.js";
 import { PARENT_ROUTES } from "./parent.js";
 import { PROGRESS_ROUTES } from "./progress.js";
 import { STORIES_ROUTES } from "./stories.js";
@@ -37,6 +38,7 @@ export const ROUTE_DOCS: RouteDoc[] = [
   ...CHARACTERS_ROUTES,
   ...CONTENT_ROUTES,
   ...STORIES_ROUTES,
+  ...OPEN_LESSONS_ROUTES,
   ...PROGRESS_ROUTES,
   ...EVENTS_ROUTES,
   ...ME_ROUTES,

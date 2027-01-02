@@ -46,6 +46,28 @@ describe("StudentGuard", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("starts the screen afresh when the child's language changes, so it is fetched in that language", () => {
+    const view = renderGuard({
+      status: "ready",
+      child: { ...child, preferredLanguage: "en" },
+    });
+    const before = screen.getByText("student screen");
+
+    activeChild.value = {
+      ...activeChild.value,
+      child: { ...child, preferredLanguage: "bn" },
+    };
+    view.rerender(
+      <Providers locale="en">
+        <StudentGuard>
+          <p>student screen</p>
+        </StudentGuard>
+      </Providers>,
+    );
+
+    expect(screen.getByText("student screen")).not.toBe(before);
+  });
+
   it("holds the screen back while the session loads", () => {
     renderGuard({ status: "loading", child: undefined });
 

@@ -32,7 +32,7 @@ const STEPS: GuideStep[] = [
   },
   {
     title: "Publish it on your computer",
-    body: "Only published content is sent to the live site. With no file name, this publishes everything Claude took back to draft to change. For new content, name its file. The Publish buttons in the admin panel work too.",
+    body: "Only published content is sent to the live site. With no file name, this publishes everything Claude took back to draft to change. For new content, name its file. The Publish buttons in the admin panel work too. The first two published lessons of each class and subject are open to everyone on the homepage, without signing in.",
     copy: {
       label: "Terminal",
       text: "pnpm content:publish\npnpm content:publish content/drafts/<file>.json",

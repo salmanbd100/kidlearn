@@ -146,7 +146,8 @@
     "intro": "We saved your place. You can come back!",
     "stay": "Stay",
     "close": "Keep playing",
-    "leave": "Leave"
+    "leave": "Leave",
+    "sampleIntro": "You can play this lesson again any time."
   },
   "finished": {
     "title": "All done!",
@@ -161,5 +162,12 @@
   },
   "readAloud": {
     "play": "Read it to me"
+  },
+  "sample": {
+    "title": "Well done!",
+    "intro": "You finished a whole lesson.",
+    "keep": "Ask a parent to sign in. From your next lesson on, your stars are kept.",
+    "another": "Play another lesson",
+    "signIn": "Parents: sign in"
   }
 }

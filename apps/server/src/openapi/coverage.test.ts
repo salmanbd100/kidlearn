@@ -10,6 +10,7 @@ import { authRouter } from "../modules/auth/auth.routes.js";
 import { charactersRouter } from "../modules/characters/characters.routes.js";
 import { childrenRouter } from "../modules/children/children.routes.js";
 import { contentRouter } from "../modules/content/content.routes.js";
+import { openLessonsRouter } from "../modules/content/open-lessons.routes.js";
 import { storiesRouter } from "../modules/content/stories.routes.js";
 import { eventsRouter } from "../modules/events/events.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
@@ -36,6 +37,11 @@ const MOUNTS: Array<{ prefix: string; router: Router; file: string }> = [
     file: "paths/characters.ts",
   },
   { prefix: "/api/content", router: contentRouter, file: "paths/content.ts" },
+  {
+    prefix: "/api/open-lessons",
+    router: openLessonsRouter,
+    file: "paths/open-lessons.ts",
+  },
   // Nested inside `contentRouter` to inherit its guards; the walk cannot see through nested mounts, so it is listed in its own right.
   {
     prefix: "/api/content/stories",
@@ -81,7 +87,7 @@ const MOUNTS: Array<{ prefix: string; router: Router; file: string }> = [
 ];
 
 /** Routers reachable under `/api` at any depth, including those nested on `contentRouter` and `adminRouter`. */
-const EXPECTED_ROUTERS_UNDER_API = 15;
+const EXPECTED_ROUTERS_UNDER_API = 16;
 
 /** Declared structurally because `@types/express` omits `stack`; the canary test below fails loudly if the shape changes. */
 type RouteLayer = {

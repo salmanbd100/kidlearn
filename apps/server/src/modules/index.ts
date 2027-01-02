@@ -6,6 +6,7 @@ import { charactersRouter } from "./characters/characters.routes.js";
 import { childrenRouter } from "./children/children.routes.js";
 import { adminLessonPreview } from "./content/admin-lesson-preview.middleware.js";
 import { contentRouter } from "./content/content.routes.js";
+import { openLessonsRouter } from "./content/open-lessons.routes.js";
 import { eventsRouter } from "./events/events.routes.js";
 import { jobsRouter } from "./jobs/jobs.routes.js";
 import { meRouter } from "./me/me.routes.js";
@@ -22,6 +23,9 @@ apiRouter.use("/children", childrenRouter);
 
 // Its own resource: a character is published content every parent picks from, not a child's sub-resource.
 apiRouter.use("/characters", charactersRouter);
+
+// No guard: these are the lessons a visitor may try before signing in (FR-SITE-06). Outside `/content`, whose guards cover every path.
+apiRouter.use("/open-lessons", openLessonsRouter);
 
 // Guards are mounted here, not in `content.routes.ts`, so every `/api/content/*` path is covered by construction.
 apiRouter.use(

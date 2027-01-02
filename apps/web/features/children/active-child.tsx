@@ -22,6 +22,7 @@ import {
   fetchAuthMe,
   listAvatars,
   listChildren,
+  updateChild,
 } from "@/features/parent/parent-api";
 import {
   type ApiResult,
@@ -45,6 +46,8 @@ export interface ActiveChildValue {
   activate: (
     childId: string,
   ) => Promise<ApiResult<{ activeChildProfileId: string }>>;
+  /** Saves the active child's language on their profile (FR-I18N-02); false when it was not saved. */
+  changeChildLanguage: (language: Locale) => Promise<boolean>;
   /** Reloads from the loading state, so the screen shows something is happening. */
   refresh: () => Promise<void>;
 }
@@ -95,7 +98,8 @@ const PreviewLanguageContext = createContext<
 >(() => {});
 
 /**
- * Holds the interface in the language an admin is previewing. It goes through the provider because a parent can be
+ * Holds the interface in a language other than the active child's: an admin's preview, or the profile picker, where
+ * nobody is playing yet. It goes through the provider because a parent can be
  * signed in to the same browser: their active child's language would otherwise fight the preview's.
  */
 export function usePreviewLanguage(language: Locale | undefined): void {
@@ -214,6 +218,22 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
     [profiles, activeChildId],
   );
 
+  const childId = child?.id;
+  const changeChildLanguage = useCallback(
+    async (preferredLanguage: Locale) => {
+      if (childId === undefined) return false;
+      const result = await updateChild(childId, { preferredLanguage });
+      if (!result.ok) return false;
+      setProfiles((current) =>
+        current.map((profile) =>
+          profile.id === childId ? { ...profile, preferredLanguage } : profile,
+        ),
+      );
+      return true;
+    },
+    [childId],
+  );
+
   /** The child's own language wins over the device cookie, and an admin's preview over both. */
   const language = previewLanguage ?? child?.preferredLanguage;
   useEffect(() => {
@@ -242,9 +262,20 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
       child,
       isWakingUp,
       activate,
+      changeChildLanguage,
       refresh,
     }),
-    [status, parent, profiles, avatars, child, isWakingUp, activate, refresh],
+    [
+      status,
+      parent,
+      profiles,
+      avatars,
+      child,
+      isWakingUp,
+      activate,
+      changeChildLanguage,
+      refresh,
+    ],
   );
 
   return (

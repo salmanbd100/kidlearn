@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldCheck } from "lucide-react";
 import { ExternalLink } from "@/features/site/ExternalLink";
 import { GuideFacts } from "@/features/site/guide/GuideFacts";
 import {
@@ -35,7 +36,7 @@ export const PRIVACY_SECTIONS: readonly GuideSection[] = [
   {
     id: "what-we-keep",
     titleKey: "privacy.keep.title",
-    content: facts("keep", ["child", "learning", "parent", "signIn"]),
+    content: facts("keep", ["child", "learning", "parent", "signIn", "trying"]),
   },
   {
     id: "why-we-keep-it",
@@ -105,7 +106,9 @@ export const PRIVACY_SECTIONS: readonly GuideSection[] = [
 export function PrivacyScreen() {
   return (
     <GuideLayout
-      readerKey="privacy.updated"
+      tone="sunshine"
+      Icon={ShieldCheck}
+      noteKey="privacy.updated"
       titleKey="privacy.title"
       leadKey="privacy.lead"
       sections={PRIVACY_SECTIONS}

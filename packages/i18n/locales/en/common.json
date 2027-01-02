@@ -25,7 +25,8 @@
     "label": "Language",
     "switchTo": "Switch to {{language}}",
     "en": "English",
-    "bn": "বাংলা"
+    "bn": "বাংলা",
+    "failed": "The language did not change. Please try again."
   },
   "audio": {
     "mute": "Turn sounds off",

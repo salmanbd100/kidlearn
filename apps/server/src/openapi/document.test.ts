@@ -134,6 +134,8 @@ describe("openapi document", () => {
       "GET /",
       "GET /api/auth/callback/google",
       "GET /api/auth/google",
+      "GET /api/open-lessons",
+      "GET /api/open-lessons/{id}",
       "GET /health",
       "GET /ready",
       "POST /api/admin-auth/sign-in/email",

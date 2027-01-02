@@ -32,6 +32,8 @@ export interface StepContainerProps {
   step: LessonStep;
   mascotUrl?: string;
   onExit: () => void;
+  /** Beside the sound and exit controls. */
+  control?: ReactNode;
   children: ReactNode;
 }
 
@@ -41,6 +43,7 @@ export function StepContainer({
   step,
   mascotUrl,
   onExit,
+  control,
   children,
 }: StepContainerProps) {
   const { t } = useTranslation(LESSON_NAMESPACE);
@@ -51,7 +54,7 @@ export function StepContainer({
     // `flex-1`, not viewport height plus safe-area insets: the student layout already applies both,
     // and repeating them doubled the insets on a notched phone.
     <div className="relative isolate flex flex-1 flex-col bg-background">
-      <header className="flex items-start justify-between gap-4 p-4 short:py-1">
+      <header className="flex items-start justify-between gap-2 p-4 sm:gap-4 short:py-1">
         <ol
           // One `progressbar` for the strip; the dots are `aria-hidden` and the label carries the
           // meaning.
@@ -63,7 +66,11 @@ export function StepContainer({
             current: currentIndex + 1,
             total: LESSON_STEPS.length,
           })}
-          className="flex items-center gap-3 pt-3"
+          className={cn(
+            "flex items-center pt-3",
+            // A third control leaves the smallest phone no room for the wider gap.
+            control === undefined ? "gap-3" : "gap-2 sm:gap-3",
+          )}
         >
           {LESSON_STEPS.map((candidate, index) => {
             const state =
@@ -91,7 +98,13 @@ export function StepContainer({
           48px, the kid floor: a child uses this control (design.md §7), unlike the deliberately small parent-
           corner lock.
         */}
-        <div className="flex items-center gap-2">
+        <div
+          className={cn(
+            "flex items-center",
+            control === undefined ? "gap-2" : "gap-1 sm:gap-2",
+          )}
+        >
+          {control}
           <SoundToggle />
           <IconControl label={t("exit.open")} tone="quiet" onPress={onExit}>
             <X aria-hidden="true" className="size-8" />
