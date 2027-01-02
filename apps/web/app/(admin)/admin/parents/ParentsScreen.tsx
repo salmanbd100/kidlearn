@@ -144,7 +144,7 @@ function ParentRow({ parent }: { parent: AdminParent }) {
         <p className="text-muted-foreground text-xs">
           Joined {new Date(parent.joinedAt).toLocaleDateString("en-GB")}
         </p>
-        {parent.signUpSource ? (
+        {parent.signUpSource || parent.signUpCampaign ? (
           <p className="break-all text-muted-foreground text-xs">
             Came from{" "}
             {[parent.signUpSource, parent.signUpCampaign]

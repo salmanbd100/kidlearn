@@ -77,6 +77,17 @@ describe("ParentsScreen", () => {
     expect(await screen.findByText(/Came from facebook$/)).toBeInTheDocument();
   });
 
+  it("still names the post when the link named no usable source", async () => {
+    api.fetchParents.mockResolvedValue(
+      page([{ ...NADIA, signUpSource: null }]),
+    );
+    render(<ParentsScreen />);
+
+    expect(
+      await screen.findByText(/Came from reel-pairing$/),
+    ).toBeInTheDocument();
+  });
+
   it("says why a parent's children are hidden", async () => {
     render(<ParentsScreen />);
 

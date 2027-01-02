@@ -47,7 +47,7 @@ I checked the live site and the code on 2027-01-01. These problems would waste t
 | 4 | No privacy page | Parents look for one, and a Facebook developer app is likely to need its address | **Built:** `kidlearn.net/privacy` |
 | 5 | **Campaign links cannot be measured.** `redactAnalyticsUrl` removes everything after `?`, including `utm_source` | You cannot see which post brought a family | **Built.** Only `utm_*` tags get through; everything else is still removed, because it protects child ids. The site and the post are saved when a parent signs up, and the admin panel shows them under Parents. Write links as in [§11](#11-measuring-and-deciding) |
 
-"Built" means it goes live with the next release. Check all three on `kidlearn.net` before week 1.
+"Built" means it goes live with the next release. Check them on `kidlearn.net` before week 1.
 
 **Biggest effect on sign-ups:** 1. Until it exists, show the lesson itself in the video so that people know what they are signing up for.
 
@@ -573,7 +573,7 @@ Follow the path a family takes. Look at the **weakest step** and fix only that o
 
 - `social.mjs check` refuses a post whose link is not tagged this way.
 - Use only letters, digits, dots, hyphens and underscores, 64 at most. Anything else is not saved.
-- A part such as `#lessons` goes last, after the tags.
+- Only two things may be added: a class, such as `&class=3`, and a part of the page, such as `#lessons`, which goes last.
 - Never put a person's name in a tag.
 - A parent who comes back later without the link, or in another browser, shows no post. So the real number is higher than the one you see.
 - **Sign-ups** per post are in the admin panel. **Visits** per post are not visible on Vercel's free plan: its UTM report needs Pro with

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Narrow enough that a name, an email address or a sentence cannot be stored by way of a link. */
+/** Keeps out email addresses and free text. A one-word name still fits, so whoever writes a link must leave names out (plan §11). */
 const CampaignTagSchema = z
   .string()
   .regex(/^[\w.-]{1,64}$/)
