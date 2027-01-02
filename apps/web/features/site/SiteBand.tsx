@@ -18,7 +18,11 @@ export function SiteBand({
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn("scroll-mt-4 py-12 md:py-20", className)}
+      className={cn(
+        // An ink focus ring: the theme's sky one disappears on a coloured strip (design.md §7).
+        "scroll-mt-4 py-12 [--ring:var(--foreground)] md:py-20",
+        className,
+      )}
     >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">{children}</div>
     </section>

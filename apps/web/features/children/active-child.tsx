@@ -66,34 +66,41 @@ export function useActiveChild(): ActiveChildValue {
   return value;
 }
 
-const ReadAloudPreviewContext = createContext(false);
+const ReadAloudContext = createContext<boolean | undefined>(undefined);
 
 /**
- * Marks an admin preview of a child's screen. The lesson preview renders inside the `(student)`
- * layout, so inside `ActiveChildProvider` with no child, or with a signed-in parent's — neither may decide this.
+ * Sets read-aloud where no child's profile may: an admin's lesson preview, which renders inside `ActiveChildProvider`
+ * with no child or a signed-in parent's, and an open lesson, whose visitor has no profile.
  */
-export function ReadAloudPreview({ children }: { children: ReactNode }) {
+export function ReadAloudOverride({
+  isOn,
+  children,
+}: {
+  isOn: boolean;
+  children: ReactNode;
+}) {
   return (
-    <ReadAloudPreviewContext.Provider value={true}>
+    <ReadAloudContext.Provider value={isOn}>
       {children}
-    </ReadAloudPreviewContext.Provider>
+    </ReadAloudContext.Provider>
   );
 }
 
 /**
  * Whether narration should start by itself (FR-PROF-08). Admin previews — the lesson preview under
- * `ReadAloudPreview`, the editors outside the provider — keep the read-aloud behaviour the engines had
+ * `ReadAloudOverride`, the editors outside the provider — keep the read-aloud behaviour the engines had
  * before the preference existed. Before a child is picked, it is on if any child on the device wants it.
  */
 export function useReadAloud(): boolean {
-  const isPreview = useContext(ReadAloudPreviewContext);
+  const override = useContext(ReadAloudContext);
   const value = useContext(ActiveChildContext);
-  if (isPreview || value === undefined) return true;
+  if (override !== undefined) return override;
+  if (value === undefined) return true;
   if (value.child !== undefined) return value.child.readAloud;
   return value.profiles.some((profile) => profile.readAloud);
 }
 
-const PreviewLanguageContext = createContext<
+const LanguageOverrideContext = createContext<
   (language: Locale | undefined) => void
 >(() => {});
 
@@ -102,12 +109,12 @@ const PreviewLanguageContext = createContext<
  * nobody is playing yet. It goes through the provider because a parent can be
  * signed in to the same browser: their active child's language would otherwise fight the preview's.
  */
-export function usePreviewLanguage(language: Locale | undefined): void {
-  const setPreviewLanguage = useContext(PreviewLanguageContext);
+export function useLanguageOverride(language: Locale | undefined): void {
+  const setLanguageOverride = useContext(LanguageOverrideContext);
   useEffect(() => {
-    setPreviewLanguage(language);
-    return () => setPreviewLanguage(undefined);
-  }, [language, setPreviewLanguage]);
+    setLanguageOverride(language);
+    return () => setLanguageOverride(undefined);
+  }, [language, setLanguageOverride]);
 }
 
 export function ActiveChildProvider({ children }: { children: ReactNode }) {
@@ -118,7 +125,9 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
   const [avatars, setAvatars] = useState<AvatarCharacterResponse[]>([]);
   const [activeChildId, setActiveChildId] = useState<string | undefined>();
   const [isWakingUp, setIsWakingUp] = useState(false);
-  const [previewLanguage, setPreviewLanguage] = useState<Locale | undefined>();
+  const [languageOverride, setLanguageOverride] = useState<
+    Locale | undefined
+  >();
 
   // Guards against a response from an unmounted provider writing state, and
   // against a slow first load overwriting a faster refresh.
@@ -234,8 +243,8 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
     [childId],
   );
 
-  /** The child's own language wins over the device cookie, and an admin's preview over both. */
-  const language = previewLanguage ?? child?.preferredLanguage;
+  /** The child's own language wins over the device cookie, and an override (a preview, the profile picker) over both. */
+  const language = languageOverride ?? child?.preferredLanguage;
   useEffect(() => {
     if (language !== undefined && i18n.resolvedLanguage !== language) {
       void i18n.changeLanguage(language);
@@ -280,9 +289,9 @@ export function ActiveChildProvider({ children }: { children: ReactNode }) {
 
   return (
     <ActiveChildContext.Provider value={value}>
-      <PreviewLanguageContext.Provider value={setPreviewLanguage}>
+      <LanguageOverrideContext.Provider value={setLanguageOverride}>
         {children}
-      </PreviewLanguageContext.Provider>
+      </LanguageOverrideContext.Provider>
     </ActiveChildContext.Provider>
   );
 }

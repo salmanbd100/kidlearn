@@ -18,12 +18,14 @@ import { LessonThumbnail } from "@/features/content/LessonThumbnail";
 import { SubjectArt } from "@/features/content/subject-art/SubjectArt";
 import { subjectTileStyle } from "@/features/content/subject-gradient";
 import { formatNumber } from "@/shared/lib/format-number";
+import type { InitialOpenLessons } from "../load-open-lessons";
 import {
   CLASS_PARAM,
   classFromParam,
   classNumber,
   tryLessonHref,
 } from "../open-lesson-links";
+import { useIsMotionReducedAfterHydration } from "../use-is-motion-reduced-after-hydration";
 import { useSiteTranslation } from "../use-site-translation";
 
 type Load =
@@ -46,19 +48,27 @@ function bestClass(
 }
 
 /** A class, its subjects, and the lessons in them anyone may play (FR-SITE-06). */
-export function LessonPicker() {
+export function LessonPicker({ initial }: { initial?: InitialOpenLessons }) {
   const { t, i18n } = useSiteTranslation();
   const locale = toLocale(i18n.resolvedLanguage);
   const params = useSearchParams();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [load, setLoad] = useState<Load>(
+    initial === undefined
+      ? { status: "loading" }
+      : { status: "ready", classes: initial.classes },
+  );
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState(() =>
     classFromParam(params?.get(CLASS_PARAM)),
   );
 
-  // `attempt` is what "Try again" changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
+  // The server sends the list with the page; the browser asks only for another language, or when the server could not.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is what "Try again" changes.
   useEffect(() => {
+    if (initial?.language === locale) {
+      setLoad({ status: "ready", classes: initial.classes });
+      return;
+    }
     let isCurrent = true;
     void listOpenLessons({ language: locale }).then((result) => {
       if (!isCurrent) return;
@@ -71,7 +81,7 @@ export function LessonPicker() {
     return () => {
       isCurrent = false;
     };
-  }, [locale, attempt]);
+  }, [initial, locale, attempt]);
 
   const classes = load.status === "ready" ? load.classes : [];
   const selected =
@@ -213,6 +223,7 @@ function LessonLink({
   gradeLevel: GradeLevelValue;
 }) {
   const { i18n } = useSiteTranslation();
+  const isMotionReduced = useIsMotionReducedAfterHydration();
 
   return (
     <Link
@@ -226,7 +237,8 @@ function LessonLink({
           thumbnail={lesson.thumbnail}
           emoji={lesson.thumbnailEmoji}
           locale={toLocale(i18n.resolvedLanguage)}
-          replay={0}
+          // The server cannot know the preference, so the picture is drawn again, settled, once it is known.
+          replay={isMotionReduced ? 1 : 0}
         />
       </span>
       <span className="min-w-0 flex-1 text-lg font-bold leading-snug wrap-anywhere">

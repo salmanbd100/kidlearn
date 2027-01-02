@@ -7,8 +7,8 @@ import { useTranslation } from "react-i18next";
 import { StudentGuard } from "@/app/(student)/StudentGuard";
 import { fetchAdminMe } from "@/features/admin/api/admin-api";
 import {
-  ReadAloudPreview,
-  usePreviewLanguage,
+  ReadAloudOverride,
+  useLanguageOverride,
 } from "@/features/children/active-child";
 import { LessonPlayer } from "@/features/lesson/LessonPlayer";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
@@ -34,7 +34,7 @@ export function LessonPreviewGate({
   }, []);
 
   // An admin has no child profile to set the language, so the buttons would stay in the device's.
-  usePreviewLanguage(isAdmin ? previewLanguage : undefined);
+  useLanguageOverride(isAdmin ? previewLanguage : undefined);
 
   // Starting in either mode and switching would record a step the preview shouldn't have or drop one the child is owed.
   if (isAdmin === undefined) {
@@ -43,13 +43,13 @@ export function LessonPreviewGate({
 
   if (isAdmin) {
     return (
-      <ReadAloudPreview>
+      <ReadAloudOverride isOn>
         <LessonPlayer
           lessonId={lessonId}
           mode="preview"
           previewLanguage={previewLanguage}
         />
-      </ReadAloudPreview>
+      </ReadAloudOverride>
     );
   }
 

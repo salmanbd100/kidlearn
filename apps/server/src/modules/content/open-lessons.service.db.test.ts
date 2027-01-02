@@ -1,12 +1,23 @@
 import type { GradeLevel } from "@kidlearn/db";
-import { validMcqWithoutAudio } from "@kidlearn/types";
-import { describe, expect, it, vi } from "vitest";
+import {
+  LessonDetailResponseSchema,
+  OpenLessonListResponseSchema,
+  validDragDrop,
+  validExplainer,
+  validMcqWithoutAudio,
+} from "@kidlearn/types";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../config/prisma.js";
+import { assertContract } from "../../openapi/assert-contract.js";
 import {
   type Curriculum,
   createCurriculum,
 } from "../../shared/testing/factories.js";
-import { getOpenLesson, listOpenLessons } from "./open-lessons.service.js";
+import {
+  cachedOpenLessons,
+  getOpenLesson,
+  listOpenLessons,
+} from "./open-lessons.service.js";
 
 const log = { error: vi.fn(), warn: vi.fn() };
 
@@ -106,6 +117,68 @@ describe("open lessons (FR-SITE-06)", () => {
     expect(await listed("CLASS_2", curriculum)).toBeUndefined();
   });
 
+  it("leaves out a draft activity and a draft quiz", async () => {
+    const activity = await prisma.activity.create({
+      data: { type: "drag_drop", definition: validDragDrop, status: "draft" },
+    });
+    const quiz = await prisma.quiz.create({
+      data: {
+        status: "draft",
+        questions: {
+          create: {
+            format: "mcq",
+            definition: validMcqWithoutAudio,
+            sortOrder: 0,
+          },
+        },
+      },
+    });
+    const { lesson } = await createCurriculum("published", {
+      lesson: { activityId: activity.id, quizId: quiz.id },
+    });
+
+    const detail = await getOpenLesson(lesson.id, "en", log);
+
+    expect(detail.activity).toBeNull();
+    expect(detail.quiz).toBeNull();
+  });
+
+  it("answers in the language asked for, and keeps the contract", async () => {
+    const { subject, lesson } = await createCurriculum("published", {
+      subject: {
+        translations: { create: { language: "bn", name: "গণিত" } },
+      },
+      lesson: {
+        explainer: validExplainer,
+        translations: {
+          create: [
+            { language: "en", title: "Counting", introScript: "Hi!" },
+            { language: "bn", title: "গোনা", introScript: "হ্যালো!" },
+          ],
+        },
+      },
+    });
+
+    const classes = await listOpenLessons("bn");
+    const detail = await getOpenLesson(lesson.id, "bn", log);
+
+    const found = classes[0]?.subjects.find(({ id }) => id === subject.id);
+    expect(found?.name).toBe("গণিত");
+    expect(found?.lessons[0]?.title).toBe("গোনা");
+    expect(detail.title).toBe("গোনা");
+    // The real rows, not a fixture: the schemas are strict, so a field added by accident fails here.
+    assertContract(
+      OpenLessonListResponseSchema,
+      { data: { classes } },
+      "GET /api/open-lessons",
+    );
+    assertContract(
+      LessonDetailResponseSchema,
+      { data: { lesson: detail } },
+      "GET /api/open-lessons/{id}",
+    );
+  });
+
   it("refuses an id that does not exist", async () => {
     expect(await opens("00000000-0000-4000-8000-000000000000")).toBe(false);
   });
@@ -135,5 +208,43 @@ describe("open lessons (FR-SITE-06)", () => {
     expect(await prisma.quizServing.count({ where: { quizId: quiz.id } })).toBe(
       0,
     );
+  });
+});
+
+describe("the kept list", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("shares one read for a minute, and never delays closing a lesson", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { subject, lesson } = await createCurriculum();
+    const count = (classes: Awaited<ReturnType<typeof listOpenLessons>>) =>
+      classes[0]?.subjects.find(({ id }) => id === subject.id)?.lessons.length;
+
+    const first = cachedOpenLessons("en");
+    expect(cachedOpenLessons("en")).toBe(first);
+    expect(cachedOpenLessons("bn")).not.toBe(first);
+    expect(count(await first)).toBe(1);
+
+    await prisma.lesson.update({
+      where: { id: lesson.id },
+      data: { status: "draft" },
+    });
+    expect(count(await cachedOpenLessons("en"))).toBe(1);
+    expect(await opens(lesson.id)).toBe(false);
+
+    vi.setSystemTime(Date.now() + 60_001);
+    expect(count(await cachedOpenLessons("en"))).toBe(0);
+  });
+
+  it("does not keep a failed read", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    const broken = vi
+      .spyOn(prisma.subject, "findMany")
+      .mockRejectedValue(new Error("database is away"));
+    await expect(cachedOpenLessons("en")).rejects.toThrow("away");
+    broken.mockRestore();
+
+    await expect(cachedOpenLessons("en")).resolves.toHaveLength(5);
   });
 });

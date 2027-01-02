@@ -21,3 +21,8 @@ export const DIAGRAM_SVG_CLASS = "h-auto max-h-[55dvh] w-full";
 export function labelWidth(text: string, fontSize = DIAGRAM_FONT): number {
   return text.length * fontSize * 0.6 + 6;
 }
+
+/** A `useId` value that is safe inside `url(#…)` as it stands: `CSS.escape` does not exist on the server. */
+export function svgId(id: string): string {
+  return id.replace(/[^\w-]/g, "");
+}

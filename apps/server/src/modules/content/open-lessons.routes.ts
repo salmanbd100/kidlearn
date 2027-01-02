@@ -8,7 +8,7 @@ import type { SuccessEnvelope } from "../../shared/errors/errors.js";
 import { validate, validatedQuery } from "../../shared/middleware/validate.js";
 import { ContentIdParamsSchema } from "./content.schema.js";
 import type { LessonDetail } from "./content.service.js";
-import { getOpenLesson, listOpenLessons } from "./open-lessons.service.js";
+import { cachedOpenLessons, getOpenLesson } from "./open-lessons.service.js";
 
 /** Public on purpose (FR-SITE-06): reads published content only, and no session is looked at. */
 export const openLessonsRouter = Router();
@@ -20,7 +20,7 @@ openLessonsRouter.get(
     try {
       const { lang } = validatedQuery<OpenLessonsQuery>(res);
       const body: SuccessEnvelope<{ classes: OpenLessonClassResponse[] }> = {
-        data: { classes: await listOpenLessons(lang) },
+        data: { classes: await cachedOpenLessons(lang) },
       };
       res.json(body);
     } catch (error) {

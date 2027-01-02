@@ -8,7 +8,11 @@ import type {
   SubjectSummaryResponse,
   SubjectTopicLessonsResponse,
 } from "@kidlearn/types";
-import { type ApiResult, apiFetch } from "@/shared/api/api-client";
+import {
+  type ApiFetchInit,
+  type ApiResult,
+  apiFetch,
+} from "@/shared/api/api-client";
 
 export interface ContentFetchOptions {
   onColdStart?: () => void;
@@ -60,12 +64,15 @@ export function getLesson(
 }
 
 /** The lessons anyone may play (FR-SITE-06). Needs no session. */
-export function listOpenLessons(
-  options: ContentFetchOptions & { language: Locale },
-): Promise<ApiResult<{ classes: OpenLessonClassResponse[] }>> {
+export function listOpenLessons({
+  language,
+  ...init
+}: ApiFetchInit & { language: Locale }): Promise<
+  ApiResult<{ classes: OpenLessonClassResponse[] }>
+> {
   return apiFetch<{ classes: OpenLessonClassResponse[] }>(
-    `/api/open-lessons?lang=${options.language}`,
-    { onColdStart: options.onColdStart },
+    `/api/open-lessons?lang=${language}`,
+    init,
   );
 }
 

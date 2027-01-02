@@ -25,7 +25,8 @@ stars, measuring campaigns (§2 number 5).
   the same published and class gates a child gets. Anything else is a `404`, the same as a draft.
 - `GET /api/open-lessons?lang=` lists every class with its published subjects, empty ones included. `GET
   /api/open-lessons/:id?lang=` returns one lesson. Both are public and read only content.
-- **Nothing is saved:** no progress, event, heartbeat or quiz answer is sent, and no cookie is set.
+- **Nothing is saved:** no progress, event, heartbeat or quiz answer is sent. The one cookie is the
+  language, and only when the visitor taps the language switch.
 - The quiz is the mix a new child gets, the same for every visitor.
 - `/try/[id]` plays it, outside the Student Portal: no active child, no parent corner. It links only to the homepage.
 - The end says stars are kept after a parent signs in, and never that these stars were.
@@ -40,10 +41,20 @@ from the header to the footer. The chosen class is in the address (`?class=3`), 
 
 1. Contracts in `packages/types/src/api/open-lessons.ts`; `open-lessons.{service,routes}.ts` in the server's `content`
    module; OpenAPI path; `open-lessons.service.db.test.ts` and `open-lessons.routes.test.ts`.
-2. `LessonPlayer` gains `isSample`; `app/(try)/try/[id]`; `SampleFinished`.
-3. `features/site/home`: `HeroPuzzle`, `LessonPicker`, `LessonSteps`, `HomePromises`, `HomeQuestions`.
+2. `LessonPlayer` gains `mode="sample"`; `app/(try)/try/[id]`; `SampleFinished`.
+3. `features/site/home`: `HeroPuzzle`, `LessonPicker`, `LessonSteps`, `ParentPreview`, `HomeQuestions`.
 4. Guides: new frame, and text brought up to date in both languages.
 5. Requirements, user journeys, social media plan, tracker.
+
+## Added after approval
+
+- **Language switch for children (FR-I18N-02)**, asked for by the owner on 2027-01-02. It sits beside the parent's picture and
+  in open lessons. While a child is playing it changes that child's profile only; on the profile picker and in an open
+  lesson it changes the device only.
+- **Read-aloud in an open lesson** follows the class in the address, as for a new child (FR-PROF-08): on for Class 1–2, off
+  for Class 3–5. A link that names no class has it on.
+- **The list is kept for a minute**, on the API per language and by the website, so a busy post does not take the database
+  connections children use. Opening a lesson is always checked live.
 
 ## Done when
 

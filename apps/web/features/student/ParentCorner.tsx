@@ -8,12 +8,16 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useActiveChild,
-  usePreviewLanguage,
+  useLanguageOverride,
 } from "@/features/children/active-child";
 import { STUDENT_ROUTES } from "@/features/student/student-routes";
 import { KidLanguageSwitch } from "@/shared/components/kid/KidLanguageSwitch";
 import { ParentAvatar } from "@/shared/components/ParentAvatar";
-import { type Locale, writeLocaleCookie } from "@/shared/lib/locale";
+import {
+  type Locale,
+  readLocaleCookie,
+  writeLocaleCookie,
+} from "@/shared/lib/locale";
 
 const PARENT_DESTINATION = "/parent/children";
 
@@ -48,7 +52,17 @@ export function ParentCorner() {
   const [hasFailed, setHasFailed] = useState(false);
   const isPicker = pathname === STUDENT_ROUTES.selectProfile;
 
-  usePreviewLanguage(isPicker ? pickerLanguage : undefined);
+  // The cookie, so the choice outlives a reload: the last child to play is still active here, and would win otherwise.
+  useLanguageOverride(
+    isPicker ? (pickerLanguage ?? readLocaleCookie()) : undefined,
+  );
+
+  // This corner outlives the screen under it, and a failure belongs to the screen it happened on.
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setHasFailed(false);
+  }
 
   /** Named on `/select-profile` (no child playing yet); the picture alone elsewhere, small and out of thumb reach, since no PIN stands behind this door. */
   const isNamed = isPicker && parent !== undefined;

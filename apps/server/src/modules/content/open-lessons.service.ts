@@ -112,6 +112,35 @@ export async function listOpenLessons(
   }));
 }
 
+const LIST_TTL_MS = 60_000;
+
+const cachedLists = new Map<
+  Locale,
+  { expiresAt: number; classes: Promise<OpenLessonClassResponse[]> }
+>();
+
+/**
+ * `listOpenLessons`, read at most once a minute per language. The list is public and the same for everyone, and a busy
+ * post must not take the database connections children's progress is saved with. The promise is what is kept, so a burst
+ * shares one read. Opening a lesson is never cached: an unpublished one is refused at once.
+ */
+export function cachedOpenLessons(
+  language: Locale,
+): Promise<OpenLessonClassResponse[]> {
+  const cached = cachedLists.get(language);
+  if (cached !== undefined && cached.expiresAt > Date.now()) {
+    return cached.classes;
+  }
+
+  const classes = listOpenLessons(language);
+  const entry = { expiresAt: Date.now() + LIST_TTL_MS, classes };
+  cachedLists.set(language, entry);
+  classes.catch(() => {
+    if (cachedLists.get(language) === entry) cachedLists.delete(language);
+  });
+  return classes;
+}
+
 export async function getOpenLesson(
   lessonId: string,
   language: Locale,

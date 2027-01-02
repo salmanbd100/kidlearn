@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LessonPicker } from "@/features/site/home/LessonPicker";
+import { loadOpenLessons } from "@/features/site/load-open-lessons";
+import { requestLocale } from "@/shared/lib/request-locale";
 import { HomeScreen } from "./HomeScreen";
 
 export const metadata: Metadata = {
@@ -8,5 +12,20 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <HomeScreen />;
+  return (
+    <HomeScreen
+      lessons={
+        // The rest of the page does not wait for the API.
+        <Suspense fallback={<div className="min-h-96" />}>
+          <OpenLessons />
+        </Suspense>
+      }
+    />
+  );
+}
+
+async function OpenLessons() {
+  return (
+    <LessonPicker initial={await loadOpenLessons(await requestLocale())} />
+  );
 }

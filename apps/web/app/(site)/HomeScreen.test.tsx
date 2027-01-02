@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { InitialOpenLessons } from "@/features/site/load-open-lessons";
 import { SiteFooter } from "@/features/site/SiteFooter";
 import { SiteHeader } from "@/features/site/SiteHeader";
 import { SiteSessionProvider } from "@/features/site/SiteSession";
@@ -34,6 +35,7 @@ vi.mock("@/features/site/use-signed-in", () => ({
 vi.mock("@/features/content/content-api", () => content);
 
 const { HomeScreen } = await import("./HomeScreen");
+const { LessonPicker } = await import("@/features/site/home/LessonPicker");
 
 function subject(name: string, ...titles: string[]) {
   return {
@@ -65,12 +67,12 @@ const CLASSES: OpenLessonClassResponse[] = GRADE_LEVELS.map((gradeLevel) => ({
 }));
 
 /** The page inside the frame the layout gives it. */
-function renderHome(locale: Locale = "en") {
+function renderHome(locale: Locale = "en", initial?: InitialOpenLessons) {
   return render(
     <Providers locale={locale}>
       <SiteSessionProvider>
         <SiteHeader />
-        <HomeScreen />
+        <HomeScreen lessons={<LessonPicker initial={initial} />} />
         <SiteFooter />
       </SiteSessionProvider>
     </Providers>,
@@ -158,10 +160,13 @@ describe("HomeScreen", () => {
     it("sends a visitor to the lessons first, and to the sign-in dialogs", () => {
       renderHome();
 
-      for (const entry of screen.getAllByRole("link", {
-        name: "Try a lesson",
-      })) {
-        expect(entry).toHaveAttribute("href", "/#lessons");
+      const onPage = screen
+        .getAllByRole("link", { name: "Try a lesson" })
+        .filter((entry) => entry.closest("header") === null);
+      expect(onPage).toHaveLength(2);
+      for (const entry of onPage) {
+        // No path: with one, `/?class=3` would reload and lose the class.
+        expect(entry).toHaveAttribute("href", "#lessons");
       }
       expect(link("Parent sign-in")).toHaveAttribute("href", "/?signin=parent");
       expect(link("Sign in")).toHaveAttribute("href", "/?signin=parent");
@@ -261,6 +266,48 @@ describe("HomeScreen", () => {
       expect(within(science).queryByRole("link")).toBeNull();
     });
 
+    it("opens on the fullest class when none has a lesson in every subject", async () => {
+      content.listOpenLessons.mockResolvedValue({
+        ok: true,
+        data: {
+          classes: CLASSES.map((entry) =>
+            entry.gradeLevel === "CLASS_3"
+              ? {
+                  ...entry,
+                  subjects: [
+                    subject("Maths", "Fractions"),
+                    subject("Bangla", "Poems"),
+                    subject("Science"),
+                  ],
+                }
+              : entry.gradeLevel === "CLASS_2"
+                ? { ...entry, subjects: [] }
+                : entry,
+          ),
+        },
+      });
+      renderHome();
+
+      await screen.findByRole("link", { name: "Fractions" });
+      expect(classButton("Class 3")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("shows the list the server sent, and asks again only for another language", async () => {
+      renderHome("en", { language: "en", classes: CLASSES });
+
+      expect(
+        screen.getByRole("link", { name: "Tens and ones" }),
+      ).toBeInTheDocument();
+      expect(content.listOpenLessons).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Switch to বাংলা" }));
+      await waitFor(() =>
+        expect(content.listOpenLessons).toHaveBeenCalledWith(
+          expect.objectContaining({ language: "bn" }),
+        ),
+      );
+    });
+
     it("says so when the lessons cannot be fetched, and tries again", async () => {
       content.listOpenLessons.mockResolvedValueOnce({
         ok: false,
@@ -296,7 +343,7 @@ describe("HomeScreen", () => {
       expect(
         screen.getByText(/Yes! Every marble has a partner/),
       ).toBeInTheDocument();
-      expect(link("Play a whole lesson")).toHaveAttribute("href", "/#lessons");
+      expect(link("Play a whole lesson")).toHaveAttribute("href", "#lessons");
     });
 
     it("draws the pairs at once under reduced motion (NFR-A11Y-05)", async () => {
@@ -310,6 +357,24 @@ describe("HomeScreen", () => {
           expect(pair.getAttribute("stroke-dasharray")).not.toMatch(/^0/);
         }
       });
+    });
+  });
+
+  it("renders the lesson pictures and the chart settled under reduced motion (NFR-A11Y-05)", async () => {
+    const undrawnStrokes = () =>
+      document.querySelectorAll('ol [stroke-dasharray^="0px "]').length;
+    const flatBars = () =>
+      document.querySelectorAll('[style*="scaleY(0)"]').length;
+    const moving = renderHome();
+    expect(undrawnStrokes()).toBe(3);
+    expect(flatBars()).toBe(7);
+    moving.unmount();
+
+    document.documentElement.classList.add(A11Y_PREF_CLASSES.reducedMotion);
+    renderHome();
+    await waitFor(() => {
+      expect(undrawnStrokes()).toBe(0);
+      expect(flatBars()).toBe(0);
     });
   });
 

@@ -402,6 +402,28 @@ describe("useTraceState", () => {
     expect(onActivityComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the traced strokes when the same glyph arrives again, as after a language change", () => {
+    const frames = installFrameQueue();
+    const feedback = feedbackSpy();
+    const onActivityComplete = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ definition }) =>
+        useTraceState(definition, feedback, onActivityComplete, identity),
+      { initialProps: { definition: twoStrokes } },
+    );
+    traceStroke(
+      { result, frames, feedback, onActivityComplete },
+      strokePoints(twoStrokes, 0),
+    );
+    expect(result.current.strokeIndex).toBe(1);
+
+    rerender({ definition: structuredClone(twoStrokes) });
+    expect(result.current.strokeIndex).toBe(1);
+
+    rerender({ definition: singleStroke });
+    expect(result.current.strokeIndex).toBe(0);
+  });
+
   it("ignores a second finger resting on the board mid-stroke", () => {
     const harness = mountTrace(singleStroke);
     const points = strokePoints(singleStroke, 0);

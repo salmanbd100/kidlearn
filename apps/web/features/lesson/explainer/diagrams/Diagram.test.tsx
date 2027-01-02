@@ -1,6 +1,7 @@
 import type { DiagramSpec, Locale } from "@kidlearn/types";
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
 import { Diagram } from "./Diagram";
@@ -18,6 +19,30 @@ const RAW_COLOUR = /#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i;
 
 describe("Diagram", () => {
   beforeEach(() => resetI18nForTests());
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The homepage draws lesson pictures on the server, where the browser's `CSS` does not exist.
+  it.each<DiagramSpec>([
+    {
+      kind: "number-line",
+      min: 0,
+      max: 10,
+      step: 1,
+      jumps: [{ from: 7, to: 10 }],
+    },
+    { kind: "fraction-bar", parts: 4, shaded: 1 },
+  ])("draws a $kind on the server, its pattern reference intact", (spec) => {
+    vi.stubGlobal("CSS", undefined);
+
+    const html = renderToString(
+      <Providers locale="en">
+        <Diagram spec={spec} locale="en" />
+      </Providers>,
+    );
+
+    const id = html.match(/url\(#([^)]+)\)/)?.[1];
+    expect(html).toContain(`id="${id}"`);
+  });
 
   it("draws a number line's ticks, hops and highlights", () => {
     const container = renderDiagram({

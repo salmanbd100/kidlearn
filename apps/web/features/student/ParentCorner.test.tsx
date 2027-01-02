@@ -46,14 +46,18 @@ const PARENT = {
   avatarUrl: null,
 };
 
-function renderCorner() {
-  render(
+function corner() {
+  return (
     <Providers locale="en">
       <ActiveChildProvider>
         <ParentCorner />
       </ActiveChildProvider>
-    </Providers>,
+    </Providers>
   );
+}
+
+function renderCorner() {
+  return render(corner());
 }
 
 describe("ParentCorner", () => {
@@ -248,6 +252,47 @@ describe("ParentCorner", () => {
       ).toBeInTheDocument();
       expect(api.updateChild).not.toHaveBeenCalled();
       expect(document.cookie).toContain(`${LOCALE_COOKIE_NAME}=bn`);
+    });
+
+    it("keeps the picker in the device's chosen language after a reload, whoever played last", async () => {
+      // biome-ignore lint/suspicious/noDocumentCookie: as above.
+      document.cookie = `${LOCALE_COOKIE_NAME}=bn; path=/`;
+      navigation.pathname = "/select-profile";
+      renderCorner();
+
+      expect(
+        await screen.findByRole("button", { name: /English/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves a failed save behind on the screen it happened on", async () => {
+      api.updateChild.mockResolvedValue({
+        ok: false,
+        error: { code: "NETWORK", message: "x" },
+      });
+      const { rerender } = renderCorner();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+      await screen.findByRole("alert");
+
+      navigation.pathname = "/stories";
+      rerender(corner());
+
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("saves once when tapped twice", async () => {
+      api.updateChild.mockReturnValue(new Promise(() => {}));
+      renderCorner();
+
+      const button = await screen.findByRole("button", {
+        name: "Switch to বাংলা",
+      });
+      fireEvent.click(button);
+      fireEvent.click(button);
+
+      expect(api.updateChild).toHaveBeenCalledTimes(1);
     });
 
     it("waits for the session, which says whose language it would change", () => {

@@ -8,6 +8,7 @@ import {
   DIAGRAM_SVG_CLASS,
   DIAGRAM_WIDTH,
   type DiagramProps,
+  svgId,
 } from "./diagram-props";
 
 const WIDTH = DIAGRAM_WIDTH;
@@ -22,7 +23,7 @@ export function FractionBar({
   label,
 }: DiagramProps<FractionBarSpec>) {
   // Ids are document-wide; the admin preview shows several cards at once.
-  const hatchId = `${useId()}-hatch`;
+  const hatchId = `${svgId(useId())}-hatch`;
   const bars = [
     { parts: spec.parts, shaded: spec.shaded },
     ...(spec.compareWith ? [spec.compareWith] : []),
@@ -79,7 +80,7 @@ export function FractionBar({
                       y={y}
                       width={partWidth}
                       height={BAR_HEIGHT}
-                      fill={`url(#${CSS.escape(hatchId)})`}
+                      fill={`url(#${hatchId})`}
                       opacity={0.35}
                     />
                   ) : null}

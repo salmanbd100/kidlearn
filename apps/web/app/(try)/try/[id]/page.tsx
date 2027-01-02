@@ -1,4 +1,6 @@
+import { defaultReadAloud } from "@kidlearn/types";
 import type { Metadata } from "next";
+import { ReadAloudOverride } from "@/features/children/active-child";
 import { LessonPlayer } from "@/features/lesson/LessonPlayer";
 import {
   CLASS_PARAM,
@@ -17,11 +19,18 @@ export default async function TryLessonPage({
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
 
+  const gradeLevel = classFromParam(query[CLASS_PARAM]);
+
   return (
-    <LessonPlayer
-      lessonId={id}
-      mode="sample"
-      exitHref={openLessonsHref(classFromParam(query[CLASS_PARAM]))}
-    />
+    // As for a new child of that class (FR-PROF-08). A link that names no class might be a Class 1 child's, so it is on.
+    <ReadAloudOverride
+      isOn={gradeLevel === undefined || defaultReadAloud(gradeLevel)}
+    >
+      <LessonPlayer
+        lessonId={id}
+        mode="sample"
+        exitHref={openLessonsHref(gradeLevel)}
+      />
+    </ReadAloudOverride>
   );
 }

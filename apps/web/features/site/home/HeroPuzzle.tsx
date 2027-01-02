@@ -4,7 +4,7 @@ import { Button, cn } from "@kidlearn/ui";
 import { ArrowDown } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
-import { openLessonsHref } from "../open-lesson-links";
+import { OPEN_LESSONS_HASH } from "../open-lesson-links";
 import { useIsMotionReducedAfterHydration } from "../use-is-motion-reduced-after-hydration";
 import { useSiteTranslation } from "../use-site-translation";
 
@@ -51,7 +51,7 @@ export function HeroPuzzle() {
           <Button
             key={key}
             type="button"
-            size="kid"
+            size="kidPrimary"
             variant={answer === key && isSolved ? "success" : "outline"}
             aria-pressed={answer === key}
             className="px-3"
@@ -71,7 +71,7 @@ export function HeroPuzzle() {
 
       {isSolved ? (
         <Button asChild size="kid" variant="accent" className="self-start">
-          <a href={openLessonsHref()}>
+          <a href={OPEN_LESSONS_HASH}>
             {t("home.puzzle.next")}
             <ArrowDown aria-hidden="true" />
           </a>

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
+import { LOCALE_COOKIE_NAME } from "@/shared/lib/locale";
 
 const LESSON_ID = "33333333-3333-4333-8333-333333333333";
 const SUBJECT_ID = "subject_bangla";
@@ -19,6 +20,7 @@ const progress = vi.hoisted(() => ({
   sendSessionEvent: vi.fn(),
   // `RewardStep` calls this on mount.
   completeLesson: vi.fn(),
+  submitQuizResponses: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -555,6 +557,8 @@ describe("a lesson played without an account (FR-SITE-06)", () => {
   const EXIT = "/?class=1#lessons";
 
   beforeEach(() => {
+    // biome-ignore lint/suspicious/noDocumentCookie: jsdom implements document.cookie, not the Cookie Store API.
+    document.cookie = `${LOCALE_COOKIE_NAME}=; Max-Age=0; path=/`;
     resetI18nForTests();
     router.push.mockReset();
     content.getLesson.mockReset();
@@ -635,8 +639,13 @@ describe("a lesson played without an account (FR-SITE-06)", () => {
     await openSample();
     completeStep();
     await waitFor(() => expect(currentStep()).toBe("explain"));
+    audio.stop.mockClear();
 
     fireEvent.click(screen.getByRole("button", { name: "Switch to বাংলা" }));
+
+    // A clip in the old language does not talk on, and the choice outlives this page.
+    expect(audio.stop).toHaveBeenCalled();
+    expect(document.cookie).toContain(`${LOCALE_COOKIE_NAME}=bn`);
 
     await waitFor(() =>
       expect(content.getOpenLesson).toHaveBeenLastCalledWith(

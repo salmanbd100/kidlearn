@@ -13,7 +13,7 @@ import { ApiError } from "../../shared/errors/errors.js";
 import request from "../../shared/testing/request.js";
 
 const service = vi.hoisted(() => ({
-  listOpenLessons: vi.fn(),
+  cachedOpenLessons: vi.fn(),
   getOpenLesson: vi.fn(),
 }));
 vi.mock("./open-lessons.service.js", () => service);
@@ -33,7 +33,7 @@ const SUBJECT = {
 
 describe("/api/open-lessons", () => {
   beforeEach(() => {
-    service.listOpenLessons.mockReset().mockResolvedValue([
+    service.cachedOpenLessons.mockReset().mockResolvedValue([
       {
         gradeLevel: "CLASS_1",
         subjects: [
@@ -76,7 +76,7 @@ describe("/api/open-lessons", () => {
       response.body,
       "GET /api/open-lessons",
     );
-    expect(service.listOpenLessons).toHaveBeenCalledWith("bn");
+    expect(service.cachedOpenLessons).toHaveBeenCalledWith("bn");
     expect(response.headers["set-cookie"]).toBeUndefined();
   });
 

@@ -3,18 +3,17 @@
 import { Button, cn } from "@kidlearn/ui";
 import { Ban } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { AdminSignInDialog } from "@/features/admin/shell/AdminSignInDialog";
 import { ParentSignInDialog } from "@/features/parent/ParentSignInDialog";
 import { PARENT_ROUTES } from "@/features/parent/parent-redirect";
 import { HeroPuzzle } from "@/features/site/home/HeroPuzzle";
 import { HomeQuestions } from "@/features/site/home/HomeQuestions";
-import { LessonPicker } from "@/features/site/home/LessonPicker";
 import { LessonSteps } from "@/features/site/home/LessonSteps";
 import { ParentPreview } from "@/features/site/home/ParentPreview";
 import {
+  OPEN_LESSONS_HASH,
   OPEN_LESSONS_ID,
-  openLessonsHref,
 } from "@/features/site/open-lesson-links";
 import { SignInLink } from "@/features/site/SignInLink";
 import { SiteBand } from "@/features/site/SiteBand";
@@ -27,7 +26,8 @@ const PROMISES = ["ads", "chat", "buy"] as const;
 const SECTION_TITLE =
   "font-display text-3xl font-semibold leading-tight sm:text-4xl";
 
-export function HomeScreen() {
+/** `lessons` is the lesson picker, passed in because its list is read on the server. */
+export function HomeScreen({ lessons }: { lessons: ReactNode }) {
   const { t } = useSiteTranslation();
 
   return (
@@ -60,10 +60,7 @@ export function HomeScreen() {
             {t("home.lessons.lead")}
           </p>
         </div>
-        {/* Reads the query string, so it suspends rather than forcing the page to client-render. */}
-        <Suspense fallback={<div className="min-h-96" />}>
-          <LessonPicker />
-        </Suspense>
+        {lessons}
       </SiteBand>
 
       <SiteBand labelledBy="steps-title" className="bg-card">
@@ -108,7 +105,7 @@ export function HomeScreen() {
             </p>
           </div>
           <Button asChild size="kidPrimary" variant="secondary">
-            <a href={openLessonsHref()}>{t("home.tryLesson")}</a>
+            <a href={OPEN_LESSONS_HASH}>{t("home.tryLesson")}</a>
           </Button>
         </div>
       </SiteBand>
@@ -148,7 +145,7 @@ function FrontDoor() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
         <Button asChild size="kidPrimary" variant="accent">
-          <a href={openLessonsHref()}>{t("home.tryLesson")}</a>
+          <a href={OPEN_LESSONS_HASH}>{t("home.tryLesson")}</a>
         </Button>
         <Button asChild size="kidPrimary" variant="outline">
           <SignInLink href={PARENT_ROUTES.login}>
