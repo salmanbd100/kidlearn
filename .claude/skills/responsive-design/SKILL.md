@@ -38,7 +38,7 @@ parents must fully manage their account on a phone).
 
 ## Procedure
 
-Create a TodoWrite item per step.
+Track each step on the session's task list.
 
 1. **Start at the smallest screen.** Write the base layout for a ~360px-wide portrait phone.
    Make it correct and usable there *first*. Only then add `sm:`/`md:`/`lg:` enhancements.

@@ -74,7 +74,7 @@ cd apps/server && pnpm dev     # tsx watch → http://localhost:4000
 
 **Every pull request targets `dev`, never `main`.** `dev` is the production branch: a merge deploys the website, the API and pending migrations to `kidlearn.net`, with no environment in between. `main` deploys nothing since 2026-12-30. Feature branches are cut from `dev`.
 
-The repository's GitHub default branch is `dev` (switched 2026-11-16), so `gh` and the GitHub UI already propose `dev` — still pass `--base dev` explicitly — in `/pr`, in any other PR skill, and in a hand-written `gh pr create`. `.claude/hooks/pr-base-guard.sh` blocks a `gh pr create` with no `--base`, or with `--base main` from any branch other than `dev`. Full rules: `document/standards/general.md §7` "GitHub Flow".
+The repository's GitHub default branch is `dev` (switched 2026-11-16), so `gh` and the GitHub UI already propose `dev` — still pass `--base dev` explicitly — in `/pr`, in any other PR skill, and in a hand-written `gh pr create`. `.claude/hooks/pr-base-guard.sh` blocks a `gh pr create` with no `--base`, or with `--base main` from any branch other than `dev`. `.claude/hooks/push-guard.mjs` blocks a `git push` to `dev` or `main` and any forced push: when the owner wants one, give them the command to run. Full rules: `document/standards/general.md §7` "GitHub Flow".
 
 ## CI
 
@@ -100,7 +100,7 @@ CI needs no secrets. `apps/server/vitest.setup.ts` supplies everything `config/e
 
 ## Testing
 
-- **Server suites mostly stub Prisma.** 35 `apps/server` test files `vi.mock` the client; that is a recorded exception in `document/standards/general.md §5`, with rules a new stubbed suite must follow and cite. Anything a stub cannot prove — the `status` gate on `include`d relations, cascades, unique constraints, transaction races — belongs in a `*.db.test.ts` using the harness in `apps/server/src/shared/testing/`.
+- **Many older server suites stub Prisma** with `vi.mock`; that is a recorded exception in `document/standards/general.md §5`, with rules a new stubbed suite must follow and cite. Anything a stub cannot prove — the `status` gate on `include`d relations, cascades, unique constraints, transaction races — belongs in a `*.db.test.ts` using the harness in `apps/server/src/shared/testing/`.
 - **Every successful response in a route test goes through `assertContract`** (`apps/server/src/openapi/assert-contract.ts`) against its schema in `packages/types/src/api/`.
 - **An undocumented route fails the suite** — `src/openapi/coverage.test.ts`, see API documentation below.
 

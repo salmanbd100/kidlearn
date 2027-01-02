@@ -85,9 +85,8 @@ jobs:
 
       # Serialised because five concurrent Vitest instances, each forking a
       # core-count-sized pool, oversubscribe a 4-core runner — and it costs ~5s.
-      # NOT a fix for `apps/server`'s Supertest flake: that survives
-      # serialisation (3 runs in 6), and the measurements are in
-      # document/implementation/39-ci-pipeline-and-branch-protection.md.
+      # It was never the fix for `apps/server`'s old Supertest flake; the shared
+      # listener in apps/server/src/shared/testing/request.ts was.
       - run: pnpm test:coverage
         env:
           TURBO_CONCURRENCY: 1

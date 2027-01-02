@@ -20,7 +20,6 @@
       "Bash(echo:*)",
       "Bash(grep:*)",
       "Bash(rg:*)",
-      "Bash(find:*)",
       "Bash(sed -n:*)",
       "Bash(diff:*)",
       "Bash(mkdir:*)",
@@ -85,7 +84,6 @@
       "Bash(gh run watch:*)",
       "Bash(gh workflow list)",
       "Bash(gh workflow view:*)",
-      "Bash(gh api repos/:*)",
       "Bash(curl -s http://localhost:4000/**)",
       "Bash(curl -s http://localhost:3000/**)"
     ],
@@ -104,9 +102,18 @@
     ],
     "deny": [
       "Bash(git push --force:*)",
+      "Bash(git push * --force)",
+      "Bash(git push * --force *)",
       "Bash(git push -f:*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
       "Bash(rm -rf:*)",
-      "Bash(pnpm db:push:*)"
+      "Bash(rm -fr:*)",
+      "Bash(rm -r -f:*)",
+      "Bash(rm -f -r:*)",
+      "Bash(pnpm *db:push*)",
+      "Bash(pnpm *prisma db push*)",
+      "Bash(npx prisma db push:*)"
     ]
   },
   "hooks": {
@@ -117,6 +124,11 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pr-base-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/push-guard.mjs",
+            "timeout": 10
           }
         ]
       },

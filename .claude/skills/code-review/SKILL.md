@@ -272,7 +272,7 @@ Frontend:
   Bangla copy for a native speaker's read.
 - **`'use client'`** — a boundary higher than the leaf needing it (`frontend.md §3`).
 - **Layer placement** — the wrong `packages/ui` subdirectory, per the table in `frontend.md §1`
-  ("if it matches more than one row, use the most specific match").
+  ("If it matches more than one row, use the first.").
 - **Exports** — a new public component missing from `src/index.ts` _or_ the `package.json`
   `exports` map. Both are required.
 
@@ -323,7 +323,8 @@ Read `design.md §11` and `frontend.md §1`.
 - `cva` for every variant API, `cn()` to merge — no ad-hoc `className` concatenation. A caller
   passing a long `className` to restyle internals means the variant is missing.
 - No theme branching in JS; `ThemeScope` on the layout boundary only — a bare `data-theme` div leaves portalled dialogs and menus in the kid theme.
-- `kid/`/`parent/` compose from `primitives/` rather than duplicating markup.
+- Kid and parent components in `apps/web` compose from `packages/ui/src/primitives/` rather than
+  duplicating markup.
 - Touch targets and kid text at the floor in `design.md §3.2`/`§7` (kid), ≥44px parent.
 - Motion animates only `transform` and `opacity` and respects `prefers-reduced-motion`
   (`design.md §5`).
@@ -402,8 +403,8 @@ kidlearn holds data about children aged 6–10, so a privacy slip is a safety sl
 - **Over-mocking.** A service test that stubs the very collaborator whose behaviour is the thing
   that can break.
 - **Order or time dependence.** Real timers, `Date.now()` without a fake clock, shared mutable
-  fixtures between tests — the cause of the intermittent Supertest failures the CI section of
-  `CLAUDE.md` describes; do not add to it.
+  fixtures between tests. A new route test imports `request` from `src/shared/testing/request.ts`, not
+  from `supertest`: a listener per request is what made the server suites flake.
 - **A skipped or loosened test** (`it.skip`, `.only`, a widened matcher, a deleted assertion) in
   a diff that also changes the code under test.
 
