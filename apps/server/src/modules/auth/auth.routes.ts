@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { auth } from "../../config/auth.js";
 import { env } from "../../config/env.js";
+import { toSignUpCampaign } from "../../config/sign-up-campaign.js";
 import type { SuccessEnvelope } from "../../shared/errors/errors.js";
 import {
   type ParentSummary,
@@ -18,12 +19,16 @@ type MeResponse = SuccessEnvelope<{
   activeChildProfileId: string | null;
 }>;
 
-authRouter.get("/google", async (_req, res, next) => {
+authRouter.get("/google", async (req, res, next) => {
   try {
     const { headers, response } = await auth.api.signInSocial({
       body: {
         provider: "google",
         callbackURL: `${env.WEB_ORIGIN}${env.PARENT_POST_LOGIN_PATH}`,
+        additionalData: toSignUpCampaign({
+          signUpSource: req.query.utm_source,
+          signUpCampaign: req.query.utm_campaign,
+        }),
       },
       returnHeaders: true,
     });

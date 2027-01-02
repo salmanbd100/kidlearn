@@ -45,12 +45,11 @@ I checked the live site and the code on 2027-01-01. These problems would waste t
 | 2 | The homepage opened in English, even for a browser set to Bangla | Your posts are in Bangla | **Built.** Uses the browser's language. In Bangla posts, always use the link `kidlearn.net/?lang=bn`, because many phones are set to English |
 | 3 | Shared links showed no picture | A link on Facebook looked empty | **Built** |
 | 4 | No privacy page | Parents look for one, and a Facebook developer app is likely to need its address | **Built:** `kidlearn.net/privacy` |
-| 5 | **Campaign links cannot be measured.** `redactAnalyticsUrl` removes everything after `?`, including `utm_source` | You cannot see which post brought a family | **To do.** Let only `utm_*` through, and save the source when a parent signs up. Keep removing everything else: it protects child ids |
+| 5 | **Campaign links cannot be measured.** `redactAnalyticsUrl` removes everything after `?`, including `utm_source` | You cannot see which post brought a family | **Built.** Only `utm_*` tags get through; everything else is still removed, because it protects child ids. The site and the post are saved when a parent signs up, and the admin panel shows them under Parents. Write links as in [§11](#11-measuring-and-deciding) |
 
 "Built" means it goes live with the next release. Check all three on `kidlearn.net` before week 1.
 
 **Biggest effect on sign-ups:** 1. Until it exists, show the lesson itself in the video so that people know what they are signing up for.
-Number 5 can follow in the first month.
 
 **Check what is live before each post.** Your local database and production can differ. Only promote a lesson that a new
 parent can open on `kidlearn.net` today.
@@ -567,6 +566,17 @@ Follow the path a family takes. Look at the **weakest step** and fix only that o
 | They visit | Visits from Facebook, YouTube and Instagram | Vercel Analytics, referrers | Make the address clearer |
 | They join | New parents per week | Admin panel | Fix §2, first of all the sample lesson |
 | **They learn** | **New children who finish a first lesson** | Admin panel or a database count | Fix the first lesson, not the posts |
+
+**Tag every link, or its post cannot be counted.** `utm_source` is the site, `utm_campaign` is the piece's id:
+
+`https://kidlearn.net/?lang=bn&utm_source=facebook&utm_campaign=puzzle-puffed-rice`
+
+- Use only letters, digits, dots, hyphens and underscores, 64 at most. Anything else is not saved.
+- A part such as `#lessons` goes last, after the tags.
+- Never put a person's name in a tag.
+- A parent who comes back later without the link, or in another browser, shows no post. So the real number is higher than the one you see.
+- **Sign-ups** per post are in the admin panel. **Visits** per post are not visible on Vercel's free plan: its UTM report needs Pro with
+  Web Analytics Plus (checked 2027-01-02). Visits by site still show under referrers.
 
 **Every Sunday** write down those five numbers, the best and worst post, and one change for next week.
 

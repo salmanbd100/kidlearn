@@ -52,6 +52,7 @@ export async function listParents(
         createdAt: true,
         consentGivenAt: true,
         consentVersion: true,
+        user: { select: { signUpSource: true, signUpCampaign: true } },
         _count: { select: { children: true } },
         children: {
           where: { parent: { is: consentedParent } },
@@ -71,6 +72,8 @@ export async function listParents(
       name: parent.name,
       email: parent.email,
       joinedAt: parent.createdAt.toISOString(),
+      signUpSource: parent.user.signUpSource,
+      signUpCampaign: parent.user.signUpCampaign,
       hasCurrentConsent: hasCurrentConsent(parent),
       childCount: parent._count.children,
       children: parent.children,

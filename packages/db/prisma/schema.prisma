@@ -518,17 +518,21 @@ model WeeklyReport {
 }
 
 model User {
-  id            String     @id
-  name          String
-  email         String
-  emailVerified Boolean    @default(false)
-  image         String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  parent        Parent?
-  adminUser     AdminUser?
+  id             String     @id
+  name           String
+  email          String
+  emailVerified  Boolean    @default(false)
+  image          String?
+  /// `utm_source` and `utm_campaign` of the link a parent signed up from (FR-AUTH-08). On `User`, not `Parent`: this
+  /// row is the one written while the OAuth state that carries them is at hand.
+  signUpSource   String?
+  signUpCampaign String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  sessions       Session[]
+  accounts       Account[]
+  parent         Parent?
+  adminUser      AdminUser?
 
   @@unique([email])
   @@map("user")

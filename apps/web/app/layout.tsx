@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_Da_2, Inter, Noto_Sans_Bengali, Nunito } from "next/font/google";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
+import { CampaignMemory } from "@/shared/components/CampaignMemory";
 import { Providers } from "@/shared/components/Providers";
 import { WebAnalytics } from "@/shared/components/WebAnalytics";
 import {
@@ -92,6 +93,7 @@ export default async function RootLayout({
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed, build-time string with no interpolated input — the only way to run before paint. */}
         <script dangerouslySetInnerHTML={{ __html: A11Y_BOOTSTRAP_SCRIPT }} />
         <Providers locale={locale}>{children}</Providers>
+        <CampaignMemory />
         <WebAnalytics />
       </body>
     </html>

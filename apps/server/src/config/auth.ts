@@ -1,8 +1,9 @@
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { env } from "./env.js";
 import { prisma } from "./prisma.js";
+import { toSignUpCampaign } from "./sign-up-campaign.js";
 
 /** Floor for an admin password, enforced both here and in the seed script. */
 export const ADMIN_MIN_PASSWORD_LENGTH = 12;
@@ -114,6 +115,39 @@ const sharedOptions = {
 /** Parents: Google alone, at `/api/auth`. */
 export const auth = betterAuth({
   ...sharedOptions,
+  user: {
+    additionalFields: {
+      // `input: false`: set only by the hook below. `returned: false`: for the admin list, not for the session.
+      signUpSource: {
+        type: "string",
+        required: false,
+        input: false,
+        returned: false,
+      },
+      signUpCampaign: {
+        type: "string",
+        required: false,
+        input: false,
+        returned: false,
+      },
+    },
+  },
+  databaseHooks: {
+    ...sharedOptions.databaseHooks,
+    user: {
+      create: {
+        // Creation is the sign-up, so a later sign-in from another post cannot change where a family came from.
+        before: async (user, ctx) => {
+          // Outside a request better-auth has no OAuth state to read, and asking for it throws.
+          if (!ctx) return;
+          // Checked again here: `POST /sign-in/social` lets any client put its own data in the state.
+          return {
+            data: { ...user, ...toSignUpCampaign(await getOAuthState()) },
+          };
+        },
+      },
+    },
+  },
   socialProviders: {
     google: {
       clientId: env.GOOGLE_CLIENT_ID,

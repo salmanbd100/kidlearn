@@ -12,6 +12,25 @@ describe("redactAnalyticsUrl", () => {
     );
   });
 
+  it("keeps the campaign tags of a link and nothing else beside them", () => {
+    expect(
+      redact(
+        "https://kidlearn.app/?child=ck123&utm_source=facebook&fbclid=abc&utm_campaign=reel-pairing&signin=parent",
+      ),
+    ).toBe(
+      "https://kidlearn.app/?utm_source=facebook&utm_campaign=reel-pairing",
+    );
+  });
+
+  it.each(["child_utm_source", "UTM_child", "utm", "xutm_source"])(
+    "drops %s, which only looks like a campaign tag",
+    (name) => {
+      expect(redact(`https://kidlearn.app/parent?${name}=ck123`)).toBe(
+        "https://kidlearn.app/parent",
+      );
+    },
+  );
+
   it("drops the fragment", () => {
     expect(redact("https://kidlearn.app/guide/parent#consent")).toBe(
       "https://kidlearn.app/guide/parent",
