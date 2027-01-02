@@ -1,8 +1,11 @@
 # Illustration guide
 
-For every new picture a child sees. Lesson cards, activities, quiz questions and subject cards follow the calm look, in the
-owner's words: less colour, comfortable for the eye, clean, simple, intelligent and meaningful. **Stories are different:**
-colourful and gently animated, see [Story pictures](#story-pictures).
+For every new picture a child sees. Lesson cards, activities and quiz questions use **clear, strong colour on the main object
+and a plain, simple background**: still clean, meaningful and comfortable for the eye. Stories are whole scenes, gently
+animated, see [Story pictures](#story-pictures). Subject cards keep their own calmer look ([`subject-cards.md`](subject-cards.md)).
+
+The owner chose this on 2027-01-02, in place of pale pictures with one soft accent: those looked washed out on a phone, and
+our friends had one colour in lessons and another in stories. Every class uses the same colours; what changes with the class is the idea and the detail.
 
 `document/design.md` §9 is the rule; this is how to follow it. Pictures already in lessons stay as they are unless
 the owner asks.
@@ -20,26 +23,37 @@ If the picture must be exact (a count, a fraction, a position, an amount), use a
 | | Rule |
 | --- | --- |
 | Idea | One per picture. One to three objects, large, with empty space around them |
-| Background | White or one very pale tint. If a place matters, a faint shape of it in a slightly deeper tone, no outline |
+| Background | Plain and lighter than the objects. See "Backgrounds" below. Nothing in it competes with the object |
 | Line | One dark ink (`#3D3A50`), even width, round ends |
-| Colour | Ink, white and **one soft accent**, plus a pale tint of that accent. The accent marks the part to look at |
-| Second accent | Only when the difference *is* the lesson: two groups added together, day and night |
-| True colours | Allowed when the colour is the fact: a ripe and an unripe mango, a flag. Soften them; keep the rest plain |
+| Colour | Full, flat, natural colour on the main object: a yellow mango, a green leaf, a coral ball. Two to four colours in a picture, besides ink and white |
+| Our friends | Always the same: Moni orange, Tutu rust, Bholu brown, Kuti coral, in lessons and in stories. The kit holds them |
+| Things | One thing keeps one colour in every picture of a lesson. White things (duck, cow, cup) stay white, with the ink outline |
+| A mark to look at | The kit's blue ring with a white edge. It shows on skin, on clothes and on every background |
 | Shapes | Flat and simple. No gradients, shadows, textures, sparkles or patterns |
 | Faces | People and animals have them. Letters, numbers, fruit and tools do not |
 | People | Children aged 6–10 or familiar adults, simply drawn, girls and boys equally, doing something |
 | Setting | What a child in Bangladesh knows. Nothing scary, religious, political or branded |
 | Words | None in an uploaded picture. Labels go in a `labelled-image` diagram, so they can be translated. One exception: a lesson from a Bangla or English book may draw the letter it teaches |
 
-The accent is the subject's own colour, softened: green for Bangla, blue for English, burnt orange for Mathematics,
-purple for Primary Science, brick red for Bangladesh & Global Studies, ochre for General Knowledge.
+**Backgrounds**
 
-It should still be friendly. Calm does not mean sad or grown-up: round corners, clear objects, a little life.
+| The picture shows | Background |
+| --- | --- |
+| Things to count or compare | Plain cream `#FFF8F0` |
+| Outdoors | Pale sky `#E3F4FD` and green ground `#BFE3A4` |
+| Night (moon, stars, bedtime) | Lavender sky `#BDB5E8` and dark green ground `#93BE93`; never the day sky |
+| A room | The lesson's pale wall and a wood floor `#F3D2A2`; in General Knowledge, cream `#FFF5DC` and `#F5D9A0` |
+| One thing to drag | White |
+
+**Words that name a colour must match the picture.** Before changing a colour, search the lesson's text, hints and alt texts for
+colour words.
+
+Round corners, clear objects, a little life. Strong does not mean busy: if the eye has two places to go, take a colour away.
 
 ## By kind of content
 
 **Lesson cards.** The picture shows what that card's text says and nothing from a later card. Pictures in one lesson
-share one accent and one drawing style, so the child sees a sequence.
+share their colours and one drawing style, so the child sees a sequence.
 
 **Activities.** Every item has a picture, or none has. Every item the same size, line and background. The card is about 100px, but in a drag activity the picture
 on it is only 40px on a phone: one object, filling the frame, on white. In a match or a sort,
@@ -48,13 +62,13 @@ the pictures differ by what they show, not by how they are drawn.
 **Quizzes.**
 - The picture is needed to answer, or it is not there.
 - What the question is about is seen large, never as a small emoji inside a sentence (`SKILL.md`, "Pictures").
-- All options of one question look alike: same size, background, accent and amount of detail. The right answer must not
+- All options of one question look alike: same size, background, strength of colour and amount of detail. The right answer must not
   be the brightest, largest or most detailed one.
 - Never tell answers apart by colour alone, unless the question is about colour.
 - Wrong options are real alternatives, each clearly drawn; no trick details.
 - The alt text describes the picture without giving the answer.
 
-**Stories.** Not the calm look above: full colour and gently moving. Follow [Story pictures](#story-pictures).
+**Stories.** A whole scene in full colour, gently moving. Follow [Story pictures](#story-pictures).
 
 **Subject cards.** Also follow [`subject-cards.md`](subject-cards.md).
 
@@ -105,8 +119,8 @@ can hand to an illustrator or an image tool:
 
 > *Idea:* the picture helps the child understand that …
 > *Show:* one to three objects, how many, where.
-> *Style:* flat simple illustration, even dark outline (#3D3A50), white and one soft [accent] only, very pale plain
-> background, lots of empty space, no gradients, no shadows, no text.
+> *Style:* flat simple illustration, even dark outline (#3D3A50), clear strong natural colours on the main object, two to four
+> in all, plain light background [cream, or pale sky and green ground], empty space, no gradients, no shadows, no text.
 > *Leave out:* anything that could mislead or decorate.
 > *Alt text:* English and Bangla.
 
@@ -115,7 +129,8 @@ can hand to an illustrator or an image tool:
 For a story, use the rules in [Story pictures](#story-pictures) in place of the colour count and the last line.
 
 - Cover the text: does the picture still say the idea?
-- Count the colours besides ink and white: one, or a reason for two.
+- Count the colours besides ink, white and the background: four at most. Is the main object the strongest thing in the picture?
+- Is night dark, and does every colour named in the words match?
 - Shrink it to 130px wide (40px for a drag item): still clear?
 - Is anything cropped at the edge?
 - Could a child take any object for something else in the question? A cup on a saucer also shows a plate.
