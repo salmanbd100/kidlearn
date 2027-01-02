@@ -113,8 +113,8 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
 3. **Class fit.** Read one card as a child of that age would. Can they understand it without help?
 4. **Bangla.** Natural চলিত, the way a teacher writes for a child, spelled as the textbook spells.
 5. **Cards.** Each picture or diagram shows exactly what its text says, and the cards build in order. New pictures follow
-   `.claude/skills/create-content/illustration-guide.md`: one idea, one soft accent colour, nothing decorative. Story pages are the
-   exception: colourful, gently animated pictures (WebP, never video).
+   `.claude/skills/create-content/illustration-guide.md`: one idea, strong natural colour on the main object, a plain
+   light background, nothing decorative. Story pages are whole scenes, gently animated (WebP, never video).
 6. **Hints and difficulty.** No hint gives the answer away. Easy is easy; hard asks for more.
 7. **Safety.** Nothing scary, dangerous, religious, political or branded.
 8. **Play it** at phone size, in both languages (a Bangla or English textbook lesson: in its own): **Curriculum** → the lesson → **Preview**.

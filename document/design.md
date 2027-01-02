@@ -559,18 +559,18 @@ Rules every diagram renderer follows:
   stroke width, sized via `size` prop, colored via `currentColor`.
 - **Kid illustrations & mascot:** uploaded in the CMS form that uses them, or by `content:load`;
   served optimised from Cloudinary.
-- **Illustration style for ages 6–10:** calm, clean and meaningful. One idea per picture, one to three large objects, a
-  white or very pale background, an even dark outline, and **one soft accent colour** with its tint. A second accent only
-  when the difference is the lesson; true colours only when the colour is the fact. No gradients, shadows, sparkles, or
-  faces on objects. Friendly, not babyish: familiar Bangladeshi things and settings, children of school age.
-- **Stories are the exception: full colour, and gently moving** (§5.2). Characters and places have their own bright, flat
-  colours, in a whole scene, with the same dark outline. *Added 2026-12-30: the pale style made stories hard to follow.*
+- **Illustration style for ages 6–10:** clear, clean and meaningful. One idea per picture, one to three large objects in
+  **full, flat, natural colour**, an even dark outline, and a plain background lighter than the objects: cream, or a pale
+  sky and green ground. Two to four colours in a picture. Every class uses the same colours, and each character keeps its own
+  in lessons and stories. No gradients, shadows, sparkles, or faces on objects. Friendly, not babyish: familiar Bangladeshi things and settings, children of school age.
+- **Stories are whole scenes, and gently moving** (§5.2), in the same colours and with the same dark outline.
 - **A picture must help the child understand;** one that only decorates is left out. In a quiz, all options share one
   size and style, and neither colour nor detail gives the answer away.
 - No text, numerals or letters inside an uploaded image — labels belong in a `labelled-image` diagram so they can be
   translated (§1, principle 7). Where a precise picture matters (a count, a fraction, a chart), use a diagram.
 - How to apply this to lessons, activities, quizzes and stories: `.claude/skills/create-content/illustration-guide.md`.
-  *Revised 2026-12-29 — was "bright, flat cartoon". Pictures made before then stay until they are replaced.*
+  *Revised 2027-01-02 — was "one soft accent colour" on a pale picture, which looked washed out on a phone. Older pictures stay
+  until they are replaced.*
 - **Subject-card drawings** take their ink and backdrop tones from fixed values in `subject-art/`, not tokens, because
   they are pictures and not interface; their accent comes from the subject's palette. They may show a letter or a very
   short word the subject itself teaches (অ, Bb, "cat").

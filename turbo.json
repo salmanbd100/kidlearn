@@ -1,6 +1,8 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "5GB",
   "tasks": {
     "dev": { "cache": false, "persistent": true },
     "build": {

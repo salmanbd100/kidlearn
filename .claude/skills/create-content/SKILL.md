@@ -113,8 +113,8 @@ these skills and agents that says "both languages".
   the lesson must read the same.
 
 **Pictures.** Follow [`illustration-guide.md`](illustration-guide.md) for every picture in a lesson, activity, quiz or
-story: one idea, a pale background, dark line, one soft accent, nothing decorative. **A story is the exception: its pages are
-colourful, gently animated pictures (never video),** made with [`story-art/`](story-art/) as the guide's "Story pictures" says.
+story: one idea, a plain light background, dark line, strong natural colour on the main object, nothing decorative. **A story's pages are
+whole scenes, gently animated (never video),** made with [`story-art/`](story-art/) as the guide's "Story pictures" says.
 Prefer a diagram: it is drawn by the app and always exact. Otherwise give an image that was uploaded
 before by its URL, or a picture file by its path, relative to the JSON file. Never invent a URL. If a picture is
 needed and there is none, leave it out where the schema allows it and give the owner the guide's brief for it.
