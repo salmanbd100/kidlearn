@@ -1,6 +1,7 @@
 "use client";
 
 import { siteResources } from "@kidlearn/i18n/site";
+import { HeartHandshake } from "lucide-react";
 import { GuideFacts } from "@/features/site/guide/GuideFacts";
 import {
   GuideLayout,
@@ -74,6 +75,16 @@ function tabbedSection(
 const QUESTIONS = ["wrongAnswer", "twoChildren", "seeAi", "offline"];
 
 export const PARENT_GUIDE_SECTIONS: readonly GuideSection[] = [
+  {
+    id: "try-a-lesson",
+    titleKey: "parents.try.title",
+    content: (
+      <>
+        <GuideText i18nKey="parents.try.p1" />
+        <GuideText i18nKey="parents.try.p2" />
+      </>
+    ),
+  },
   {
     id: "getting-started",
     titleKey: "parents.start.title",
@@ -160,7 +171,8 @@ export const PARENT_GUIDE_SECTIONS: readonly GuideSection[] = [
 export function ParentGuideScreen() {
   return (
     <GuideLayout
-      readerKey="parents.reader"
+      tone="mint"
+      Icon={HeartHandshake}
       titleKey="parents.title"
       leadKey="parents.lead"
       sections={PARENT_GUIDE_SECTIONS}

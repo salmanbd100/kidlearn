@@ -15,5 +15,5 @@ export const CREATOR_CONTACT_URL = `${CREATOR_URL}#contact`;
 
 /** `path` is relative to `document/`, optionally with a `#anchor`. */
 export function REPO_DOC_URL(path: string): string {
-  return `${REPO_URL}/blob/main/document/${path}`;
+  return `${REPO_URL}/blob/dev/document/${path}`;
 }

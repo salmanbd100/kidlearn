@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpenCheck } from "lucide-react";
 import { LifecycleDiagram } from "@/features/site/guide/diagrams/LifecycleDiagram";
 import {
   GuideLayout,
@@ -78,6 +79,16 @@ export const ADMIN_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
+    id: "open-lessons",
+    titleKey: "admins.openLessons.title",
+    content: (
+      <>
+        <GuideText i18nKey="admins.openLessons.p1" />
+        <GuideText i18nKey="admins.openLessons.p2" />
+      </>
+    ),
+  },
+  {
     id: "cannot-do",
     titleKey: "admins.cannot.title",
     docPath: `${ADMIN_DOC}#45-what-an-admin-cannot-do`,
@@ -100,7 +111,8 @@ export const ADMIN_GUIDE_SECTIONS: readonly GuideSection[] = [
 export function AdminGuideScreen() {
   return (
     <GuideLayout
-      readerKey="admins.reader"
+      tone="grape"
+      Icon={BookOpenCheck}
       titleKey="admins.title"
       leadKey="admins.lead"
       sections={ADMIN_GUIDE_SECTIONS}

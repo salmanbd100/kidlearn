@@ -4,7 +4,7 @@ import { LESSON_NAMESPACE, toLocale } from "@kidlearn/i18n";
 import type { LessonCompletionResponse } from "@kidlearn/types";
 import { useIsMotionReduced } from "@kidlearn/ui";
 import type { TFunction } from "i18next";
-import { Coins, Sparkles, Star } from "lucide-react";
+import { Coins, PartyPopper, Sparkles, Star } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -86,7 +86,7 @@ function buildSchedule(
 export function RewardStep({
   lesson,
   onComplete,
-  isPreview,
+  mode = "child",
   pendingWrites,
   locale,
 }: LessonStepProps) {
@@ -101,9 +101,15 @@ export function RewardStep({
   useEffect(() => {
     let isCurrent = true;
 
+    // A visitor earns nothing, so there are no stars or coins to count: straight to the cheer.
+    if (mode === "sample") {
+      setPhase("mascot");
+      return;
+    }
+
     // An admin preview celebrates without finishing anything: no `completedAt`, grants or ledger
     // row (FR-CMS-04); the screen renders as for a replay.
-    if (isPreview) {
+    if (mode === "preview") {
       setRewards(undefined);
       setPhase("stars");
       return;
@@ -132,7 +138,7 @@ export function RewardStep({
     return () => {
       isCurrent = false;
     };
-  }, [lessonId, isPreview, pendingWrites]);
+  }, [lessonId, mode, pendingWrites]);
 
   const starCount = rewards?.starsEarned ?? 0;
   const coinCount = rewards?.coinsEarned ?? 0;
@@ -211,13 +217,20 @@ export function RewardStep({
       </h2>
 
       {/* One row on a sideways phone, or the way out drops off the bottom of the screen. */}
-      <div className="flex flex-col items-center gap-6 compact:gap-3 short:flex-row">
-        <StarBurst count={starCount} />
+      {mode === "sample" ? (
+        <PartyPopper
+          aria-hidden="true"
+          className="size-24 fill-accent text-foreground"
+        />
+      ) : (
+        <div className="flex flex-col items-center gap-6 compact:gap-3 short:flex-row">
+          <StarBurst count={starCount} />
 
-        {phase === "stars" ? null : (
-          <CoinCountUp from={0} to={coinCount} durationMs={COIN_PHASE_MS} />
-        )}
-      </div>
+          {phase === "stars" ? null : (
+            <CoinCountUp from={0} to={coinCount} durationMs={COIN_PHASE_MS} />
+          )}
+        </div>
+      )}
 
       {/*
         Cards live only for their own phase, or a lesson with many unlocks would scroll a portrait

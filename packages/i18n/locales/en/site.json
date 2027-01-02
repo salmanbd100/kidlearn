@@ -1,15 +1,23 @@
 {
   "nav": {
-    "label": "Guides",
-    "parents": "Parents",
-    "admins": "Admins",
-    "engineering": "Engineering"
+    "label": "Main menu",
+    "try": "Try a lesson",
+    "parents": "For parents",
+    "signIn": "Sign in",
+    "open": "Open KidLearn",
+    "openShort": "Open"
   },
   "external": {
     "newTab": "(opens in a new tab)"
   },
   "footer": {
-    "about": "KidLearn is an open-source learning app for young children, built in English and Bangla.",
+    "about": "KidLearn is an open-source learning app for children in Class 1 to 5, in Bangla and English.",
+    "label": "More about KidLearn",
+    "parents": "Parents",
+    "admins": "Admins",
+    "engineering": "Engineering",
+    "adminSignIn": "Admin sign-in",
+    "adminDashboard": "Admin dashboard",
     "source": "Source on GitHub",
     "madeBy": "Made by Salman Rahman",
     "privacy": "Privacy"
@@ -24,65 +32,69 @@
     }
   },
   "home": {
-    "eyebrow": "For Class 1 to Class 5 · English and বাংলা",
-    "headline": "Learn, play and grow.",
-    "headlineWords": {
-      "learn": "Learn",
-      "play": "play",
-      "grow": "grow"
+    "title": "Schoolbook lessons, played as short games",
+    "lead": "For Class 1 to 5, in Bangla and English. Read a little, play a game, answer a few questions.",
+    "tryLesson": "Try a lesson",
+    "tryNote": "No sign-in. Nothing to pay.",
+    "startLearning": "Start learning",
+    "parentSignIn": "Parent sign-in",
+    "parentDashboard": "Parent dashboard",
+    "puzzle": {
+      "question": "Which row has more marbles?",
+      "hint": "Careful. Your eyes may trick you!",
+      "top": "Top row",
+      "bottom": "Bottom row",
+      "same": "The same",
+      "picture": "Two rows of marbles. The marbles in the top row sit close together. The marbles in the bottom row are spread out.",
+      "wrong": "Look again. Give every marble a partner. Is any marble left alone?",
+      "right": "Yes! Every marble has a partner. The bottom row is only spread out.",
+      "next": "Play a whole lesson"
     },
-    "factsLabel": "KidLearn at a glance",
-    "facts": {
-      "ages": {
-        "value": "6–10",
-        "label": "years old, Class 1 to Class 5"
+    "lessons": {
+      "title": "Pick a class and play",
+      "lead": "The first lessons of every subject are open to everyone.",
+      "classLabel": "Class",
+      "classes": {
+        "CLASS_1": "Class 1",
+        "CLASS_2": "Class 2",
+        "CLASS_3": "Class 3",
+        "CLASS_4": "Class 4",
+        "CLASS_5": "Class 5"
       },
-      "languages": {
-        "value": "2",
-        "label": "languages on every screen"
-      },
-      "ways": {
-        "value": "6",
-        "label": "ways to play and learn"
-      },
-      "ads": {
-        "value": "0",
-        "label": "ads, chats or things to buy"
-      }
+      "comingSoon": "Coming soon",
+      "loading": "Getting the lessons…",
+      "error": "We could not get the lessons. Check your internet, then try again.",
+      "retry": "Try again"
     },
-    "playTitle": "Six ways to play",
-    "playLead": "Every lesson is short, with clear pictures, a few simple words to read and a game to play.",
-    "play": {
-      "trace": {
-        "title": "Trace",
-        "detail": "Follow the dotted line to draw a letter or a number."
+    "stepsTitle": "What happens in a lesson",
+    "steps": {
+      "hello": {
+        "title": "Say hello",
+        "detail": "A friendly character says what today is about."
       },
-      "match": {
-        "title": "Match",
-        "detail": "Pair a picture with its word, its sound or its twin."
+      "learn": {
+        "title": "Look and learn",
+        "detail": "A few cards with big pictures and short sentences."
       },
-      "drag": {
-        "title": "Drag and drop",
-        "detail": "Put each thing where it belongs, like fish into the sea."
-      },
-      "puzzle": {
-        "title": "Puzzles",
-        "detail": "Fit the pieces back together to finish the picture."
+      "play": {
+        "title": "Play",
+        "detail": "Drag, match, trace or solve a puzzle."
       },
       "quiz": {
-        "title": "Quizzes",
-        "detail": "Picture questions that say well done, or try again, kindly."
+        "title": "Answer",
+        "detail": "A few questions. A wrong answer gets a hint and another try."
       },
-      "story": {
-        "title": "Stories",
-        "detail": "Picture books to read page by page, with a moral at the end."
+      "stars": {
+        "title": "Earn stars",
+        "detail": "Signed-in children keep their stars, coins and badges."
       }
     },
-    "parentsTitle": "A calm dashboard for parents",
-    "parentsLead": "Sign in with Google and see how each child is getting on, without a single notification.",
+    "parentsTitle": "Parents can see how it is going",
+    "parentsLead": "Sign in with Google and add your child. You get a page of your own.",
     "parentsPoints": {
-      "progress": "Learning time, strongest subject and what needs practice, one child at a time.",
-      "activity": "The latest lessons, stories and badges, day by day."
+      "progress": "How long they learned today, this week and this month.",
+      "subjects": "Their strongest subject, and the one that needs practice.",
+      "activity": "The lessons, stories and badges they finished last."
     },
     "parentsGuide": "Read the parent guide",
     "preview": {
@@ -92,70 +104,54 @@
       "minutes": "minutes",
       "badge": "New badge"
     },
-    "lead": "A playful learning app for children aged six to ten, in English and Bangla, with a calm dashboard for their parents.",
-    "startLearning": "Start learning",
-    "parentSignIn": "Parent sign-in",
-    "adminSignIn": "Admin sign-in",
-    "parentDashboard": "Parent dashboard",
-    "adminDashboard": "Admin dashboard",
-    "howTitle": "How it works",
-    "how": {
-      "pick": {
-        "title": "Pick your picture",
-        "detail": "Each child taps their own profile picture. No reading or typing needed."
+    "promisesLabel": "What your child will never find here",
+    "promises": {
+      "ads": "No ads",
+      "chat": "No chat or messages",
+      "buy": "Nothing to buy"
+    },
+    "questionsTitle": "Parents often ask",
+    "questions": {
+      "cost": {
+        "term": "Does it cost anything?",
+        "detail": "There is nothing to pay now, and nothing to buy in the app."
       },
-      "play": {
-        "title": "Play a lesson",
-        "detail": "Short games for letters, numbers and words, in English or Bangla."
+      "classes": {
+        "term": "Which classes is it for?",
+        "detail": "Class 1 to Class 5, for children aged about six to ten. We are working through the schoolbooks chapter by chapter, starting with Class 1. New lessons are added step by step."
       },
-      "stars": {
-        "title": "Earn stars",
-        "detail": "Finishing a lesson earns stars and badges, and parents see the progress on their dashboard."
+      "phone": {
+        "term": "Does it work on a phone?",
+        "detail": "Yes. Open kidlearn.net in the browser of a phone, tablet or computer. There is no app to install."
+      },
+      "offline": {
+        "term": "Does it work without the internet?",
+        "detail": "No, it needs an internet connection."
+      },
+      "official": {
+        "term": "Is this a government app?",
+        "detail": "No. We follow the schoolbooks, but this is not an NCTB app."
+      },
+      "ai": {
+        "term": "Does an AI teach my child?",
+        "detail": "No. We use AI to help draft lessons, and a person checks and approves every one. Your child never talks to an AI."
       }
     },
-    "guidesTitle": "Read the guides",
-    "guides": {
-      "parents": {
-        "title": "For parents",
-        "description": "Set up an account, add your child, and learn what the dashboard tells you."
-      },
-      "admins": {
-        "title": "For content admins",
-        "description": "How a lesson reaches a child, and why nothing gets there without a person approving it."
-      },
-      "engineering": {
-        "title": "For engineers",
-        "description": "How it is built and why: the monorepo, a request end to end, content as data, and how it is tested."
-      }
-    },
-    "differentTitle": "What makes it different",
-    "different": {
-      "safe": {
-        "term": "No ads, no chat, nothing to buy",
-        "detail": "No one can contact a child through KidLearn, and nothing in it asks for money."
-      },
-      "reviewed": {
-        "term": "A person reviews everything an AI drafts",
-        "detail": "Lessons, stories and quizzes written with AI are shown to children only after a person on our team has read and approved them."
-      },
-      "languages": {
-        "term": "English and Bangla from day one",
-        "detail": "Every screen a child or parent sees exists in both languages, and each child keeps their own, so siblings can learn side by side in different languages."
-      },
-      "server": {
-        "term": "Progress that cannot be gamed",
-        "detail": "Stars and streaks are worked out on the server from what the child actually did, not counted on the device."
-      }
-    }
+    "closingTitle": "Five minutes together tonight",
+    "closingLead": "Play one lesson with your child. If they like it, sign in and their stars will be kept."
   },
   "parents": {
-    "reader": "For parents",
     "title": "A guide for parents",
     "lead": "How to set KidLearn up for your family, what your child will do in it, and how to keep an eye on how it is going.",
+    "try": {
+      "title": "Try a lesson first",
+      "p1": "You can see what KidLearn is like before you sign in. Choose a class on the homepage, and your child can play two lessons from each subject that has lessons ready.",
+      "p2": "Nothing your child does in these lessons is saved, so there are no stars to keep. Sign in when you want their progress, stars and the rest of the lessons."
+    },
     "start": {
       "title": "Getting started",
       "p1": "You sign in with your Google account, so there is no separate password to remember. The first time, KidLearn asks for your permission before anything about your child is stored.",
-      "step1": "Choose <strong>Parent sign-in</strong> on the homepage, then <strong>Continue with Google</strong>.",
+      "step1": "Choose <strong>Sign in</strong> at the top of the homepage, then <strong>Continue with Google</strong>.",
       "step2": "Read what we keep and what we never do, then tick the box to confirm you are the child's parent or guardian.",
       "step3": "Add your first child. When you are done, you land on your profiles page."
     },
@@ -190,7 +186,7 @@
     },
     "corner": {
       "title": "Reaching the parent area from your child's screen",
-      "p1": "On your child's screens, a small button in the top corner leads to the parent area. On the screen where your child picks their profile, it shows your Google photo and name; everywhere else it is a plain lock. It is hidden during lessons and stories, so a child in the middle of one cannot tap out by accident.",
+      "p1": "On your child's screens, a small button in the top corner leads to the parent area. On the screen where your child picks their profile, it shows your Google photo and name; everywhere else, only your photo. It is hidden during lessons and stories, so a child in the middle of one cannot tap out by accident.",
       "p2": "There is no PIN: your Google sign-in is the lock. If your child uses a device you are signed in on, they can reach this area, so the actions that cannot be undone ask you to confirm first.",
       "p3": "Inside the parent area, the yellow <strong>Back to kid mode</strong> button at the top takes you back to your child's screens. The account menu beside it signs you out. Signing out also ends your child's session on that device."
     },
@@ -202,11 +198,11 @@
     "language": {
       "title": "Language",
       "p1": "KidLearn works in English and Bangla. To switch the language, use the button at the top of the parent area. It changes your own screens and all your children's screens.",
-      "p2": "To give one child a different language, change it on their profile afterwards. That way one child can learn in Bangla while a brother or sister learns in English on the same tablet."
+      "p2": "To give one child a different language, change it on their profile, or tap the language button beside your picture while that child is playing. That way one child can learn in Bangla while a brother or sister learns in English on the same tablet."
     },
     "safety": {
       "title": "Safety and privacy",
-      "intro": "KidLearn is made for young children. The rules below are enforced by the software itself, not only promised.",
+      "intro": "KidLearn is made for primary-school children. The rules below are enforced by the software itself, not only promised.",
       "data": {
         "tab": "What we keep",
         "p2": "Your child's progress is shown only to you. The KidLearn team can see your name and email, and each child's first name and class. We see how a whole class is doing, never how your child is doing. No other parent or child can see any of it. Nothing about your child is used for advertising, and nothing about your child is sent to an AI service.",
@@ -249,12 +245,11 @@
     }
   },
   "admins": {
-    "reader": "For content admins",
     "title": "A guide for content admins",
     "lead": "The CMS is where lessons, stories and quizzes are edited, reviewed and published. One rule runs through all of it: nothing an AI drafts reaches a child until a person has approved it.",
     "account": {
       "title": "What an admin account is",
-      "p1": "An admin signs in with an email address and password from <strong>Admin sign-in</strong> on the homepage. Parents sign in with Google. The two kinds of account never overlap, and a parent who opens an admin page is turned away.",
+      "p1": "An admin signs in with an email address and password from <strong>Admin sign-in</strong> at the bottom of every public page. Parents sign in with Google. The two kinds of account never overlap, and a parent who opens an admin page is turned away.",
       "p2": "There is no sign-up page and no invitation. An engineer creates each admin account with a script: Part 1 of the admin account guide covers local development, and Part 2 covers a deployed server. A forgotten password is reset the same way."
     },
     "workspace": {
@@ -264,7 +259,7 @@
     "curriculum": {
       "title": "Building the curriculum",
       "p1": "Content is organised as subjects, then topics, then lessons, shown side by side in three panes. You can drag to reorder at any level. A subject also carries the colours, picture and character a child sees in it.",
-      "p2": "Each lesson has an English tab and a Bangla tab, each with a title and an intro script, plus grade levels, three to six explainer cards written in both languages, and links to one activity and one quiz. The card, quiz and activity editors check what you type as you go, and preview it with the same component a child will see."
+      "p2": "Each lesson has an English tab and a Bangla tab, each with a title and an intro script, plus grade levels, three to six explainer cards, and links to one activity and one quiz. Most lessons are written in both languages. A lesson from a Bangla or an English textbook is in that one language, with the same text in both tabs. The card, quiz and activity editors check what you type as you go, and preview it with the same component a child will see."
     },
     "media": {
       "title": "Pictures and audio",
@@ -273,8 +268,8 @@
     "writing": {
       "title": "Writing new content",
       "p1": "New lessons, stories and quizzes are written and tested on the author's own computer, then sent to the live site. Nothing in the CMS writes content for you.",
-      "write": "<strong>Write</strong>: Claude Code drafts the text in English and Bangla, and a check refuses anything that breaks the rules for that class.",
-      "check": "<strong>Check</strong>: you read it, play it in both languages and publish it on your own computer.",
+      "write": "<strong>Write</strong>: Claude Code drafts the text, in English and Bangla or in the one language of a language textbook, and a check refuses anything that breaks the rules for that class.",
+      "check": "<strong>Check</strong>: you read it, play it in each language it has and publish it on your own computer.",
       "push": "<strong>Push</strong>: a preview lists every change to the live site, and nothing is sent until you confirm it.",
       "p2": "The copy on the author's computer is the original. A small fix made in the live CMS works at once, but make it on the computer too, or the next push will overwrite it."
     },
@@ -290,10 +285,14 @@
       "publish": "Edit published content while children can see it. The server refuses until it is back in draft.",
       "accounts": "Create another admin, or reset a password, from the CMS.",
       "google": "Sign in with Google. That is for parents only."
+    },
+    "openLessons": {
+      "title": "Lessons open to everyone",
+      "p1": "The first two published lessons of every subject in every class can be played from the homepage without signing in. There is no switch for it: the order in Curriculum decides. Topics count first, then the lessons inside them. To open a lesson to everyone, put it at the top of the subject's first topic.",
+      "p2": "Publish with that in mind. The first two lessons are what a new parent sees of a subject, so put the strongest ones there. A subject with nothing published shows “Coming soon”."
     }
   },
   "engineering": {
-    "reader": "For engineers and recruiters",
     "title": "How KidLearn is built",
     "lead": "The stack and the alternatives it beat, the architecture, how content is written and kept behind a human, and how it is tested and shipped. Every claim links to the document it comes from.",
     "stack": {
@@ -336,8 +335,8 @@
       },
       "hosting": {
         "tab": "Hosting",
-        "choice": "Vercel for the web app; one EC2 instance running Docker Compose behind Caddy for the API (planned).",
-        "why": "The production and development APIs run side by side on one Graviton instance in Mumbai, close to Bangladesh. Caddy handles TLS and is the only process listening on the public ports. The estimated cost for both environments is about $14.08 a month.",
+        "choice": "Vercel for the web app; one EC2 instance running Docker Compose behind Caddy for the API.",
+        "why": "The API and its scheduled jobs run on one Graviton instance in Mumbai, close to Bangladesh. Caddy handles TLS and is the only process listening on the public ports. A merge into the production branch releases both, after every check has passed.",
         "tradeoff": "One instance is one point of failure, and there is no autoscaling. That is accepted for now: rollback is one command, and the database lives elsewhere.",
         "alternatives": "ECS or App Runner behind a load balancer (the load balancer alone would cost more each month than the instance) and running the API on Vercel too (the weekly report job does not fit serverless limits)."
       }
@@ -372,6 +371,13 @@
         "why": "The app reports what happened, such as a finished step or a heartbeat while a lesson is open, and the server decides what it means. It enforces step order, rate-limits reports, and pays nothing for a lesson until the steps that prove it are on record. Learning time is added up from session events, so there is no counter for a device to inflate.",
         "tradeoff": "Every reward waits on a round trip, so the app shows the celebration while the server confirms it, and offline play cannot earn anything.",
         "alternatives": "Counting on the device and syncing later (easy to cheat, and learning time would only be as honest as the tablet's clock)."
+      },
+      "open": {
+        "tab": "Open lessons",
+        "choice": "Two public endpoints serve the first two published lessons of each class and subject, and nothing else.",
+        "why": "A visitor can play a real lesson before signing in. The server works out which lessons are open from their order, so there is no flag to keep up to date, and a closed or draft lesson answers the same <code>404</code> as one that does not exist. The lesson player is the one children use, with its progress, event and quiz writes turned off.",
+        "tradeoff": "A visitor's stars cannot be carried into an account, because nothing about the visit is stored. Opening a different lesson means reordering the subject for everyone.",
+        "alternatives": "An “open” switch on each lesson (a new subject would open nothing until someone remembered it) and sample lessons copied into the web app (they would drift from the real ones)."
       }
     },
     "content": {
@@ -542,6 +548,10 @@
       "signIn": {
         "term": "About your sign-in",
         "detail": "The IP address and type of browser you signed in with, and the sign-in details Google sends us. Our server also keeps technical logs so we can find faults and stop misuse."
+      },
+      "trying": {
+        "term": "If you only try a lesson",
+        "detail": "Nothing your child plays is saved. As with any visit, our server keeps technical logs, which include the IP address."
       }
     },
     "why": {

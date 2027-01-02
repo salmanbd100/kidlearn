@@ -1,16 +1,11 @@
-import { isLocale } from "@kidlearn/i18n";
 import { A11Y_BOOTSTRAP_SCRIPT } from "@kidlearn/ui";
 import type { Metadata, Viewport } from "next";
 import { Baloo_Da_2, Inter, Noto_Sans_Bengali, Nunito } from "next/font/google";
-import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { CampaignMemory } from "@/shared/components/CampaignMemory";
 import { Providers } from "@/shared/components/Providers";
 import { WebAnalytics } from "@/shared/components/WebAnalytics";
-import {
-  LOCALE_COOKIE_NAME,
-  localeFromAcceptLanguage,
-} from "@/shared/lib/locale";
+import { requestLocale } from "@/shared/lib/request-locale";
 import "./globals.css";
 
 // It draws Bengali as well; that file is not preloaded, for the reason given at `notoSansBengali`.
@@ -75,11 +70,7 @@ export default async function RootLayout({
   children: ReactNode;
 }>) {
   // Read on the server: detecting in the browser gives a Bangla visitor a flash of English and a hydration mismatch.
-  const cookieStore = await cookies();
-  const chosen = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
-  const locale = isLocale(chosen)
-    ? chosen
-    : localeFromAcceptLanguage((await headers()).get("accept-language"));
+  const locale = await requestLocale();
 
   return (
     <html

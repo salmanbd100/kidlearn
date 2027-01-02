@@ -88,6 +88,10 @@ import {
   NewBadgeSchema,
   NewCharacterSchema,
   NextLessonSchema,
+  OpenLessonClassSchema,
+  OpenLessonListResponseSchema,
+  OpenLessonSchema,
+  OpenLessonSubjectSchema,
   ParentSummarySchema,
   PlatformOverviewResponseSchema,
   PlatformOverviewSchema,
@@ -228,6 +232,11 @@ export const SCHEMA_DEFINITIONS: Record<string, ZodTypeAny> = {
   TopicListResponse: TopicListResponseSchema,
   LessonListResponse: LessonListResponseSchema,
   LessonDetailResponse: LessonDetailResponseSchema,
+
+  OpenLesson: OpenLessonSchema,
+  OpenLessonSubject: OpenLessonSubjectSchema,
+  OpenLessonClass: OpenLessonClassSchema,
+  OpenLessonListResponse: OpenLessonListResponseSchema,
 
   StorySummary: StorySummarySchema,
   NarrationTimings: NarrationTimingsSchema,
@@ -439,6 +448,11 @@ export const TAGS = [
       "The student-facing curriculum. Every response is filtered to `status = published` and the active child's grade, with text resolved to their language — all of it server-side, from the child record, never from request input.",
   },
   {
+    name: "Open Lessons",
+    description:
+      "The lessons anyone may play without an account (FR-SITE-06): the first two published lessons of every class and subject. Public, read-only, and nothing about the visitor is recorded.",
+  },
+  {
     name: "Stories",
     description:
       "The Story Library — reachable from the main menu at any time and never nested inside a lesson (FR-STORY-01). Filtered and localised exactly like the curriculum: `status = published`, the child's grade, their language with an English fallback, all decided server-side. Replays are unlimited and free (FR-STORY-06) — `completed` marks a cover, it never locks one.",
@@ -494,7 +508,14 @@ export const TAG_GROUPS = [
   },
   {
     name: "Student experience",
-    tags: ["Content", "Stories", "Progress", "Learning Time", "Rewards"],
+    tags: [
+      "Content",
+      "Open Lessons",
+      "Stories",
+      "Progress",
+      "Learning Time",
+      "Rewards",
+    ],
   },
   {
     name: "Administration",

@@ -92,9 +92,9 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
       {/* `isolate` keeps the scenery's negative z-index above the page background. */}
       <div className="relative isolate">
         <HomeScenery />
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-6 pb-8 sm:gap-6 sm:px-6 short:gap-3 short:pt-4">
-          {/* Whatever ends the top row is right-padded past the parent-corner lock, until the page is wider than its content. */}
-          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:pr-12 xl:pr-0">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-16 pb-8 sm:pt-6 sm:gap-6 sm:px-6 short:gap-3 short:pt-4">
+          {/* A phone starts below the corner (language and parent); from `sm` whatever ends the top row is right-padded past it, until the page is wider than its content. */}
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:pr-36 2xl:pr-0">
             {/* The child's own face is the way to say "that is not me"; the small badge hints that it changes players. */}
             <button
               type="button"
@@ -110,7 +110,7 @@ function HomeContent({ onRetry }: { onRetry: () => void }) {
                 <Users className="size-4" />
               </span>
             </button>
-            <h1 className="min-w-0 flex-1 pr-12 font-display text-3xl text-foreground leading-tight wrap-anywhere sm:text-5xl short:text-3xl lg:pr-0">
+            <h1 className="min-w-0 flex-1 font-display text-3xl text-foreground leading-tight wrap-anywhere sm:pr-36 sm:text-5xl short:text-3xl lg:pr-0">
               {t("home.greeting", { name: child.firstName })}
             </h1>
             {/* Its own row up to a portrait tablet: beside them, a long name has too little width and breaks mid-word. */}

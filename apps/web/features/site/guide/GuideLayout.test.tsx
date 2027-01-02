@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { HeartHandshake } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
@@ -23,7 +24,8 @@ function renderLayout() {
   return render(
     <Providers locale="en">
       <GuideLayout
-        readerKey="parents.reader"
+        tone="mint"
+        Icon={HeartHandshake}
         titleKey="parents.title"
         leadKey="parents.lead"
         sections={SECTIONS}
@@ -70,7 +72,7 @@ describe("GuideLayout", () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute(
       "href",
-      "https://github.com/salmanbd100/kidlearn/blob/main/document/user-journey-manual.md#51-first-time-setup",
+      "https://github.com/salmanbd100/kidlearn/blob/dev/document/user-journey-manual.md#51-first-time-setup",
     );
     expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
     expect(links[0]).toHaveAccessibleName(

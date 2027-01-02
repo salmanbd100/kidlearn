@@ -44,7 +44,7 @@
 
 ## 1. Purpose & how to use this document
 
-KidLearn has one web client (`apps/web`) with four route groups — the public site `(site)`, the
+KidLearn has one web client (`apps/web`) — the public site `(site)` with its open lessons `(try)`, the
 Student Portal `(student)`, the Parent Dashboard `(parent)` and the Admin CMS `(admin)` — talking to
 one Express API. This document plans a **second client**: a native iOS and Android app, built with
 React Native via Expo, that carries **only the Student Portal and the Parent Dashboard**, consuming the

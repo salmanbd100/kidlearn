@@ -121,7 +121,8 @@ colour given in brackets.
 
 > **Rule:** components reference semantic tokens (`bg-primary`, `text-foreground`,
 > `border-border`). They must never reference brand or raw hues directly. Decorative
-> game art is the only exception.
+> game art is the only exception, and with it the coloured strips of the public site (`(site)`, 2027-01-02),
+> which are art behind ink text.
 
 ### 2.3 Contrast & color rules
 
@@ -257,8 +258,8 @@ Powered by **Motion**. Motion always communicates state; it is never idle decora
 - Never animate `width`/`height`/`top`/`left` — animate `transform` and `opacity` only.
 - **Public homepage exception (2026-10-07):** its decorative SVG pictures may play a one-time
   entrance when scrolled into view and react to a tap, to show how the app works. They still never
-  loop, and render settled under reduced motion. The tracing picture may also animate an SVG stroke's
-  `pathLength`, a one-off draw-in on a small path. Covers `features/site/home/` only.
+  loop, and render settled under reduced motion. A picture may also animate an SVG stroke's
+  `pathLength`, a one-off draw-in on a small path (the traced letter, the quiz tick, the puzzle's pairs). Covers `features/site/home/` only.
 - **Story picture exception (2026-12-30):** a story page's picture may loop quietly (blinking, breathing, a wave, a
   swing), because seeing the action helps a child follow the story. It is an animated WebP, never a video: no sound, no
   controls, no scene change. Under reduced motion the reader shows its first frame. Covers story pages only; story
@@ -315,8 +316,9 @@ carries meaning alone.
   standing exception is the **parent corner**: a small adult-only control pinned to a top corner,
   deliberately outside the thumb zone. It is the parent's round photo (initials when there is none),
   with their name beside it on `/select-profile` only — see
-  `user-journey-manual.md §4.2` for the reasoning. It is absent from the lesson player and the
-  story reader, whose own exit control occupies that corner.
+  `user-journey-manual.md §4.2` for the reasoning. To its left is the language switch, a 48px
+  kid control: the other language's name, or its first letter below `sm`. Both are absent from the lesson player and the
+  story reader, whose own exit control occupies that corner; an open lesson (`/try`) has the switch in its own header.
 - Parent dashboard uses a **persistent top bar**: wordmark, section links, a *Back to kid mode*
   button, language switch (it also sets every child's language; a profile edit can then differ), and an
   account menu (identity, settings, sign out). The kid-mode button is the
@@ -351,6 +353,7 @@ carries meaning alone.
   (FR-PROF-08, FR-QUIZ-05). When the content has no audio, the control is hidden rather than
   disabled. With the child's read-aloud setting on, narration starts automatically.
 - Visible focus ring (`--ring`, 2px offset) on every interactive element. Never remove outlines.
+  On the public site's strips (`SiteBand`) `--ring` is the ink colour, because the sky ring disappears on sky.
   The exception is a non-interactive `tabIndex={-1}` landing spot (a quiz prompt, a story
   page) — it is where focus goes, not something to press.
 - Full keyboard operability on parent/admin surfaces; logical tab order; trapped focus in modals.

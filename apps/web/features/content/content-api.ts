@@ -1,13 +1,18 @@
 import type {
   LessonDetailResponse,
   Locale,
+  OpenLessonClassResponse,
   StoryDetailResponse,
   StorySummaryResponse,
   StudentHomeResponse,
   SubjectSummaryResponse,
   SubjectTopicLessonsResponse,
 } from "@kidlearn/types";
-import { type ApiResult, apiFetch } from "@/shared/api/api-client";
+import {
+  type ApiFetchInit,
+  type ApiResult,
+  apiFetch,
+} from "@/shared/api/api-client";
 
 export interface ContentFetchOptions {
   onColdStart?: () => void;
@@ -54,6 +59,29 @@ export function getLesson(
 
   return apiFetch<{ lesson: LessonDetailResponse }>(
     `/api/content/lessons/${lessonId}${query}`,
+    { onColdStart: options.onColdStart },
+  );
+}
+
+/** The lessons anyone may play (FR-SITE-06). Needs no session. */
+export function listOpenLessons({
+  language,
+  ...init
+}: ApiFetchInit & { language: Locale }): Promise<
+  ApiResult<{ classes: OpenLessonClassResponse[] }>
+> {
+  return apiFetch<{ classes: OpenLessonClassResponse[] }>(
+    `/api/open-lessons?lang=${language}`,
+    init,
+  );
+}
+
+export function getOpenLesson(
+  lessonId: string,
+  options: ContentFetchOptions & { language: Locale },
+): Promise<ApiResult<{ lesson: LessonDetailResponse }>> {
+  return apiFetch<{ lesson: LessonDetailResponse }>(
+    `/api/open-lessons/${encodeURIComponent(lessonId)}?lang=${options.language}`,
     { onColdStart: options.onColdStart },
   );
 }

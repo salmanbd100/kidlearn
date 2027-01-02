@@ -12,14 +12,16 @@ import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getLesson } from "@/features/content/content-api";
+import { getLesson, getOpenLesson } from "@/features/content/content-api";
 import { useHeartbeat } from "@/features/events/use-heartbeat";
 import { STUDENT_ROUTES } from "@/features/student/student-routes";
 import { getLessonProgress, sendSessionEvent } from "@/shared/api/progress-api";
 import { useAudio } from "@/shared/components/AudioProvider";
 import { BigButton } from "@/shared/components/kid/BigButton";
+import { KidLanguageSwitch } from "@/shared/components/kid/KidLanguageSwitch";
 import { Retryable } from "@/shared/components/kid/Retryable";
 import { StudentStatus } from "@/shared/components/kid/StudentStatus";
+import { writeLocaleCookie } from "@/shared/lib/locale";
 import { stepAssetFallback } from "./asset-fallback";
 import { ExitConfirm } from "./ExitConfirm";
 import {
@@ -28,12 +30,13 @@ import {
   lessonReducer,
 } from "./lesson-machine";
 import { createPendingWrites, type PendingWrites } from "./pending-writes";
+import { SampleFinished } from "./SampleFinished";
 import { StepContainer } from "./StepContainer";
 import { createStepReporter } from "./step-reports";
 import { ActivityStep } from "./steps/ActivityStep";
 import { ExplainStep } from "./steps/ExplainStep";
 import { IntroStep } from "./steps/IntroStep";
-import type { LessonStepProps } from "./steps/lesson-step-props";
+import type { LessonMode, LessonStepProps } from "./steps/lesson-step-props";
 import { QuizStep } from "./steps/QuizStep";
 import { RewardStep } from "./steps/RewardStep";
 
@@ -60,8 +63,10 @@ type LoadState =
 
 export interface LessonPlayerProps {
   lessonId: string;
-  isPreview?: boolean;
+  mode?: LessonMode;
   previewLanguage?: Locale;
+  /** Where leaving goes instead of the lesson's subject page; a visitor has none. */
+  exitHref?: string;
 }
 
 export function LessonPlayer(props: LessonPlayerProps) {
@@ -74,36 +79,45 @@ export function LessonPlayer(props: LessonPlayerProps) {
 
 function LessonPlayerContent({
   lessonId,
-  isPreview = false,
+  mode = "child",
   previewLanguage,
+  exitHref,
   onRetry,
 }: LessonPlayerProps & { onRetry: () => void }) {
   const { t, i18n } = useTranslation(LESSON_NAMESPACE);
   const { t: tCommon } = useTranslation(DEFAULT_NAMESPACE);
+  const isPreview = mode === "preview";
+  const isSample = mode === "sample";
+  const isRecorded = mode === "child";
   const contentLocale =
     (isPreview ? previewLanguage : undefined) ??
     toLocale(i18n.resolvedLanguage);
+  // A child's lesson comes in the language on their profile; a visitor has only the one on screen.
+  const sampleLocale = isSample ? contentLocale : undefined;
   const router = useRouter();
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [isWakingUp, setIsWakingUp] = useState(false);
   const [state, dispatch] = useReducer(lessonReducer, initialLessonState);
   // FR-TIME-06: the presence signal learning time derives from. On the player, not the student
   // layout, as home and profile picker are not learning surfaces.
-  useHeartbeat({ enabled: load.status === "ready" && !isPreview });
+  useHeartbeat({ enabled: load.status === "ready" && isRecorded });
 
   useEffect(() => {
     let isCurrent = true;
+    const onColdStart = () => {
+      if (isCurrent) setIsWakingUp(true);
+    };
 
     // In parallel: the lesson and saved position are independent reads.
     void Promise.all([
-      getLesson(lessonId, {
-        isPreview,
-        ...(previewLanguage ? { language: previewLanguage } : {}),
-        onColdStart: () => {
-          if (isCurrent) setIsWakingUp(true);
-        },
-      }),
-      isPreview ? Promise.resolve(null) : getLessonProgress(lessonId),
+      sampleLocale
+        ? getOpenLesson(lessonId, { language: sampleLocale, onColdStart })
+        : getLesson(lessonId, {
+            isPreview,
+            ...(previewLanguage ? { language: previewLanguage } : {}),
+            onColdStart,
+          }),
+      isRecorded ? getLessonProgress(lessonId) : Promise.resolve(null),
     ]).then(([lessonResult, progressResult]) => {
       if (!isCurrent) return;
       setIsWakingUp(false);
@@ -111,9 +125,14 @@ function LessonPlayerContent({
       if (!lessonResult.ok) {
         // A lesson unpublished mid-session is a `404`: a closed door, not a failure to apologise
         // for.
-        setLoad({
-          status: lessonResult.error.code === "NOT_FOUND" ? "gone" : "error",
-        });
+        const status =
+          lessonResult.error.code === "NOT_FOUND" ? "gone" : "error";
+        // A visitor who changed the language mid-lesson keeps the copy they have rather than losing their place.
+        setLoad((current) =>
+          current.status === "ready" && current.lesson.id === lessonId
+            ? current
+            : { status },
+        );
         return;
       }
 
@@ -132,7 +151,7 @@ function LessonPlayerContent({
     return () => {
       isCurrent = false;
     };
-  }, [lessonId, isPreview, previewLanguage]);
+  }, [lessonId, isPreview, isRecorded, previewLanguage, sampleLocale]);
 
   const resumeAt = load.status === "ready" ? load.resumeAt : undefined;
 
@@ -143,8 +162,8 @@ function LessonPlayerContent({
     if (resumeAt === undefined || hasStarted.current) return;
     hasStarted.current = true;
 
-    if (!isPreview) sendSessionEvent({ type: "lesson_start", lessonId });
-  }, [resumeAt, lessonId, isPreview]);
+    if (isRecorded) sendSessionEvent({ type: "lesson_start", lessonId });
+  }, [resumeAt, lessonId, isRecorded]);
 
   // The audio provider outlives the player; without this, leaving mid-narration keeps it talking
   // over the subject screen.
@@ -155,9 +174,9 @@ function LessonPlayerContent({
     state,
     lessonId,
     pendingWrites,
-    // A preview never arms the recorder: `undefined` keeps the effect below in its "not started"
-    // branch.
-    isPreview ? undefined : resumeAt,
+    // A preview or a sample never arms the recorder: `undefined` keeps the effect below in its "not
+    // started" branch.
+    isRecorded ? resumeAt : undefined,
     load.status === "ready" ? load.lesson.assetFallbacks : undefined,
   );
 
@@ -173,7 +192,7 @@ function LessonPlayerContent({
     ? undefined
     : {
         label: tCommon("actions.goHome"),
-        onPress: () => router.push(STUDENT_ROUTES.home),
+        onPress: () => router.push(exitHref ?? STUDENT_ROUTES.home),
       };
   if (load.status === "gone") {
     return (
@@ -191,9 +210,10 @@ function LessonPlayerContent({
   }
 
   const { lesson } = load;
-  const backToSubject = () => router.push(`/subject/${lesson.subject.id}`);
+  const leave = () => router.push(exitHref ?? `/subject/${lesson.subject.id}`);
 
   if (state.status === "finished") {
+    if (isSample) return <SampleFinished onTryAnother={leave} />;
     return (
       <section className="flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center">
         <h1 className="font-display text-3xl text-foreground">
@@ -202,7 +222,7 @@ function LessonPlayerContent({
         <BigButton
           size="lg"
           icon={<ArrowLeft aria-hidden="true" />}
-          onPress={backToSubject}
+          onPress={leave}
         >
           {t("finished.back")}
         </BigButton>
@@ -226,10 +246,21 @@ function LessonPlayerContent({
             : undefined
         }
         onExit={() => dispatch({ type: "EXIT" })}
+        control={
+          isSample ? (
+            <KidLanguageSwitch
+              onSwitch={(language) => {
+                stop();
+                void i18n.changeLanguage(language);
+                writeLocaleCookie(language);
+              }}
+            />
+          ) : undefined
+        }
       >
         <StepComponent
           lesson={lesson}
-          isPreview={isPreview}
+          mode={mode}
           pendingWrites={pendingWrites}
           locale={contentLocale}
           onComplete={() => dispatch({ type: "STEP_COMPLETE" })}
@@ -238,11 +269,12 @@ function LessonPlayerContent({
 
       <ExitConfirm
         isOpen={state.isConfirmingExit}
+        isPlaceSaved={!isSample}
         onStay={() => dispatch({ type: "EXIT_CANCEL" })}
         onLeave={() => {
           // Nothing to save: the finished step was reported when it finished.
           dispatch({ type: "EXIT_CONFIRM" });
-          backToSubject();
+          leave();
         }}
       />
     </>

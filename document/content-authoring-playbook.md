@@ -122,6 +122,9 @@ Nobody but you checks this content, and Claude never publishes it. In the local 
 Then move the lesson, its activity and its quiz to **Published** (a story: **Stories** → open it → move it on). Its
 subject and topic must be published too. Children see `published` content only, locally and in production.
 
+The first two published lessons of each class and subject, in book order, are also open to everyone on the homepage without
+signing in. Nobody switches this on, so make sure those two are the best introduction to the subject.
+
 ---
 
 ## 3. Subjects and topics

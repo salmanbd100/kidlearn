@@ -19,6 +19,7 @@ export * from "./api/envelope.js";
 export * from "./api/errors.js";
 export * from "./api/health.js";
 export * from "./api/learning-time.js";
+export * from "./api/open-lessons.js";
 export * from "./api/parent.js";
 export * from "./api/progress.js";
 export * from "./api/reports.js";

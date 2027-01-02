@@ -76,7 +76,7 @@ flowchart TD
     Parent -.creates profiles<br/>sets class & language.-> Student
 ```
 
-A fourth surface, the **public site** — the homepage at `/`, the guides at `/guide/*` and the privacy page at `/privacy` — is where parents and admins sign in. It is not part of the Student Portal and no student screen links to it, because it carries external links (NFR-SAFE-07).
+A fourth surface, the **public site** — the homepage at `/`, the guides at `/guide/*` and the privacy page at `/privacy` — is where parents and admins sign in, and where a visitor can play the first two published lessons of every class and subject without signing in (FR-SITE-06). Such a lesson opens at `/try/<lesson>`, saves nothing about the visitor and ends by asking a parent to sign in. The public site is not part of the Student Portal and no student screen links to it, because it carries external links (NFR-SAFE-07).
 
 > **Key relationship:** the parent *enables and shapes* the child's experience; the admin *fills it with content*; the child *lives in it*. The child never sees the machinery — only the adventure.
 
@@ -442,7 +442,7 @@ flowchart LR
     Ch --> Done([Parent area])
 ```
 
-- **Google only** — there is no email/password field anywhere. One "Continue with Google" button, in the **Parent sign-in** dialog. On the homepage it opens from **Parent sign-in** (`/?signin=parent`), and from **Start learning** when nobody is signed in; a signed-out visit to a `/parent/*` page lands there too. A signed-out session on the child's screens gets the same dialog in place, with no close button, rather than being sent to the homepage — the homepage carries external links and a child must not reach it (NFR-SAFE-07).
+- **Google only** — there is no email/password field anywhere. One "Continue with Google" button, in the **Parent sign-in** dialog. On the homepage it opens from **Sign in** and **Parent sign-in** (`/?signin=parent`), and from the end of an open lesson; a signed-out visit to a `/parent/*` page lands there too. A signed-out session on the child's screens gets the same dialog in place, with no close button, rather than being sent to the homepage — the homepage carries external links and a child must not reach it (NFR-SAFE-07).
 - 🔒 **Consent before any child** (`/parent/onboarding/consent`) — no child-profile UI is reachable until consent is recorded (COPPA). The button stays disabled until the box is ticked.
 - **First child** (`/parent/onboarding/child`) — first name (1–50 characters), age (6–10), class (a **Class 1–5** picker), language (English / Bangla), and an avatar from a starter grid (FR-PROF-02). Read-aloud is set from the class — on for Class 1–2, off for Class 3–5 — and the parent can change it later (FR-PROF-08). The age and class options change in spec 42; until then the form offers ages 3–6 and Nursery / KG-1.
 
@@ -466,6 +466,7 @@ lockouts — was **removed on 2026-09-09** for simplicity, retiring FR-AUTH-04.
 parent picture in the Student Portal is a one-tap door into the parent area, and the parent area can
 edit and delete child profiles. The two things that soften it are deliberate and documented:
 
+- Beside it is the **language switch** (FR-I18N-02). While a child is playing, it saves the language on that child's profile only. On `/select-profile`, where nobody is playing yet, it changes the device's language and no profile. An open lesson has the same switch, and keeps the visitor's place.
 - The exit stays **small and out of thumb reach** — the parent's picture in a top corner, with a name
   only on `/select-profile` where no child is playing yet (see §4.2). It was an anonymous lock until 2026-12-30.
 - **Account deletion is still two-step**, behind a single-use token that expires in 15 minutes.

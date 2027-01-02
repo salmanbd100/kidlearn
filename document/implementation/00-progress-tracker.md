@@ -20,6 +20,7 @@
 | 16 — Admin insight | 51 | Parents list and class-by-subject progress in the admin panel |
 | 17 — World page and home | 52–53 | Lesson cards with pictures and finished marks; a home page that leads into the next lesson |
 | 18 — Subjects | 54–55 | A child picks a subject; Jungle, Ocean and Space worlds removed; General Knowledge added; subject cards drawn for each class |
+| 19 — Public site | 56 | Two lessons per class and subject open without signing in; homepage and guides redesigned |
 
 ---
 
@@ -54,6 +55,7 @@ has the originals. Only unfinished work is listed below.
 | 53 | [`53-student-home-next-lesson.md`](53-student-home-next-lesson.md) | Home page: next-lesson card, world progress, "Coming soon" marks and a slimmer header | FR-WORLD-05, FR-GAM-06, NFR-A11Y-01 | 52 | — | ✅ Done — on `feat/student-home` |
 | 54 | [`54-subjects-replace-worlds.md`](54-subjects-replace-worlds.md) | Subjects with their own colours, picture and character replace worlds on the home page, in the API, the admin panel and the content scripts; General Knowledge for Class 1–5 | FR-CURR-01, FR-CURR-05, FR-STORY-04, FR-CMS-02, NFR-A11Y-01 (retires FR-WORLD-01..05) | 53 | — | ✅ Done — on `feat/subjects-replace-worlds` |
 | 55 | [`55-class-subject-cards.md`](55-class-subject-cards.md) | Illustrated subject cards, a different one for every class (26 drawings), and card instructions in the `create-content` skill | FR-CURR-05, NFR-A11Y-01 | 54 | — | ✅ Done — on `feat/class-subject-cards` |
+| 56 | [`56-open-lessons-and-site-redesign.md`](56-open-lessons-and-site-redesign.md) | The first two published lessons of every class and subject open to everyone; new homepage, parent, admin and engineering guides | FR-SITE-01..03, FR-SITE-06, NFR-SAFE-06, NFR-SAFE-07 | 55 | — | ✅ Done — on `feat/open-lessons-and-site-redesign` |
 
 ### Open follow-up fixes
 

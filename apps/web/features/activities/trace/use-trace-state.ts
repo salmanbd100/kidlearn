@@ -57,8 +57,11 @@ export interface TraceState {
   handleKeyDown: (event: ReactKeyboardEvent<SVGSVGElement>) => void;
 }
 
-function buildStrokes(definition: TraceActivity): TraceStroke[] {
-  return splitStrokes(definition.pathData, definition.strokeOrder)
+function buildStrokes(
+  pathData: string,
+  strokeOrder: readonly number[] | undefined,
+): TraceStroke[] {
+  return splitStrokes(pathData, strokeOrder)
     .map((d, order) => ({
       id: `stroke-${order}`,
       d,
@@ -73,7 +76,15 @@ export function useTraceState(
   onActivityComplete: () => void,
   toViewBox?: ToViewBox,
 ): TraceState {
-  const strokes = useMemo(() => buildStrokes(definition), [definition]);
+  const { pathData, strokeOrder } = definition;
+  const orderKey = strokeOrder?.join();
+  // By value, not by object: a lesson fetched again in another language brings an equal glyph, and a new `strokes`
+  // below starts the tracing over.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `orderKey` stands for `strokeOrder`.
+  const strokes = useMemo(
+    () => buildStrokes(pathData, strokeOrder),
+    [pathData, orderKey],
+  );
   const frame = useMemo(
     () => glyphFrameOf(strokes.flatMap((stroke) => stroke.points)),
     [strokes],

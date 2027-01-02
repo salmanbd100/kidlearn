@@ -11,6 +11,7 @@ import {
   DIAGRAM_WIDTH,
   type DiagramProps,
   labelWidth,
+  svgId,
 } from "./diagram-props";
 
 const WIDTH = DIAGRAM_WIDTH;
@@ -53,7 +54,7 @@ export function NumberLine({
 }: DiagramProps<NumberLineSpec>) {
   const isMotionReduced = useIsMotionReduced();
   // Ids are document-wide; the admin preview shows several cards at once.
-  const arrowId = `${useId()}-arrow`;
+  const arrowId = `${svgId(useId())}-arrow`;
   const ticks = Array.from(
     { length: (spec.max - spec.min) / spec.step + 1 },
     (_, index) => spec.min + index * spec.step,
@@ -133,7 +134,7 @@ export function NumberLine({
             className="fill-none stroke-primary"
             strokeWidth={3}
             strokeLinecap="round"
-            markerEnd={`url(#${CSS.escape(arrowId)})`}
+            markerEnd={`url(#${arrowId})`}
             initial={isMotionReduced ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: 0.6, delay: 0.2 + index * 0.4 }}

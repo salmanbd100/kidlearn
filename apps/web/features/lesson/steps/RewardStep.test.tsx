@@ -158,6 +158,25 @@ describe("RewardStep", () => {
     expect(progress.completeLesson).toHaveBeenCalledWith(LESSON_ID);
   });
 
+  it("goes straight to the cheer for a visitor, who earned nothing to count", async () => {
+    render(
+      <Providers locale="en">
+        <RewardStep
+          lesson={LESSON}
+          onComplete={vi.fn()}
+          locale="en"
+          mode="sample"
+        />
+      </Providers>,
+    );
+    // No timer has run: the star and coin phases are skipped, not waited out.
+    await act(async () => {});
+
+    expect(screen.getByTestId("reward-mascot")).toBeInTheDocument();
+    expect(screen.queryByTestId("coin-count")).toBeNull();
+    expect(progress.completeLesson).not.toHaveBeenCalled();
+  });
+
   it("waits with sparkles rather than a spinner or an empty screen", () => {
     progress.completeLesson.mockReturnValue(new Promise(() => {}));
     renderStep();

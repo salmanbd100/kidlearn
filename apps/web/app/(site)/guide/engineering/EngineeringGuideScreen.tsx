@@ -1,5 +1,6 @@
 "use client";
 
+import { Blocks } from "lucide-react";
 import { ExternalLink } from "@/features/site/ExternalLink";
 import { LifecycleDiagram } from "@/features/site/guide/diagrams/LifecycleDiagram";
 import { MonorepoDiagram } from "@/features/site/guide/diagrams/MonorepoDiagram";
@@ -74,6 +75,11 @@ const ARCHITECTURE_TABS: readonly GuideTab[] = [
     "architecture",
     "authority",
     "project-requirement-details.md#73-architectural-principles",
+  ),
+  decisionTab(
+    "architecture",
+    "open",
+    "implementation/56-open-lessons-and-site-redesign.md",
   ),
 ];
 
@@ -178,7 +184,8 @@ export const ENGINEERING_GUIDE_SECTIONS: readonly GuideSection[] = [
 export function EngineeringGuideScreen() {
   return (
     <GuideLayout
-      readerKey="engineering.reader"
+      tone="sky"
+      Icon={Blocks}
       titleKey="engineering.title"
       leadKey="engineering.lead"
       sections={ENGINEERING_GUIDE_SECTIONS}

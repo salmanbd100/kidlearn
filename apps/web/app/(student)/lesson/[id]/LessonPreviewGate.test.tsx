@@ -78,7 +78,7 @@ describe("LessonPreviewGate", () => {
 
     await waitFor(() => expect(player.render).toHaveBeenCalled());
     expect(player.render).toHaveBeenCalledWith(
-      expect.objectContaining({ isPreview: true, previewLanguage: "en" }),
+      expect.objectContaining({ mode: "preview", previewLanguage: "en" }),
     );
     // An admin has no child profile, so the guard would bounce them before the player mounts.
     expect(guard.render).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@
 
 import { STUDENT_NAMESPACE } from "@kidlearn/i18n";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { Fragment, type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useActiveChild } from "@/features/children/active-child";
 import { ParentSignInGate } from "@/features/parent/ParentSignInDialog";
@@ -46,5 +46,6 @@ export function StudentGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  // The API answers in the language on the profile, so a new language is a new screen: remounting fetches it again.
+  return <Fragment key={child?.preferredLanguage}>{children}</Fragment>;
 }

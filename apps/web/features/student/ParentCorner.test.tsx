@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/shared/components/Providers";
 import { resetI18nForTests } from "@/shared/lib/i18n";
+import { LOCALE_COOKIE_NAME } from "@/shared/lib/locale";
 
 // Two faces: on `/select-profile` the corner shows the grown-up's picture and name; elsewhere the picture alone. Both open the same door.
 
@@ -12,6 +13,7 @@ const api = vi.hoisted(() => ({
   listChildren: vi.fn(),
   listAvatars: vi.fn(),
   activateChild: vi.fn(),
+  updateChild: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -25,6 +27,18 @@ const { ActiveChildProvider } = await import(
 );
 const { ParentCorner } = await import("./ParentCorner");
 
+const MIM = {
+  id: "child_1",
+  firstName: "Mim",
+  age: 7,
+  gradeLevel: "CLASS_2",
+  preferredLanguage: "en",
+  readAloud: false,
+  avatarCharacterId: "char_lion",
+  createdAt: "2026-07-01T00:00:00.000Z",
+  stats: { stars: 0, coins: 0, badges: 0, currentStreak: 0 },
+};
+
 const PARENT = {
   id: "parent_1",
   email: "salman@example.com",
@@ -32,14 +46,18 @@ const PARENT = {
   avatarUrl: null,
 };
 
-function renderCorner() {
-  render(
+function corner() {
+  return (
     <Providers locale="en">
       <ActiveChildProvider>
         <ParentCorner />
       </ActiveChildProvider>
-    </Providers>,
+    </Providers>
   );
+}
+
+function renderCorner() {
+  return render(corner());
 }
 
 describe("ParentCorner", () => {
@@ -169,5 +187,119 @@ describe("ParentCorner", () => {
       expect(router.push).toHaveBeenCalledWith("/parent/children"),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  describe("the language switch", () => {
+    beforeEach(() => {
+      // biome-ignore lint/suspicious/noDocumentCookie: jsdom implements document.cookie, not the Cookie Store API.
+      document.cookie = `${LOCALE_COOKIE_NAME}=; Max-Age=0; path=/`;
+      api.fetchAuthMe.mockResolvedValue({
+        ok: true,
+        data: { parent: PARENT, activeChildProfileId: MIM.id },
+      });
+      api.listChildren.mockResolvedValue({ ok: true, data: [MIM] });
+      api.updateChild.mockResolvedValue({
+        ok: true,
+        data: { ...MIM, preferredLanguage: "bn" },
+      });
+    });
+
+    it("saves the language on the playing child's profile, not on the device", async () => {
+      renderCorner();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+
+      expect(
+        await screen.findByRole("button", { name: /English/ }),
+      ).toBeInTheDocument();
+      expect(api.updateChild).toHaveBeenCalledWith(MIM.id, {
+        preferredLanguage: "bn",
+      });
+      expect(document.cookie).not.toContain(`${LOCALE_COOKIE_NAME}=bn`);
+    });
+
+    it("says so and stays in the old language when the save fails", async () => {
+      api.updateChild.mockResolvedValue({
+        ok: false,
+        error: { code: "NETWORK", message: "x" },
+      });
+      renderCorner();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The language did not change.",
+      );
+      expect(
+        screen.getByRole("button", { name: "Switch to বাংলা" }),
+      ).toBeInTheDocument();
+    });
+
+    it("changes only the device on the picker, where nobody is playing yet", async () => {
+      navigation.pathname = "/select-profile";
+      renderCorner();
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+
+      expect(
+        await screen.findByRole("button", { name: /English/ }),
+      ).toBeInTheDocument();
+      expect(api.updateChild).not.toHaveBeenCalled();
+      expect(document.cookie).toContain(`${LOCALE_COOKIE_NAME}=bn`);
+    });
+
+    it("keeps the picker in the device's chosen language after a reload, whoever played last", async () => {
+      // biome-ignore lint/suspicious/noDocumentCookie: as above.
+      document.cookie = `${LOCALE_COOKIE_NAME}=bn; path=/`;
+      navigation.pathname = "/select-profile";
+      renderCorner();
+
+      expect(
+        await screen.findByRole("button", { name: /English/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves a failed save behind on the screen it happened on", async () => {
+      api.updateChild.mockResolvedValue({
+        ok: false,
+        error: { code: "NETWORK", message: "x" },
+      });
+      const { rerender } = renderCorner();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Switch to বাংলা" }),
+      );
+      await screen.findByRole("alert");
+
+      navigation.pathname = "/stories";
+      rerender(corner());
+
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("saves once when tapped twice", async () => {
+      api.updateChild.mockReturnValue(new Promise(() => {}));
+      renderCorner();
+
+      const button = await screen.findByRole("button", {
+        name: "Switch to বাংলা",
+      });
+      fireEvent.click(button);
+      fireEvent.click(button);
+
+      expect(api.updateChild).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits for the session, which says whose language it would change", () => {
+      api.fetchAuthMe.mockReturnValue(new Promise(() => {}));
+      renderCorner();
+
+      expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+    });
   });
 });

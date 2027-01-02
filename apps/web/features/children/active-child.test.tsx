@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/features/parent/parent-api", () => api);
 
-const { ActiveChildProvider, ReadAloudPreview, useActiveChild, useReadAloud } =
+const { ActiveChildProvider, ReadAloudOverride, useActiveChild, useReadAloud } =
   await import("./active-child");
 const { apiFetch } = await import("@/shared/api/api-client");
 
@@ -354,12 +354,23 @@ describe("useReadAloud (FR-PROF-08)", () => {
     api.fetchAuthMe.mockResolvedValue(signedOut);
     api.listChildren.mockResolvedValue(signedOut);
     renderProbe(
-      <ReadAloudPreview>
+      <ReadAloudOverride isOn>
         <ReadAloudValue name="preview" />
-      </ReadAloudPreview>,
+      </ReadAloudOverride>,
     );
 
     await screen.findByText("preview: read-aloud true");
+  });
+
+  it("is what an override says, whatever the child playing wants", async () => {
+    signIn([child({ readAloud: true })], "child_1");
+    renderProbe(
+      <ReadAloudOverride isOn={false}>
+        <ReadAloudValue name="open lesson" />
+      </ReadAloudOverride>,
+    );
+
+    await screen.findByText("open lesson: read-aloud false");
   });
 
   it("is on outside the student portal (the admin editors' previews)", () => {
