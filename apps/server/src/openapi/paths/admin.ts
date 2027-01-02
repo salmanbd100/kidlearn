@@ -120,6 +120,8 @@ export const ADMIN_ROUTES: RouteDoc[] = [
         "",
         "A child is an id, a first name and a class. Age, language, avatar and progress are left out on purpose; progress is only available as totals, from `GET /api/admin/analytics/progress`.",
         "",
+        "`signUpSource` and `signUpCampaign` name the post a parent signed up from, or are `null` (FR-AUTH-08).",
+        "",
         "The query string of this path is redacted from the request log, since `q` is usually a name or an email address.",
       ].join("\n"),
       parameters: [

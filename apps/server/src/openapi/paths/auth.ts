@@ -23,9 +23,27 @@ export const AUTH_ROUTES: RouteDoc[] = [
         "",
         "The response also sets better-auth's OAuth `state` cookie, which the callback verifies — a client that drops it will fail every sign-in on the state check. The post-login destination is server configuration (`PARENT_POST_LOGIN_PATH`), not something the caller passes in.",
         "",
+        "`utm_source` and `utm_campaign` say which link brought the visitor. They are saved only if this sign-in creates the account (FR-AUTH-08), and only when each is at most 64 letters, digits, dots, hyphens or underscores. Any other value is ignored, never refused, so a badly written link cannot stop a parent signing in.",
+        "",
         "**Send will not work from this page**: the client follows the redirect with `fetch`, which cannot hand the browser to Google. Open the URL in a tab instead — that is also how you get the session every other operation here needs.",
       ].join("\n"),
       security: [],
+      parameters: [
+        {
+          name: "utm_source",
+          in: "query",
+          required: false,
+          description: "Where the link was, such as `facebook`.",
+          schema: { type: "string" },
+        },
+        {
+          name: "utm_campaign",
+          in: "query",
+          required: false,
+          description: "Which post it was in, such as `reel-pairing`.",
+          schema: { type: "string" },
+        },
+      ],
       responses: {
         "302": {
           description:

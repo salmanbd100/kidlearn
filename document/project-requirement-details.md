@@ -139,6 +139,7 @@ An adult who registers and manages up to 5 child profiles. A parent can:
 | FR-AUTH-05 | Parents can request deletion of their account and all associated data; deletion removes all child profiles, progress, and personal data.                      | [MVP] |
 | FR-AUTH-06 | Sessions for the student portal are profile-scoped: switching child profiles does not require parent re-authentication. | [MVP] |
 | FR-AUTH-07 | A parent can sign out from the parent dashboard. Signing out revokes the session, which also ends the active child profile — the device returns to the sign-in screen for everyone using it. Added 2026-09-06, after the control shipped; recorded here so the requirement is not inferred from the code. | [MVP] |
+| FR-AUTH-08 | When a new parent signs up after following a campaign link, the link's `utm_source` and `utm_campaign` are saved with the account and never change afterwards. Nothing is saved about a child, and account deletion removes them. Added 2027-01-02. | [MVP] |
 
 ### 5.2 Child Profiles (FR-PROF)
 
@@ -305,7 +306,7 @@ AI may help write content on the author's own computer; a person gates everythin
 | ~~FR-CMS-05~~ | ~~AI review queue~~ **Retired 2026-12-29** (resolution 12). Drafts are reviewed in the ordinary editors. | ~~[MVP]~~ |
 | FR-CMS-06 | Content is a draft or it is published. Publishing makes it available to students immediately; a draft is never shown to them. An admin can permanently delete any content, after being told how many children lose progress on it; stars and coins already earned stay. Revised 2026-12-29 (resolution 14). | [MVP] |
 | FR-CMS-07 | Admins can view platform-wide usage and analytics, including progress for each class broken down by subject, as totals. | [MVP — totals; usage over time and retention Phase 2] |
-| FR-CMS-08 | Admins can list and search parents and see each one's children (first name and class). A child is withheld until their parent has accepted the current consent text. Added 2026-12-29. | [MVP] |
+| FR-CMS-08 | Admins can list and search parents and see each one's children (first name and class), and which post a parent signed up from (FR-AUTH-08). A child is withheld until their parent has accepted the current consent text. Added 2026-12-29. | [MVP] |
 
 ### 5.15 Public Site (FR-SITE)
 
@@ -339,7 +340,7 @@ AI may help write content on the author's own computer; a person gates everythin
 | NFR-SAFE-01 | No social features of any kind: no messaging, chat, comments, or child-to-child contact.                    |
 | NFR-SAFE-02 | A child's profile and activity data are visible only to their own parent, with one exception: administrators can see a child's first name and class beside their parent (FR-CMS-08), once that parent has accepted consent text saying so. Administrators see progress only as class totals, counting only children whose parent has accepted that text, and none where fewer than five children are in the class, have started the subject or, for the average, have a quiz score. Amended 2026-12-29 (resolution 13). |
 | NFR-SAFE-03 | Verified parental consent precedes any child-profile creation.                                              |
-| NFR-SAFE-04 | No child personal data is shared with third parties or used for advertising. No ads anywhere.  |
+| NFR-SAFE-04 | No child personal data is shared with third parties or used for advertising. No ads anywhere. A page address sent to web analytics carries no child identifier, and nothing of its query string but the `utm_*` tags. |
 | NFR-SAFE-05 | Full account + data deletion on parent request.                                                             |
 | NFR-SAFE-06 | Compliance with **COPPA** and **GDPR** (data minimisation, consent records, right to erasure, data export). |
 | NFR-SAFE-07 | Student portal contains no external links and no mechanisms that navigate the child off-platform.           |

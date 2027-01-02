@@ -522,7 +522,7 @@
     }
   },
   "privacy": {
-    "updated": "Updated 1 January 2027",
+    "updated": "Updated 2 January 2027",
     "title": "Privacy",
     "lead": "KidLearn is made for children, so we keep as little as we can. This page says what we keep, who can see it and how to delete it.",
     "keep": {
@@ -537,7 +537,7 @@
       },
       "parent": {
         "term": "About you",
-        "detail": "Your name, email address and profile picture from Google, and the date you gave your permission."
+        "detail": "Your name, email address and profile picture from Google, and the date you gave your permission. If you signed up after following a link in one of our posts, we also keep which site and which post it was."
       },
       "signIn": {
         "term": "About your sign-in",
@@ -546,13 +546,13 @@
     },
     "why": {
       "title": "Why we keep it",
-      "p1": "We use it to sign you in, save your child's progress, choose the next questions and show you how your child is getting on.",
+      "p1": "We use it to sign you in, save your child's progress, choose the next questions and show you how your child is getting on. We keep which post you came from to see which posts help families find KidLearn.",
       "p2": "We never use it for advertising, never sell it and never send it to an AI service. We ask for your permission, as the parent or guardian, before anything about your child is stored."
     },
     "who": {
       "title": "Who can see it",
       "p1": "Your child's progress is shown only to you. No other parent or child can see any of it.",
-      "p2": "The KidLearn team can see your name and email, and each child's first name and class. The team's screens show progress only as totals for a whole class."
+      "p2": "The KidLearn team can see your name and email, which post brought you here, and each child's first name and class. The team's screens show progress only as totals for a whole class."
     },
     "services": {
       "title": "Services we use",
@@ -571,12 +571,12 @@
       },
       "visits": {
         "term": "Vercel Web Analytics",
-        "detail": "Counts visits to pages. We remove your child's identifier from the address before it is sent, and it sets no cookies."
+        "detail": "Counts visits to pages. Before an address is sent we remove your child's identifier and everything after the question mark, except the tags that say which post a link was in. It sets no cookies."
       }
     },
     "cookies": {
       "title": "Cookies",
-      "p1": "We use one cookie to keep you signed in and one to remember your language. Your browser also remembers your sound and reading settings on that device.",
+      "p1": "We use one cookie to keep you signed in and one to remember your language. Your browser also remembers your sound and reading settings on that device, and which of our posts you came from until you close the tab.",
       "p2": "There are no advertising or tracking cookies."
     },
     "delete": {

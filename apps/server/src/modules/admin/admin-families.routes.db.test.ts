@@ -103,9 +103,24 @@ describe("GET /api/admin/parents", () => {
       name: "Nadia",
       email: first.email,
       joinedAt: "2026-12-01T00:00:00.000Z",
+      signUpSource: null,
+      signUpCampaign: null,
       hasCurrentConsent: true,
       childCount: 1,
       children: [{ id: mina.id, firstName: "Mina", gradeLevel: "CLASS_1" }],
+    });
+  });
+
+  it("names the post a parent signed up from", async () => {
+    const parent = await createParent();
+    await prisma.user.update({
+      where: { id: parent.userId },
+      data: { signUpSource: "facebook", signUpCampaign: "reel-pairing" },
+    });
+
+    expect((await list()).parents[0]).toMatchObject({
+      signUpSource: "facebook",
+      signUpCampaign: "reel-pairing",
     });
   });
 
