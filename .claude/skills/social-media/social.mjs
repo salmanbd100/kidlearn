@@ -147,6 +147,10 @@ function weekNames() {
     .sort();
 }
 
+/** The admin panel names the post a parent signed up from by these two tags (plan §11). */
+const taggedLink = (piece) =>
+  `https://kidlearn.net/?lang=bn&utm_source=${piece.channels?.[0]?.split("-")[0]}&utm_campaign=${piece.id}`;
+
 const hasLinkOnFacebook = (piece) =>
   piece.hasLink &&
   piece.channels?.some((channel) => channel.startsWith("facebook"));
@@ -267,14 +271,18 @@ function checkPiece(folder, piece) {
       "a puzzle needs its answer in bn and en, for the next day",
     );
 
-  const captions = `${piece.caption?.bn ?? ""}${piece.caption?.en ?? ""}${piece.firstComment ?? ""}`;
+  const captions = [piece.caption?.bn, piece.caption?.en, piece.firstComment]
+    .filter(Boolean)
+    .join("\n");
   need(
     Boolean(piece.hasLink) === /https?:\/\/|kidlearn\.net/i.test(captions),
     "hasLink must say whether the caption names an address; Facebook makes a link of a bare kidlearn.net too",
   );
+  const links = captions.match(/(https?:\/\/)?kidlearn\.net[^\s]*/gi) ?? [];
+  const wanted = taggedLink(piece);
   need(
-    !/kidlearn\.net(?!\/\?lang=bn)/i.test(captions),
-    "link to https://kidlearn.net/?lang=bn",
+    links.every((link) => link === wanted),
+    `the link must be exactly ${wanted}, or sign-ups from this piece cannot be counted`,
   );
   need(
     !(

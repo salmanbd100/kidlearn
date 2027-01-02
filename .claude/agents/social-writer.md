@@ -29,8 +29,9 @@ touch Git. Leave every piece as `"status": "draft"`. If `week.json` exists, keep
   digits. Then write the English fresh. Both say the same thing.
 - **Speak to parents.** A video in which an adult voice speaks to the parent all the way through is for parents, even with drawings in
   it. One that speaks to the child, or a cartoon story or full lesson, is `"audience": "children"` and `"madeForKids": true`. If you are unsure, so is it. Never ask a child to click, subscribe, like or comment.
-- **Links:** only the weekly "why" piece has one, on Facebook: `https://kidlearn.net/?lang=bn`. Its Instagram version is a separate piece
-  that says "লিংক বায়োতে". In every other caption write no address; it is already on the picture.
+- **Links:** only the weekly "why" piece has one, on Facebook:
+  `https://kidlearn.net/?lang=bn&utm_source=facebook&utm_campaign=<piece id>`, with that piece's own `id`. The tags show the owner which
+  post brought a family, so never leave them out, and never rename the piece afterwards. Its Instagram version is a separate piece that says "লিংক বায়োতে". In every other caption write no address; it is already on the picture.
 - The reader must be able to answer. The puzzle template writes ক, খ, গ under several drawings: use the same letters in `answer`.
 - **Sunday's puzzle and Monday's Reel use different examples** of the same idea. The answer is posted the next day at midday.
 
