@@ -223,7 +223,7 @@ No separate `__tests__` directories. **[REVIEW]**
 
 ### No mocking `@kidlearn/db`
 
-This is the target, and it is not yet where the codebase is: 35 `apps/server` test files still `vi.mock` the Prisma client (count as of 2026-10-26 — `grep -rlE "vi\.mock\([\"'][^\"']*(prisma|@kidlearn/db)" apps/server/src | wc -l`). They are covered by the recorded exception below. New work follows the rule.
+This is the target, and it is not yet where the codebase is: 24 `apps/server` test files still `vi.mock` the Prisma client (count as of 2027-01-02 — `grep -rlE "vi\.mock\([\"'][^\"']*(prisma|@kidlearn/db)" apps/server/src | wc -l`). They are covered by the recorded exception below. New work follows the rule.
 
 Service tests and route integration tests run against a real test database. Do not mock Prisma. The lesson from [`project-requirement-details.md §12`](../project-requirement-details.md#12-assumptions--resolved-conflicts) (assumption 8) applies: mock/real divergence masks broken migrations. The only permitted mocks are external network boundaries — such as media hosting APIs. **[REVIEW]**
 
@@ -386,7 +386,7 @@ Use the `/start-implementation <filename-without-extension>` skill. It will:
 3. Read the implementation file, load the standards documents relevant to the layers it touches, and begin the work described in it.
 4. **Stop before committing.** Leave all changes unstaged (or staged but not committed) for the engineer to review manually.
 
-Spec-driven work starts on its feature branch, and its branch name matches the implementation filename exactly. Ad-hoc work may begin in a `dev` working tree; it moves to its own branch before the first commit (`git checkout -b <name>` carries the uncommitted changes across). Nothing is committed directly to `dev` or `main` — the ruleset refuses the push anyway.
+Spec-driven work starts on its feature branch, and its branch name matches the implementation filename exactly. Ad-hoc work may begin in a `dev` working tree; it moves to its own branch before the first commit (`git checkout -b <name>` carries the uncommitted changes across). Nothing is committed directly to `dev` or `main`. The ruleset refuses such a push from anyone but a repository admin, whose bypass is for the rare docs-only fix (§6); in a Claude Code session `.claude/hooks/push-guard.mjs` blocks it, so the engineer runs that push.
 
 **`dev` is the production branch.** Feature branches are cut from `dev` and merge back into it, and
 a merge **is** a release: the `deploy` job migrates the production database and restarts the API,
@@ -399,7 +399,7 @@ implementation files say so.
 
 ### Committing
 
-The engineer reviews the changes, then commits manually. Claude does not commit implementation work. This is intentional: a human must own every commit on a feature branch.
+The engineer reviews the changes, then commits them by hand or asks Claude to, usually with `/pr`. Claude never commits implementation work unasked. This is intentional: a human must own every commit on a feature branch.
 
 ### Opening a pull request
 

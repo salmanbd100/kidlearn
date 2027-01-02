@@ -95,8 +95,8 @@ pnpm --filter server test:db    # for prisma, zod or anything the server imports
 `test:db` needs `docker compose up -d postgres`. If Docker is not running, say the step was
 skipped — do not leave it out of the report.
 
-Known flake: `apps/server`'s Supertest suites time out under load. Re-run
-`pnpm --filter server test` alone once before treating a timeout as real.
+The old `apps/server` Supertest flake is fixed, so treat a red server suite as real until proven
+otherwise.
 
 ---
 

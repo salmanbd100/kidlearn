@@ -60,7 +60,7 @@ Do not create one, and do not move a component into `packages/ui` because it
 
 ## Procedure
 
-Create a TodoWrite item per step and work through them in order.
+Track each step on the session's task list and work through them in order.
 
 1. **Confirm scope.** Identify the surface (kid / parent / shared) and the single job of the
    component. If it spans both surfaces, build it as a shared primitive that reads tokens.
@@ -84,11 +84,11 @@ Create a TodoWrite item per step and work through them in order.
    Run the owning package's tests (`pnpm --filter web test`).
    Fix before claiming done. If you assert it works, show the passing output.
 6. **Clear the editor warnings.** Biome and `tsc` do not report Tailwind's
-   `suggestCanonicalClasses`. Read the IDE diagnostics for every file you edited
-   (`mcp__ide__getDiagnostics`, passing each file's URI) and fix each one, using the table
-   above. VS Code reports only files it has loaded, so an empty result for a file it has not
-   opened is weak evidence. If the IDE is not connected, say so rather than claiming the
-   files are clean.
+   `suggestCanonicalClasses`. If the session has `mcp__ide__getDiagnostics`, read the
+   diagnostics for every file you edited (pass each file's URI) and fix each one; otherwise check
+   your classes against the table above by eye. VS Code reports only files it has loaded, so an empty result for a file it has not
+   opened is weak evidence. Without the tool, say so rather than claiming the files
+   are clean.
 
 ## Reference skeleton
 

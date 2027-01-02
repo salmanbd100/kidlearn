@@ -113,10 +113,10 @@ Work through the spec goal by goal, following every rule in the standards docume
 - Tests co-located next to the file under test. Never mock `@kidlearn/db`. No snapshot tests.
 
 **If you loaded `frontend.md`:**
-- Correct `packages/ui` layer — `primitives/` / `kid/` / `parent/` / `hooks/` / `lib/` / `styles/`.
+- Each new file where the `frontend.md §1` table puts it. `packages/ui` holds only `primitives/`, `hooks/`, `lib/` and `styles/`; a kid or parent component lives in `apps/web`.
 - Variants via `cva` + `cn()`. Semantic tokens only — no raw hex or Tailwind color literals.
-- No theme branching in JS — `data-theme` at the layout boundary.
-- `'use client'` as low in the tree as possible; no data fetching in Client Components.
+- No theme branching in JS — `ThemeScope` at the layout boundary, never a bare `data-theme` div.
+- `'use client'` as low in the tree as possible. Data that needs the session is fetched in the browser, by screens, guards and providers only (the recorded exception in `frontend.md §3`); a public read stays on the server.
 - Every user-facing string through `i18next`. `next/image` for images, `next/font` for fonts.
 
 **If you loaded `backend.md`:**
@@ -128,7 +128,7 @@ Work through the spec goal by goal, following every rule in the standards docume
 - Required env vars validated at boot, failing fast.
 - **Every new or changed endpoint is registered in `apps/server/src/openapi/paths/<resource>.ts` in the same change** — request schema imported from the route's Zod validator, response schema authored as Zod in `packages/types/src/api/`, and every status code the guards and handler can produce. Assert each successful response in its route test with `assertContract`. `openapi/coverage.test.ts` fails the suite if you skip this, so it is not a step you can defer to a follow-up.
 
-Run `pnpm typecheck`, `pnpm lint`, and — for any spec touching `apps/server` — `pnpm --filter server test` after implementing. Fix all errors before stopping.
+After implementing, run `pnpm lint`, `pnpm build`, `pnpm typecheck` and `pnpm test`. For any spec touching `apps/server` or `packages/db`, also run `pnpm --filter server test:db:local` (needs `docker compose up -d postgres`; if Docker is not running, say the step was skipped). Fix all errors before stopping.
 
 ---
 
