@@ -83,6 +83,16 @@ describe("?lang= in a link", () => {
     expect(res.cookies.get("kidlearn_locale")?.value).toBe("bn");
   });
 
+  it("keeps the campaign tags of a link in a Bangla post", async () => {
+    const res = await visit(
+      "https://kidlearn.net/?lang=bn&utm_source=facebook&utm_campaign=reel-pairing",
+    );
+
+    expect(res.headers.get("location")).toBe(
+      "https://kidlearn.net/?utm_source=facebook&utm_campaign=reel-pairing",
+    );
+  });
+
   it("keeps a language the visitor already chose", async () => {
     const res = await visit("https://kidlearn.net/?lang=bn", {
       cookie: "kidlearn_locale=en",

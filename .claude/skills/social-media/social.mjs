@@ -147,6 +147,21 @@ function weekNames() {
     .sort();
 }
 
+/** The admin panel names the post a parent signed up from by these two tags (plan §11). */
+const taggedLink = (piece) =>
+  `https://kidlearn.net/?lang=bn&utm_source=${piece.channels?.[0]?.split("-")[0]}&utm_campaign=${piece.id}`;
+
+/** The tagged link, which may also open one class (`class=3`) or a part of the page (`#lessons`). */
+function isTaggedLink(link, piece) {
+  if (!URL.canParse(link)) return false;
+  const url = new URL(link);
+  if (!/^(#[a-z-]+)?$/.test(url.hash)) return false;
+  url.hash = "";
+  if (/^[1-5]$/.test(url.searchParams.get("class") ?? ""))
+    url.searchParams.delete("class");
+  return url.href === taggedLink(piece);
+}
+
 const hasLinkOnFacebook = (piece) =>
   piece.hasLink &&
   piece.channels?.some((channel) => channel.startsWith("facebook"));
@@ -267,14 +282,17 @@ function checkPiece(folder, piece) {
       "a puzzle needs its answer in bn and en, for the next day",
     );
 
-  const captions = `${piece.caption?.bn ?? ""}${piece.caption?.en ?? ""}${piece.firstComment ?? ""}`;
+  const captions = [piece.caption?.bn, piece.caption?.en, piece.firstComment]
+    .filter(Boolean)
+    .join("\n");
   need(
     Boolean(piece.hasLink) === /https?:\/\/|kidlearn\.net/i.test(captions),
     "hasLink must say whether the caption names an address; Facebook makes a link of a bare kidlearn.net too",
   );
+  const links = captions.match(/(https?:\/\/)?kidlearn\.net[^\s]*/gi) ?? [];
   need(
-    !/kidlearn\.net(?!\/\?lang=bn)/i.test(captions),
-    "link to https://kidlearn.net/?lang=bn",
+    links.every((link) => isTaggedLink(link, piece)),
+    `the link must be ${taggedLink(piece)}, or sign-ups from this piece cannot be counted; only &class=1 to 5 and a part such as #lessons may be added`,
   );
   need(
     !(

@@ -107,6 +107,9 @@ export const AdminParentSchema = z
     name: z.string().nullable(),
     email: z.string(),
     joinedAt: IsoDateTimeSchema,
+    /** `utm_source` and `utm_campaign` of the link they signed up from; `null` when it named none. */
+    signUpSource: z.string().nullable(),
+    signUpCampaign: z.string().nullable(),
     /** `false` until the parent accepts the current consent text; `children` is empty while it is. */
     hasCurrentConsent: z.boolean(),
     /** Counts withheld children too. */

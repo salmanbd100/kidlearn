@@ -14,6 +14,7 @@ import {
   apiBaseUrl,
   apiFetch,
 } from "@/shared/api/api-client";
+import { readCampaign } from "@/shared/lib/campaign";
 
 /** Who am I. Also what provisions the `Parent` row on a brand-new account. */
 export function fetchAuthMe(
@@ -22,9 +23,10 @@ export function fetchAuthMe(
   return apiFetch<AuthMeResponse>("/api/auth/me", init);
 }
 
-/** Where the browser goes to start the Google round-trip. */
+/** Where the browser goes to start the Google round-trip, with the campaign the visitor came from, if any. */
 export function googleSignInUrl(): string {
-  return `${apiBaseUrl()}/api/auth/google`;
+  const campaign = readCampaign();
+  return `${apiBaseUrl()}/api/auth/google${campaign ? `?${campaign}` : ""}`;
 }
 
 /** Records COPPA consent. */

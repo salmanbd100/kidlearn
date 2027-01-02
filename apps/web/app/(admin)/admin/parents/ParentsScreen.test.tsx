@@ -12,6 +12,8 @@ const NADIA: AdminParent = {
   name: "Nadia",
   email: "nadia@example.test",
   joinedAt: "2026-12-01T06:00:00.000Z",
+  signUpSource: "facebook",
+  signUpCampaign: "reel-pairing",
   hasCurrentConsent: true,
   childCount: 1,
   children: [
@@ -27,6 +29,8 @@ const KARIM: AdminParent = {
   id: "aaaaaaaa-0000-4000-8000-000000000002",
   name: null,
   email: "karim@example.test",
+  signUpSource: null,
+  signUpCampaign: null,
   hasCurrentConsent: false,
   childCount: 2,
   children: [],
@@ -53,6 +57,35 @@ describe("ParentsScreen", () => {
     expect(await screen.findByText("nadia@example.test")).toBeInTheDocument();
     expect(screen.getByText("Mina · Class 2")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Showing 2 of 2");
+  });
+
+  it("says which post a parent came from, and nothing when none is known", async () => {
+    render(<ParentsScreen />);
+
+    expect(
+      await screen.findByText(/Came from facebook · reel-pairing/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Came from/)).toHaveLength(1);
+  });
+
+  it("leaves out the post when the link named only its source", async () => {
+    api.fetchParents.mockResolvedValue(
+      page([{ ...NADIA, signUpCampaign: null }]),
+    );
+    render(<ParentsScreen />);
+
+    expect(await screen.findByText(/Came from facebook$/)).toBeInTheDocument();
+  });
+
+  it("still names the post when the link named no usable source", async () => {
+    api.fetchParents.mockResolvedValue(
+      page([{ ...NADIA, signUpSource: null }]),
+    );
+    render(<ParentsScreen />);
+
+    expect(
+      await screen.findByText(/Came from reel-pairing$/),
+    ).toBeInTheDocument();
   });
 
   it("says why a parent's children are hidden", async () => {

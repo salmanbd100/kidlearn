@@ -41,16 +41,15 @@ I checked the live site and the code on 2027-01-01. These problems would waste t
 
 | # | Problem | Why it matters | Status |
 | --- | --- | --- | --- |
-| 1 | **A visitor cannot try a lesson.** "Start learning" asks for a Google sign-in | A parent from Facebook must trust you before seeing anything | **Built.** The first two published lessons of every class and subject are open to all at `kidlearn.net/#lessons`. Nothing about the child is saved, and the end asks a parent to sign in. Link a post to one class with `kidlearn.net/?class=3#lessons` |
-| 2 | The homepage opened in English, even for a browser set to Bangla | Your posts are in Bangla | **Built.** Uses the browser's language. In Bangla posts, always use the link `kidlearn.net/?lang=bn`, because many phones are set to English |
+| 1 | **A visitor cannot try a lesson.** "Start learning" asks for a Google sign-in | A parent from Facebook must trust you before seeing anything | **Built.** The first two published lessons of every class and subject are open to all at `kidlearn.net/#lessons`. Nothing about the child is saved, and the end asks a parent to sign in. To open one class, add `&class=3#lessons` to the end of the tagged link in [§11](#11-measuring-and-deciding) |
+| 2 | The homepage opened in English, even for a browser set to Bangla | Your posts are in Bangla | **Built.** Uses the browser's language. In Bangla posts, always use a link that starts `kidlearn.net/?lang=bn`, because many phones are set to English |
 | 3 | Shared links showed no picture | A link on Facebook looked empty | **Built** |
 | 4 | No privacy page | Parents look for one, and a Facebook developer app is likely to need its address | **Built:** `kidlearn.net/privacy` |
-| 5 | **Campaign links cannot be measured.** `redactAnalyticsUrl` removes everything after `?`, including `utm_source` | You cannot see which post brought a family | **To do.** Let only `utm_*` through, and save the source when a parent signs up. Keep removing everything else: it protects child ids |
+| 5 | **Campaign links cannot be measured.** `redactAnalyticsUrl` removes everything after `?`, including `utm_source` | You cannot see which post brought a family | **Built.** Only `utm_*` tags get through; everything else is still removed, because it protects child ids. The site and the post are saved when a parent signs up, and the admin panel shows them under Parents. Write links as in [§11](#11-measuring-and-deciding) |
 
 "Built" means it goes live with the next release. Check them on `kidlearn.net` before week 1.
 
 **Biggest effect on sign-ups:** 1. Until it exists, show the lesson itself in the video so that people know what they are signing up for.
-Number 5 can follow in the first month.
 
 **Check what is live before each post.** Your local database and production can differ. Only promote a lesson that a new
 parent can open on `kidlearn.net` today.
@@ -136,7 +135,7 @@ reaches about a sixth of the people Facebook does in Bangladesh. It earns its pl
   home" and "why KidLearn": 5–7 pictures, one short sentence on each.
 - **Stories:** share the day's puzzle with a quiz or poll sticker, and the answer the next day. One minute of work. Save the best as
   Highlights: ধাঁধা · গল্প · অভিভাবক · নিরাপত্তা.
-- **Links in captions cannot be tapped.** Put `kidlearn.net` in the bio and write "লিংক বায়োতে" ("link in bio").
+- **Links in captions cannot be tapped.** Put `https://kidlearn.net/?lang=bn&utm_source=instagram&utm_campaign=bio` in the bio and write "লিংক বায়োতে" ("link in bio").
 - **Language:** Bangla on the picture, and a full English caption under the Bangla one. Instagram is where the families abroad are
   most likely to be, so test this first here.
 - **Look:** people see the grid as one page. Use the same five templates, cream background and one character per picture.
@@ -302,7 +301,7 @@ The Bangla is a draft. Read each one aloud and change anything you would not say
 > ✅ কোনো বিজ্ঞাপন নেই, চ্যাট নেই, কেনার কিছু নেই
 >
 > আজ রাতে পাঁচ মিনিট একসঙ্গে খেলে দেখুন। কেমন লাগল, আমাদের জানান।
-> 👉 kidlearn.net/?lang=bn
+> 👉 https://kidlearn.net/?lang=bn&utm_source=facebook&utm_campaign=(piece id)
 
 *EN: New class, new book, new games! On KidLearn your child learns schoolbook lessons through short games: looking, matching,
 sorting and solving puzzles. In Bangla and English. A selection of Class 1 Maths chapters, following the textbook. No ads, no chat, nothing to buy. Try five minutes
@@ -316,7 +315,7 @@ together tonight, and tell us how it went.*
 > আরেকবার হয়, এবার খেলায়।
 >
 > আপনার সন্তান এখন কোন অধ্যায় পড়ছে? কমেন্টে লিখুন।
-> 👉 kidlearn.net/?lang=bn
+> 👉 https://kidlearn.net/?lang=bn&utm_source=facebook&utm_campaign=(piece id)
 
 *EN: What did school teach today? "More and less." At home they can play the same thing. Class 1 Maths on KidLearn follows the
 textbook's chapters, so it adds nothing extra: it is the school lesson once more, as a game. Which chapter is your child on?*
@@ -567,6 +566,18 @@ Follow the path a family takes. Look at the **weakest step** and fix only that o
 | They visit | Visits from Facebook, YouTube and Instagram | Vercel Analytics, referrers | Make the address clearer |
 | They join | New parents per week | Admin panel | Check that the post links to an open lesson, then §2 row 5 |
 | **They learn** | **New children who finish a first lesson** | Admin panel or a database count | Fix the first lesson, not the posts |
+
+**Tag every link, or its post cannot be counted.** `utm_source` is the site, `utm_campaign` is the piece's id:
+
+`https://kidlearn.net/?lang=bn&utm_source=facebook&utm_campaign=puzzle-puffed-rice`
+
+- `social.mjs check` refuses a post whose link is not tagged this way.
+- Use only letters, digits, dots, hyphens and underscores, 64 at most. Anything else is not saved.
+- Only two things may be added: a class, such as `&class=3`, and a part of the page, such as `#lessons`, which goes last.
+- Never put a person's name in a tag.
+- A parent who comes back later without the link, or in another browser, shows no post. So the real number is higher than the one you see.
+- **Sign-ups** per post are in the admin panel. **Visits** per post are not visible on Vercel's free plan: its UTM report needs Pro with
+  Web Analytics Plus (checked 2027-01-02). Visits by site still show under referrers.
 
 **Every Sunday** write down those five numbers, the best and worst post, and one change for next week.
 
